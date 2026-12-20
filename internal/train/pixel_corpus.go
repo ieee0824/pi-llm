@@ -17,6 +17,27 @@ func pixelCorpus() (string, []string, []string, error) {
 // When requested, draw a fresh set after reproducing the original split.
 // The extra draws cannot affect the training vocabulary or development set.
 func pixelSplit(test *[]string) (string, []string, []string, error) {
+	return pixelSplitAfter(test, false)
+}
+
+func pixelSplitAfter(test *[]string, fresh bool) (string, []string, []string, error) {
+	skip := 0
+	if fresh {
+		skip = 1
+	}
+	return pixelWindows(test, skip, 256)
+}
+
+func pixelWindows(test *[]string, skip, count int) (string, []string, []string, error) {
+	return pixelWindowsExtra(test, skip, count, nil)
+}
+
+// Draw additional training windows last to preserve every previous split.
+func pixelWindowsExtra(test *[]string, skip, count int, extra *[]string) (string, []string, []string, error) {
+	return pixelWindowsFollowup(test, skip, count, extra, nil, 0)
+}
+
+func pixelWindowsFollowup(test *[]string, skip, count int, extra, followup *[]string, followupCount int) (string, []string, []string, error) {
 	const root = "build/prepare/hundred/"
 	var books []struct {
 		ID, Split   string
@@ -78,7 +99,25 @@ func pixelSplit(test *[]string) (string, []string, []string, error) {
 		return "", nil, nil, err
 	}
 	if test != nil {
-		*test, err = drawWindows(rng, sets[1], 256, unique, occupied, true)
+		for range skip {
+			if _, err = drawWindows(rng, sets[1], 256, unique, occupied, true); err != nil {
+				return "", nil, nil, err
+			}
+		}
+		*test, err = drawWindows(rng, sets[1], count, unique, occupied, true)
+		if err != nil {
+			return "", nil, nil, err
+		}
+	}
+	if extra != nil {
+		*extra, err = drawWindows(rng, sets[0], 16384, unique, nil, false)
+		if err != nil {
+			return "", nil, nil, err
+		}
+	}
+	// Select new evaluation spans only after reconstructing all previous data.
+	if followup != nil {
+		*followup, err = drawWindows(rng, sets[1], followupCount, unique, occupied, true)
 		if err != nil {
 			return "", nil, nil, err
 		}

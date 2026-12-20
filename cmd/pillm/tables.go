@@ -23,6 +23,10 @@ func tables(model string) error {
 	if v.width == 4 {
 		fmt.Fprintln(&b, "#define PERIOD_ID", v.ids["。"])
 	}
+	if v.pixel {
+		fmt.Fprintln(&b, "#define OPEN_QUOTE_ID", v.ids["「"])
+		fmt.Fprintln(&b, "#define CLOSE_QUOTE_ID", v.ids["」"])
+	}
 	if model != "ja" && model != "en" {
 		dir := "ja/" + model
 		if v.pixel {
@@ -61,6 +65,9 @@ func tables(model string) error {
 		}
 	}
 	n := 112
+	if v.pixel {
+		n = 512
+	}
 	if model == "en" {
 		n = 512
 	}

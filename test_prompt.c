@@ -2,7 +2,9 @@
 #define generate boot_demo
 #include "infer.c"
 #undef generate
-#ifdef PIXEL_A
+#ifdef PIXEL_SEQUENCE
+#include "build/pixel-a/sequence.h"
+#elif defined(PIXEL_A)
 #include "build/pixel-a/frame.h"
 #elif defined(MERGED)
 #include "build/merged/frame.h"
@@ -35,11 +37,24 @@ void generate(void) {
     feed("003");
 #endif
   feed("\n");
+#ifdef PIXEL_A
+  // Malformed, duplicate and missing lengths must not start a request.
+  feed(":80000003\n:84010003\n:800180010003\n:8100\n");
+#endif
   if (command || ping || custom_len)
     return;
+#ifdef PIXEL_SEQUENCE
+  for (unsigned i = 0; i < sizeof frames / sizeof *frames; ++i) {
+    feed(frames[i]);
+    if (command != 'c') return;
+    command = 0;
+    story(custom, custom_len);
+  }
+#else
   feed(frame);
   if (command != 'c')
     return;
   command = 0;
   story(custom, custom_len);
+#endif
 }

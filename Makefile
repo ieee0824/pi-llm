@@ -284,7 +284,23 @@ cli-metal:
 
 # Pixel A uses the large-image memory map and USB timing of the 10M build.
 PIXEL_A_MODEL ?= build/train/pixel-cool-42/best/A-42
+PIXEL_TEMP ?= 0.8
+PIXEL_K ?= 20
+PIXEL_LOCAL ?= 1
+PIXEL_WINDOW ?= 16
+PIXEL_OVERLAP ?= 8
+PIXEL_SUFFIX ?= 1
+PIXEL_GUARD ?= 0
+PIXEL_MIN_P ?= 0
+PIXEL_PROMPT_CACHE ?= 0
+PIXEL_PENALTY ?= 1
+PIXEL_SEED ?= 42
 PIXEL_A_FLAGS = $(ARM) -DPIXEL_A -DWHITEMATTER -DARM_FAST -DTEN -O3 -ffreestanding -fno-math-errno -Wall -Wextra
+PIXEL_A_FLAGS += -DPIXEL_TEMP=$(PIXEL_TEMP) -DPIXEL_K=$(PIXEL_K) -DPIXEL_PENALTY=$(PIXEL_PENALTY) -DPIXEL_SEED=$(PIXEL_SEED)
+PIXEL_A_FLAGS += -DPIXEL_LOCAL=$(PIXEL_LOCAL) -DPIXEL_SUFFIX=$(PIXEL_SUFFIX)
+PIXEL_A_FLAGS += -DPIXEL_GUARD=$(PIXEL_GUARD) -DPIXEL_MIN_P=$(PIXEL_MIN_P)
+PIXEL_A_FLAGS += -DPIXEL_PROMPT_CACHE=$(PIXEL_PROMPT_CACHE)
+PIXEL_A_FLAGS += -DPIXEL_WINDOW=$(PIXEL_WINDOW) -DPIXEL_OVERLAP=$(PIXEL_OVERLAP)
 PIXEL_A_LINK = $(LD_LLD) --defsym=large_image=1 -T link.ld build/pixel-a/start.o build/pixel-a/cache.o
 .PHONY: pixel-a test-pixel-a
 pixel-a: cli
@@ -304,3 +320,12 @@ test-pixel-a: pixel-a
 	$(PIXEL_A_LINK) build/pixel-a/custom.o -o build/pixel-a/custom.elf
 	llvm-objcopy -O binary build/pixel-a/custom.elf build/pixel-a/custom.img
 	$(PILLM) qemu build/pixel-a/custom.img "雨の降る夜"
+
+.PHONY: test-pixel-sequence pixel-sequence-image
+test-pixel-sequence: pixel-a
+	PIXEL_SEQUENCE=1 go test -count=1 -buildvcs=false -timeout 15m ./cmd/pillm -v -run '^TestPixelSequence$$'
+
+pixel-sequence-image:
+	clang $(PIXEL_A_FLAGS) -DPIXEL_SEQUENCE -c test_prompt.c -o build/pixel-a/sequence.o
+	$(PIXEL_A_LINK) build/pixel-a/sequence.o -o build/pixel-a/sequence.elf
+	llvm-objcopy -O binary build/pixel-a/sequence.elf build/pixel-a/sequence.img

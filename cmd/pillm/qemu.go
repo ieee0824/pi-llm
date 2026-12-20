@@ -73,7 +73,11 @@ func readReply(in *bufio.Reader, ping bool) (string, error) {
 }
 
 func qemu(image string, fn func(io.Writer, *bufio.Reader) error) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+	return qemuTimeout(image, 180*time.Second, fn)
+}
+
+func qemuTimeout(image string, timeout time.Duration, fn func(io.Writer, *bufio.Reader) error) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "qemu-system-arm", "-M", "raspi0", "-display", "none", "-serial", "stdio", "-bios", image)
 	cmd.Stderr = os.Stderr

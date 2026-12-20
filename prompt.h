@@ -12,9 +12,18 @@ enum { MAX_PROMPT = 127, VOCAB_END = 512 };
 static int incoming[127], custom[128] = {1};
 static unsigned custom_len, count, digits, value;
 static int receiving;
+#ifdef PIXEL_A
+// Optional first word 0x8001..0x8400 requests an exact output length.
+// A malformed or incomplete frame must never change the running request.
+enum { PIXEL_MAX_OUTPUT = 1024 };
+static unsigned requested_length, custom_output;
+#endif
 
 static void receive_byte(unsigned char c) {
   if (c == ':') {
+#ifdef PIXEL_A
+    requested_length = 0;
+#endif
     receiving = 1;
     count = digits = value = 0;
     return;
@@ -25,6 +34,9 @@ static void receive_byte(unsigned char c) {
         for (unsigned i = 0; i < count; ++i)
           custom[i + 1] = incoming[i];
         custom_len = count + 1;
+#ifdef PIXEL_A
+        custom_output = requested_length;
+#endif
         command = 'c';
       }
       receiving = 0;
@@ -46,6 +58,14 @@ static void receive_byte(unsigned char c) {
     const unsigned width = 3;
 #endif
     if (++digits == width) {
+#ifdef PIXEL_A
+      if (!count && !requested_length && value > 0x8000 &&
+          value <= 0x8000 + PIXEL_MAX_OUTPUT) {
+        requested_length = value - 0x8000;
+        value = digits = 0;
+        return;
+      }
+#endif
       if (count == MAX_PROMPT || value < 3 || value >= VOCAB_END) {
         receiving = -1;
         return;
