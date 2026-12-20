@@ -60,8 +60,38 @@ OP(swigluG) {
     P(3)[i]+=g*P(1)[i]*s*(1+x*(1-s));
     P(4)[i]+=g*x*s;
 }
+// Packed rows restart at each sequence boundary, including for odd lengths.
+// lane 0 is dense, lanes 1 and 2 select positions 0,2,... and 1,3,...
+inline uint laneWidth(uint n,uint lane) { return lane ? (n+2-lane)/2 : n; }
+inline uint fullRow(uint row,uint n,uint lane) {
+    if(!lane) return row;
+    uint width=laneWidth(n,lane);
+    return row/width*n+2*(row%width)+lane-1;
+}
+OP(subset) {
+    uint d=a[2];
+    P(1)[i]+=P(0)[fullRow(i/d,a[3],a[4])*d+i%d];
+}
+OP(restoreRows) {
+    uint d=a[2];
+    P(0)[fullRow(i/d,a[3],a[4])*d+i%d]+=P(1)[i];
+}
+inline uint packedIndex(uint i,uint d,uint n,uint lane) {
+    uint row=i/d;
+    return (row/n*laneWidth(n,lane)+(row%n)/2)*d+i%d;
+}
+OP(replaceRows) {
+    uint d=a[3], n=a[4], lane=a[5];
+    if((i/d%n)%2==lane-1) P(2)[i]=P(1)[packedIndex(i,d,n,lane)];
+    else P(2)[i]=P(0)[i];
+}
+OP(replaceGrad) {
+    uint d=a[3], n=a[4], lane=a[5];
+    if((i/d%n)%2==lane-1) P(1)[packedIndex(i,d,n,lane)]+=P(2)[i];
+    else P(0)[i]+=P(2)[i];
+}
 OP(rope) {
-    uint j=i*2, p=((j/a[3])%a[4])*a[5]+j%a[5];
+    uint j=i*2, p=(fullRow(j/a[3],a[4],a[7])%a[4])*a[5]+j%a[5];
     float c=P(2)[p],s=P(2)[p+1],x=P(0)[j],y=P(0)[j+1];
     if(a[6]) s=-s;
     P(1)[j]+=x*c-y*s;
@@ -94,7 +124,7 @@ OP(lossGrad) {
 
 // Each query head has its own causal softmax. Two heads share K,V.
 OP(scores) {
-    uint d=a[3], h=a[4], n=a[5], row=i/(d/h), t=row%n;
+    uint d=a[3], h=a[4], n=a[5], row=fullRow(i/(d/h),n,a[6]), t=row%n;
     uint k=(row-t)*(d/2)+(i%(d/h))/2*h;
     device float *p=P(2)+i*n;
     float peak=-INFINITY,sum=0;
@@ -108,14 +138,14 @@ OP(scores) {
     for(uint j=0;j<=t;j++) p[j]/=sum;
 }
 OP(contextF) {
-    uint d=a[3], h=a[4], n=a[5], row=i/d, t=row%n;
+    uint d=a[3], h=a[4], n=a[5], row=fullRow(i/d,n,a[6]), t=row%n;
     uint k=(row-t)*(d/2)+(i%d)/(2*h)*h+i%h;
     float z=0;
     for(uint j=0;j<=t;j++,k+=d/2) z+=P(0)[i/h*n+j]*P(1)[k];
     P(2)[i]+=z;
 }
 OP(scoresG) {
-    uint d=a[5], h=a[6], n=a[7], row=i/(d/h), t=row%n;
+    uint d=a[5], h=a[6], n=a[7], row=fullRow(i/(d/h),n,a[8]), t=row%n;
     uint k=(row-t)*(d/2)+(i%(d/h))/2*h;
     float avg=0;
     for(uint l=i*h;l<(i+1)*h;l++) avg+=P(0)[l]*P(1)[l];
@@ -127,9 +157,12 @@ OP(scoresG) {
 }
 OP(kvG) {
     uint d=a[6], h=a[7], n=a[8], row=i/(d/2), t=row%n;
-    uint q=row*d+(i%(d/2))/h*2*h+i%h;
+    // Sum only packed queries whose original position can attend to t.
+    uint lane=a[9], width=laneWidth(n,lane);
+    uint start=lane ? (t+2-lane)/2 : t;
+    uint q=(row/n*width+start)*d+(i%(d/2))/h*2*h+i%h;
     float k=0,v=0;
-    for(uint j=t;j<n;j++,q+=d) {
+    for(uint j=start;j<width;j++,q+=d) {
         for(uint l=q;l<=q+h;l+=h) {
             k+=P(0)[l/h*n+t]*P(1)[l];
             v+=P(2)[l/h*n+t]*P(3)[l];

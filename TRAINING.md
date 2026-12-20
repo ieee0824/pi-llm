@@ -16,6 +16,8 @@ Goでバッチ単位の演算順序を組み、cgoとObjective-C経由でMetal�
 
 通常のTransformerとWhiteMatterが対象。句生成タスク（phrase）、`--names`、各種 `fit-*` はCPUを使う。Metalの作業領域は最大2 GiB。超過時はバッチや言語モデルの系列長を小さくする。GPUが利用できない場合はエラーで停止する。[M2での比較と再現手順](experiments/2026-12-20-metal.md)を参照。
 
+WhiteMatterでは各巡回で対象の偶数位置または奇数位置だけをまとめて計算し、最後の2巡より前では未使用の第5層出力を省く。`--device metal` で自動的に有効になる。[最適化前後の速度とメモリ使用量](experiments/2026-12-20-metal-parity.md)に比較手順を記載した。
+
 ## 保存と再開
 
 [READMEの関係モデルの例](README.md)を途中で止める場合、次のように実行できる。
