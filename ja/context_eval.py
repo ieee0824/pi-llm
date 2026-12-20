@@ -18,7 +18,7 @@ def rot(x,p):
     return mx.stack([a*c-b*s,a*s+b*c],axis=-1).reshape(x.shape)
 def att(q,k,v,causal=False):
     return mx.fast.scaled_dot_product_attention(q,k,v,scale=H**-.5,mask='causal' if causal else None)
-def hidden(m,data,allpos=False):
+def hidden(m,data,allpos=False,return_prefix=False):
     x=m.embed(data)
     batch,n=data.shape
     if not isinstance(m,Ten):
@@ -36,6 +36,8 @@ def hidden(m,data,allpos=False):
     kv=mx.broadcast_to(m.boundary,(2,2,batch,D//(2*H),1,H))
     outputs=[]
     for pos in range(n):
+        if return_prefix and pos==n-1:
+            return kv
         h=x[:,pos]
         states=[]
         for i,layer in enumerate(m.layers):

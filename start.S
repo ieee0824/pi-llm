@@ -30,7 +30,9 @@ _start:
 .balign 4
 .global weights
 weights:
-#ifdef MERGED
+#ifdef KIN
+    @ FP32 arrays compiled into kin.c
+#elif defined(MERGED)
 .incbin "ja/merged/weights.bin"
 #elif defined(HUNDRED)
 .incbin "ja/hundred/weights.bin"

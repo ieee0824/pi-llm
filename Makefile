@@ -215,3 +215,13 @@ score-fold:
 	clang $(PAIRFLAGS) -DMERGED -DFOLD_ONLY ja/score_pair.c -o build/merged/fold/pair
 	python3 ja/pair_data.py | build/merged/fold/pair > build/merged/fold/paired.log
 	tail -1 build/merged/fold/paired.log
+
+.PHONY: kin
+kin:
+	mkdir -p build/kinpi
+	python3 ja/kin_export.py > build/kinpi/model.h
+	clang $(ARM) -DKIN -O3 -ffreestanding -fno-math-errno -Wall -Wextra -c kin.c -o build/kinpi/kin.o
+	clang $(ARM) -DKIN -c start.S -o build/kinpi/start.o
+	clang $(ARM) -c cache.S -o build/kinpi/cache.o
+	$(LD_LLD) -T link.ld build/kinpi/start.o build/kinpi/kin.o build/kinpi/cache.o -o build/kinpi/kernel.elf
+	llvm-objcopy -O binary build/kinpi/kernel.elf build/kinpi/kernel.img

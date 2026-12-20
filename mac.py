@@ -58,7 +58,7 @@ def write_all(fd, data):
         data = data[n:]
 
 
-def run(port, command, prompt=None):
+def run(port, command, prompt=None, kin=False):
     fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
     old = termios.tcgetattr(fd)
     try:
@@ -66,7 +66,7 @@ def run(port, command, prompt=None):
         settings = termios.tcgetattr(fd)
         settings[4] = settings[5] = termios.B115200
         termios.tcsetattr(fd, termios.TCSAFLUSH, settings)
-        if prompt is not None:
+        if prompt is not None or kin:
             write_all(fd, b"!")
             response = b""
             deadline = time.monotonic() + 8
@@ -76,6 +76,11 @@ def run(port, command, prompt=None):
                     if not chunk:
                         sys.exit("USB disconnected")
                     response += chunk
+            if kin and b"Pi-LLM ready kin-v1 ja-wm4k " not in response:
+                sys.exit("Pi が4K関係モデルで応答しません。接続を確認してください。")
+        if prompt is not None:
+            if b"Pi-LLM ready kin-v1 " in response:
+                sys.exit("4K関係モデルには python3 kin_usb.py --help を使ってください。")
             hundred = any(b"Pi-LLM ready prompt-v2 " + name + b" " in response
                           for name in (b"ja-wm100", b"ja-wm45"))
             if not hundred and b"Pi-LLM ready prompt-v1" not in response:

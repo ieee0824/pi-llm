@@ -1,6 +1,8 @@
 // A colon starts a frame, followed by lowercase hex digits per ID
 // and a newline. No payload byte can trigger a legacy single-key command.
-#ifdef WHITEMATTER
+#ifdef KIN
+enum { MAX_PROMPT = 127, VOCAB_END = 22 };
+#elif defined(WHITEMATTER)
 enum { MAX_PROMPT = 80, VOCAB_END = WM_END };
 #elif defined(JAPANESE)
 enum { MAX_PROMPT = 80, VOCAB_END = 247 };
