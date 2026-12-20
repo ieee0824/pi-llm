@@ -227,3 +227,21 @@ func (p *report) swaps() {
 		}
 	}
 }
+
+// SwapRows returns the full input and answer for each person in each test world.
+func SwapRows(n, k int) [][]int {
+	var rows [][]int
+	for _, w := range worlds(n, k) {
+		var prefix []int
+		for i, p := range w.people {
+			prefix = append(prefix, p, w.colors[i])
+		}
+		for _, s := range w.swaps {
+			prefix = append(prefix, s[:]...)
+		}
+		for _, p := range w.people {
+			rows = append(rows, append(slices.Clone(prefix), 18, p, w.final[p]))
+		}
+	}
+	return rows
+}

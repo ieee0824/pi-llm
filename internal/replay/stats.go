@@ -189,3 +189,11 @@ func (p *report) paired() {
 		}
 	}
 }
+
+// Random exposes the historical sampling conventions to corpus generators.
+type Random = stream
+
+func NewRandom(seed int) *Random                 { return seeded(seed) }
+func (r *stream) Below(n int) int                { return r.below(n) }
+func (r *stream) Uniform() float64               { return r.uniform() }
+func (r *stream) Sample(pool []int, k int) []int { return r.sample(pool, k) }
