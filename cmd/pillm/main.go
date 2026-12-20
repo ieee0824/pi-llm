@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/ieee0824/pi-llm/internal/prepare"
 	"github.com/ieee0824/pi-llm/internal/replay"
 )
 
@@ -13,8 +14,12 @@ func run(a []string) error {
 pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
 pillm phrase PROMPT | --check
 pillm report
+pillm prepare --help
 pillm test-kin`)
 		return nil
+	}
+	if a[0] == "prepare" {
+		return prepare.Run(a[1:])
 	}
 	if len(a) == 1 && a[0] == "report" {
 		m, e := loadDiary()

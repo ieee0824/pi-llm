@@ -241,3 +241,8 @@ func (p *report) infer(predict Predict, exp, task, seed, mode string, rs []scene
 	p.add(exp, "Go 正解率", task, mode, seed, hits, len(rs), replayed)
 	p.add(exp, "MLX との一致率", task, mode, seed, same, len(rs), replayed)
 }
+
+// HeldPair and Trace use the same split and last-update rule as evaluation.
+func HeldPair(a, b int) bool                       { return held(a, b) }
+func Trace(facts [][]int, q int, path []int) []int { return trace(facts, q, path) }
+func KinVocabulary() ([]string, []string)          { return slices.Clone(labels), slices.Clone(rels) }

@@ -230,7 +230,7 @@ kin:
 PILLM = build/pillm
 .PHONY: cli test-kin
 cli: $(PILLM)
-$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/replay/*.go internal/replay/*.html)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html)
 	mkdir -p build
 	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
 
@@ -246,6 +246,31 @@ build/hundred/pair.u16: build/hundred/dataset.json $(PILLM)
 .PHONY: test-go
 test-go:
 	CGO_ENABLED=0 go test -buildvcs=false ./...
+
+.PHONY: prepare prepare-books verify-prepare
+prepare: cli
+	$(PILLM) prepare exercises
+	$(PILLM) prepare corpus
+
+prepare-books: cli
+	$(PILLM) prepare books
+
+# Offline integration check with the historical book and FP32 caches.
+verify-prepare: prepare-books
+	$(PILLM) prepare exercises
+	$(PILLM) prepare remap
+	$(PILLM) prepare fold
+	$(PILLM) prepare widen
+	$(PILLM) prepare check-widen
+	set -e; for m in wm ten hundred merged; do \
+		$(PILLM) prepare quantize $$m; \
+		$(PILLM) prepare reference $$m; \
+		cmp build/prepare/$$m/weights.bin ja/$$m/weights.bin; \
+		cmp build/prepare/$$m/reference.h ja/$$m/reference.h; \
+	done
+	set -e; for m in wm ten hundred; do \
+		cmp build/prepare/$$m/validation.u16 ja/$$m/validation.u16; \
+	done
 
 .PHONY: report
 report: cli

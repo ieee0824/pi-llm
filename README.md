@@ -18,6 +18,10 @@ build/pillm phrase --check
 
 [4専門モデルの短文生成](ja/phrase/README.md)は Mac 上で実行する。上の例では「朝、結は庭で花を植える。」と表示する。
 
+## Goで教材とPi用の重みを作る
+
+`make prepare` で合成物語、語彙、関係・交換・短文生成の教材を `build/prepare/` に出力する。青空文庫の教材は `make prepare-books` で別途生成する。学習済みFP32モデルがある場合は、例えば `build/pillm prepare quantize wm` でPi用のINT8重みを作れる。[入力ファイルと照合方法](MIGRATION.md)を参照。
+
 ## 過去の実験をGoで再評価する
 
 ```sh

@@ -162,3 +162,17 @@ func (p *report) boxes() {
 		}
 	}
 }
+
+// BoxRows expands the fixed split manifest in the original counterfactual order.
+func BoxRows() (rows map[string][][]int, lex []string, err error) {
+	defer guard(&err)
+	data, tokens := boxData()
+	rows = map[string][][]int{}
+	for part, boxes := range data {
+		for _, b := range boxes {
+			q := []int{b.a, b.b}[b.query]
+			rows[part] = append(rows[part], []int{b.a, 18, b.x, 19, b.b, 18, b.y, 19, 21 - b.swap, 19, q, 18, b.answer()})
+		}
+	}
+	return rows, tokens, nil
+}
