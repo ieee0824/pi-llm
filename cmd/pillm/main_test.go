@@ -113,3 +113,22 @@ func TestPixelAFrame(t *testing.T) {
 		t.Fatal("accepted more than 80 tokens")
 	}
 }
+
+func TestPixelLength(t *testing.T) {
+	for n, w := range map[int]string{1: ":80010103\n", 512: ":82000103\n", 1024: ":84000103\n"} {
+		got, err := pixelLength(":0103\n", n)
+		if err != nil || got != w {
+			t.Fatalf("%d %q %v", n, got, err)
+		}
+	}
+	for _, args := range [][]string{{"--length", "0", "猫"}, {"--length", "1025", "猫"}, {"--length", "x", "猫"}, {"--length", "42"}, {"--length", "2", "--ping"}, {"--length", "4", "--length", "2", "猫"}} {
+		if usb(args) == nil {
+			t.Fatal(args)
+		}
+	}
+	var tx bytes.Buffer
+	d := device{&tx, bufio.NewReader(strings.NewReader("Pi-LLM ready prompt-v2 pixel-a stats-v1\r\n"))}
+	if _, err := d.commandLength("prompt", "", []string{"猫"}, 512); err == nil || tx.String() != "!" {
+		t.Fatal("old firmware was sent a length request")
+	}
+}

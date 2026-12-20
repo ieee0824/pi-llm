@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -83,6 +85,17 @@ func (d *device) exchange(req string) (string, error) {
 	return readReply(d.reader, req == "!")
 }
 func (d *device) command(mode, ask string, args []string) (string, error) {
+	return d.commandLength(mode, ask, args, 0)
+}
+
+func pixelLength(frame string, length int) (string, error) {
+	if length < 1 || length > 1024 || !strings.HasPrefix(frame, ":") {
+		return "", fmt.Errorf("expected 1..1024 output characters and a prompt frame")
+	}
+	return fmt.Sprintf(":%04x%s", 0x8000+length, frame[1:]), nil
+}
+
+func (d *device) commandLength(mode, ask string, args []string, length int) (string, error) {
 	if ask != "" || mode == "prompt" {
 		ready, e := d.exchange("!")
 		if e != nil {
@@ -95,10 +108,16 @@ func (d *device) command(mode, ask string, args []string) (string, error) {
 		if (ask != "") != (model == "kin") {
 			return "", fmt.Errorf("モデルと入力形式が異なります。4K版は --ask を使用してください")
 		}
+		if length != 0 && (model != "pixel-a" || !slices.Contains(strings.Fields(ready), "len1024")) {
+			return "", fmt.Errorf("--length requires Pixel A firmware with len1024")
+		}
 		if ask != "" {
 			mode, e = kinPrompt(args, ask)
 		} else {
 			mode, e = promptFrame(model, args[0])
+			if e == nil && length != 0 {
+				return pixelLength(mode, length)
+			}
 		}
 		if e != nil {
 			return "", e
@@ -153,6 +172,7 @@ func (d *device) stream(mode string, dst io.Writer) error {
 }
 func usb(a []string) error {
 	var port, ask, mode string
+	var length int
 	var args []string
 	for len(a) > 0 {
 		k := a[0]
@@ -161,6 +181,16 @@ func usb(a []string) error {
 		case "--":
 			args = append(args, a...)
 			a = nil
+		case "--length":
+			if len(a) == 0 || length != 0 {
+				return fmt.Errorf("--length requires one value")
+			}
+			n, e := strconv.Atoi(a[0])
+			if e != nil || n < 1 || n > 1024 {
+				return fmt.Errorf("--length must be 1..1024")
+			}
+			length = n
+			a = a[1:]
 		case "--ask", "--port":
 			if len(a) == 0 || a[0] == "" {
 				return fmt.Errorf("%s requires a value", k)
@@ -182,6 +212,9 @@ func usb(a []string) error {
 			}
 			args = append(args, k)
 		}
+	}
+	if length != 0 && (ask != "" || mode != "" || len(args) != 1) {
+		return fmt.Errorf("--length requires one prompt")
 	}
 	if mode != "" && (len(args) > 0 || ask != "") {
 		return fmt.Errorf("conflicting commands")
@@ -218,7 +251,7 @@ func usb(a []string) error {
 		if mode == "kin-bench" {
 			return kinBench(&d)
 		}
-		req, e := d.command(mode, ask, args)
+		req, e := d.commandLength(mode, ask, args, length)
 		if e != nil {
 			return e
 		}

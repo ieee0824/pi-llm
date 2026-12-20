@@ -63,6 +63,11 @@ func pixelPlan(m *model, batch, n int, c pixelCodec) *graph {
 }
 
 func (gpu *metalDevice) pixelBatch(m *model, c pixelCodec, batch [][]symbol, train bool) (metrics, error) {
+	return gpu.pixelContext(m, c, batch, nil, train)
+}
+
+// context counts unscored prefix symbols, including the first input.
+func (gpu *metalDevice) pixelContext(m *model, c pixelCodec, batch [][]symbol, context []int, train bool) (metrics, error) {
 	var r metrics
 	n := 0
 	for _, seq := range batch {
@@ -90,7 +95,9 @@ func (gpu *metalDevice) pixelBatch(m *model, c pixelCodec, batch [][]symbol, tra
 				} else {
 					a[gpu.ids+off] = float32(z[k])
 				}
-				a[gpu.labels+off] = float32(seq[j+1][k])
+				if context == nil || j+1 >= context[i] {
+					a[gpu.labels+off] = float32(seq[j+1][k])
+				}
 			}
 		}
 	}

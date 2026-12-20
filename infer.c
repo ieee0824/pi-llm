@@ -27,7 +27,13 @@ static void usb_poll(void) {}
 #define EMBEDDING(t, i) w->embed[t][i]
 #define ATT_SCALE 0.35355339f
 #ifdef PIXEL_A
-enum { D = 96, F = 320, L = 5, K = 48, V = 4352, T = 112, H = 8, CHANNELS = 2 };
+enum { D = 96, F = 320, L = 5, K = 48, V = 4352,
+       T = (PIXEL_LOCAL && PIXEL_WINDOW > 256) ? 512 : 256, H = 8, CHANNELS = 2 };
+enum { WINDOW = PIXEL_LOCAL ? PIXEL_WINDOW : T,
+       OVERLAP = PIXEL_LOCAL ? PIXEL_OVERLAP : 32 };
+_Static_assert(OVERLAP > 0 && OVERLAP < WINDOW && WINDOW <= T &&
+               (WINDOW - OVERLAP) % 2 == 0, "invalid replay window");
+_Static_assert(sizeof rope / sizeof rope[0] >= T, "short RoPE table");
 typedef struct {
   float pre[D], router[CHANNELS][L][3][D], bias[CHANNELS][L], post[D];
   float proj[CHANNELS][K][D];
@@ -77,22 +83,7 @@ static void print(const char *s) {
 
 #endif
 
-// Range reduction to [-ln(2)/2, ln(2)/2] followed by a Taylor polynomial.
-static float exponential(float z) {
-  if (z < -80)
-    return 0;
-  if (z > 80)
-    z = 80;
-  int n = (int)(z * 1.44269504f + (z < 0 ? -0.5f : 0.5f));
-  union {
-    unsigned bits;
-    float f;
-  } scale = {(unsigned)(127 + n) << 23};
-  float r = z - n * 0.69314718f;
-  return scale.f *
-         (1 + r * (1 + r * (0.5f + r * (0.16666667f +
-                                        r * (0.04166667f + r * 0.00833333f)))));
-}
+#include "exponential.h"
 
 static float dot(const float *u, const float *v, int n) {
   float s = 0;
@@ -243,15 +234,75 @@ static void forward(int token_id, int pos) {
 #ifdef PIXEL_A
 // On the wire and in the piece table, IDs 0..2 are reserved. The model
 // itself has no BOS/EOS. Generate whole characters for the USB terminal.
+#include "pixel_sample.h"
+_Static_assert((int)PIXEL_MAX_OUTPUT <= (int)PIXEL_HISTORY, "sampler history too short");
+_Static_assert((MAX_PROMPT + PIXEL_MAX_OUTPUT) * 4 + 128 < sizeof transcript,
+               "response does not fit USB replay buffer");
+_Static_assert(PIXEL_K >= 0 && PIXEL_K <= 64, "use 0 for all or 1..64");
+_Static_assert(PIXEL_TEMP >= 0 && PIXEL_PENALTY >= 1, "invalid sampler");
+_Static_assert(PIXEL_MIN_P >= 0 && PIXEL_MIN_P <= 1, "invalid min-p");
+static PixelSampler sampler;
+#if PIXEL_PROMPT_CACHE
+// Experimental exact prefix cache. Wire IDs use a 259 offset for full
+// characters. Only the original prompt can supply the next character.
+static const int *source;
+static int source_length;
+static void recall_prompt(void) {
+  int total = source_length + (int)sampler.count;
+  int best = 0, candidate = 0;
+  for (int i = 4; i < source_length; ++i) {
+    int n = 0;
+    while (n < i && i < total - n - 1) {
+      int pos = total - n - 1;
+      int id = pos < source_length ? source[pos] :
+               259 + sampler.history[pos - source_length];
+      if (source[i - n - 1] != id) break;
+      ++n;
+    }
+    if (n > best) {
+      best = n;
+      candidate = source[i];
+    } else if (n == best && source[i] != candidate) {
+      candidate = 0;
+    }
+  }
+  if (best >= 4 && candidate >= 259 && candidate < V + 3)
+    logits[candidate-3] += 2.77258872f; // 4 bits in natural-log units
+}
+#endif
+#if PIXEL_GUARD
+_Static_assert(OPEN_QUOTE_ID >= 259 && CLOSE_QUOTE_ID >= 259 &&
+               OPEN_QUOTE_ID < V+3 && CLOSE_QUOTE_ID < V+3, "quote IDs missing");
+static int quoted;
+static void guard_text(void) {
+  logits[(quoted ? OPEN_QUOTE_ID : CLOSE_QUOTE_ID)-3] = -1e20f;
+#if PIXEL_GUARD >= 2
+  // Do not complete a third immediately adjacent copy of a short phrase.
+  const unsigned short *h = sampler.history;
+  int n = sampler.count;
+  for (int k = 2; k <= 8 && 3*k <= n+1; ++k) {
+    int j = n-3*k+1;
+    while (j < n-k && h[j] == h[j+k]) ++j;
+    if (j == n-k) logits[256+h[n-k]] = -1e20f;
+  }
+#endif
+}
+#endif
 static int sample(void) {
   norm(weights.final);
-  int best = 256;
   for (int i = 256; i < V; i++) {
     if ((i & 127) == 0) usb_poll();
     logits[i] = dot(weights.embed[i], y, D);
-    if (logits[i] > logits[best]) best = i;
   }
-  return best + 3;
+#if PIXEL_PROMPT_CACHE
+  recall_prompt();
+#endif
+  if (PIXEL_SUFFIX) pixel_suffix(&sampler, logits + 256);
+#if PIXEL_GUARD
+  guard_text();
+#endif
+  return 259 + pixel_pick(&sampler, logits + 256, V - 256, PIXEL_TEMP,
+                          PIXEL_K, PIXEL_PENALTY);
 }
 #else
 static unsigned seed = 42;
@@ -346,14 +397,25 @@ static void story(const int *prefix, int length) {
   print("pi-llm / stories260K\n");
 #endif
 #ifdef PIXEL_A
+  pixel_start(&sampler, PIXEL_SEED);
+#if PIXEL_GUARD
+  quoted = 0;
+#endif
+  int history[OVERLAP], window_pos = 0;
+  int requested = prefix == custom ? (int)custom_output : 0;
   int token_id = prefix[1];
   print(piece[token_id]);
   prefix++;
   length--;
-#else
-  int token_id = 1;
+  int steps = requested ? length - 1 + requested : 112;
+#if PIXEL_PROMPT_CACHE
+  source = prefix;
+  source_length = length;
 #endif
-  for (int pos = 0; pos < T; pos++) {
+#else
+  int token_id = 1, steps = T;
+#endif
+  for (int pos = 0; pos < steps; pos++) {
     usb_poll();
     if (command == 'r' || command == 'c' || command == 'B')
       return;
@@ -366,7 +428,21 @@ static void story(const int *prefix, int length) {
     unsigned start = NOW;
 #endif
 #ifdef PIXEL_A
-    forward(token_id - 3, pos);
+    // Rebuild the boundary and all sweeps at the training length. Keep
+    // sampler state and outer prompt/response positions across windows.
+    if (window_pos == WINDOW) {
+      window_pos = 0;
+      for (int j = pos - OVERLAP; j < pos; ++j) {
+        if (command == 'r' || command == 'c') return;
+        forward(history[j % OVERLAP], window_pos++);
+      }
+    }
+    history[pos % OVERLAP] = token_id - 3;
+#if PIXEL_GUARD
+    if (token_id == OPEN_QUOTE_ID) quoted = 1;
+    if (token_id == CLOSE_QUOTE_ID) quoted = 0;
+#endif
+    forward(token_id - 3, window_pos++);
 #else
     forward(token_id, pos);
 #endif
@@ -382,7 +458,6 @@ static void story(const int *prefix, int length) {
     const char *s = piece[token_id];
 #ifdef PIXEL_A
     print(s);
-    if (generated == 16) break;
 #else
     print(s + (pos == 0 && *s == ' '));
 #endif
