@@ -230,7 +230,7 @@ kin:
 PILLM = build/pillm
 .PHONY: cli test-kin
 cli: $(PILLM)
-$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/replay/*.go internal/replay/*.html)
 	mkdir -p build
 	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
 
@@ -246,3 +246,7 @@ build/hundred/pair.u16: build/hundred/dataset.json $(PILLM)
 .PHONY: test-go
 test-go:
 	CGO_ENABLED=0 go test -buildvcs=false ./...
+
+.PHONY: report
+report: cli
+	$(PILLM) report

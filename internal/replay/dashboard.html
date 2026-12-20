@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi-LLM 実験記録</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6f0;margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:#1a3435;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:26px 4% 60px}header,.line,.toolbar,nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,.line{justify-content:space-between}
+header{border-bottom:1px solid #c7d3cd;padding-bottom:20px}strong,small{font-weight:600;letter-spacing:.05em}small,.muted,label{color:#506562}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.03em;margin:22px 0 4px}h2{font-size:18px;margin:0}p{margin:5px 0 15px}a{color:#126260;margin-left:12px}nav{margin:22px 0;gap:6px}button,select,input{font:inherit;color:inherit;padding:7px 12px;border:1px solid #cfdbd6;background:white;border-radius:8px;max-width:100%}button,select{cursor:pointer}button[aria-pressed=true]{background:#123d3b;color:white;border-color:#123d3b}button:hover{border-color:#14766a}
+section{background:white;border:1px solid #dce3de;border-radius:14px;margin:16px 0;padding:clamp(14px,3vw,28px)}
+.toolbar{padding-bottom:18px;border-bottom:1px solid #dce3de}label{display:grid;gap:4px;font-size:13px;min-width:0;flex:1 1 155px}select,input{font-size:15px;color:#1a3435}
+.chart{display:grid;gap:10px;margin:14px 0 18px}.bar{display:grid;grid-template-columns:minmax(110px,25%) 1fr 95px;align-items:center;gap:14px}.track{height:17px;background:#eef2ef;position:relative;border-radius:3px}.fill,.span,.dot,.zero{position:absolute}.fill{height:100%;border-radius:3px;background:#16796e}.negative{background:#ac5b3d}.span{height:2px;top:8px;background:#15292e}.dot{width:7px;height:7px;top:5px;border-radius:50%;background:#15292e;outline:1px solid #fff;transform:translateX(-50%)}.zero{height:100%;width:1px;background:#75918c}
+.value{text-align:right;font-weight:650}.name{font-size:14px;overflow-wrap:anywhere}.muted{font-size:13px}.scroll{overflow:auto;max-height:470px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;text-align:left}th,td{padding:10px 12px;border-bottom:1px solid #e6ebe8}th{background:#eff5f0;position:sticky;top:0}tr:hover{background:#f5f9f5}summary{cursor:pointer}#question{margin-top:18px;line-height:2;overflow-wrap:anywhere}.wrong{color:#a74a2c}.right{color:#116858}
+@media(max-width:620px){.bar{grid-template-columns:1fr 90px;gap:4px}.track{grid-row:2;grid-column:1/-1}.chart{gap:14px}nav{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}nav button{white-space:nowrap}main{padding:16px 3%}label{flex-basis:135px}}
+</style>
+<main>
+<header><strong>PI-LLM　/　実験記録</strong><div><a href="summary.md">集計表</a><a href="scores.csv" download>CSV</a><a href="summary.json" download>JSON</a></div></header>
+<nav id="nav" aria-label="実験"></nav>
+<h1 id="title"></h1><p id="intro"></p>
+<section>
+<div class="toolbar">
+<label>指標<select id="metric"></select></label><label>条件<select id="condition"></select></label>
+<label>試行<select id="seed"></select></label><label>方式を検索<input id="filter" type="search" placeholder="すべての方式"></label>
+</div>
+<div class="line" style="margin-top:20px"><h2 id="caption"></h2><span class="muted" id="count"></span></div>
+<div class="chart" id="chart"></div>
+<div class="muted" id="legend"></div>
+</section>
+<section>
+<div class="line"><h2>試行ごとの結果</h2><button id="export">表示中の行を保存</button></div>
+<p class="muted">再実行は重みから生成。再採点は予測・観測値から計算。記録値は当時の集計を表示。</p>
+<div class="scroll"><table><thead><tr><th>条件</th><th>方式</th><th>Seed</th><th>値</th><th>正解 / 全件</th><th>根拠</th></tr></thead><tbody id="body"></tbody></table></div>
+</section>
+<section id="examples" hidden>
+<div class="line"><h2>保存された予測の例</h2><div><button id="prev">前へ</button> <span id="index"></span> <button id="next">次へ</button></div></div>
+<div class="muted" id="exampleNote"></div><div id="question"></div><div id="answer"></div>
+</section>
+<p class="muted">試行平均は各シードを同じ重みで集計。条件をまたぐ合算はしていません。実験ごとに教材と評価指標が異なります。</p>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+function node(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+function options(id,values,start){
+ const el=$(id);el.replaceChildren();
+ for(const v of new Set(values)){const opt=node('option',v);opt.value=v;el.append(opt)}
+ if(values.includes(start))el.value=start;
+}
+let exp,groups,visible,examples,pos;
+const preferred={hardware:"4件合計",mix4:'異種',multi:'3人・2回',recurrent:'6人・1000回',kin:'持ち主→親→場所',context:'last55',relations:'refine5',identity:'ico'};
+function choose(s){
+ exp=s;groups=data.Groups.filter(g=>g.Experiment===s.ID);
+ $('title').textContent=s.Title;$('intro').textContent=s.Info;$('filter').value='';
+ for(const b of $('nav').children)b.setAttribute('aria-pressed',String(b.textContent===s.Title));
+ options('metric',groups.map(g=>g.Metric),s.Metric);changeMetric();
+}
+function changeMetric(){
+ const rows=groups.filter(g=>g.Metric===$('metric').value);
+ options('condition',[...rows.map(g=>g.Condition),'全条件'],preferred[exp.ID]||rows[0].Condition);
+ options('seed',['全試行',...rows.flatMap(g=>g.Trials.map(t=>t.Seed)).filter(Boolean)]);
+ render();
+}
+function part(parent,cls,x,width){const n=node('span','',cls);n.style.left=x+'%';if(width!==undefined)n.style.width=width+'%';parent.append(n)}
+function render(){
+ const metric=$('metric').value,condition=$('condition').value,seed=$('seed').value,query=$('filter').value.toLowerCase();
+ const all=condition==='全条件',rows=[];
+ for(const g of groups){
+ if(g.Metric!==metric||(!all&&g.Condition!==condition)||!g.Model.toLowerCase().includes(query))continue;
+ const trials=g.Trials.filter(t=>seed==='全試行'||seed===t.Seed);
+ if(trials.length)rows.push({...g,Trials:trials,Mean:trials.reduce((a,t)=>a+t.Value,0)/trials.length});
+ }
+ visible=rows.flatMap(g=>g.Trials);
+ const pct=visible.length>0&&(visible[0].Total>0||['正解率','担当比率 (%)','正解率・下限','正解率・上限'].includes(metric))&&exp.ID!=='paired';
+ const unit=pct?'%':'',fmt=x=>x.toFixed(pct?2:5)+unit;
+ const values=visible.map(t=>t.Value),lo=Math.min(0,...values),hi=Math.max(pct?100:0,...values);
+ const scale=x=>100*(x-lo)/(hi-lo||1);
+ $('caption').textContent=metric+'　/　'+condition;
+ $('count').textContent=rows.length+' 系列　'+visible.length+' 行';
+ $('chart').replaceChildren();$('body').replaceChildren();
+ $('legend').textContent=rows.length?'棒は平均、点は各試行。横軸 '+fmt(lo)+' 〜 '+fmt(hi)+'。':'一致する結果がありません。';
+ for(const g of rows){
+ const bar=node('div','','bar'),track=node('div','','track');
+ part(track,'fill'+(g.Mean<0?' negative':''),scale(Math.min(0,g.Mean)),Math.abs(scale(g.Mean)-scale(0)));
+ if(lo<0)part(track,'zero',scale(0));
+ if(g.Trials.length>1){
+ part(track,'span',scale(g.Low),scale(g.High)-scale(g.Low));
+ for(const t of g.Trials)part(track,'dot',scale(t.Value));
+ }
+ bar.append(node('div',(all?g.Condition+' / ':'')+g.Model,'name'),track,node('div',fmt(g.Mean),'value'));$('chart').append(bar);
+ for(const t of g.Trials){
+ const tr=node('tr','');
+ for(const value of [g.Condition,t.Model,t.Seed||'—',fmt(t.Value),t.Total?t.Hits+' / '+t.Total:'—',t.Source])tr.append(node('td',value));
+ $('body').append(tr);
+ }
+ }
+ examples=data.Samples.filter(s=>s.Experiment===exp.ID&&rows.some(g=>g.Model===s.Model&&g.Condition===s.Condition&&g.Trials.some(t=>t.Seed===s.Seed)));
+ $('examples').hidden=!examples.length;if(examples.length)show(0);
+}
+function show(i){
+ pos=(i+examples.length)%examples.length;const s=examples[pos];
+ $('index').textContent=(pos+1)+' / '+examples.length;
+ $('exampleNote').textContent=s.Model+'　Seed '+s.Seed+'　各方式・条件で正答と誤答をそれぞれ最大2件抜粋';
+ $('question').textContent=s.Prompt;
+ $('answer').replaceChildren(node('b','正解　'+s.Gold+'　　予測　'+s.Pred,s.Gold===s.Pred?'right':'wrong'));
+}
+$('export').onclick=()=>{
+ if(!visible.length)return;
+ const keys=Object.keys(visible[0]),lines=[keys,...visible.map(t=>keys.map(k=>t[k]))];
+ const csv=lines.map(line=>line.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=exp.ID+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+for(const s of data.Sections){const b=node('button',s.Title);b.onclick=()=>choose(s);$('nav').append(b)}
+$('prev').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1);
+$('metric').onchange=changeMetric;$('condition').onchange=$('seed').onchange=render;$('filter').oninput=render;
+choose(data.Sections[0]);
+</script></html>

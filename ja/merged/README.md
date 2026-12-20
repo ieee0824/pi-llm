@@ -11,7 +11,7 @@ build/pillm usb "ある日、黒猫は"
 build/pillm usb --replay
 ```
 
-起動イメージは `build/merged/kernel.img`。100M版の起動ファイルは `build/hundred/kernel.img`。識別応答は45M版が `ja-wm45 stats-v1`、100M版が `ja-wm100 stats-v1`。共通の語彙ファイルは [tokens.json](../hundred/tokens.json)。通常は12〜32トークン生成する。初回起動時の実機検査は `python3 ja/check_ten.py --merged`。
+起動イメージは `build/merged/kernel.img`。100M版の起動ファイルは `build/hundred/kernel.img`。識別応答は45M版が `ja-wm45 stats-v1`、100M版が `ja-wm100 stats-v1`。共通の語彙ファイルは [tokens.json](../hundred/tokens.json)。通常は12〜32トークン生成する。初回起動時の実機検査は `build/pillm usb --check`。
 
 ## 学習と比較条件
 

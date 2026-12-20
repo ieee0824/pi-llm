@@ -67,7 +67,7 @@ PI_LLM_HUNDRED=wide python3 ja/export_wm.py
 
 ```sh
 make test-hundred
-python3 ja/check_ten.py --hundred
+build/pillm usb --check
 ```
 
 2行目は実機を起動した直後に実行する。起動時の生成文とQEMUの出力を比較し、4件のプロンプトに対する生成と再表示を照合する。
