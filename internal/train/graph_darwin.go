@@ -10,7 +10,18 @@ import (
 // A tensor is a pair of offsets (value and adjoint) into one shared
 // float32 arena. Rows are batch-major, then time, then feature.
 type tensor struct{ x, g, n int }
+type sweepMode int
+
+const (
+	fullSweep sweepMode = iota
+	compactSweep
+	trimmedSweep
+)
+
 type graph struct {
+	// length always describes the full KV cache. rows counts active queries.
+	// lane is 0 for dense, 1 for even and 2 for odd positions.
+	lane int
 	shape
 	rows, length, warm, size          int
 	ids, labels, losses, hits, angles int
@@ -69,8 +80,8 @@ func (g *graph) gate(x, u tensor) tensor {
 func (g *graph) rotate(x tensor) tensor {
 	y := g.new(x.n)
 	d := x.n / g.rows
-	g.fwd("rope", x.n/2, x.x, y.x, g.angles, d, g.length, g.h, 0)
-	g.back("rope", x.n/2, y.g, x.g, g.angles, d, g.length, g.h, 1)
+	g.fwd("rope", x.n/2, x.x, y.x, g.angles, d, g.length, g.h, 0, g.lane)
+	g.back("rope", x.n/2, y.g, x.g, g.angles, d, g.length, g.h, 1, g.lane)
 	return y
 }
 
@@ -79,11 +90,11 @@ func (g *graph) attention(q, k, v tensor) tensor {
 	heads := q.n / h
 	p := g.new(heads * n)
 	y := g.new(q.n)
-	g.fwd("scores", heads, q.x, k.x, p.x, d, h, n)
-	g.fwd("contextF", y.n, p.x, v.x, y.x, d, h, n)
-	g.back("kvG", k.n, p.g, q.x, p.x, y.g, k.g, v.g, d, h, n)
-	g.back("contextF", q.n, p.g, k.x, q.g, d, h, n)
-	g.back("scoresG", heads, y.g, y.x, v.x, p.x, p.g, d, h, n)
+	g.fwd("scores", heads, q.x, k.x, p.x, d, h, n, g.lane)
+	g.fwd("contextF", y.n, p.x, v.x, y.x, d, h, n, g.lane)
+	g.back("kvG", k.n, p.g, q.x, p.x, y.g, k.g, v.g, d, h, n, g.lane)
+	g.back("contextF", q.n, p.g, k.x, q.g, d, h, n, g.lane)
+	g.back("scoresG", heads, y.g, y.x, v.x, p.x, p.g, d, h, n, g.lane)
 	return y
 }
 
@@ -138,10 +149,13 @@ func (g *graph) shift(x tensor, slot int) tensor {
 	return y
 }
 
-func (g *graph) layers(x tensor, cache [4]tensor) (tensor, [5]tensor) {
+func (g *graph) layers(x tensor, cache [4]tensor, skipLast bool) (tensor, [5]tensor) {
 	var states [5]tensor
 	for i := range g.depth {
 		states[i] = x
+		if skipLast && i == g.depth-1 {
+			break
+		}
 		w := func(name string) tensor { return g.weights[fmt.Sprintf("layers.%d.%s.weight", i, name)] }
 		y := g.norm(x, w("att"))
 		q := g.rotate(g.linear(y, w("q")))
@@ -158,7 +172,34 @@ func (g *graph) layers(x tensor, cache [4]tensor) (tensor, [5]tensor) {
 	return x, states
 }
 
-func (g *graph) cyclic(x tensor) tensor {
+// Gather each subset once. The matching add back into x.g must survive
+// detachment of the warm sweeps along with the embedding lookup.
+func (g *graph) subset(x tensor, lane int) tensor {
+	n := g.length
+	rows := g.rows / n * ((n + 2 - lane) / 2)
+	y := g.new(rows * g.d)
+	g.fwd("subset", y.n, x.x, y.x, g.d, n, lane)
+	g.back("restoreRows", y.n, x.g, y.g, g.d, n, lane)
+	return y
+}
+
+// Replace one parity in a fresh snapshot so earlier attention calls can
+// still read the old cache during backpropagation.
+func (g *graph) replace(old, part tensor) tensor {
+	y := g.new(old.n)
+	g.fwd("replaceRows", y.n, old.x, part.x, y.x, g.d/2, g.length, g.lane)
+	g.back("replaceGrad", y.n, old.g, part.g, y.g, g.d/2, g.length, g.lane)
+	return y
+}
+
+func (g *graph) cyclic(x tensor, mode sweepMode) tensor {
+	denseRows := g.rows
+	compact := mode != fullSweep && g.length > 1
+	inputs := [2]tensor{x, x}
+	if compact {
+		inputs = [2]tensor{g.subset(x, 1), g.subset(x, 2)}
+	}
+	keep := len(g.reverse)
 	raw := g.pool([5]tensor{x, x, x, x, x})
 	var even tensor
 	turns := 4 + 2*g.warm
@@ -166,22 +207,38 @@ func (g *graph) cyclic(x tensor) tensor {
 		// Detach warm sweeps but keep the original embedding lookup.
 		// Subsequent shifts still accumulate boundary gradients.
 		if g.warm > 0 && turn == 2*g.warm {
-			g.reverse = g.reverse[:1]
+			g.reverse = g.reverse[:keep]
 		}
 		var cache [4]tensor
 		for i, v := range raw {
 			cache[i] = g.shift(v, i)
 		}
-		y, states := g.layers(x, cache)
+		input := inputs[turn%2]
+		if compact {
+			g.lane = 1 + turn%2
+			g.rows = input.n / g.d
+		}
+		y, states := g.layers(input, cache, mode == trimmedSweep && turn < turns-2)
 		if turn == turns-1 {
-			return g.choose(even, y)
+			if !compact {
+				return g.choose(even, y)
+			}
+			g.lane, g.rows = 0, denseRows
+			out := g.new(x.n)
+			for i, part := range []tensor{even, y} {
+				g.fwd("restoreRows", part.n, out.x, part.x, g.d, g.length, i+1)
+				g.back("subset", part.n, out.g, part.g, g.d, g.length, i+1)
+			}
+			return out
 		}
 		if turn == turns-2 {
 			even = y
 		}
-		// Compute dense rows, but commit only this parity after the sweep.
+		// Commit after all layers have read the previous snapshot.
 		for i, v := range g.pool(states) {
-			if turn%2 == 0 {
+			if compact {
+				raw[i] = g.replace(raw[i], v)
+			} else if turn%2 == 0 {
 				raw[i] = g.choose(v, raw[i])
 			} else {
 				raw[i] = g.choose(raw[i], v)
@@ -191,7 +248,7 @@ func (g *graph) cyclic(x tensor) tensor {
 	panic("missing final sweep")
 }
 
-func plan(m *model, batch, n, warm int) *graph {
+func plan(m *model, batch, n, warm int, mode sweepMode) *graph {
 	g := &graph{shape: m.shape, rows: batch * n, length: n, warm: warm, weights: map[string]tensor{}}
 	for _, k := range m.names {
 		g.weights[k] = g.new(len(m.w[k].x))
@@ -206,9 +263,9 @@ func plan(m *model, batch, n, warm int) *graph {
 	g.fwd("lookup", x.n, g.ids, emb.x, x.x, g.d)
 	g.back("lookupG", emb.n, g.ids, x.g, emb.g, g.d, g.rows)
 	if g.kind == "wm" {
-		x = g.cyclic(x)
+		x = g.cyclic(x, mode)
 	} else {
-		x, _ = g.layers(x, [4]tensor{})
+		x, _ = g.layers(x, [4]tensor{}, false)
 	}
 	logits := g.linear(g.norm(x, g.weights["final.weight"]), emb)
 	g.fwd("lossGrad", g.rows, g.labels, logits.x, logits.g, g.losses, g.hits, g.v)

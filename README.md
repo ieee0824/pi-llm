@@ -36,7 +36,7 @@ build/pillm demo swaps さくら=緑 葵=黒 翔=赤 --swap 翔,葵 翔,さく�
 
 MacのCPUで初期化から学習し、再帰処理の順序と強さを調整する。Python・MLXは不要。出力は `build/train/kin42/` に保存する。新規学習ごとに異なる `--run` 名を使う。
 
-MacのGPUを使う場合は[Metal版の学習手順](TRAINING.md#macのgpuで学習する)を参照。Apple M2では4Kの関係モデルはCPU、約1Mの日本語モデルはMetalが速かった。
+MacのGPUを使う場合は[Metal版の学習手順](TRAINING.md#macのgpuで学習する)を参照。Apple M2での[WhiteMatter最適化後の比較](experiments/2026-12-20-metal-parity.md)では、4Kの関係モデルと約1Mの日本語モデルの両方でMetalが速かった。
 
 ```sh
 make cli

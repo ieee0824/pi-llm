@@ -36,6 +36,7 @@ func op(name string, n int, args ...int) instruction {
 }
 
 type metalDevice struct {
+	mode   sweepMode
 	handle unsafe.Pointer
 	*graph
 	mem []float32
@@ -52,7 +53,7 @@ func newMetal(c config, s shape) (accelerator, error) {
 	if h == nil {
 		return nil, fmt.Errorf("%s", C.GoString(&msg[0]))
 	}
-	return &metalDevice{handle: h}, nil
+	return &metalDevice{handle: h, mode: trimmedSweep}, nil
 }
 
 func (gpu *metalDevice) close() { C.metalClose(gpu.handle) }
@@ -64,7 +65,7 @@ func (gpu *metalDevice) batch(m *model, batch []example, warm int, res *metrics)
 	}
 	var msg [2048]C.char
 	if gpu.graph == nil || n != gpu.length || warm != gpu.warm || gpu.rows != len(batch)*n {
-		g := plan(m, len(batch), n, warm)
+		g := plan(m, len(batch), n, warm, gpu.mode)
 		if g.size > 1<<29 {
 			return fmt.Errorf("Metal arena exceeds 2 GiB, reduce --batch or --tokens")
 		}
