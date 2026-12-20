@@ -3,8 +3,11 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"encoding/hex"
 	"encoding/xml"
 	"fmt"
+	"github.com/ieee0824/pi-llm/internal/prepare"
+	"hash/crc32"
 	"io"
 	"os"
 	"os/exec"
@@ -171,7 +174,8 @@ func (d *device) stream(mode string, dst io.Writer) error {
 	return fmt.Errorf("response too long")
 }
 func usb(a []string) error {
-	var port, ask, mode string
+	var port, ask, mode, modelPath string
+	var cpu bool
 	var length int
 	var args []string
 	for len(a) > 0 {
@@ -181,6 +185,18 @@ func usb(a []string) error {
 		case "--":
 			args = append(args, a...)
 			a = nil
+		case "--cpu":
+			cpu = true
+		case "--load-model":
+			if len(a) == 0 || a[0] == "" || mode != "" {
+				return fmt.Errorf("expected one model prefix")
+			}
+			mode, modelPath, a = "load", a[0], a[1:]
+		case "--qpu":
+			if mode != "" {
+				return fmt.Errorf("conflicting commands")
+			}
+			mode = "qpu"
 		case "--length":
 			if len(a) == 0 || length != 0 {
 				return fmt.Errorf("--length requires one value")
@@ -212,6 +228,9 @@ func usb(a []string) error {
 			}
 			args = append(args, k)
 		}
+	}
+	if cpu && (mode != "" || ask != "" || len(args) != 1) {
+		return fmt.Errorf("--cpu requires a prompt")
 	}
 	if length != 0 && (ask != "" || mode != "" || len(args) != 1) {
 		return fmt.Errorf("--length requires one prompt")
@@ -251,10 +270,71 @@ func usb(a []string) error {
 		if mode == "kin-bench" {
 			return kinBench(&d)
 		}
+		if mode == "qpu" || mode == "load" || cpu {
+			ready, e := d.exchange("!")
+			if e != nil {
+				return e
+			}
+			if !slices.Contains(strings.Fields(ready), "qpu-v1") {
+				return fmt.Errorf("firmware lacks qpu-v1")
+			}
+			if mode == "qpu" {
+				return d.stream("G", os.Stdout)
+			}
+			if mode == "load" {
+				if !slices.Contains(strings.Fields(ready), "ram1") {
+					return fmt.Errorf("firmware lacks ram1")
+				}
+				return d.upload(modelPath)
+			}
+		}
 		req, e := d.commandLength(mode, ask, args, length)
 		if e != nil {
 			return e
 		}
+		if cpu {
+			req = ":9001" + req[1:]
+		}
 		return d.stream(req, os.Stdout)
 	})
+}
+
+func (d *device) upload(path string) error {
+	weights, alphabet, err := prepare.PixelABytes(path)
+	if err != nil {
+		return err
+	}
+	local, err := os.ReadFile("build/prepare/pixel-a/alphabet.txt")
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(local, alphabet) {
+		return fmt.Errorf("different Pixel A dictionary")
+	}
+	if err := sendModel(d, alphabet, weights); err != nil {
+		return err
+	}
+	reply, err := readReply(d.reader, false)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(reply, "\r\nok ram1\r\n") {
+		return fmt.Errorf("Pi rejected model: %q", reply)
+	}
+	fmt.Printf("RAM model active (%d bytes, CRC32 %08x)\n", len(weights), crc32.ChecksumIEEE(weights))
+	return nil
+}
+
+func sendModel(w io.Writer, alphabet, weights []byte) error {
+	out := bufio.NewWriterSize(w, 8192)
+	if _, err := fmt.Fprintf(out, "W%08x%08x", crc32.ChecksumIEEE(alphabet), crc32.ChecksumIEEE(weights)); err != nil {
+		return err
+	}
+	if _, err := hex.NewEncoder(out).Write(weights); err != nil {
+		return err
+	}
+	if err := out.WriteByte('\n'); err != nil {
+		return err
+	}
+	return out.Flush()
 }

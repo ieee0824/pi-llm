@@ -11,7 +11,7 @@ import (
 
 func run(a []string) error {
 	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
-		fmt.Println(`pillm usb [--port DEVICE] [--check | --ping | --replay | --bench | --arm-bench | --kin-bench | [--length 1..1024] PROMPT]
+		fmt.Println(`pillm usb [--port DEVICE] [--check | --ping | --replay | --bench | --arm-bench | --kin-bench | --qpu | --load-model MODEL_PREFIX | [--cpu] [--length 1..1024] PROMPT]
 pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
 pillm phrase PROMPT | --check
 pillm demo kin|mix4 FACT... --ask QUERY [--seed 41|42|43]

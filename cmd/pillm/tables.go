@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"hash/crc32"
 	"math"
 	"os"
 	"strings"
@@ -24,6 +25,7 @@ func tables(model string) error {
 		fmt.Fprintln(&b, "#define PERIOD_ID", v.ids["。"])
 	}
 	if v.pixel {
+		fmt.Fprintf(&b, "#define PIXEL_ALPHABET_CRC 0x%08xu\n", crc32.ChecksumIEEE([]byte(strings.Join(v.pieces[256:], ""))))
 		fmt.Fprintln(&b, "#define OPEN_QUOTE_ID", v.ids["「"])
 		fmt.Fprintln(&b, "#define CLOSE_QUOTE_ID", v.ids["」"])
 	}
@@ -31,6 +33,11 @@ func tables(model string) error {
 		dir := "ja/" + model
 		if v.pixel {
 			dir = "build/prepare/pixel-a"
+			raw, err := os.ReadFile(dir + "/weights.bin")
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(&b, "#define PIXEL_WEIGHT_CRC 0x%08xu\n", crc32.ChecksumIEEE(raw))
 		}
 		st, e := os.Stat(dir + "/weights.bin")
 		if e != nil {
