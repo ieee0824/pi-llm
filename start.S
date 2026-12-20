@@ -1,0 +1,45 @@
+.section .text.boot,"ax"
+.global _start
+_start:
+    cpsid if
+#ifdef HUNDRED
+    ldr sp, =0x08000000
+#else
+    ldr sp, =0x8000
+#endif
+    @ Enable VFPv2 access and execution.
+    mrc p15, 0, r0, c1, c0, 2
+    orr r0, r0, #0xf00000
+    mcr p15, 0, r0, c1, c0, 2
+    mov r0, #0
+    mcr p15, 0, r0, c7, c5, 4
+    mov r1, #0x40000000
+    vmsr fpexc, r1
+    @ VFPv2 run-fast mode, no software handler for subnormal values.
+    mov r1, #0x03000000
+    vmsr fpscr, r1
+    ldr r1, =__bss_start
+    ldr r2, =__bss_end
+1:  cmp r1, r2
+    strlo r0, [r1], #4
+    blo 1b
+    bl generate
+2:  b 2b
+
+.section .rodata
+.balign 4
+.global weights
+weights:
+#ifdef MERGED
+.incbin "ja/merged/weights.bin"
+#elif defined(HUNDRED)
+.incbin "ja/hundred/weights.bin"
+#elif defined(TEN)
+.incbin "ja/ten/weights.bin"
+#elif defined(WHITEMATTER)
+.incbin "ja/wm/weights.bin"
+#elif defined(JAPANESE)
+.incbin "ja/weights.bin"
+#else
+.incbin "build/stories260K.bin", 28
+#endif
