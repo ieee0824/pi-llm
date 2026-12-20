@@ -5,13 +5,15 @@
 
 ## 使い方
 
+Mac用のコマンドはリポジトリ直下で `make cli` を実行して作成する。
+
 プロジェクトのルートで実行する。
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "ある日、黒猫は"
-python3 mac.py "昔々、あるところに、宇宙飛行士がいました。ある日、"
-python3 mac.py --replay
+build/pillm usb --ping
+build/pillm usb "ある日、黒猫は"
+build/pillm usb "昔々、あるところに、宇宙飛行士がいました。ある日、"
+build/pillm usb --replay
 ```
 
 `Pi-LLM ready prompt-v1 ja-wm` と返ればこの版が起動している。Mac は文字を ID に変換して USB で渡す。生成は Pi 上で行う。
@@ -27,7 +29,7 @@ python3 mac.py --replay
 
 ## 再現手順
 
-学習済みのバイナリと語彙を同梱している。ビルドには LLVM、Python 3、GNU Make、テストには qemu-system-arm を使用する。
+学習済みのバイナリと語彙を同梱している。ビルドには LLVM、Go 1.25 以上、GNU Make、テストには qemu-system-arm を使用する。
 このMacで /usr/bin/make が Xcode のライセンス未設定で起動できない場合は、インストール済みの /Library/Developer/CommandLineTools/usr/bin/make を使用できる。
 
 ```sh
@@ -69,8 +71,8 @@ python3 ja/export_wm.py
 `dual.S` は符号付き8ビットの重みを SXTB16 で展開し、SMLAD で2組ずつ積和を行う。入力の展開は行列ごとに1回。隣り合う2行をまとめて計算し、入力を再利用する。通常版もコンパイラが SMLABB を生成するので、測定するのはこのループ全体の変更による効果。
 
 ```sh
-python3 mac.py --ping
-python3 benchmark.py --runs 3
+build/pillm usb --ping
+build/pillm usb --arm-bench
 ```
 
 末尾が `ja-wm bench-v1` なら計測できる。固定シード42、同じ書き出し、同じ48トークンで4条件を実行し、出力IDの一致と制御レジスタの設定を照合する。各条件で書き出しを処理した後から時間を測る。Piのタイマーで測ったデコードとサンプリングの所要時間には、通常のUSBポーリングを含む。文字列出力とプロンプト処理の時間は含めない。各条件の中央値で速度を比較する。

@@ -1,0 +1,100 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+)
+
+func root(t *testing.T) { t.Helper(); t.Chdir("../..") }
+func TestKin(t *testing.T) {
+	got, e := kinPrompt([]string{"本:持ち主:太郎", "太郎:親:結衣", "結衣:場所:玄関"}, "本:持ち主:親:場所")
+	if e != nil || got != ":00a00300f00300801100800e01001501001100f00a\n" {
+		t.Fatal(got, e)
+	}
+	for _, ask := range []string{"鍵", "未知:親", "本:未知", "鍵" + strings.Repeat(":親", 42)} {
+		if _, e = kinPrompt([]string{"本:持ち主:太郎"}, ask); e == nil {
+			t.Fatal(ask)
+		}
+	}
+	if _, e = kinPrompt([]string{"太郎:親:太郎"}, "太郎:親"); e == nil {
+		t.Fatal("self")
+	}
+}
+func TestUSB(t *testing.T) {
+	root(t)
+	for _, tc := range []struct{ banner, model string }{{"prompt-v1 ja-1M", "ja"}, {"prompt-v1 ja-wm", "wm"}, {"prompt-v1 ja-wm10 stats-v1", "ten"}, {"prompt-v2 ja-wm45 stats-v1", "merged"}, {"prompt-v2 ja-wm100 stats-v1", "hundred"}} {
+		s := "ある日、小さなロボットは"
+		if tc.model == "ja" {
+			s = "むかしむかし、あるところに、"
+		}
+		ready := "Pi-LLM ready " + tc.banner + "\r\n"
+		reply := "pi-llm / test\r\n[done] in text\r\n日本語\r\n[done]\r\n"
+		var tx, out bytes.Buffer
+		d := device{&tx, bufio.NewReaderSize(strings.NewReader(ready+reply), 128)}
+		mode, e := d.command("prompt", "", []string{s})
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = d.stream(mode, &out); e != nil {
+			t.Fatal(e)
+		}
+		frame, e := promptFrame(tc.model, s)
+		if e != nil || tx.String() != "!"+frame || out.String() != reply {
+			t.Fatal(tc, tx.String(), out.String(), e)
+		}
+	}
+	a, e := promptFrame("ten", "か\u3099")
+	b, err := promptFrame("ten", "が")
+	if a != b || e != nil || err != nil {
+		t.Fatal(a, b, e, err)
+	}
+	if _, e = promptFrame("wm", strings.Repeat("あ", 81)); e == nil {
+		t.Fatal("length")
+	}
+}
+func TestPort(t *testing.T) {
+	xml := `<plist><array><dict><key>idVendor</key><integer>51966</integer><key>idProduct</key><integer>16401</integer><key>USB Serial Number</key><string>PILLM1</string><key>IORegistryEntryChildren</key><array><dict><key>IOCalloutDevice</key><string>/dev/cu.usbmodem1</string></dict></array></dict></array></plist>`
+	p, e := portFrom([]byte(xml))
+	if e != nil || p != "/dev/cu.usbmodem1" {
+		t.Fatal(p, e)
+	}
+	if _, e = portFrom([]byte(strings.ReplaceAll(xml, "PILLM1", "PILLM2"))); e == nil {
+		t.Fatal("wrong device")
+	}
+}
+func TestPhrase(t *testing.T) {
+	root(t)
+	if err := phrase("--check"); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestKinBenchmark(t *testing.T) {
+	root(t)
+	rows, e := cases()
+	if e != nil {
+		t.Fatal(e)
+	}
+	var reply strings.Builder
+	reply.WriteString(strings.Repeat("Pi-LLM ready kin-v1 ja-wm4k seed42\r\n", 51))
+	add := func(s string) { fmt.Fprintf(&reply, "pi-llm / ja-wm4k kin-v1\r\n%s\r\n[done]\r\n", s) }
+	for range 101 {
+		add("台所")
+	}
+	for range 2 {
+		for _, r := range rows {
+			add(r.Answer)
+		}
+	}
+	rw := struct {
+		io.Reader
+		io.Writer
+	}{strings.NewReader(reply.String()), io.Discard}
+	d := device{rw, bufio.NewReader(rw)}
+	if e = runBench(&d, t.TempDir()); e != nil {
+		t.Fatal(e)
+	}
+}

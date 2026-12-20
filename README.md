@@ -5,25 +5,50 @@
 が kernel.img を 0x8000 にロードし、start.S がスタック、VFP、BSS を初期化する。
 infer.c は日本語の通常版と WhiteMatter 版、英語の [stories260K](https://huggingface.co/karpathy/tinyllamas/tree/main/stories260K) に対応。Linux、libc、ネット接続は起動時に不要。
 
+## Mac から使う
+
+リポジトリ直下で `make cli` を実行すると、Go 1.25 以上で `build/pillm` を作成する。初回は Go の依存モジュールを取得する。学習済みモデルの起動イメージ作成、QEMU 検証、USB 操作、以下の短文生成には Python は不要。[移行状況と残作業](MIGRATION.md)に再学習との区別を記載した。
+
+```sh
+make cli
+build/pillm --help
+build/pillm phrase '澪の姉は葵。凛の姉は結。夜は家、夕は浜、昼は山、朝は庭。凛の姉の予定（昼の前）：'
+build/pillm phrase --check
+```
+
+[4専門モデルの短文生成](ja/phrase/README.md)は Mac 上で実行する。上の例では「朝、結は庭で花を植える。」と表示する。
+
+## Pi Zero W の4K関係モデル
+
+`make kin` で `build/kinpi/kernel.img` を作る。`make test-kin` で QEMU の起動と全1,728問を検査する。すでに kin-v1 が入った Pi なら再書き込みなしで次の操作ができる。
+
+```sh
+build/pillm usb --ping
+build/pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
+build/pillm usb --kin-bench
+```
+
+質問の答えは「玄関」。[入力形式と語彙](ja/kin/README.md)を参照。計測結果は `build/kinpi/usb-*/` に保存される。以降の例はモデルごとに該当するイメージを使用する。
+
 ## 実験の進め方
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
 ## 日本語 WhiteMatter 45M 版
 
-[チャネル統合版の使い方、精度と速度の比較](ja/merged/README.md)。`make test-merged` で `build/merged/kernel.img` を作成し、起動後は `python3 mac.py --ping` で `ja-wm45 stats-v1` を確認できる。
+[チャネル統合版の使い方、精度と速度の比較](ja/merged/README.md)。`make test-merged` で `build/merged/kernel.img` を作成し、起動後は `build/pillm usb --ping` で `ja-wm45 stats-v1` を確認できる。
 
 ## 日本語 WhiteMatter 100M 版
 
-[青空文庫版の使い方、教材と再学習手順](ja/hundred/README.md)。`make test-hundred` で `build/hundred/kernel.img` を作成して検証する。起動後は `python3 mac.py --ping` で `ja-wm100 stats-v1` を確認し、`python3 mac.py "吾輩は猫である。"` で続きを生成できる。
+[青空文庫版の使い方、教材と再学習手順](ja/hundred/README.md)。`make test-hundred` で `build/hundred/kernel.img` を作成して検証する。起動後は `build/pillm usb --ping` で `ja-wm100 stats-v1` を確認し、`build/pillm usb "吾輩は猫である。"` で続きを生成できる。
 
 ## 日本語 WhiteMatter 10M 版
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "北海道に住むプログラマーは"
-python3 mac.py "ある日、黒猫は"
-python3 mac.py --replay
+build/pillm usb --ping
+build/pillm usb "北海道に住むプログラマーは"
+build/pillm usb "ある日、黒猫は"
+build/pillm usb --replay
 ```
 
 応答末尾が `ja-wm10 stats-v1` なら約1,000万パラメータの版。使える文字は791種類で、書き出しは最大80トークン。
@@ -35,10 +60,10 @@ python3 mac.py --replay
 このディレクトリで実行する。
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "ある日、小さなロボットは"
-python3 mac.py "むかしむかし、あるところに、"
-python3 mac.py --replay
+build/pillm usb --ping
+build/pillm usb "ある日、小さなロボットは"
+build/pillm usb "むかしむかし、あるところに、"
+build/pillm usb --replay
 ```
 
 `--ping` の末尾で起動中のモデルを確認できる。
@@ -51,9 +76,9 @@ python3 mac.py --replay
 WhiteMatter 版では、例えば次の書き出しが使える。
 
 ```sh
-python3 mac.py "ある日、黒猫は"
-python3 mac.py "宇宙飛行士は"
-python3 mac.py "東京に住む猫は"
+build/pillm usb "ある日、黒猫は"
+build/pillm usb "宇宙飛行士は"
+build/pillm usb "東京に住む猫は"
 ```
 
 書き出しは最大80文字。
@@ -73,20 +98,20 @@ python3 mac.py "東京に住む猫は"
 3. macOS に Pi-LLM (USB CDC ACM) が現れたら、このディレクトリで以下を実行する。
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "A little robot lived in Tokyo"
-python3 mac.py --replay
-python3 mac.py
+build/pillm usb --ping
+build/pillm usb "A little robot lived in Tokyo"
+build/pillm usb --replay
+build/pillm usb
 ```
 
 英語の書き出しを引用符で囲むと、Pi がその続きを生成する。書き出しを変えるたびに再ビルドする必要はない。
-入力は表示可能な ASCII 文字で最大 127 トークン。ハイフンで始まる場合は `python3 mac.py -- "- Hello!"` とする。
+入力は表示可能な ASCII 文字で最大 127 トークン。ハイフンで始まる場合は `build/pillm usb -- "- Hello!"` とする。
 Mac 側で build/tok512.bin を使って入力をトークンに変換する。推論はすべて Pi 側で行う。
 各リクエストは独立しており、会話履歴は引き継がない。
 
 --ping は通信確認用でプロンプト対応版は Pi-LLM ready prompt-v1 が返る。--replay は直近の生成結果を再表示し、引数なしでは新しい生成を開始する。
 自動検出できなければ `ls /dev/cu.usbmodem*` で接続前後の差分を調べ、
-`python3 mac.py --port /dev/cu.usbmodemXXXX` と指定する。
+`build/pillm usb --port /dev/cu.usbmodemXXXX` と指定する。
 シリアル端末からは半角の ? で再表示、r で再生成。改行は不要。
 試作用の VID/PID (CAFE/4011) と固定シリアル番号 PILLM1 を使用する。複数台の同時接続は想定していない。
 従来版は初代 Zero W の実機で SD 起動と Mac からの USB 通信を確認済み。
@@ -106,7 +131,7 @@ QEMU の raspi0 ではファームウェアを省略して直接起動する。G
 
 ## 再ビルドとテスト
 
-GNU Make、Python 3、curl、shasum、ARM 対応の LLVM clang、ld.lld、llvm-objcopy を使う。
+GNU Make、Go 1.25 以上、curl、shasum、ARM 対応の LLVM clang、ld.lld、llvm-objcopy を使う。
 テストには qemu-system-arm も必要。macOS では Homebrew の LLVM を PATH の先頭に置く。
 ld.lld が PATH にない場合は make LD_LLD=/path/to/ld.lld で指定できる。
 
@@ -118,7 +143,7 @@ make
 ```
 
 make test は既定の書き出しで生成した最初の一文と終了マーカーを確認する。
-make test-prompt は擬似端末で Mac 側の送受信を、QEMU で入力解析と続きを生成する処理を確認する。
+make test-go は macOS の疑似端末で送受信を確認する。make test-prompt は QEMU で入力解析と続きを生成する処理を確認する。
 make run は Ctrl+C で終了。make は既定のイメージを作り直す。
 初回はモデル、語彙、[公式起動ファイル](https://github.com/raspberrypi/firmware/tree/master/boot)
 を取得して SHA256SUMS と照合する。配布元の更新で不一致が起きたらファイルの版を確認する。

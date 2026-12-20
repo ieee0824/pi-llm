@@ -4,7 +4,7 @@ LD_LLD ?= $(shell command -v ld.lld || echo /opt/homebrew/opt/lld@20/bin/ld.lld)
 ARM = --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
 .PHONY: all run check
 all: check
-	python3 pack.py "$$PROMPT" > build/tables.h
+	$(PILLM) tables en > build/tables.h
 	clang $(ARM) -O3 -ffreestanding -fno-math-errno -Wall -Wextra -c infer.c -o build/infer.o
 	clang $(ARM) -c start.S -o build/start.o
 	$(LD_LLD) -T link.ld build/start.o build/infer.o -o build/kernel.elf
@@ -22,66 +22,66 @@ run: all
 
 .PHONY: test
 test: all
-	python3 test.py
+	$(PILLM) qemu
 
 .PHONY: test-prompt
 test-prompt: all
-	python3 test_prompt.py
+	$(PILLM) fixture en
 	clang $(ARM) -O3 -ffreestanding -fno-math-errno -Wall -Wextra -c test_prompt.c -o build/test_prompt.o
 	$(LD_LLD) -T link.ld build/start.o build/test_prompt.o -o build/test_prompt.elf
 	llvm-objcopy -O binary build/test_prompt.elf build/test_prompt.img
-	python3 test.py build/test_prompt.img "A little robot lived in Tokyo and wanted to find a friend."
+	$(PILLM) qemu build/test_prompt.img "A little robot lived in Tokyo and wanted to find a friend."
 
 .PHONY: ja test-ja
 JAFLAGS = $(ARM) -DJAPANESE -O3 -ffreestanding -fno-math-errno -Wall -Wextra
 ja:
 	mkdir -p build/ja
-	python3 ja/tables.py > build/ja/tables.h
+	$(PILLM) tables ja > build/ja/tables.h
 	clang $(JAFLAGS) -c infer.c -o build/ja/infer.o
 	clang $(ARM) -DJAPANESE -c start.S -o build/ja/start.o
 	$(LD_LLD) -T link.ld build/ja/start.o build/ja/infer.o -o build/ja/kernel.elf
 	llvm-objcopy -O binary build/ja/kernel.elf build/ja/kernel.img
 
 test-ja: ja
-	python3 test.py build/ja/kernel.img "むかしむかし、あるところに、"
-	python3 test_prompt.py --ja
+	$(PILLM) qemu build/ja/kernel.img "むかしむかし、あるところに、"
+	$(PILLM) fixture ja
 	clang $(JAFLAGS) -c test_prompt.c -o build/ja/test_prompt.o
 	$(LD_LLD) -T link.ld build/ja/start.o build/ja/test_prompt.o -o build/ja/test_prompt.elf
 	llvm-objcopy -O binary build/ja/test_prompt.elf build/ja/test_prompt.img
-	python3 test.py build/ja/test_prompt.img "ある日、小さなロボットは森の中で青い花を見つけました。"
+	$(PILLM) qemu build/ja/test_prompt.img "ある日、小さなロボットは森の中で青い花を見つけました。"
 
 .PHONY: wm test-wm
 WMFLAGS = $(JAFLAGS) -DWHITEMATTER
 wm:
 	mkdir -p build/wm
-	python3 ja/tables.py --wm > build/wm/tables.h
+	$(PILLM) tables wm > build/wm/tables.h
 	clang $(WMFLAGS) -c infer.c -o build/wm/infer.o
 	clang $(ARM) -DWHITEMATTER -c start.S -o build/wm/start.o
 	$(LD_LLD) -T link.ld build/wm/start.o build/wm/infer.o -o build/wm/kernel.elf
 	llvm-objcopy -O binary build/wm/kernel.elf build/wm/kernel.img
 
 test-wm: wm
-	python3 test.py build/wm/kernel.img "ある日、小さなロボットは"
-	python3 test_prompt.py --wm
+	$(PILLM) qemu build/wm/kernel.img "ある日、小さなロボットは"
+	$(PILLM) fixture wm
 	clang $(WMFLAGS) -c test_prompt.c -o build/wm/test_prompt.o
 	$(LD_LLD) -T link.ld build/wm/start.o build/wm/test_prompt.o -o build/wm/test_prompt.elf
 	llvm-objcopy -O binary build/wm/test_prompt.elf build/wm/test_prompt.img
-	python3 test.py build/wm/test_prompt.img "昔々、あるところに、宇宙飛行士がいました。ある日、"
+	$(PILLM) qemu build/wm/test_prompt.img "昔々、あるところに、宇宙飛行士がいました。ある日、"
 	clang $(WMFLAGS) -c test_wm.c -o build/wm/test_wm.o
 	$(LD_LLD) -T link.ld build/wm/start.o build/wm/test_wm.o -o build/wm/reference.elf
 	llvm-objcopy -O binary build/wm/reference.elf build/wm/reference.img
-	python3 test.py build/wm/reference.img "検証"
+	$(PILLM) qemu build/wm/reference.img "検証"
 
 .PHONY: score-wm
 score-wm: wm
 	clang -O3 -ffp-contract=off -DHOST_SCORE -DJAPANESE -DWHITEMATTER -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -fuse-ld=/Library/Developer/CommandLineTools/usr/bin/ld ja/score_wm.c -o build/wm/score
-	python3 ja/score_data.py | build/wm/score
+	build/wm/score < ja/wm/validation.u16
 
 .PHONY: fast test-fast
 FASTFLAGS = $(WMFLAGS) -DARM_FAST
 fast:
 	mkdir -p build/fast build/wm
-	python3 ja/tables.py --wm > build/wm/tables.h
+	$(PILLM) tables wm > build/wm/tables.h
 	clang $(FASTFLAGS) -c infer.c -o build/fast/infer.o
 	clang $(ARM) -DWHITEMATTER -c start.S -o build/fast/start.o
 	clang $(ARM) -c dual.S -o build/fast/dual.o
@@ -90,27 +90,27 @@ fast:
 	llvm-objcopy -O binary build/fast/kernel.elf build/fast/kernel.img
 
 test-fast: fast
-	python3 test.py build/fast/kernel.img "ある日、小さなロボットは"
+	$(PILLM) qemu build/fast/kernel.img "ある日、小さなロボットは"
 	clang $(FASTFLAGS) -DBENCH_TEST -c infer.c -o build/fast/bench.o
 	$(LD_LLD) -T link.ld build/fast/start.o build/fast/bench.o build/fast/cache.o build/fast/dual.o -o build/fast/bench.elf
 	llvm-objcopy -O binary build/fast/bench.elf build/fast/bench.img
-	python3 test.py build/fast/bench.img bench
+	$(PILLM) qemu build/fast/bench.img bench
 	clang $(FASTFLAGS) -c test_dual.c -o build/fast/dual_test.o
 	$(LD_LLD) -T link.ld build/fast/start.o build/fast/dual_test.o build/fast/cache.o build/fast/dual.o -o build/fast/dual_test.elf
 	llvm-objcopy -O binary build/fast/dual_test.elf build/fast/dual_test.img
-	python3 test.py build/fast/dual_test.img "dual: 400 scalar matches"
-	python3 test_prompt.py --wm
+	$(PILLM) qemu build/fast/dual_test.img "dual: 400 scalar matches"
+	$(PILLM) fixture wm
 	clang $(FASTFLAGS) -c test_prompt.c -o build/fast/test_prompt.o
 	$(LD_LLD) -T link.ld build/fast/start.o build/fast/test_prompt.o build/fast/cache.o build/fast/dual.o -o build/fast/test_prompt.elf
 	llvm-objcopy -O binary build/fast/test_prompt.elf build/fast/test_prompt.img
-	python3 test.py build/fast/test_prompt.img "昔々、あるところに、宇宙飛行士がいました。ある日、"
+	$(PILLM) qemu build/fast/test_prompt.img "昔々、あるところに、宇宙飛行士がいました。ある日、"
 
 .PHONY: ten test-ten
 TENFLAGS = $(FASTFLAGS) -DTEN
 TENLINK = $(LD_LLD) --defsym=large_image=1 -T link.ld build/ten/start.o build/ten/cache.o build/ten/dual.o
 ten:
 	mkdir -p build/ten
-	python3 ja/tables.py --ten > build/ten/tables.h
+	$(PILLM) tables ten > build/ten/tables.h
 	clang $(TENFLAGS) -fstack-usage -c infer.c -o build/ten/infer.o
 	clang $(ARM) -DTEN -c start.S -o build/ten/start.o
 	clang $(ARM) -c dual.S -o build/ten/dual.o
@@ -119,28 +119,28 @@ ten:
 	llvm-objcopy -O binary build/ten/kernel.elf build/ten/kernel.img
 
 test-ten: ten
-	python3 test_prompt.py --ten
+	$(PILLM) fixture ten
 	clang $(TENFLAGS) -c test_prompt.c -o build/ten/custom.o
 	$(TENLINK) build/ten/custom.o -o build/ten/custom.elf
 	llvm-objcopy -O binary build/ten/custom.elf build/ten/custom.img
 	clang $(TENFLAGS) -c test_wm.c -o build/ten/reference.o
 	$(TENLINK) build/ten/reference.o -o build/ten/reference.elf
 	llvm-objcopy -O binary build/ten/reference.elf build/ten/reference.img
-	python3 test.py build/ten/kernel.img "ある日、小さなロボットは"
-	python3 test.py build/ten/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
-	python3 test.py build/ten/reference.img "検証"
+	$(PILLM) qemu build/ten/kernel.img "ある日、小さなロボットは"
+	$(PILLM) qemu build/ten/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
+	$(PILLM) qemu build/ten/reference.img "検証"
 
 .PHONY: score-ten
 score-ten: ten
 	clang -O3 -ffp-contract=off -DHOST_SCORE -DJAPANESE -DWHITEMATTER -DTEN -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -fuse-ld=/Library/Developer/CommandLineTools/usr/bin/ld ja/score_wm.c -o build/ten/score
-	python3 ja/score_data.py --ten | build/ten/score
+	build/ten/score < ja/ten/validation.u16
 
 .PHONY: hundred test-hundred
 HUNDREDFLAGS = $(FASTFLAGS) -DTEN -DHUNDRED
 HUNDREDLINK = $(LD_LLD) --defsym=hundred_image=1 -T link.ld build/hundred/start.o build/hundred/cache.o build/hundred/dual.o
 hundred:
 	mkdir -p build/hundred
-	python3 ja/tables.py --hundred > build/hundred/tables.h
+	$(PILLM) tables hundred > build/hundred/tables.h
 	clang $(HUNDREDFLAGS) -fstack-usage -c infer.c -o build/hundred/infer.o
 	clang $(ARM) -DTEN -DHUNDRED -c start.S -o build/hundred/start.o
 	clang $(ARM) -c dual.S -o build/hundred/dual.o
@@ -149,30 +149,30 @@ hundred:
 	llvm-objcopy -O binary build/hundred/kernel.elf build/hundred/kernel.img
 
 test-hundred: hundred
-	python3 test_prompt.py --hundred
+	$(PILLM) fixture hundred
 	clang $(HUNDREDFLAGS) -c test_prompt.c -o build/hundred/custom.o
 	$(HUNDREDLINK) build/hundred/custom.o -o build/hundred/custom.elf
 	llvm-objcopy -O binary build/hundred/custom.elf build/hundred/custom.img
 	clang $(HUNDREDFLAGS) -c test_wm.c -o build/hundred/reference.o
 	$(HUNDREDLINK) build/hundred/reference.o -o build/hundred/reference.elf
 	llvm-objcopy -O binary build/hundred/reference.elf build/hundred/reference.img
-	python3 test.py build/hundred/kernel.img "吾輩は猫である。"
-	python3 test.py build/hundred/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
-	python3 test.py build/hundred/reference.img "検証"
+	$(PILLM) qemu build/hundred/kernel.img "吾輩は猫である。"
+	$(PILLM) qemu build/hundred/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
+	$(PILLM) qemu build/hundred/reference.img "検証"
 
 PAIRFLAGS = -O3 -mcpu=apple-m2 -ffp-contract=off -DHOST_SCORE -DJAPANESE -DWHITEMATTER -DTEN -DHUNDRED -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -fuse-ld=/Library/Developer/CommandLineTools/usr/bin/ld
 .PHONY: score-original score-merged
 score-original:
 	mkdir -p build/hundred
-	python3 ja/tables.py --hundred > build/hundred/tables.h
+	$(PILLM) tables hundred > build/hundred/tables.h
 	clang $(PAIRFLAGS) ja/score_pair.c -o build/hundred/pair
-	python3 ja/pair_data.py | build/hundred/pair > build/hundred/paired.log
+	build/hundred/pair < $(PAIR_EVAL) > build/hundred/paired.log
 	tail -1 build/hundred/paired.log
 score-merged:
 	mkdir -p build/merged
-	python3 ja/tables.py --merged > build/merged/tables.h
+	$(PILLM) tables merged > build/merged/tables.h
 	clang $(PAIRFLAGS) -DMERGED ja/score_pair.c -o build/merged/pair
-	python3 ja/pair_data.py | build/merged/pair > build/merged/paired.log
+	build/merged/pair < $(PAIR_EVAL) > build/merged/paired.log
 	tail -1 build/merged/paired.log
 
 .PHONY: merged test-merged
@@ -180,7 +180,7 @@ MERGEDFLAGS = $(FASTFLAGS) -DTEN -DHUNDRED -DMERGED
 MERGEDLINK = $(LD_LLD) --defsym=hundred_image=1 -T link.ld build/merged/start.o build/merged/cache.o build/merged/dual.o
 merged:
 	mkdir -p build/merged
-	python3 ja/tables.py --merged > build/merged/tables.h
+	$(PILLM) tables merged > build/merged/tables.h
 	clang $(MERGEDFLAGS) -fstack-usage -c infer.c -o build/merged/infer.o
 	clang $(ARM) -DTEN -DHUNDRED -DMERGED -c start.S -o build/merged/start.o
 	clang $(ARM) -c dual.S -o build/merged/dual.o
@@ -189,16 +189,16 @@ merged:
 	llvm-objcopy -O binary build/merged/kernel.elf build/merged/kernel.img
 
 test-merged: merged
-	python3 test_prompt.py --merged
+	$(PILLM) fixture merged
 	clang $(MERGEDFLAGS) -c test_prompt.c -o build/merged/custom.o
 	$(MERGEDLINK) build/merged/custom.o -o build/merged/custom.elf
 	llvm-objcopy -O binary build/merged/custom.elf build/merged/custom.img
 	clang $(MERGEDFLAGS) -c test_wm.c -o build/merged/reference.o
 	$(MERGEDLINK) build/merged/reference.o -o build/merged/reference.elf
 	llvm-objcopy -O binary build/merged/reference.elf build/merged/reference.img
-	python3 test.py build/merged/kernel.img "吾輩は猫である。"
-	python3 test.py build/merged/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
-	python3 test.py build/merged/reference.img "検証"
+	$(PILLM) qemu build/merged/kernel.img "吾輩は猫である。"
+	$(PILLM) qemu build/merged/custom.img "ある日、小さなロボットは新しいコンピューターを組み立てました。"
+	$(PILLM) qemu build/merged/reference.img "検証"
 
 .PHONY: fixed-pair
 fixed-pair: hundred merged
@@ -208,20 +208,41 @@ fixed-pair: hundred merged
 	clang $(MERGEDFLAGS) -DFIXED_BENCH -c infer.c -o build/merged/fixed.o
 	$(MERGEDLINK) build/merged/fixed.o -o build/merged/fixed.elf
 	llvm-objcopy -O binary build/merged/fixed.elf build/merged/fixed.img
-	python3 -u ja/fixed_pair.py
+	$(PILLM) fixed-pair
 .PHONY: score-fold
 score-fold:
-	python3 ja/tables.py --merged > build/merged/tables.h
+	mkdir -p build/merged/fold
+	$(PILLM) tables merged > build/merged/tables.h
 	clang $(PAIRFLAGS) -DMERGED -DFOLD_ONLY ja/score_pair.c -o build/merged/fold/pair
-	python3 ja/pair_data.py | build/merged/fold/pair > build/merged/fold/paired.log
+	build/merged/fold/pair < $(PAIR_EVAL) > build/merged/fold/paired.log
 	tail -1 build/merged/fold/paired.log
 
 .PHONY: kin
 kin:
 	mkdir -p build/kinpi
-	python3 ja/kin_export.py > build/kinpi/model.h
+	$(PILLM) tables kin > build/kinpi/model.h
 	clang $(ARM) -DKIN -O3 -ffreestanding -fno-math-errno -Wall -Wextra -c kin.c -o build/kinpi/kin.o
 	clang $(ARM) -DKIN -c start.S -o build/kinpi/start.o
 	clang $(ARM) -c cache.S -o build/kinpi/cache.o
 	$(LD_LLD) -T link.ld build/kinpi/start.o build/kinpi/kin.o build/kinpi/cache.o -o build/kinpi/kernel.elf
 	llvm-objcopy -O binary build/kinpi/kernel.elf build/kinpi/kernel.img
+
+PILLM = build/pillm
+.PHONY: cli test-kin
+cli: $(PILLM)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go)
+	mkdir -p build
+	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
+
+all ja wm fast ten hundred merged kin score-original score-merged score-fold: | cli
+test-kin: kin
+	$(PILLM) test-kin
+
+PAIR_EVAL ?= ja/hundred/validation.u16
+score-original score-merged score-fold: $(PAIR_EVAL)
+build/hundred/pair.u16: build/hundred/dataset.json $(PILLM)
+	$(PILLM) pair-data > $@.tmp && mv $@.tmp $@
+
+.PHONY: test-go
+test-go:
+	CGO_ENABLED=0 go test -buildvcs=false ./...

@@ -4,14 +4,16 @@
 
 ## 使い方
 
+Mac用のコマンドはリポジトリ直下で `make cli` を実行して作成する。
+
 SDのルートにある `kernel.img` に `build/hundred/kernel.img` を使う。ファームウェアや `config.txt` は10M版と共通。起動後にUSBデータ端子からMacに接続し、プロジェクトのルートで実行する。
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "吾輩は猫である。"
-python3 mac.py "ある日の暮方の事である。"
-python3 mac.py "北海道に住むプログラマーは"
-python3 mac.py --replay
+build/pillm usb --ping
+build/pillm usb "吾輩は猫である。"
+build/pillm usb "ある日の暮方の事である。"
+build/pillm usb "北海道に住むプログラマーは"
+build/pillm usb --replay
 ```
 
 識別応答は `Pi-LLM ready prompt-v2 ja-wm100 stats-v1`。入力は最大80トークン。Mac側が1文字と2文字の語彙を最長一致で区切り、各IDを16進4桁で送る。未登録の文字は送信前にエラーにする。旧モデルの3桁の通信形式は別に認識する。

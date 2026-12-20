@@ -4,13 +4,15 @@
 
 ## 使い方
 
-プロジェクトのルートから実行する。従来の1M版とはトークンの番号が異なるため、この版の mac.py と tokens.json を組で使う。
+Mac用のコマンドはリポジトリ直下で `make cli` を実行して作成する。
+
+プロジェクトのルートから実行する。従来の1M版とはトークンの番号が異なるため、この版の build/pillm と tokens.json を組で使う。
 
 ```sh
-python3 mac.py --ping
-python3 mac.py "北海道に住むプログラマーは"
-python3 mac.py "ある日、小さなロボットは新しいコンピューターを組み立てました。"
-python3 mac.py --replay
+build/pillm usb --ping
+build/pillm usb "北海道に住むプログラマーは"
+build/pillm usb "ある日、小さなロボットは新しいコンピューターを組み立てました。"
+build/pillm usb --replay
 ```
 
 応答末尾は `ja-wm10 stats-v1`。Mac がモデル名を確認し、最長6文字の語句に区切ってPiへ送る。
