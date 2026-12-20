@@ -121,4 +121,6 @@ make run は Ctrl+C で終了。make は既定のイメージを作り直す。
 
 ## Macでの4Kモデルの関係学習
 
+[3〜6人の複数回交換実験](ja/multi/README.md) ・ [正解率と全件検査](ja/multi/summary.md) ・ [モデルの重み](ja/multi/weights.zip)。クローン後に `ja/multi/index.html` をブラウザで開くと、交換の追加と質問相手の変更ができる。
+
 [2人の箱交換](ja/relations/README.md)と[人物の同一性](ja/identity/README.md)を通常のTransformerとWhiteMatterで比較した。[集計表](ja/identity/summary.md)と[選抜した重み](ja/identity/selected.zip)を同梱。比較画面はクローン後に `ja/identity/index.html` をブラウザで開く。

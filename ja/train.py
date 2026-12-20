@@ -14,7 +14,7 @@ if os.environ.get("PI_LLM_RELATION"):
     D=int(os.environ['PI_LLM_RELATION'])
     F,H,V,T,B=3*D,4,22,12,64
     if os.environ.get('PI_LLM_TRACE')=='1':
-        V,T=24,14
+        V,T=24,int(os.environ.get('PI_LLM_REL_LENGTH','14'))
     assert D%8==0
     out=Path('build/relations')
     rows=[]; chars=[]
