@@ -251,6 +251,9 @@ static void usb_poll(void) {
     u32 s = U(0x14);
     if (s & (BIT(12) | BIT(29))) {
       U(0x14) = s & (BIT(12) | BIT(29));
+#if PIXEL_QPU
+      upload_state = 0;
+#endif
       online = bus_reset();
       return;
     }
@@ -294,7 +297,9 @@ static void usb_poll(void) {
   // Short packets terminate host reads without a separate zero-length packet.
   // Do not occupy the bulk endpoint until the terminal requests data.
   if (configured && ping) {
-#ifdef PIXEL_A
+#if PIXEL_QPU
+    static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1 len1024 qpu-v1 ram1\r\n";
+#elif defined(PIXEL_A)
     static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1 len1024\r\n";
 #elif defined(KIN)
     static const byte reply[] = "Pi-LLM ready kin-v1 ja-wm4k seed42\r\n";

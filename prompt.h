@@ -17,12 +17,24 @@ static int receiving;
 // A malformed or incomplete frame must never change the running request.
 enum { PIXEL_MAX_OUTPUT = 1024 };
 static unsigned requested_length, custom_output;
+#if PIXEL_QPU
+static int requested_cpu, custom_cpu;
+#endif
 #endif
 
+#if PIXEL_QPU
+#include "qpu/upload.h"
+#endif
 static void receive_byte(unsigned char c) {
+#if PIXEL_QPU
+  if (upload_byte(c)) return;
+#endif
   if (c == ':') {
 #ifdef PIXEL_A
     requested_length = 0;
+#if PIXEL_QPU
+    requested_cpu = 0;
+#endif
 #endif
     receiving = 1;
     count = digits = value = 0;
@@ -36,6 +48,9 @@ static void receive_byte(unsigned char c) {
         custom_len = count + 1;
 #ifdef PIXEL_A
         custom_output = requested_length;
+#if PIXEL_QPU
+        custom_cpu = requested_cpu;
+#endif
 #endif
         command = 'c';
       }
@@ -59,6 +74,13 @@ static void receive_byte(unsigned char c) {
 #endif
     if (++digits == width) {
 #ifdef PIXEL_A
+#if PIXEL_QPU
+      if (!count && !requested_length && !requested_cpu && value == 0x9001) {
+        requested_cpu = 1;
+        value = digits = 0;
+        return;
+      }
+#endif
       if (!count && !requested_length && value > 0x8000 &&
           value <= 0x8000 + PIXEL_MAX_OUTPUT) {
         requested_length = value - 0x8000;
@@ -77,6 +99,9 @@ static void receive_byte(unsigned char c) {
   }
 #if defined(ARM_FAST) && !defined(TEN)
   if (c == 'B') command='B';
+#endif
+#if PIXEL_QPU
+  if (c == 'G') command = 'G';
 #endif
   if (c == '!')
     ping = 1;

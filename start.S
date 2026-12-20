@@ -26,7 +26,11 @@ _start:
     bl generate
 2:  b 2b
 
+#if PIXEL_QPU
+.section .data
+#else
 .section .rodata
+#endif
 .balign 4
 .global weights
 weights:

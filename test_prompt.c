@@ -40,6 +40,34 @@ void generate(void) {
 #ifdef PIXEL_A
   // Malformed, duplicate and missing lengths must not start a request.
   feed(":80000003\n:84010003\n:800180010003\n:8100\n");
+#if PIXEL_QPU
+  feed(":900190010003\n:800190010003\n");
+  if (command) return;
+  feed(":900180010003\n");
+  if (command != 'c' || !custom_cpu || custom_output != 1) return;
+  command = custom_len = 0;
+  feed("W0000000000000000ff\n");
+  if (command != 'U' || upload_valid) return;
+  command = 0;
+  // Round-trip the full SD image through the wire parser, then verify
+  // a deliberately different first byte is restored on successful commit.
+  static const char hex[] = "0123456789abcdef";
+  feed("W");
+  for (int i=28;i>=0;i-=4) receive_byte(hex[(PIXEL_ALPHABET_CRC >> i)&15]);
+  for (int i=28;i>=0;i-=4) receive_byte(hex[(PIXEL_WEIGHT_CRC >> i)&15]);
+  byte *raw = (byte *)&weights;
+  for (unsigned i=0;i<sizeof weights;i++) {
+    receive_byte(hex[raw[i]>>4]);
+    receive_byte(hex[raw[i]&15]);
+  }
+  receive_byte('\n');
+  if (command != 'U' || !upload_valid) return;
+  command = 0;
+  byte saved = raw[0];
+  raw[0] ^= 1;
+  qerror = 2; // QEMU does not execute QPU code.
+  if (!install_model() || raw[0] != saved) return;
+#endif
 #endif
   if (command || ping || custom_len)
     return;

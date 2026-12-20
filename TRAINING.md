@@ -182,3 +182,25 @@ PIXEL_EXTENDED=edge make test-pixel-sequence \
 | 生成速度（文字/秒） | 17.76 | 16.22 | 12.85 |
 
 合計192文字、12.530720秒で平均15.32文字/秒。2回目の最後から遅くなった。温度とクロックは計測しておらず、原因は未確認。再測定するときは `build/pillm usb` で既定の起動文を生成し直してから `--check` を実行する。
+
+### Pi Zero WでのPixel AのGPU実行とUSB重み交換
+
+```sh
+make test-pixel-a PIXEL_QPU=1 PIXEL_A_MODEL=build/long-ja/final/model PIXEL_WINDOW=256 PIXEL_OVERLAP=64 PIXEL_GUARD=1 PIXEL_TEMP=1 PIXEL_MIN_P=0.05 PIXEL_K=20 PIXEL_SUFFIX=1 PIXEL_SEED=42
+./build/pillm usb --ping
+./build/pillm usb --qpu
+./build/pillm usb --cpu --length 64 '雨の降る夜'
+./build/pillm usb --length 64 '雨の降る夜'
+./build/pillm usb --load-model build/long-ja/wide256/12288
+./build/pillm usb --load-model build/long-ja/final/model
+```
+
+初回はbuild/pixel-a/kernel.imgをSDに配置する。起動応答のqpu-v1とram1を確認する。maskの下位ビットは出力層、次のビットはgate/upを示す。--cpuはそのリクエストだけCPU固定にする。起動検査のcpu_usとqpu_usは成功時に各5回分の合計。生成直後のcallsとusはその生成中に成功したGPU呼び出しの回数と合計時間。
+
+--load-modelには同じ構造・文字表のPixel Aの接頭辞を指定する。信頼できるMacで使う。CRC32は転送ミスの検出用。RAMの重みだけを交換し、再起動するとSD版に戻る。文字表やプログラムの変更には起動イメージを更新する。
+
+通常は同梱のgemv.incを使う。シェーダー変更時のみvc4asm（80ab48de）のルートをvに指定して再生成する。
+
+```sh
+"$v/vc4asm" -V -C qpu/gemv.inc "$v/share/vc4inc/vc4.qinc" qpu/gemv.qasm
+```

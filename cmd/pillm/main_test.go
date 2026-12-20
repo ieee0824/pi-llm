@@ -132,3 +132,18 @@ func TestPixelLength(t *testing.T) {
 		t.Fatal("old firmware was sent a length request")
 	}
 }
+
+func TestModelWire(t *testing.T) {
+	var out bytes.Buffer
+	if err := sendModel(&out, []byte("123456789"), []byte("123456789")); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "Wcbf43926cbf43926313233343536373839\n"; got != want {
+		t.Fatalf("%q vs %q", got, want)
+	}
+	for _, args := range [][]string{{"--cpu"}, {"--load-model"}, {"--cpu", "--qpu"}, {"--cpu", "--ping"}, {"--load-model", "m", "--length", "20"}, {"--load-model", "m", "--replay"}, {"--qpu", "x"}} {
+		if usb(args) == nil {
+			t.Fatal(args)
+		}
+	}
+}

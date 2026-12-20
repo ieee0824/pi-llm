@@ -54,7 +54,11 @@ typedef struct {
 } Model;
 #endif
 #endif
+#if PIXEL_QPU
+extern Model weights;
+#else
 extern const Model weights;
+#endif
 #ifdef PIXEL_A
 static float sweep_k[4][CHANNELS][T][K], sweep_v[4][CHANNELS][T][K];
 static float (*keys)[T][K], (*values)[T][K];
@@ -92,6 +96,9 @@ static float dot(const float *u, const float *v, int n) {
   return s;
 }
 
+#if PIXEL_QPU
+#include "qpu/pixel.h"
+#endif
 static void norm(const float *w) {
   float s = 1 / __builtin_sqrtf(dot(x, x, D) / D + 1e-5f);
   for (int i = 0; i < D; i++)
@@ -174,8 +181,13 @@ static void run_layers(int token_id, int pos) {
     for (int i = 0; i < D; i++)
       x[i] += y[i];
     norm(w->ff[l]);
-    project(F, D, a, w->gate[l], y);
-    project(F, D, b, w->up[l], y);
+#if PIXEL_QPU
+    if (!(qactive & QGate) || !qrun(QRows+l*QFF,QFF,y,a,b))
+#endif
+    {
+      project(F, D, a, w->gate[l], y);
+      project(F, D, b, w->up[l], y);
+    }
     for (int i = 0; i < F; i++)
       a[i] *= b[i] / (1 + exponential(-a[i]));
     project(D, F, y, w->down[l], a);
@@ -290,6 +302,9 @@ static void guard_text(void) {
 #endif
 static int sample(void) {
   norm(weights.final);
+#if PIXEL_QPU
+  if (!(qactive & QHead) || !qrun(0,QRows,y,logits+256,0))
+#endif
   for (int i = 256; i < V; i++) {
     if ((i & 127) == 0) usb_poll();
     logits[i] = dot(weights.embed[i], y, D);
@@ -372,6 +387,10 @@ static void decimal(unsigned value) {
 #endif
 static void story(const int *prefix, int length) {
   sent = produced = 0;
+#if PIXEL_QPU
+  qactive = prefix == custom && custom_cpu ? 0 : qmask;
+  qcalls = qtime = 0;
+#endif
 #ifdef TEN
 #ifdef HUNDRED
   unsigned elapsed = 0;
@@ -417,7 +436,11 @@ static void story(const int *prefix, int length) {
 #endif
   for (int pos = 0; pos < steps; pos++) {
     usb_poll();
+#if PIXEL_QPU
+    if (command == 'r' || command == 'c' || command == 'B' || command == 'G' || command == 'W' || command == 'U')
+#else
     if (command == 'r' || command == 'c' || command == 'B')
+#endif
       return;
     if (command == 'p') {
       streaming = 1;
@@ -494,6 +517,9 @@ void generate(void) {
 #ifdef ARM_FAST
   // The mailbox power handshake must finish before enabling D-cache.
   cache_on();
+#if PIXEL_QPU
+  qinit();
+#endif
 #ifdef BENCH_TEST
   benchmark();
   for (;;) {
@@ -503,6 +529,40 @@ void generate(void) {
   story(prompt, sizeof prompt / sizeof *prompt);
   for (;;) {
     usb_poll();
+#if PIXEL_QPU
+    if (command == 'U') {
+      command = 0;
+      int ok = install_model();
+      sent = produced = 0;
+      streaming = 1;
+      print(ok ? "pi-llm / model\nok ram1\n[done]\n" :
+                 "pi-llm / model\ninvalid transfer\n[done]\n");
+    }
+    if (command == 'G') {
+      command = 0;
+      sent = produced = 0;
+      streaming = 1;
+      print("pi-llm / qpu\nmask="); decimal(qmask);
+      print(" error="); decimal(qerror);
+      print(" stage="); decimal(qstage);
+      print(" ident="); decimal(qid);
+      print(" srqcs="); decimal(qstatus);
+      print(" fault="); decimal(qfault);
+      print(" retries="); decimal(qretries);
+      print(" index="); decimal(qindex);
+      print(" last_mask="); decimal(qactive);
+      print(" calls="); decimal(qcalls);
+      print(" us="); decimal(qtime);
+      for (int i = 0; i < 2; i++) {
+        print(i ? "\ngate" : "\nhead");
+        print(" rejected="); decimal(qbad[i]);
+        print(" cpu_us="); decimal(qtest[i][0]);
+        print(" qpu_us="); decimal(qtest[i][1]);
+        print(" max_error_e6="); decimal(qdiff[i]);
+      }
+      print("\n[done]\n");
+    }
+#endif
 #if defined(ARM_FAST) && !defined(TEN)
     if (command == 'B') {
       command = 0;

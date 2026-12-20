@@ -293,13 +293,14 @@ PIXEL_SUFFIX ?= 1
 PIXEL_GUARD ?= 0
 PIXEL_MIN_P ?= 0
 PIXEL_PROMPT_CACHE ?= 0
+PIXEL_QPU ?= 0
 PIXEL_PENALTY ?= 1
 PIXEL_SEED ?= 42
 PIXEL_A_FLAGS = $(ARM) -DPIXEL_A -DWHITEMATTER -DARM_FAST -DTEN -O3 -ffreestanding -fno-math-errno -Wall -Wextra
 PIXEL_A_FLAGS += -DPIXEL_TEMP=$(PIXEL_TEMP) -DPIXEL_K=$(PIXEL_K) -DPIXEL_PENALTY=$(PIXEL_PENALTY) -DPIXEL_SEED=$(PIXEL_SEED)
 PIXEL_A_FLAGS += -DPIXEL_LOCAL=$(PIXEL_LOCAL) -DPIXEL_SUFFIX=$(PIXEL_SUFFIX)
 PIXEL_A_FLAGS += -DPIXEL_GUARD=$(PIXEL_GUARD) -DPIXEL_MIN_P=$(PIXEL_MIN_P)
-PIXEL_A_FLAGS += -DPIXEL_PROMPT_CACHE=$(PIXEL_PROMPT_CACHE)
+PIXEL_A_FLAGS += -DPIXEL_PROMPT_CACHE=$(PIXEL_PROMPT_CACHE) -DPIXEL_QPU=$(PIXEL_QPU)
 PIXEL_A_FLAGS += -DPIXEL_WINDOW=$(PIXEL_WINDOW) -DPIXEL_OVERLAP=$(PIXEL_OVERLAP)
 PIXEL_A_LINK = $(LD_LLD) --defsym=large_image=1 -T link.ld build/pixel-a/start.o build/pixel-a/cache.o
 .PHONY: pixel-a test-pixel-a
@@ -308,7 +309,7 @@ pixel-a: cli
 	$(PILLM) prepare pixel-a $(PIXEL_A_MODEL)
 	$(PILLM) tables pixel-a > build/pixel-a/tables.h
 	clang $(PIXEL_A_FLAGS) -c infer.c -o build/pixel-a/infer.o
-	clang $(ARM) -DPIXEL_A -c start.S -o build/pixel-a/start.o
+	clang $(ARM) -DPIXEL_A -DPIXEL_QPU=$(PIXEL_QPU) -c start.S -o build/pixel-a/start.o
 	clang $(ARM) -DTEN -c cache.S -o build/pixel-a/cache.o
 	$(PIXEL_A_LINK) build/pixel-a/infer.o -o build/pixel-a/kernel.elf
 	llvm-objcopy -O binary build/pixel-a/kernel.elf build/pixel-a/kernel.img
