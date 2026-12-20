@@ -1,16 +1,17 @@
 # 4K WhiteMatterに全文を一度に渡して箱の交換を追う
 
-[成績と対照試験](summary.md) ・ [交換順を変えた2例の内部状態](index.html) ・ [モデル](../recurrent_wm.py) ・ [実測CSV](results.csv)
+[成績と対照試験](summary.md) ・ [交換順を変えた2例の内部状態](index.html) ・ [モデル](../../cmd/pillm/demo.go) ・ [実測CSV](results.csv)
 
-初期状態と全交換、質問相手を順方向のまま一度だけ入力する。モデルの呼び出しは `m(x)` の1回。前回の外部ループ、保存済みの予測表、正しい途中回答は使用しない。WhiteMatter本体に確率行列を組み合わせる再帰層を追加した実験で、標準のWhiteMatterだけで手順を発見したという結果ではない。
+初期状態と全交換、質問相手を順方向のまま一度だけ入力する。前回の外部ループ、保存済みの予測表、正しい途中回答は使用しない。WhiteMatter本体に確率行列を組み合わせる再帰層を追加した実験で、標準のWhiteMatterだけで手順を発見したという結果ではない。
 
 ## 例を試す
 
-リポジトリ直下で Python と MLX を使用する。このMacの環境では `export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages` を先に実行した。
+リポジトリ直下で実行する。交換は指定した順に入力する。
 
-```bash
-python3 ja/recurrent_demo.py さくら=緑 葵=黒 翔=赤 --swap 翔,葵 翔,さくら --ask さくら
-python3 ja/recurrent_demo.py さくら=緑 葵=黒 翔=赤 --swap 翔,さくら 翔,葵 --ask さくら
+```sh
+make cli
+build/pillm demo swaps さくら=緑 葵=黒 翔=赤 --swap 翔,葵 翔,さくら --ask さくら
+build/pillm demo swaps さくら=緑 葵=黒 翔=赤 --swap 翔,さくら 翔,葵 --ask さくら
 ```
 
 最初は黒、次は赤。画面を見る場合は index.html を直接ブラウザで開く。seed 41の実測から、どの部分の状態がどう合成されたかを選択できる。
@@ -31,16 +32,13 @@ python3 ja/recurrent_demo.py さくら=緑 葵=黒 翔=赤 --swap 翔,さくら 
 
 [順序の対照試験](order.csv)は3人・2回交換で、2件が異なる場面の交換順だけを反転する。元の問題と反転した問題の双方に正解できた組を数える。[合成条件の検査](controls.csv)では同じモデルと入力のまま合成式や順序だけを変える。results.csv の min_max_probability は最大確率の各条件での最小値で、正解率や精度の保証ではない。
 
-## 再実行
+## Goでの再学習
 
-配布用ZIPには初期重みと評価出力も同梱。ZIPの展開後は再学習せずにデモや `python3 ja/recurrent_check.py` を実行できる。リポジトリ単体で学習から再実行する場合は前回の ja/multi/weights.zip を build/multi/ に展開しておく。収録した重みでの推論・採点には前回の重みは不要。recurrent_inspect.py の前回との照合には必要。
+公開した試行の再集計には `make report` を使う。以下はリポジトリ直下での[Go版の学習例](../../TRAINING.md)。学習結果は `build/train/` に保存し、過去の成績や画面は更新しない。
 
-```bash
-mkdir -p build/recurrent
-python3 ja/recurrent_fit.py
-python3 ja/recurrent_eval.py
-python3 ja/recurrent_order.py
-python3 ja/recurrent_check.py
-python3 ja/recurrent_inspect.py
-python3 ja/recurrent_view.py
+```sh
+make cli
+build/pillm prepare exercises
+build/pillm train rotate --seed 41 --batch 64 --steps 1755 --run swaps41
+build/pillm train fit-swaps --seed 41 swaps41
 ```

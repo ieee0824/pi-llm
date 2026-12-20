@@ -8,22 +8,23 @@
 
 ## 学習
 
-[教材](corpus.py)は独自の短編20種をもとに、主役、場所、時刻、色、結末などを組み合わせる。
+[教材](../internal/prepare/stories.json)は独自の短編20種をもとに、主役、場所、時刻、色、結末などを組み合わせる。
 20,000件から重複を取り除き、学習18,125話、検証256話に分けた。
 MLX 0.32.4 で乱数初期化から1,400ステップ学習した。
 検証損失（パディングを除いた次トークンの交差エントロピー、16話ずつの平均、量子化前）は5.9364から0.1687になった。
 検証にも同じ物語の型が含まれるため、この値から一般の日本語に対する性能は判断できない。
 学習例から離れると文法が崩れたり、話題が変わったりする。
 
-プロジェクトのルートで以下を実行する。MLX は学習と比較実験にだけ必要。Homebrew の Python 3.15 と MLX を使用した。
+リポジトリ直下でGo版を実行する。初期化や演算順の違いにより、当時の重みとは値が変わる。
 
 ```sh
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 ja/train.py
-python3 ja/experiment.py
+make cli
+build/pillm prepare corpus
+build/pillm train ja --batch 16 --steps 1400 --run ja42
+build/pillm prepare quantize ja build/train/ja42/model.safetensors
 ```
 
-学習の出力先は build/ja/。再学習した版を採用する場合は weights.bin、vocab.txt、metrics.json をまとめて ja/ にコピーし、make test-ja を実行する。
+重みと語彙は `build/prepare/ja/`、学習記録は `build/train/ja42/` に保存する。公開済みのモデルは変更しない。
 固定のモデル構造と文字数を前提とする。語彙数を変える場合は prompt.h の VOCAB_END と V も確認する。
 
 ## 実機での確認
@@ -40,7 +41,7 @@ Mac から「ある日、小さなロボットは」を送信し、次の77文�
 
 ## WhiteMatter の縮小比較
 
-[WhiteMatter v2, §3](https://arxiv.org/html/2608.18486v2) を参考に、[MLX 実験](experiment.py)で K と V を別々の符号付き重みで混合し、各層が層番号をチャネル数で割った余りに対応するチャネルを参照するようにした。現在位置は参照せず、学習可能な境界を先頭に置く。
+[WhiteMatter v2, §3](https://arxiv.org/html/2608.18486v2) を参考に、当時のMLX実験で K と V を別々の符号付き重みで混合し、各層が層番号をチャネル数で割った余りに対応するチャネルを参照するようにした。現在位置は参照せず、学習可能な境界を先頭に置く。
 
 比較用の全条件は同じ5層、同じミニバッチ列、350ステップ、単一シード。学習時の全位置並列更新は2回。循環更新は偶数位置を更新してから奇数位置を更新する操作を2周行う。簡易実装では全位置を再計算して対象位置を選ぶので速度の比較には使えない。論文の規模、学習手順や最適化カーネルの完全再現ではない。
 

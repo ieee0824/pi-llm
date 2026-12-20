@@ -204,11 +204,18 @@ func kinFrame(facts [][]int, q []int) (string, error) {
 	return wire(ids, 3), nil
 }
 func kinPrompt(args []string, ask string) (string, error) {
+	facts, q, err := parseKin(args, ask)
+	if err != nil {
+		return "", err
+	}
+	return kinFrame(facts, q)
+}
+func parseKin(args []string, ask string) ([][]int, []int, error) {
 	var facts [][]int
 	for _, s := range args {
 		f := strings.Split(s, ":")
 		if len(f) != 3 {
-			return "", fmt.Errorf("invalid fact %q", s)
+			return nil, nil, fmt.Errorf("invalid fact %q", s)
 		}
 		facts = append(facts, []int{slices.Index(words, f[0]), slices.Index(words, f[2]), 12 + slices.Index(relations, f[1])})
 	}
@@ -217,5 +224,5 @@ func kinPrompt(args []string, ask string) (string, error) {
 	for i := len(path) - 1; i > 0; i-- {
 		q = append(q, 12+slices.Index(relations, path[i]))
 	}
-	return kinFrame(facts, append(q, slices.Index(words, path[0])))
+	return facts, append(q, slices.Index(words, path[0])), nil
 }

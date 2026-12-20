@@ -7,7 +7,7 @@ infer.c は日本語の通常版と WhiteMatter 版、英語の [stories260K](ht
 
 ## Mac から使う
 
-リポジトリ直下で `make cli` を実行すると、Go 1.25 以上で `build/pillm` を作成する。初回は Go の依存モジュールを取得する。学習済みモデルの起動イメージ作成、QEMU 検証、USB 操作、以下の短文生成には Python は不要。[移行状況と残作業](MIGRATION.md)に再学習との区別を記載した。
+リポジトリ直下で `make cli` を実行すると、Go 1.25 以上で `build/pillm` を作成する。初回は Go の依存モジュールを取得する。教材生成・学習・変換・評価・USB操作にPythonやMLXは不要。[移行記録](MIGRATION.md)に過去の実験を再現できる範囲を記載した。
 
 ```sh
 make cli
@@ -17,6 +17,16 @@ build/pillm phrase --check
 ```
 
 [4専門モデルの短文生成](ja/phrase/README.md)は Mac 上で実行する。上の例では「朝、結は庭で花を植える。」と表示する。
+
+### Piをつながずに関係モデルを試す
+
+同梱の重みを使う。上から、家族と位置の推論、専門モデルの混合4条件、複数人の箱の交換。既定のシードは41で、末尾に `--seed 42` または `--seed 43` を指定できる。
+
+```sh
+build/pillm demo kin 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
+build/pillm demo mix4 鍵:持ち主:太郎 太郎:親:花子 花子:場所:台所 --ask 鍵:持ち主:親:場所
+build/pillm demo swaps さくら=緑 葵=黒 翔=赤 --swap 翔,葵 翔,さくら --ask さくら
+```
 
 ## Goで教材とPi用の重みを作る
 

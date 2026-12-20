@@ -27,29 +27,26 @@
 
 sphere と ico では名前の符号に一定値0.5とゼロを付加して8次元にする。学習時に仮名を生成する際、名前IDの一致を使って同一のベクトルを再利用する。推論時は通常の埋め込み参照だけで、照合や正解の計算はモデルに任せる。実名の埋め込みは語彙表に固定し、出力行列と共有するため、表の要素数は変わらず、自由に学習する要素は96個減る。名前への符号の割り当ては除外ペアと無関係で、初期値ごとに変更。これら2条件では実名の入力表現を学習時に仮名で置き換えるので、既知の名前をそのまま使う設定と差がある。ico は学習量も異なり、教材単独の効果は only で確認する。
 
-## 再実行
+## Goでの実行
 
-リポジトリ直下で、前回の build/relations/refine5 に4Kの重みと結果がある状態から実行。モデルと逐次生成の記録は build/identity 以下に保存する。
+公開した試行の再集計には `make report` を使う。以下はリポジトリ直下での[Go版の学習例](../../TRAINING.md)。学習結果は `build/train/` に保存し、過去の成績や画面は更新しない。
 
-```bash
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 ja/identity_data.py
-for mode in only alias drill sphere ico extra; do
-  python3 ja/identity_run.py "$mode" 41 42 43
+```sh
+make cli
+build/pillm prepare exercises
+for arch in tf wm; do
+  build/pillm train trace --names ico --arch "$arch" --seed 41 --batch 64 --steps 1755 --run "ico-$arch"
 done
-python3 ja/identity_verify.py base only alias drill sphere ico extra
-python3 ja/identity_report.py
-python3 ja/identity_view.py
 ```
 
-[生成器](../identity_data.py) ・ [学習](../identity_run.py) ・ [検証](../identity_verify.py)
+追加学習が必要な場合は `--names extra --steps 810` と対応する初期重みを `--init` で指定する。
 
 results.csv の identity24 は照合単独、person576 は箱問題での人物照合、answer576 は最終色、pair0_96 から pair5_96 は上記の6組の順、full15840 は全組での正解数。all16 は16変化すべてに正解した組の割合。color、both、train はそれぞれ前回と同じ未知の人物と色、両方未知、学習集合での正解率。
 
 ## 12人への符号の割り当てを変えた場合
 
-追加学習を反映した6モデルについて、名前と正二十面体の頂点との対応を入れ替えた場合を調べた。[検査コード](../identity_bound.py)は実名のラベル順に依存しない。全15,840問を実際に推論し、頂点ペアと出題可能な色の集合ごとに96問分の正解数を集計する。6組の未知ペアに各頂点を1回ずつ割り当て、合計が最小になる対応を動的計画法で求める。順序を反転した問題もすべて含まれるので、ペア内の向きで得点は変わらない。元の割り当てでの得点もこの集計から再構成し、576問の直接評価と照合した。
+追加学習を反映した6モデルについて、名前と正二十面体の頂点との対応を入れ替えた場合を調べた。当時の検査は実名のラベル順に依存しない。全15,840問を実際に推論し、頂点ペアと出題可能な色の集合ごとに96問分の正解数を集計する。6組の未知ペアに各頂点を1回ずつ割り当て、合計が最小になる対応を動的計画法で求める。順序を反転した問題もすべて含まれるので、ペア内の向きで得点は変わらない。元の割り当てでの得点もこの集計から再構成し、576問の直接評価と照合した。
 
-[全試行の最低点](bounds.csv)の worst576 は未知6組の合計最低点、worst_single96 はそのうち1組だけを見た場合の最低点。再計算は `python3 ja/identity_bound.py`。Transformerのseed 41は最低542/576、WhiteMatterのseed 42は最低564/576だった。前者は個別の1組に限定すると79/96まで下がる。後者は最低の1組でも88/96。これは同じ12個の符号を並べ替える範囲での結果であり、初期化や問題文そのものを変えたときの保証ではない。これらの重みは結果を見て選んだ。
+[全試行の最低点](bounds.csv)の worst576 は未知6組の合計最低点、worst_single96 はそのうち1組だけを見た場合の最低点。Transformerのseed 41は最低542/576、WhiteMatterのseed 42は最低564/576だった。前者は個別の1組に限定すると79/96まで下がる。後者は最低の1組でも88/96。これは同じ12個の符号を並べ替える範囲での結果であり、初期化や問題文そのものを変えたときの保証ではない。これらの重みは結果を見て選んだ。
 
-[選んだ2モデルの重み](selected.zip)はMLX用のsafetensors形式。どちらも65周の時点で学習問題の正解率が95%以上に達したため、追加の30周は実施していない。Pi用の起動イメージは変更していない。
+[選んだ2モデルの重み](selected.zip)はFP32のsafetensors形式。どちらも65周の時点で学習問題の正解率が95%以上に達したため、追加の30周は実施していない。Pi用の起動イメージは変更していない。

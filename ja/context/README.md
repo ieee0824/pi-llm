@@ -49,18 +49,15 @@ MacのApple M2。マルコフ連鎖と新規の2モデルには同じ8,192語彙
 
 参考95%区間は区間単位の平均に正規近似を適用したもの。近接8位置、交換した区間のペア、二択の反転セットをまとめた。作品内の相関や、同一テンプレート・同一名の反復をすべて補正したものではない。条件間の多重比較の補正もしていない。[WhiteMatter原論文](https://arxiv.org/abs/2608.18486)とは学習規模、反復手順、長さが異なる。
 
-## 再現手順
+## Goでの再評価と学習
 
-プロジェクト直下で実行。元の build/hundred にある dataset.json と books、build/merged/authors/model.safetensors が必要。既存モデルは再学習しない。新しい2Mの重みと各問題の出力は build/context に保存する。
+`make report` で保存済みの予測を再採点する。[評価対象](../replay/README.md)に計算の範囲を記載した。以下は同じ教材から2・4・8-gramと幅128の2モデルを学習する例。n-gramの結果は `build/prepare/context/2gram.json`、`4gram.json`、`8gram.json` に保存する。旧版の予測ログは更新しない。
 
 ```sh
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 -u ja/context_train.py
-python3 ja/context_ngram.py
-for model in transformer wm merged; do
-    python3 ja/context_eval.py "$model"
-    python3 ja/context_eval.py "$model" --long
+make cli
+build/pillm prepare books --fetch
+build/pillm prepare ngram
+for arch in tf wm; do
+  build/pillm train context --arch "$arch" --seed 450 --batch 32 --steps 1640
 done
-python3 ja/context_stats.py
-python3 ja/context_view.py
 ```
