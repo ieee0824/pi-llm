@@ -3,15 +3,28 @@ package main
 import (
 	"fmt"
 	"os"
+
+	"github.com/ieee0824/pi-llm/internal/replay"
 )
 
 func run(a []string) error {
 	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
-		fmt.Println(`pillm usb [--port DEVICE] [--ping | --replay | --bench | --arm-bench | --kin-bench | PROMPT]
+		fmt.Println(`pillm usb [--port DEVICE] [--check | --ping | --replay | --bench | --arm-bench | --kin-bench | PROMPT]
 pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
 pillm phrase PROMPT | --check
+pillm report
 pillm test-kin`)
 		return nil
+	}
+	if len(a) == 1 && a[0] == "report" {
+		m, e := loadDiary()
+		if e != nil {
+			return e
+		}
+		return replay.Run(m.generate, newPredictor())
+	}
+	if len(a) == 1 && a[0] == "report-pack" {
+		return replay.Pack()
 	}
 	if len(a) == 1 && a[0] == "pair-data" {
 		return pairedData()

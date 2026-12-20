@@ -54,7 +54,7 @@ make score-ten
 
 プロジェクトのルートで実行する。macOSで /usr/bin/make が使えない場合は /Library/Developer/CommandLineTools/usr/bin/make で実行できる。
 test-ten はQEMUでの起動、擬似端末によるUSBクライアントの検証、別の日本語入力とARMの予測照合を行う。score-ten はMac上でPi用のCの推論を使い検証256話を採点する。作成される build/ten/kernel.img はSDカードのルートに置くファイル。旧版に戻す場合は build/fast/kernel.img を使う。
-起動直後に `python3 ja/check_ten.py` でPiのUSB応答と生成結果を検査できる。
+起動直後に `build/pillm usb --check` でPiのUSB応答と生成結果を検査できる。
 
 ## 再学習
 

@@ -171,11 +171,11 @@ func usb(a []string) error {
 				port = a[0]
 			}
 			a = a[1:]
-		case "--ping", "--bench", "--replay", "--arm-bench", "--kin-bench":
+		case "--check", "--ping", "--bench", "--replay", "--arm-bench", "--kin-bench":
 			if mode != "" {
 				return fmt.Errorf("conflicting commands")
 			}
-			mode = map[string]string{"--ping": "!", "--bench": "B", "--replay": "?", "--arm-bench": "arm-bench", "--kin-bench": "kin-bench"}[k]
+			mode = map[string]string{"--check": "check", "--ping": "!", "--bench": "B", "--replay": "?", "--arm-bench": "arm-bench", "--kin-bench": "kin-bench"}[k]
 		default:
 			if strings.HasPrefix(k, "--") {
 				return fmt.Errorf("invalid option %s", k)
@@ -209,6 +209,9 @@ func usb(a []string) error {
 	}
 	return withPort(port, func(rw io.ReadWriter) error {
 		d := device{rw, bufio.NewReaderSize(rw, 16384)}
+		if mode == "check" {
+			return checkStories(&d, "build")
+		}
 		if mode == "arm-bench" {
 			return armBench(&d)
 		}

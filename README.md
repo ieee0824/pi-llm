@@ -18,6 +18,15 @@ build/pillm phrase --check
 
 [4専門モデルの短文生成](ja/phrase/README.md)は Mac 上で実行する。上の例では「朝、結は庭で花を植える。」と表示する。
 
+## 過去の実験をGoで再評価する
+
+```sh
+make report
+open build/reports/index.html
+```
+
+[評価の対象とデータの出所](ja/replay/README.md)に沿って10系統を集計する。重みからの再実行、予測からの再採点、保存済みの記録値を区別して表示する。HTML、CSV、JSON、Markdown を生成する。以前の学習環境や Pi 実機は不要。
+
 ## Pi Zero W の4K関係モデル
 
 `make kin` で `build/kinpi/kernel.img` を作る。`make test-kin` で QEMU の起動と全1,728問を検査する。すでに kin-v1 が入った Pi なら再書き込みなしで次の操作ができる。
