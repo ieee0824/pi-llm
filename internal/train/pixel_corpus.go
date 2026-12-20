@@ -11,6 +11,12 @@ import (
 )
 
 func pixelCorpus() (string, []string, []string, error) {
+	return pixelSplit(nil)
+}
+
+// When requested, draw a fresh set after reproducing the original split.
+// The extra draws cannot affect the training vocabulary or development set.
+func pixelSplit(test *[]string) (string, []string, []string, error) {
 	const root = "build/prepare/hundred/"
 	var books []struct {
 		ID, Split   string
@@ -59,31 +65,64 @@ func pixelCorpus() (string, []string, []string, error) {
 	slices.SortStableFunc(alphabet, func(a, b rune) int { return counts[b] - counts[a] })
 	rng := rand.New(rand.NewPCG(20261220, 1))
 	unique := map[string]bool{}
-	var samples [2][]string
-	for i, num := range []int{4096, 128} {
-		if len(sets[i]) == 0 {
-			return "", nil, nil, fmt.Errorf("missing book split")
-		}
-		for tries := 0; len(samples[i]) < num; tries++ {
-			if tries > 100*num {
-				return "", nil, nil, fmt.Errorf("not enough distinct book windows")
-			}
-			text := sets[i][rng.IntN(len(sets[i]))]
-			if len(text) < 17 {
-				continue
-			}
-			start := rng.IntN(len(text) - 16)
-			if utf8.RuneLen(text[start]) != 3 {
-				continue
-			}
-			window := string(text[start : start+17])
-			if !unique[window] {
-				unique[window] = true
-				samples[i] = append(samples[i], window)
-			}
+	train, err := drawWindows(rng, sets[0], 4096, unique, nil, false)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	occupied := make([][]bool, len(sets[1]))
+	for i, text := range sets[1] {
+		occupied[i] = make([]bool, len(text))
+	}
+	valid, err := drawWindows(rng, sets[1], 128, unique, occupied, false)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	if test != nil {
+		*test, err = drawWindows(rng, sets[1], 256, unique, occupied, true)
+		if err != nil {
+			return "", nil, nil, err
 		}
 	}
-	return string(alphabet[:min(4096, len(alphabet))]), samples[0], samples[1], nil
+	return string(alphabet[:min(4096, len(alphabet))]), train, valid, nil
+}
+
+// Keep the original sampling rule for train and development. Record all
+// development spans, but enforce disjoint spans only for the fresh test.
+func drawWindows(rng *rand.Rand, books [][]rune, num int, unique map[string]bool, occupied [][]bool, disjoint bool) ([]string, error) {
+	if len(books) == 0 {
+		return nil, fmt.Errorf("missing book split")
+	}
+	windows := make([]string, 0, num)
+	for tries := 0; len(windows) < num; tries++ {
+		if tries > 100*num {
+			return nil, fmt.Errorf("not enough distinct book windows")
+		}
+		book := rng.IntN(len(books))
+		text := books[book]
+		if len(text) < 17 {
+			continue
+		}
+		start := rng.IntN(len(text) - 16)
+		if utf8.RuneLen(text[start]) != 3 {
+			continue
+		}
+		window := string(text[start : start+17])
+		if unique[window] {
+			continue
+		}
+		if occupied != nil {
+			used := occupied[book][start : start+17]
+			if disjoint && slices.Contains(used, true) {
+				continue
+			}
+			for j := range used {
+				used[j] = true
+			}
+		}
+		unique[window] = true
+		windows = append(windows, window)
+	}
+	return windows, nil
 }
 
 func validBookID(id string) bool {
