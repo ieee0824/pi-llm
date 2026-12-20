@@ -1,6 +1,20 @@
 # Goで再学習する
 
-リポジトリ直下で `make cli test-go`、`build/pillm train --help` を実行する。Go 1.25以上、CPU、FP32を使用。GPU、Neural Engine、Python、MLXは使わない。Pi側のCとアセンブリは従来通り。
+リポジトリ直下で `make cli test-go`、`build/pillm train --help` を実行する。Go 1.25以上、FP32を使用。既定はCPU。Python・MLXは不要。Pi側のCとアセンブリは従来通り。
+
+## MacのGPUで学習する
+
+Metal対応MacとCommand Line Toolsが必要。既存のCPU版と別にビルドする。
+
+```sh
+make prepare cli-metal
+build/pillm-metal train ja --device metal --batch 4 --tokens 32 --steps 10 --run ja-gpu
+build/pillm-metal train wm --device metal --batch 4 --tokens 32 --steps 10 --run wm-gpu
+```
+
+Goでバッチ単位の演算順序を組み、cgoとObjective-C経由でMetalシェーダーを実行する。順伝播、損失、逆伝播がGPU、教材選択、AdamW、検証、保存がCPU。CPU版と保存形式は共通で、`--resume` 時にデバイスを変更できる。演算順による丸め誤差がある。`config.json` は初回のデバイス、`metrics.json` は直近のデバイスを記録する。
+
+通常のTransformerとWhiteMatterが対象。句生成タスク（phrase）、`--names`、各種 `fit-*` はCPUを使う。Metalの作業領域は最大2 GiB。超過時はバッチや言語モデルの系列長を小さくする。GPUが利用できない場合はエラーで停止する。[M2での比較と再現手順](experiments/2026-12-20-metal.md)を参照。
 
 ## 保存と再開
 

@@ -22,7 +22,7 @@ const usage = `pillm train TASK [options]
 pillm train fit-kin|fit-swaps [--seed N] RUN
 pillm train fit-mix [--seed N] RUN O.safetensors L.safetensors P.safetensors
 pillm train fit-gate [--person person3 --time time_shift] RUN GRAMMAR PERSON TIME LEX
-Run make prepare or make prepare-books first. CPU only. --steps is the
+Run make prepare or make prepare-books first. Use --device metal with build/pillm-metal. --steps is the
 absolute stopping step. --resume requires the same options and data.
 `
 
@@ -116,6 +116,7 @@ func Run(a []string) error {
 		arch = "tf"
 	}
 	fs := flag.NewFlagSet("train "+c.Task, flag.ContinueOnError)
+	device := fs.String("device", "cpu", "cpu or metal")
 	fs.StringVar(&c.Arch, "arch", arch, "tf or wm")
 	fs.StringVar(&c.Names, "names", "", "trace name training: plain, alias, drill, only, sphere, ico, extra")
 	fs.BoolVar(&c.Staged, "staged", false, "relation: start with no-swap cases")
@@ -167,6 +168,18 @@ func Run(a []string) error {
 			return e
 		}
 	}
+	var gpu accelerator
+	switch *device {
+	case "cpu":
+	case "metal":
+		gpu, e = newMetal(c, s)
+		if e != nil {
+			return e
+		}
+		defer gpu.close()
+	default:
+		return fmt.Errorf("unknown device %q", *device)
+	}
 	d, e := c.dataset(s, file)
 	if e != nil {
 		return e
@@ -203,7 +216,7 @@ func Run(a []string) error {
 		if e = os.Mkdir(dir, 0755); e != nil {
 			return e
 		}
-		if e = saveJSON(dir+"/config.json", map[string]any{"training": c, "initial_weights": *initPath, "data": file, "fingerprint": fmt.Sprintf("%x", d.digest), "parameters": m.count()}); e != nil {
+		if e = saveJSON(dir+"/config.json", map[string]any{"initial_device": *device, "training": c, "initial_weights": *initPath, "data": file, "fingerprint": fmt.Sprintf("%x", d.digest), "parameters": m.count()}); e != nil {
 			return e
 		}
 	}
@@ -235,13 +248,9 @@ func Run(a []string) error {
 		if rotate {
 			rotateCodes(m.emb.x, fixed, rot)
 		}
-		var res metrics
-		for j := range c.Batch {
-			x := next()
-			if c.drills() {
-				x = c.drill(x.ids, j)
-			}
-			m.supervise(x, warm, true, &res, c, o.step, j)
+		res, e := trainBatch(m, c, next, warm, o.step, gpu)
+		if e != nil {
+			return e
 		}
 		if !finite(res.loss) {
 			return fmt.Errorf("nonfinite loss at step %d", o.step+1)
@@ -267,7 +276,7 @@ func Run(a []string) error {
 	if e = m.export(dir + "/model.safetensors"); e != nil {
 		return e
 	}
-	report := map[string]any{"step": o.step, "parameters": m.count(), "training_rows": len(d.rows)}
+	report := map[string]any{"device": *device, "step": o.step, "parameters": m.count(), "training_rows": len(d.rows)}
 	if len(d.valid) > 0 && *validation != 0 {
 		var r metrics
 		limit := min(len(d.valid), c.Batch)
@@ -294,3 +303,28 @@ func Run(a []string) error {
 }
 
 func finite(x float64) bool { return !math.IsInf(x, 0) && !math.IsNaN(x) }
+
+type accelerator interface {
+	batch(*model, []example, int, *metrics) error
+	close()
+}
+
+func trainBatch(m *model, c config, next func() example, warm, step int, gpu accelerator) (metrics, error) {
+	var res metrics
+	if gpu != nil {
+		batch := make([]example, c.Batch)
+		for i := range batch {
+			batch[i] = next()
+		}
+		err := gpu.batch(m, batch, warm, &res)
+		return res, err
+	}
+	for j := range c.Batch {
+		x := next()
+		if c.drills() {
+			x = c.drill(x.ids, j)
+		}
+		m.supervise(x, warm, true, &res, c, step, j)
+	}
+	return res, nil
+}
