@@ -98,3 +98,18 @@ func TestKinBenchmark(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestPixelAFrame(t *testing.T) {
+	model, err := modelFor("Pi-LLM ready prompt-v2 pixel-a stats-v1\r\n")
+	if err != nil || model != "pixel-a" {
+		t.Fatal(model, err)
+	}
+	v := vocab{pixel: true, ids: map[string]int{"猫": 259}, limit: 80, width: 4}
+	ids, err := v.encode("猫A😀")
+	if err != nil || wire(ids, v.width) != ":0103004400f300a2009b0083\n" {
+		t.Fatal(ids, err)
+	}
+	if _, err = v.encode(strings.Repeat("😀", 21)); err == nil {
+		t.Fatal("accepted more than 80 tokens")
+	}
+}

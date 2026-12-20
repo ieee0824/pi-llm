@@ -40,7 +40,7 @@ static void receive_byte(unsigned char c) {
       receiving = -1;
       return;
     }
-#ifdef HUNDRED
+#if defined(HUNDRED) || defined(PIXEL_A)
     const unsigned width = 4;
 #else
     const unsigned width = 3;

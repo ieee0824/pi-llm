@@ -1,4 +1,6 @@
-#ifdef MERGED
+#ifdef PIXEL_A
+#include "build/pixel-a/tables.h"
+#elif defined(MERGED)
 #include "build/merged/tables.h"
 #elif defined(HUNDRED)
 #include "build/hundred/tables.h"
@@ -24,6 +26,20 @@ static void usb_poll(void) {}
 #else
 #define EMBEDDING(t, i) w->embed[t][i]
 #define ATT_SCALE 0.35355339f
+#ifdef PIXEL_A
+enum { D = 96, F = 320, L = 5, K = 48, V = 4352, T = 112, H = 8, CHANNELS = 2 };
+typedef struct {
+  float pre[D], router[CHANNELS][L][3][D], bias[CHANNELS][L], post[D];
+  float proj[CHANNELS][K][D];
+} Mixer;
+typedef struct {
+  float embed[V][D], att[L][D], q[L][D][D], out[L][D][D];
+  float ff[L][D], gate[L][F][D], down[L][D][F], up[L][F][D], final[D];
+  Mixer mix[2];
+  float kn[CHANNELS][H], boundary[2][CHANNELS][K];
+} Model;
+_Static_assert(sizeof(Model) == WM_BYTES && V+3 == WM_END, "Pixel A layout");
+#else
 enum { D = 64, F = 172, L = 5, K = 32, V = 512, T = 512, H = 8 };
 typedef struct {
   float embed[V][D], att[L][D];
@@ -31,8 +47,12 @@ typedef struct {
   float ff[L][D], gate[L][F][D], down[L][D][F], up[L][F][D], final[D];
 } Model;
 #endif
+#endif
 extern const Model weights;
-#ifdef WHITEMATTER
+#ifdef PIXEL_A
+static float sweep_k[4][CHANNELS][T][K], sweep_v[4][CHANNELS][T][K];
+static float (*keys)[T][K], (*values)[T][K];
+#elif defined(WHITEMATTER)
 static float keys[CHANNELS][T][K], values[CHANNELS][T][K];
 #else
 static float keys[L][T][K], values[L][T][K];
@@ -131,7 +151,7 @@ static void attention(int l, int pos) {
 #ifdef WHITEMATTER
 #include "ja/mix.h"
 #endif
-static void forward(int token_id, int pos) {
+static void run_layers(int token_id, int pos) {
   const Model *w = &weights;
 #ifdef WHITEMATTER
   if (pos == 0)
@@ -171,12 +191,69 @@ static void forward(int token_id, int pos) {
     for (int i = 0; i < D; i++)
       x[i] += y[i];
   }
+}
+
+#ifdef PIXEL_A
+// Match the four alternating cache snapshots of pixelDecoder.push.
+// A sweep reads only earlier positions. Its update is first visible in
+// the next sweep, including when the current position is skipped.
+static void forward(int token_id, int pos) {
+  if (pos == 0)
+    for (int t = 0; t < 4; t++)
+      for (int c = 0; c < CHANNELS; c++)
+        for (int i = 0; i < K; i++) {
+          sweep_k[t][c][0][i] = weights.boundary[0][c][i];
+          sweep_v[t][c][0][i] = weights.boundary[1][c][i];
+        }
+  for (int l = 0; l < L; l++)
+    for (int i = 0; i < D; i++)
+      sources[l][i] = weights.embed[token_id][i];
+  keys = sweep_k[0];
+  values = sweep_v[0];
+  update_pool(pos);
+  for (int t = 0; t < 4; t++) {
+    keys = sweep_k[t];
+    values = sweep_v[t];
+    if ((t & 1) == (pos & 1)) {
+      run_layers(token_id, pos);
+      if (t < 3) {
+        keys = sweep_k[t+1];
+        values = sweep_v[t+1];
+        update_pool(pos);
+      }
+    } else if (t < 3 && pos+1 < T) {
+      for (int c = 0; c < CHANNELS; c++)
+        for (int i = 0; i < K; i++) {
+          sweep_k[t+1][c][pos+1][i] = keys[c][pos+1][i];
+          sweep_v[t+1][c][pos+1][i] = values[c][pos+1][i];
+        }
+    }
+  }
+}
+#else
+static void forward(int token_id, int pos) {
+  run_layers(token_id, pos);
 #ifdef WHITEMATTER
   update_pool(pos);
 #endif
 }
+#endif
 
 #ifndef HOST_SCORE
+#ifdef PIXEL_A
+// On the wire and in the piece table, IDs 0..2 are reserved. The model
+// itself has no BOS/EOS. Generate whole characters for the USB terminal.
+static int sample(void) {
+  norm(weights.final);
+  int best = 256;
+  for (int i = 256; i < V; i++) {
+    if ((i & 127) == 0) usb_poll();
+    logits[i] = dot(weights.embed[i], y, D);
+    if (logits[i] > logits[best]) best = i;
+  }
+  return best + 3;
+}
+#else
 static unsigned seed = 42;
 #ifdef HUNDRED
 static unsigned generated;
@@ -225,6 +302,7 @@ static int sample(void) {
       return i;
   return 2;
 }
+#endif
 
 #ifdef TEN
 extern void cache_on(void);
@@ -254,7 +332,11 @@ static void story(const int *prefix, int length) {
 #endif
 #else
   unsigned generated = 0, elapsed = 0;
+#ifdef PIXEL_A
+  print("pi-llm / pixel-a\n");
+#else
   print("pi-llm / ja-wm10\n");
+#endif
 #endif
 #elif defined(WHITEMATTER)
   print("pi-llm / ja-wm\n");
@@ -263,7 +345,14 @@ static void story(const int *prefix, int length) {
 #else
   print("pi-llm / stories260K\n");
 #endif
+#ifdef PIXEL_A
+  int token_id = prefix[1];
+  print(piece[token_id]);
+  prefix++;
+  length--;
+#else
   int token_id = 1;
+#endif
   for (int pos = 0; pos < T; pos++) {
     usb_poll();
     if (command == 'r' || command == 'c' || command == 'B')
@@ -276,7 +365,11 @@ static void story(const int *prefix, int length) {
 #ifdef TEN
     unsigned start = NOW;
 #endif
+#ifdef PIXEL_A
+    forward(token_id - 3, pos);
+#else
     forward(token_id, pos);
+#endif
     token_id = pos + 1 < length ? prefix[pos + 1] : sample();
     if (token_id <= 2)
       break;
@@ -287,7 +380,12 @@ static void story(const int *prefix, int length) {
     }
 #endif
     const char *s = piece[token_id];
+#ifdef PIXEL_A
+    print(s);
+    if (generated == 16) break;
+#else
     print(s + (pos == 0 && *s == ' '));
+#endif
 #ifdef HUNDRED
     // A short USB demo, finishing at a sentence boundary when possible.
 #ifdef FIXED_BENCH

@@ -24,7 +24,11 @@ func tables(model string) error {
 		fmt.Fprintln(&b, "#define PERIOD_ID", v.ids["。"])
 	}
 	if model != "ja" && model != "en" {
-		st, e := os.Stat("ja/" + model + "/weights.bin")
+		dir := "ja/" + model
+		if v.pixel {
+			dir = "build/prepare/pixel-a"
+		}
+		st, e := os.Stat(dir + "/weights.bin")
 		if e != nil {
 			return e
 		}
@@ -37,7 +41,13 @@ func tables(model string) error {
 	}
 	fmt.Fprintf(&b, "};\nstatic const char piece[%d][%d] = {\n", v.capacity, v.slot)
 	for i, p := range v.pieces {
-		if model == "en" {
+		if v.pixel {
+			fmt.Fprintf(&b, "[%d]={", i+3)
+			for _, v := range []byte(p) {
+				fmt.Fprintf(&b, "%d,", v)
+			}
+			b.WriteString("},\n")
+		} else if model == "en" {
 			b.WriteByte('{')
 			for j, c := range []byte(p) {
 				if j > 0 {
@@ -74,6 +84,8 @@ func fixture(model string) error {
 	path := "build/" + model
 	s := "ある日、小さなロボットは新しいコンピューターを組み立てました。"
 	switch model {
+	case "pixel-a":
+		s = "雨の降る夜"
 	case "en":
 		path = "build"
 		s = "A little robot lived in Tokyo and wanted to find a friend."

@@ -2,7 +2,9 @@
 #define generate boot_demo
 #include "infer.c"
 #undef generate
-#ifdef MERGED
+#ifdef PIXEL_A
+#include "build/pixel-a/frame.h"
+#elif defined(MERGED)
 #include "build/merged/frame.h"
 #elif defined(HUNDRED)
 #include "build/hundred/frame.h"
@@ -27,7 +29,7 @@ void generate(void) {
 #endif
   feed(":ffff\n:000\n:003r!\n:00\n:");
   for (int i = 0; i < 128; ++i)
-#ifdef HUNDRED
+#if defined(HUNDRED) || defined(PIXEL_A)
     feed("0003");
 #else
     feed("003");

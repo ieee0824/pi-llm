@@ -9,9 +9,11 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 type vocab struct {
+	pixel                              bool
 	pieces                             []string
 	ids                                map[string]int
 	scores                             []float32
@@ -22,6 +24,25 @@ type vocab struct {
 func vocabulary(model string) (*vocab, error) {
 	v := &vocab{ids: make(map[string]int), width: 3, limit: 80, capacity: 256, slot: 4, head: 16, prompt: "むかしむかし、あるところに、"}
 	switch model {
+	case "pixel-a":
+		b, e := os.ReadFile("build/prepare/pixel-a/alphabet.txt")
+		if e != nil {
+			return nil, e
+		}
+		if !utf8.Valid(b) || utf8.RuneCount(b) != 4096 {
+			return nil, fmt.Errorf("invalid Pixel A alphabet")
+		}
+		v.pixel = true
+		v.width, v.capacity, v.slot, v.head = 4, 4355, 5, 8
+		v.prompt = "吾輩は猫である。"
+		for j := range 256 {
+			v.pieces = append(v.pieces, string([]byte{byte(j)}))
+		}
+		for _, r := range string(b) {
+			v.ids[string(r)] = len(v.pieces) + 3
+			v.pieces = append(v.pieces, string(r))
+		}
+		return v, nil
 	case "en":
 		b, e := os.ReadFile("build/tok512.bin")
 		if e != nil {
@@ -103,7 +124,20 @@ func vocabulary(model string) (*vocab, error) {
 
 func (v *vocab) encode(s string) ([]int, error) {
 	var out []int
-	if v.scores != nil {
+	if v.pixel {
+		if !utf8.ValidString(s) || strings.IndexFunc(s, func(r rune) bool { return r < 32 || r == 127 }) >= 0 {
+			return nil, fmt.Errorf("expected printable UTF-8")
+		}
+		for _, r := range s {
+			if id := v.ids[string(r)]; id != 0 {
+				out = append(out, id)
+			} else {
+				for _, b := range []byte(string(r)) {
+					out = append(out, int(b)+3)
+				}
+			}
+		}
+	} else if v.scores != nil {
 		if len(s) > 889 {
 			return nil, fmt.Errorf("prompt too long")
 		}

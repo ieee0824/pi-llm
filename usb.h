@@ -294,7 +294,9 @@ static void usb_poll(void) {
   // Short packets terminate host reads without a separate zero-length packet.
   // Do not occupy the bulk endpoint until the terminal requests data.
   if (configured && ping) {
-#ifdef KIN
+#ifdef PIXEL_A
+    static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1\r\n";
+#elif defined(KIN)
     static const byte reply[] = "Pi-LLM ready kin-v1 ja-wm4k seed42\r\n";
 #elif defined(MERGED)
     static const byte reply[] = "Pi-LLM ready prompt-v2 ja-wm45 stats-v1\r\n";

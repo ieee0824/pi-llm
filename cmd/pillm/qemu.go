@@ -158,7 +158,7 @@ func checkImage(image, prefix string) error {
 		fmt.Print(data)
 		lines := strings.Split(data, "\r\n")
 		folder := filepath.Base(filepath.Dir(image))
-		name := map[string]string{"boot": "stories260K", "build": "stories260K", "ja": "ja-1M", "wm": "ja-wm", "fast": "ja-wm", "ten": "ja-wm10", "hundred": "ja-wm100", "merged": "ja-wm45"}[folder]
+		name := map[string]string{"boot": "stories260K", "build": "stories260K", "ja": "ja-1M", "wm": "ja-wm", "fast": "ja-wm", "ten": "ja-wm10", "hundred": "ja-wm100", "merged": "ja-wm45", "pixel-a": "pixel-a"}[folder]
 		if prefix == "bench" {
 			_, err := benchTimes(data)
 			return err
@@ -171,7 +171,7 @@ func checkImage(image, prefix string) error {
 			if len(s) < 20 || strings.Trim(s, "+-") != "" || 10*strings.Count(s, "+") < 9*len(s) {
 				return fmt.Errorf("FP32 vs INT8 mismatch")
 			}
-		} else if folder == "ten" || folder == "hundred" || folder == "merged" {
+		} else if folder == "ten" || folder == "hundred" || folder == "merged" || folder == "pixel-a" {
 			if !stats.MatchString(lines[2]) {
 				return fmt.Errorf("invalid stats")
 			}
