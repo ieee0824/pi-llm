@@ -101,7 +101,7 @@ OP(lookup) { P(2)[i]=P(1)[uint(P(0)[i/a[3]])*a[3]+i%a[3]]; }
 OP(lookupG) {
     float z=0;
     for(uint j=0;j<a[4];j++)
-        if(uint(P(0)[j])==i/a[3]) z+=P(1)[j*a[3]+i%a[3]];
+        if(int(P(0)[j])==int(i/a[3])) z+=P(1)[j*a[3]+i%a[3]];
     P(2)[i]+=z;
 }
 OP(lossGrad) {
@@ -204,4 +204,20 @@ OP(shiftF) {
 }
 OP(shiftG) {
     if((i/a[2])%a[3]!=0) P(0)[i-a[2]]+=P(1)[i];
+}
+
+// Missing UTF-8 channels and padding use -1. lookupG already skips
+// these because no nonnegative table index matches them.
+OP(byteLookup) {
+    int id=int(P(0)[i/a[3]]);
+    P(2)[i]=id<0 ? 0.0f : P(1)[uint(id)*a[3]+i%a[3]];
+}
+// The lead ID is packed as ASCII 0..127 followed by C2..F4 at 128..178.
+// RFC 3629 restricts the second byte for E0, ED, F0 and F4.
+OP(utfMask) {
+    int lead=int(P(0)[i/64])+66;
+    uint j=i%64;
+    if ((lead==0xe0 && j<32) || (lead==0xed && j>=32) ||
+        (lead==0xf0 && j<16) || (lead==0xf4 && j>=16))
+        P(1)[i]=-INFINITY;
 }

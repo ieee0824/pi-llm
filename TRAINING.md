@@ -18,6 +18,20 @@ Goでバッチ単位の演算順序を組み、cgoとObjective-C経由でMetal�
 
 WhiteMatterでは各巡回で対象の偶数位置または奇数位置だけをまとめて計算し、最後の2巡より前では未使用の第5層出力を省く。`--device metal` で自動的に有効になる。[最適化前後の速度とメモリ使用量](experiments/2026-12-20-metal-parity.md)に比較手順を記載した。
 
+## Pixel式の入出力を比較する
+
+青空文庫を用意して、約1MのWhiteMatterでA（文字＋未登録時バイト）、B（バイト）、C（固定3バイトRGB）、D（UTF-8階層）を比較する。[実験記録](experiments/2026-12-20-pixel.md)に評価条件と結果がある。
+
+```sh
+make cli cli-metal prepare-books
+build/pillm-metal train pixel --run pixel-demo --modes ABCD --steps 64 --seeds 3
+build/pillm pixel build/train/pixel-demo/D-42 '吾輩は猫である。'
+build/pillm pixel --sample build/train/pixel-demo/D-42 '吾輩は猫である。'
+build/pillm pixel --bench build/train/pixel-demo
+```
+
+`--modes D --seeds 1` でDだけを学習できる。学習はMacのMetalを使い、各方式・シードの最終重みと符号化情報を同じ名前の `.safetensors` と `.json` に保存する。生成は両ファイルを使い、GoのCPU版で実行する。既定は貪欲生成、`--sample` は温度1で乱数を固定する。生成した部分を引用符で囲み、表示用に置換する前の不正バイト数と未完の末尾を報告する。この実験用の学習コマンドは途中再開とPi向けの書き出しには未対応。
+
 ## 保存と再開
 
 [READMEの関係モデルの例](README.md)を途中で止める場合、次のように実行できる。

@@ -19,6 +19,8 @@ const (
 )
 
 type graph struct {
+	pixelMode    string
+	inferenceEnd int
 	// length always describes the full KV cache. rows counts active queries.
 	// lane is 0 for dense, 1 for even and 2 for odd positions.
 	lane int

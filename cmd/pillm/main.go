@@ -19,6 +19,7 @@ pillm demo swaps NAME=COLOR... [--swap A,B ...] --ask NAME [--seed 41|42|43]
 pillm report
 pillm prepare --help
 pillm train --help
+pillm pixel [--sample] MODEL_PREFIX PROMPT | pillm pixel [--sample] --bench RUN_DIRECTORY
 pillm score-kin MODEL.safetensors
 pillm test-kin`)
 		return nil
@@ -28,6 +29,9 @@ pillm test-kin`)
 	}
 	if a[0] == "demo" {
 		return demo(a[1:], os.Stdout)
+	}
+	if a[0] == "pixel" {
+		return train.Pixel(a[1:])
 	}
 	if a[0] == "train" {
 		return train.Run(a[1:])
