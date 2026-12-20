@@ -281,3 +281,26 @@ report: cli
 cli-metal:
 	mkdir -p build
 	CGO_ENABLED=1 go build -tags metal -buildvcs=false -o build/pillm-metal ./cmd/pillm
+
+# Pixel A uses the large-image memory map and USB timing of the 10M build.
+PIXEL_A_MODEL ?= build/train/pixel-cool-42/best/A-42
+PIXEL_A_FLAGS = $(ARM) -DPIXEL_A -DWHITEMATTER -DARM_FAST -DTEN -O3 -ffreestanding -fno-math-errno -Wall -Wextra
+PIXEL_A_LINK = $(LD_LLD) --defsym=large_image=1 -T link.ld build/pixel-a/start.o build/pixel-a/cache.o
+.PHONY: pixel-a test-pixel-a
+pixel-a: cli
+	mkdir -p build/pixel-a
+	$(PILLM) prepare pixel-a $(PIXEL_A_MODEL)
+	$(PILLM) tables pixel-a > build/pixel-a/tables.h
+	clang $(PIXEL_A_FLAGS) -c infer.c -o build/pixel-a/infer.o
+	clang $(ARM) -DPIXEL_A -c start.S -o build/pixel-a/start.o
+	clang $(ARM) -DTEN -c cache.S -o build/pixel-a/cache.o
+	$(PIXEL_A_LINK) build/pixel-a/infer.o -o build/pixel-a/kernel.elf
+	llvm-objcopy -O binary build/pixel-a/kernel.elf build/pixel-a/kernel.img
+
+test-pixel-a: pixel-a
+	$(PILLM) qemu build/pixel-a/kernel.img "吾輩は猫である。"
+	$(PILLM) fixture pixel-a
+	clang $(PIXEL_A_FLAGS) -c test_prompt.c -o build/pixel-a/custom.o
+	$(PIXEL_A_LINK) build/pixel-a/custom.o -o build/pixel-a/custom.elf
+	llvm-objcopy -O binary build/pixel-a/custom.elf build/pixel-a/custom.img
+	$(PILLM) qemu build/pixel-a/custom.img "雨の降る夜"

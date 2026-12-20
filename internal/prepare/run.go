@@ -2,7 +2,7 @@ package prepare
 
 import "fmt"
 
-const help = "pillm prepare ngram\npillm prepare exercises\npillm prepare books [--fetch]\npillm prepare corpus\npillm prepare reference wm|ten|hundred|merged [FP32.safetensors]\npillm prepare quantize ja|wm|ten|hundred|merged [FP32.safetensors]\npillm prepare remap|fold|widen|check-widen [FP32.safetensors]"
+const help = "pillm prepare pixel-a MODEL_PREFIX\npillm prepare ngram\npillm prepare exercises\npillm prepare books [--fetch]\npillm prepare corpus\npillm prepare reference wm|ten|hundred|merged [FP32.safetensors]\npillm prepare quantize ja|wm|ten|hundred|merged [FP32.safetensors]\npillm prepare remap|fold|widen|check-widen [FP32.safetensors]"
 
 func Run(a []string) error {
 	if len(a) == 0 || a[0] == "--help" {
@@ -11,6 +11,8 @@ func Run(a []string) error {
 	}
 	var err error
 	switch {
+	case len(a) == 2 && a[0] == "pixel-a":
+		err = exportPixelA(a[1])
 	case len(a) == 1 && a[0] == "ngram":
 		err = ngrams()
 	case len(a) == 1 && a[0] == "exercises":

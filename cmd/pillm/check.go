@@ -19,7 +19,7 @@ func checkStories(d *device, base string) error {
 	if e != nil {
 		return e
 	}
-	name := map[string]string{"wm": "ja-wm", "ten": "ja-wm10", "hundred": "ja-wm100", "merged": "ja-wm45"}[model]
+	name := map[string]string{"wm": "ja-wm", "ten": "ja-wm10", "hundred": "ja-wm100", "merged": "ja-wm45", "pixel-a": "pixel-a"}[model]
 	if name == "" || model != "wm" && !strings.Contains(ping, "stats-v1") {
 		return fmt.Errorf("unsupported firmware %q", ping)
 	}

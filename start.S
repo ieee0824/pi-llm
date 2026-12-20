@@ -30,7 +30,9 @@ _start:
 .balign 4
 .global weights
 weights:
-#ifdef KIN
+#ifdef PIXEL_A
+.incbin "build/prepare/pixel-a/weights.bin"
+#elif defined(KIN)
     @ FP32 arrays compiled into kin.c
 #elif defined(MERGED)
 .incbin "ja/merged/weights.bin"

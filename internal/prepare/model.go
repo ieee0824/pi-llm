@@ -390,3 +390,39 @@ func widen(f field, a []float32, rng *rand.Rand) []float32 {
 	}
 	return b
 }
+
+// Export the character model in Pi tensor order, keeping its FP32 weights.
+func exportPixelA(prefix string) error {
+	var meta struct{ Mode, Alphabet string }
+	raw, err := os.ReadFile(prefix + ".json")
+	if err != nil {
+		return err
+	}
+	if err = json.Unmarshal(raw, &meta); err != nil {
+		return err
+	}
+	letters := []rune(meta.Alphabet)
+	if meta.Mode != "A" || len(letters) != 4096 {
+		return fmt.Errorf("expected Pixel A with 4096 characters")
+	}
+	seen := map[rune]bool{}
+	for _, r := range letters {
+		if seen[r] || r < 32 {
+			return fmt.Errorf("invalid alphabet character %q", r)
+		}
+		seen[r] = true
+	}
+	m := layout{96, 320, 4352, 8, false}
+	w, err := readModel(prefix+".safetensors", m)
+	if err != nil {
+		return err
+	}
+	b := make([]byte, 0, estimate(m))
+	for _, f := range m.fields() {
+		b = appendFP(b, w[f.name])
+	}
+	if err := save("pixel-a/weights.bin", b); err != nil {
+		return err
+	}
+	return save("pixel-a/alphabet.txt", []byte(meta.Alphabet))
+}

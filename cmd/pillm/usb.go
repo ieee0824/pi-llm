@@ -63,7 +63,7 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
-		v := map[string]string{"prompt-v1 ja-1M": "ja", "prompt-v1 ja-wm": "wm", "prompt-v1 ja-wm10": "ten", "prompt-v2 ja-wm45": "merged", "prompt-v2 ja-wm100": "hundred", "kin-v1 ja-wm4k": "kin"}[f[2]+" "+f[3]]
+		v := map[string]string{"prompt-v2 pixel-a": "pixel-a", "prompt-v1 ja-1M": "ja", "prompt-v1 ja-wm": "wm", "prompt-v1 ja-wm10": "ten", "prompt-v2 ja-wm45": "merged", "prompt-v2 ja-wm100": "hundred", "kin-v1 ja-wm4k": "kin"}[f[2]+" "+f[3]]
 		if v != "" {
 			return v, nil
 		}
