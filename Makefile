@@ -218,9 +218,10 @@ score-fold:
 	tail -1 build/merged/fold/paired.log
 
 .PHONY: kin
+KIN_WEIGHTS ?= ja/kin/wm_42.safetensors
 kin:
 	mkdir -p build/kinpi
-	$(PILLM) tables kin > build/kinpi/model.h
+	PI_LLM_KIN_WEIGHTS="$(KIN_WEIGHTS)" $(PILLM) tables kin > build/kinpi/model.h.tmp && mv build/kinpi/model.h.tmp build/kinpi/model.h
 	clang $(ARM) -DKIN -O3 -ffreestanding -fno-math-errno -Wall -Wextra -c kin.c -o build/kinpi/kin.o
 	clang $(ARM) -DKIN -c start.S -o build/kinpi/start.o
 	clang $(ARM) -c cache.S -o build/kinpi/cache.o
@@ -230,7 +231,7 @@ kin:
 PILLM = build/pillm
 .PHONY: cli test-kin
 cli: $(PILLM)
-$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/train/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html)
 	mkdir -p build
 	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
 

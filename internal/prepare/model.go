@@ -114,6 +114,28 @@ type tensor struct {
 var le = binary.LittleEndian
 
 func readModel(path string, m layout) (map[string][]float32, error) {
+	return readFields(path, m.fields())
+}
+
+// ModelShapes shares the Pi export layout with the training code.
+func ModelShapes(d, f, v, h int, standard bool) map[string][]int {
+	out := map[string][]int{}
+	for _, s := range (layout{d, f, v, h, standard}).fields() {
+		out[s.name] = s.shape
+	}
+	return out
+}
+
+// LoadFP32 validates the entire checkpoint before handing it to the trainer.
+func LoadFP32(path string, shapes map[string][]int) (map[string][]float32, error) {
+	fields := make([]field, 0, len(shapes))
+	for k, v := range shapes {
+		fields = append(fields, field{k, v, false})
+	}
+	return readFields(path, fields)
+}
+
+func readFields(path string, fields []field) (map[string][]float32, error) {
 	b, e := os.ReadFile(path)
 	if e != nil {
 		return nil, e
@@ -130,7 +152,7 @@ func readModel(path string, m layout) (map[string][]float32, error) {
 	data := b[end:]
 	out := map[string][]float32{}
 	var spans [][]int
-	for _, f := range m.fields() {
+	for _, f := range fields {
 		var t tensor
 		if json.Unmarshal(header[f.name], &t) != nil || t.Type != "F32" || !slices.Equal(t.Shape, f.shape) || len(t.Range) != 2 || t.Range[0] < 0 || t.Range[1] > len(data) || t.Range[1] < t.Range[0] || t.Range[1]-t.Range[0] != 4*f.size() {
 			return nil, fmt.Errorf("%s: expected F32 %s %v, got %v", path, f.name, f.shape, t)

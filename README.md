@@ -22,6 +22,21 @@ build/pillm phrase --check
 
 `make prepare` で合成物語、語彙、関係・交換・短文生成の教材を `build/prepare/` に出力する。青空文庫の教材は `make prepare-books` で別途生成する。学習済みFP32モデルがある場合は、例えば `build/pillm prepare quantize wm` でPi用のINT8重みを作れる。[入力ファイルと照合方法](MIGRATION.md)を参照。
 
+## Goで4K関係モデルを学習する
+
+MacのCPUで初期化から学習し、再帰処理の順序と強さを調整する。Python・MLXは不要。出力は `build/train/kin42/` に保存する。新規学習ごとに異なる `--run` 名を使う。
+
+```sh
+make cli
+build/pillm prepare exercises
+build/pillm train kin --seed 42 --batch 64 --steps 2025 --save-every 405 --run kin42
+build/pillm train fit-kin --seed 42 kin42
+build/pillm score-kin build/train/kin42/fit-kin.safetensors
+make test-kin KIN_WEIGHTS=build/train/kin42/fit-kin.safetensors
+```
+
+最後の行はLLVMとQEMUを使い、`build/kinpi/kernel.img` を更新して検査する。SDには書き込まない。通常の `make kin` は引き続き公開済みの重みを使う。[学習の再開、他モデル、精度の確認範囲](TRAINING.md)も参照。
+
 ## 過去の実験をGoで再評価する
 
 ```sh
