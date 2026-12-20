@@ -1,0 +1,224 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+type node struct {
+	XMLName  xml.Name
+	Text     string `xml:",chardata"`
+	Children []node `xml:",any"`
+}
+
+func portFrom(data []byte) (string, error) {
+	var root node
+	if len(bytes.TrimSpace(data)) > 0 {
+		if e := xml.Unmarshal(data, &root); e != nil {
+			return "", e
+		}
+	}
+	ports := map[string]bool{}
+	var visit func(node, bool)
+	visit = func(n node, ok bool) {
+		if n.XMLName.Local != "dict" {
+			for _, v := range n.Children {
+				visit(v, ok)
+			}
+			return
+		}
+		fields := map[string]node{}
+		for i := 0; i+1 < len(n.Children); i += 2 {
+			fields[n.Children[i].Text] = n.Children[i+1]
+		}
+		if _, present := fields["idVendor"]; present && fields["USB Serial Number"].Text != "" {
+			ok = fields["idVendor"].Text == "51966" && fields["idProduct"].Text == "16401" && fields["USB Serial Number"].Text == "PILLM1"
+		}
+		if p := fields["IOCalloutDevice"].Text; ok && strings.HasPrefix(p, "/dev/cu.usbmodem") {
+			ports[p] = true
+		}
+		visit(fields["IORegistryEntryChildren"], ok)
+	}
+	visit(root, false)
+	if len(ports) == 1 {
+		for p := range ports {
+			return p, nil
+		}
+	}
+	return "", fmt.Errorf("Pi-LLMを特定できません。USB接続を確認するか --port /dev/cu.usbmodem… を指定してください")
+}
+
+func modelFor(ready string) (string, error) {
+	f := strings.Fields(ready)
+	if len(f) < 3 || f[0] != "Pi-LLM" || f[1] != "ready" {
+		return "", fmt.Errorf("unexpected reply %q", ready)
+	}
+	if len(f) == 3 && f[2] == "prompt-v1" {
+		return "en", nil
+	}
+	if len(f) > 3 {
+		v := map[string]string{"prompt-v1 ja-1M": "ja", "prompt-v1 ja-wm": "wm", "prompt-v1 ja-wm10": "ten", "prompt-v2 ja-wm45": "merged", "prompt-v2 ja-wm100": "hundred", "kin-v1 ja-wm4k": "kin"}[f[2]+" "+f[3]]
+		if v != "" {
+			return v, nil
+		}
+	}
+	return "", fmt.Errorf("unsupported firmware %q", ready)
+}
+
+type device struct {
+	io.ReadWriter
+	reader *bufio.Reader
+}
+
+func (d *device) exchange(req string) (string, error) {
+	if _, e := io.WriteString(d, req); e != nil {
+		return "", e
+	}
+	return readReply(d.reader, req == "!")
+}
+func (d *device) command(mode, ask string, args []string) (string, error) {
+	if ask != "" || mode == "prompt" {
+		ready, e := d.exchange("!")
+		if e != nil {
+			return "", e
+		}
+		model, e := modelFor(ready)
+		if e != nil {
+			return "", e
+		}
+		if (ask != "") != (model == "kin") {
+			return "", fmt.Errorf("モデルと入力形式が異なります。4K版は --ask を使用してください")
+		}
+		if ask != "" {
+			mode, e = kinPrompt(args, ask)
+		} else {
+			mode, e = promptFrame(model, args[0])
+		}
+		if e != nil {
+			return "", e
+		}
+	}
+	return mode, nil
+}
+
+// Forward the payload as it arrives, including a marker split across reads.
+func (d *device) stream(mode string, dst io.Writer) error {
+	if mode == "!" {
+		reply, e := d.exchange(mode)
+		if e != nil {
+			return e
+		}
+		_, e = io.WriteString(dst, reply)
+		return e
+	}
+	if _, e := io.WriteString(d, mode); e != nil {
+		return e
+	}
+	header, e := d.reader.ReadSlice('\n')
+	if e != nil {
+		return e
+	}
+	i := bytes.Index(header, []byte("pi-llm / "))
+	if i < 0 {
+		return fmt.Errorf("unexpected device header %q", header)
+	}
+	if _, e = dst.Write(header[i:]); e != nil {
+		return e
+	}
+	const end = "\r\n[done]\r\n"
+	tail := []byte("\r\n")
+	for n := 0; n < 16384; n++ {
+		c, e := d.reader.ReadByte()
+		if e != nil {
+			return e
+		}
+		tail = append(tail, c)
+		if len(tail) > len(end) {
+			tail = tail[1:]
+		}
+		if _, e = dst.Write(tail[len(tail)-1:]); e != nil {
+			return e
+		}
+		if string(tail) == end {
+			return nil
+		}
+	}
+	return fmt.Errorf("response too long")
+}
+func usb(a []string) error {
+	var port, ask, mode string
+	var args []string
+	for len(a) > 0 {
+		k := a[0]
+		a = a[1:]
+		switch k {
+		case "--":
+			args = append(args, a...)
+			a = nil
+		case "--ask", "--port":
+			if len(a) == 0 || a[0] == "" {
+				return fmt.Errorf("%s requires a value", k)
+			}
+			if k == "--ask" {
+				ask = a[0]
+			} else {
+				port = a[0]
+			}
+			a = a[1:]
+		case "--ping", "--bench", "--replay", "--arm-bench", "--kin-bench":
+			if mode != "" {
+				return fmt.Errorf("conflicting commands")
+			}
+			mode = map[string]string{"--ping": "!", "--bench": "B", "--replay": "?", "--arm-bench": "arm-bench", "--kin-bench": "kin-bench"}[k]
+		default:
+			if strings.HasPrefix(k, "--") {
+				return fmt.Errorf("invalid option %s", k)
+			}
+			args = append(args, k)
+		}
+	}
+	if mode != "" && (len(args) > 0 || ask != "") {
+		return fmt.Errorf("conflicting commands")
+	}
+	if ask != "" {
+		if _, e := kinPrompt(args, ask); e != nil {
+			return e
+		}
+	} else if len(args) > 1 {
+		return fmt.Errorf("expected one prompt or --ask")
+	} else if len(args) == 1 {
+		mode = "prompt"
+	} else if mode == "" {
+		mode = "r"
+	}
+	if port == "" {
+		data, e := exec.Command("/usr/sbin/ioreg", "-a", "-l", "-r", "-n", "Pi-LLM").Output()
+		if e != nil {
+			return e
+		}
+		port, e = portFrom(data)
+		if e != nil {
+			return e
+		}
+	}
+	return withPort(port, func(rw io.ReadWriter) error {
+		d := device{rw, bufio.NewReaderSize(rw, 16384)}
+		if mode == "arm-bench" {
+			return armBench(&d)
+		}
+		if mode == "kin-bench" {
+			return kinBench(&d)
+		}
+		req, e := d.command(mode, ask, args)
+		if e != nil {
+			return e
+		}
+		return d.stream(req, os.Stdout)
+	})
+}

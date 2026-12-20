@@ -1,0 +1,51 @@
+package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func run(a []string) error {
+	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
+		fmt.Println(`pillm usb [--port DEVICE] [--ping | --replay | --bench | --arm-bench | --kin-bench | PROMPT]
+pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
+pillm phrase PROMPT | --check
+pillm test-kin`)
+		return nil
+	}
+	if len(a) == 1 && a[0] == "pair-data" {
+		return pairedData()
+	}
+	if len(a) == 1 && a[0] == "fixed-pair" {
+		return fixedPair()
+	}
+	if len(a) > 0 && a[0] == "usb" {
+		return usb(a[1:])
+	}
+	if len(a) == 1 && a[0] == "test-kin" {
+		return testKin()
+	}
+	if len(a) == 1 && a[0] == "qemu" {
+		return checkImage("build/boot/kernel.img", "Once upon a time there was a little girl named Lily.")
+	}
+	if len(a) == 3 && a[0] == "qemu" {
+		return checkImage(a[1], a[2])
+	}
+	if len(a) == 2 {
+		switch a[0] {
+		case "phrase":
+			return phrase(a[1])
+		case "tables":
+			return tables(a[1])
+		case "fixture":
+			return fixture(a[1])
+		}
+	}
+	return fmt.Errorf("invalid command")
+}
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
