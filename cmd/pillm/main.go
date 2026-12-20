@@ -20,6 +20,7 @@ pillm report
 pillm prepare --help
 pillm train --help
 pillm pixel [--sample] MODEL_PREFIX PROMPT | pillm pixel [--sample] --bench RUN_DIRECTORY
+pillm pixel --compare RUN_DIRECTORY (Metal, train with --curve)
 pillm score-kin MODEL.safetensors
 pillm test-kin`)
 		return nil

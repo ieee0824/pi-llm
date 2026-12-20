@@ -32,6 +32,21 @@ build/pillm pixel --bench build/train/pixel-demo
 
 `--modes D --seeds 1` でDだけを学習できる。学習はMacのMetalを使い、各方式・シードの最終重みと符号化情報を同じ名前の `.safetensors` と `.json` に保存する。生成は両ファイルを使い、GoのCPU版で実行する。既定は貪欲生成、`--sample` は温度1で乱数を固定する。生成した部分を引用符で囲み、表示用に置換する前の不正バイト数と未完の末尾を報告する。この実験用の学習コマンドは途中再開とPi向けの書き出しには未対応。
 
+### 学習曲線と別の評価窓での比較
+
+```sh
+build/pillm-metal train pixel --modes ACD --steps 3072 --seeds 3 --curve --run pixel-long
+build/pillm-metal train pixel --modes ACD --steps 1024 --seeds 3 --curve --cooldown-from build/train/pixel-long --run pixel-cool
+build/pillm-metal pixel --compare build/train/pixel-long > build/train/pixel-long/comparison.jsonl
+build/pillm-metal pixel --compare build/train/pixel-cool > build/train/pixel-cool/comparison.jsonl
+```
+
+`--curve` は64更新目、以降256更新ごと、最後の更新で開発用128窓を採点する。`curve.csv` の train は直前の測定からの区間平均、dev はその時点の重みでのBPB。最小の開発BPBを記録した重みを `best/` に保存し、最終重みは実行ディレクトリ直下に保存する。
+
+`--cooldown-from` で前の実行の最終重みを読み込む。追加更新数を `--steps` で指定し、同じ教材とシードでデータの選択を前回の続きから始める。AdamWのモーメントは新しく初期化する。学習率を8更新かけて0.0005に上げ、余弦減衰で下げる。追加中の評価間隔は128更新で、`best/` は追加分の中での最良となる。`--seed 43 --seeds 1` でシードを個別に指定できる。
+
+`--compare` は同じ5作品から開発窓に重ならない256窓を抽出し、各モデルの最良版と最終版のBPB、次の1文字の完全一致数をJSON Linesで出力する。最良版には先頭32窓の貪欲生成とサンプリングを含める。シード42の末尾3例は共通プロンプトで、32窓の集計からは除く。[実験記録](experiments/2026-12-20-pixel-long.md)を参照。
+
 ## 保存と再開
 
 [READMEの関係モデルの例](README.md)を途中で止める場合、次のように実行できる。

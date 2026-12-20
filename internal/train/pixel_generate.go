@@ -148,6 +148,9 @@ func loadPixel(path string) (*model, pixelCodec, error) {
 }
 
 func Pixel(args []string) error {
+	if len(args) == 2 && args[0] == "--compare" {
+		return comparePixels(args[1], os.Stdout)
+	}
 	sample := len(args) > 0 && args[0] == "--sample"
 	if sample {
 		args = args[1:]
