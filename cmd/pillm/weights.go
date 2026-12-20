@@ -82,7 +82,11 @@ func readWeights(path string) (weights, error) {
 func finite(f float32) bool { return !math.IsInf(float64(f), 0) && !math.IsNaN(float64(f)) }
 
 func kinHeader() error {
-	w, e := readWeights("ja/kin/wm_42.safetensors")
+	path := os.Getenv("PI_LLM_KIN_WEIGHTS")
+	if path == "" {
+		path = "ja/kin/wm_42.safetensors"
+	}
+	w, e := readWeights(path)
 	if e != nil {
 		return e
 	}

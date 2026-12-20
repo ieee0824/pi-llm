@@ -1,0 +1,75 @@
+# Goで再学習する
+
+リポジトリ直下で `make cli test-go`、`build/pillm train --help` を実行する。Go 1.25以上、CPU、FP32を使用。GPU、Neural Engine、Python、MLXは使わない。Pi側のCとアセンブリは従来通り。
+
+## 保存と再開
+
+[READMEの関係モデルの例](README.md)を途中で止める場合、次のように実行できる。
+
+```sh
+build/pillm prepare exercises
+build/pillm train kin --batch 64 --steps 405 --run example42
+build/pillm train kin --batch 64 --steps 2025 --run example42 --resume
+build/pillm train fit-kin example42
+build/pillm score-kin build/train/example42/fit-kin.safetensors
+make test-kin KIN_WEIGHTS=build/train/example42/fit-kin.safetensors
+```
+
+- 通常の学習は既定でシード42、バッチ4、10ステップ。上の例は旧版のバッチ64、2,025ステップを指定している。`--steps` は通算の終了ステップ。既定の学習率はタスクごとの固定スケジュールに従い、終了ステップを短くしても圧縮しない。`--lr` に正の値を指定すると定数になる。
+- 出力は `build/train/RUN/` 以下。新規学習で既存のディレクトリを上書きしない。`config.json` に学習条件、`metrics.json` に最終ステップと評価結果、`model.safetensors` に最終重みを保存する。表示される step の loss と acc はそのバッチの更新前の値。
+- `state.bin` は重み、AdamWの一次・二次モーメント、ステップ、条件と教材の照合用ハッシュを含む。終了時と `--save-every N` ごとに一時ファイルから置き換える。再開時には同じ条件、教材、実行名を指定する。乱数列は先頭から同じ位置まで進める。途中保存では推論用ファイルは更新しない。
+- `--init PATH` は新規学習に同じ形状のFP32重みを読み込む。最適化の状態は初期化される。`--resume` とは併用できない。kin と複数人交換は名前埋め込みをシードから固定するため、元のシードも合わせる。
+- `--validate N` で終了時の評価行数を指定する。既定で言語モデルは評価集合の先頭1バッチ、identity は未学習の24問。0で省略。kin の全文評価は調整後に score-kin を使う。学習中の評価による最良重みの選択は行わない。
+- `fit-*` は凍結したモデルに対する短い別工程。再実行すると同じ名前の調整結果を更新する。元の重みは変更しない。
+
+## 関係・交換・短文の教材
+
+`build/pillm prepare exercises` で生成する。以下は `build/pillm train TASK` の TASK に指定する。標準Transformerは `--arch tf`、WhiteMatterは `--arch wm`。短文はtf、関係・交換の既定はwm。
+
+|TASK|内容|
+|---|---|
+|identity|人物の同一性だけを答える簡易検査。240問で学習し、別の24問で評価|
+|relation、trace|2人の箱の交換。traceは人物、交換前の所有者、色の3ラベルを学習。幅は `--width 8` が既定。relation は `--staged`、trace は `--repair --init PATH` も指定できる|
+|trace --names MODE|旧版の同一性教材を組み込む訓練。plain、alias、only、drill、sphere、ico、extra を選択。extra は重み指定が必要。元の条件に合わせる場合はバッチ64。ico は1,620+135ステップ、extra は810ステップ|
+|step、rotate、direct、multi-trace|3人・2交換。局所更新、回転を加えた局所更新、最終回答、逆順の途中ラベル。生成済みシード41〜43を使用。バッチ64、1,755ステップの rotate 後に `build/pillm train fit-swaps --seed 42 RUN` で再帰制御を学習し、fit-swaps.safetensors を出力|
+|kin、mix-A、mix-O、mix-L、mix-P|所有・位置・親の局所更新。kin の fit-kin は1段の質問だけで制御2値を調整する。mix-Aは拡大した単一モデル、O・L・Pは各専門モデル|
+|grammar、person、person3、person_aux、time、time3、time_shift、lex|日記の文法、人物、時系列、語彙を担当する専門モデル。person_aux は補助損失、time_shift は1ヘッドのキー位置をずらす|
+|joint、large、large3|日記の全出力を単一モデルで学習|
+
+複数の専門モデルを混ぜる場合、重みファイルを下の順で渡す。例では公開済みの重みを使う。自分で学習した場合は対応する model.safetensors に置き換える。
+
+```sh
+build/pillm train fit-mix --seed 42 mix42 ja/mix4/O_42.safetensors ja/mix4/L_42.safetensors ja/mix4/P_42.safetensors
+build/pillm train fit-gate --person person3 --time time gate41 ja/phrase/grammar_41.safetensors ja/phrase/person3_41.safetensors ja/phrase/time_41.safetensors ja/phrase/lex_41.safetensors
+```
+
+fit-mix は混合比のみを調整した C.json と、2回のKV交換も学習した D.json を出力する。fit-gate はゲート用1,024件から直前の文字ごとの混合比を gate.json に保存する。既存の phrase と report は公開版を読み続ける。
+
+## 物語と青空文庫
+
+`make prepare` で ja、wm、ten の教材を作る。context、base、hundred、merged、authors には `make prepare-books` を使う。[青空文庫のZIPとモデル変換](MIGRATION.md)も参照。
+
+```sh
+build/pillm train ja --steps 1 --batch 1 --tokens 4 --run tiny-check
+build/pillm prepare quantize ja build/train/tiny-check/model.safetensors
+```
+
+上は4位置だけを対象にした動作確認。全長学習では `--tokens` を外す。第3段階の変換コマンドは入力パスを省略すると従来の学習キャッシュを読むため、新しい重みを使うときは明示する。
+
+|TASK|初期重みと旧版の規模|
+|---|---|
+|ja、wm、ten|通常版1M、WhiteMatter 1M、10M。初期化から学習可能。旧版のバッチ×ステップは順に16×1400、32×1024、64×768|
+|context|同じ青空文庫教材で幅128のtfまたはwmを学習。32×1640|
+|base|10Mを remap した hundred/initial.safetensors を --init で指定。32×1640|
+|hundred|base を widen した hundred/wide.safetensors から学習。4×128|
+|merged、authors|100Mを fold した merged/fold.safetensors から45Mを追加学習。通常版と著者限定版。各8×320|
+
+100Mは重み・勾配・最適化状態だけで約1.6 GB、保存には1実行あたり約1.6 GBと一時領域を要する。CPUで各系列を順に処理するため、全量訓練には時間がかかる。
+
+## 移行時の検査
+
+- Goテストで逆伝播と数値微分、再帰制御、KV交換、未来の入力が過去の出力に影響しないこと、短い教材の学習、FP32再読込、再開結果の一致を確認。
+- kin はシード42で初期化から学習。405ステップで保存して再開した重みは2,025ステップ連続実行とバイト単位で一致した。64ステップの制御調整後、MacとQEMUの双方で1,728問に全問正解。実機は未確認。
+- identity 単独の簡易検査はシード42、バッチ32、1,080ステップでtfが19/24、wmが16/24。trace と名前教材を混ぜた旧実験とは条件が異なる。
+- 公開済み専門モデルで fit-mix のC・D最終損失と旧版との差は各2×10⁻⁸未満。上記 fit-gate の混合比は最大絶対差1.5×10⁻⁷未満。
+- 1M・10M・100M・45Mは各1系列、4位置、1更新と保存・再量子化を確認。大規模モデルの収束、過去の全条件の再現、MLXとの速度比較は未検証。GoとMLXは初期化・一部の乱数列・浮動小数点の演算順が異なる。

@@ -380,3 +380,24 @@ func newPredictor() func(string, string, string, [][]int, []int) (int, error) {
 		return r.answer(mode, facts, q), nil
 	}
 }
+
+// scoreKin uses the same strict causal evaluator as the historical report.
+func scoreKin(path string) error {
+	m, e := loadKin(path, 24)
+	if e != nil {
+		return e
+	}
+	r := &kinRun{single: m, tables: make(map[[4]int]map[string]*kinMatrix), order: 1 / (1 + float32(math.Exp(-4*float64(m.emb[184])))), scale: float32(math.Exp(float64(m.emb[185])))}
+	rows, e := cases()
+	if e != nil {
+		return e
+	}
+	correct := 0
+	for _, x := range rows {
+		if words[r.answer("correct", x.Facts, x.Question)] == x.Answer {
+			correct++
+		}
+	}
+	fmt.Printf("kin held_out %d/%d (%.2f%%)\n", correct, len(rows), 100*float64(correct)/float64(len(rows)))
+	return nil
+}
