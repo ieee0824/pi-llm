@@ -276,3 +276,8 @@ verify-prepare: prepare-books
 .PHONY: report
 report: cli
 	$(PILLM) report
+
+.PHONY: cli-metal
+cli-metal:
+	mkdir -p build
+	CGO_ENABLED=1 go build -tags metal -buildvcs=false -o build/pillm-metal ./cmd/pillm
