@@ -19,6 +19,7 @@ const usage = `pillm train TASK [options]
   direct step rotate multi-trace
   grammar person person3 person_aux time time3 time_shift lex joint large large3
   ja wm ten context base hundred merged authors
+pillm train pixel [--modes ABCD --steps 64 --seeds 3 --run pixel] (Metal)
 pillm train fit-kin|fit-swaps [--seed N] RUN
 pillm train fit-mix [--seed N] RUN O.safetensors L.safetensors P.safetensors
 pillm train fit-gate [--person person3 --time time_shift] RUN GRAMMAR PERSON TIME LEX
@@ -97,6 +98,9 @@ func (c config) schedule(i int) (float64, int, int) {
 }
 
 func Run(a []string) error {
+	if len(a) > 0 && a[0] == "pixel" {
+		return trainPixel(a[1:])
+	}
 	if len(a) > 0 && (a[0] == "fit-mix" || a[0] == "fit-gate") {
 		return router(a)
 	}

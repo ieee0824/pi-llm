@@ -63,9 +63,43 @@ func (gpu *metalDevice) batch(m *model, batch []example, warm int, res *metrics)
 	for _, x := range batch {
 		n = max(n, len(x.ids)-1)
 	}
+	if err := gpu.prepare(m, len(batch), n, warm, pixelCodec{}); err != nil {
+		return err
+	}
+	a := gpu.mem
+	for i := range gpu.rows {
+		a[gpu.labels+i] = -1
+	}
+	for i, x := range batch {
+		for j := 0; j+1 < len(x.ids); j++ {
+			a[gpu.ids+i*n+j] = float32(x.ids[j])
+		}
+		for _, j := range x.targets {
+			a[gpu.labels+i*n+j-1] = float32(x.ids[j])
+		}
+	}
+	if err := gpu.dispatch(m, true); err != nil {
+		return err
+	}
+	for i := range gpu.rows {
+		if a[gpu.labels+i] >= 0 {
+			res.n++
+			res.loss += float64(a[gpu.losses+i])
+			res.hits += int(a[gpu.hits+i])
+		}
+	}
+	return nil
+}
+
+func (gpu *metalDevice) prepare(m *model, batch, n, warm int, c pixelCodec) error {
 	var msg [2048]C.char
-	if gpu.graph == nil || n != gpu.length || warm != gpu.warm || gpu.rows != len(batch)*n {
-		g := plan(m, len(batch), n, warm, gpu.mode)
+	if gpu.graph == nil || n != gpu.length || warm != gpu.warm || gpu.rows != batch*n || gpu.pixelMode != c.Mode || gpu.shape != m.shape {
+		var g *graph
+		if c.Mode == "" {
+			g = plan(m, batch, n, warm, gpu.mode)
+		} else {
+			g = pixelPlan(m, batch, n, c)
+		}
 		if g.size > 1<<29 {
 			return fmt.Errorf("Metal arena exceeds 2 GiB, reduce --batch or --tokens")
 		}
@@ -89,29 +123,26 @@ func (gpu *metalDevice) batch(m *model, batch []example, warm int, res *metrics)
 			a[p], a[p+1] = float32(c), float32(s)
 		}
 	}
-	for i := range gpu.rows {
-		a[gpu.labels+i] = -1
+
+	return nil
+}
+
+func (gpu *metalDevice) dispatch(m *model, train bool) error {
+	var msg [2048]C.char
+	a := gpu.mem
+	count := len(gpu.forward)
+	if !train {
+		count = gpu.inferenceEnd
 	}
-	for i, x := range batch {
-		for j := 0; j+1 < len(x.ids); j++ {
-			a[gpu.ids+i*n+j] = float32(x.ids[j])
-		}
-		for _, j := range x.targets {
-			a[gpu.labels+i*n+j-1] = float32(x.ids[j])
-		}
-	}
-	if C.metalRun(gpu.handle, &gpu.forward[0], C.size_t(len(gpu.forward)), &msg[0]) == 0 {
+	if C.metalRun(gpu.handle, &gpu.forward[0], C.size_t(count), &msg[0]) == 0 {
 		return fmt.Errorf("%s", C.GoString(&msg[0]))
+	}
+	if !train {
+		return nil
 	}
 	for k, v := range gpu.weights {
 		copy(m.w[k].g, a[v.g:v.g+v.n])
 	}
-	for i := range gpu.rows {
-		if a[gpu.labels+i] >= 0 {
-			res.n++
-			res.loss += float64(a[gpu.losses+i])
-			res.hits += int(a[gpu.hits+i])
-		}
-	}
+
 	return nil
 }
