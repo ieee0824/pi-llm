@@ -133,3 +133,30 @@ func TestPublishedData(t *testing.T) {
 		}
 	}
 }
+
+func TestNgramBackoff(t *testing.T) {
+	// The two candidates appear equally often after 4. Backoff must prefer 3
+	// because it is more frequent overall, even in an unseen longer context.
+	q := query{[]int{1, 7, 4}, 3, 5}
+	rows := [][]int{{1, 4, 3, 0, 5}, {1, 4, 5}, {1, 3, 0}}
+	m, err := fitNgram(rows, map[string][]query{"pair": {q}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.total != 5 || m.unigram[5] != 1 {
+		t.Fatalf("padding leaked into counts: %d", m.total)
+	}
+	den := 5 + .1*8192
+	want := math.Log((1 + 2*2.1/den) / (1 + 2*1.1/den))
+	for i, v := range m.score(q, nil) {
+		if math.Abs(v.(float64)-want) > 1e-12 {
+			t.Errorf("order %d: %v", i, v)
+		}
+	}
+	q.z = 0
+	for _, v := range m.score(q, map[history]int{}) {
+		if v.([2]any)[1] != 1 {
+			t.Fatalf("unexpected prediction: %v", v)
+		}
+	}
+}

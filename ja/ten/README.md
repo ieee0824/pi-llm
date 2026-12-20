@@ -41,9 +41,9 @@ ARM1176の命令・データキャッシュとSMLADを使う。起動後の恒�
 
 ## データと制約
 
-[新しい教材](../ten_corpus.py)に50種類の短編とそれぞれ2通りの結末を追加した。従来の候補から20,480話を取り出し、新しい候補を含めて重複を除いた49,408話を固定シードでシャッフル。先頭256話を検証用に取り分け、残りの3,333,579文字を学習に使う。文章の型は学習と検証で共通する。評価値から未知の題材への応用力は分からない。
+[新しい教材](../../internal/prepare/stories.json)に50種類の短編とそれぞれ2通りの結末を追加した。従来の候補から20,480話を取り出し、新しい候補を含めて重複を除いた49,408話を固定シードでシャッフル。先頭256話を検証用に取り分け、残りの3,333,579文字を学習に使う。文章の型は学習と検証で共通する。評価値から未知の題材への応用力は分からない。
 
-[語彙作成](../ten_codec.py)には学習分だけを使う。入力可能な791文字に加え、頻度の高い隣接トークンを結合した語句も登録した。登録4,093項目と特殊記号3個の合計4,096。最長一致で学習文に実際に現れた通常トークンは1,786種類。未学習の組み合わせが含まれる書き出しは受け取れても、意味を十分に反映できないことがある。
+[語彙作成](../../internal/prepare/stories.go)には学習分だけを使う。入力可能な791文字に加え、頻度の高い隣接トークンを結合した語句も登録した。登録4,093項目と特殊記号3個の合計4,096。最長一致で学習文に実際に現れた通常トークンは1,786種類。未学習の組み合わせが含まれる書き出しは受け取れても、意味を十分に反映できないことがある。
 
 ## ビルドと検証
 
@@ -58,16 +58,17 @@ test-ten はQEMUでの起動、擬似端末によるUSBクライアントの検�
 
 ## 再学習
 
-MacのApple M2 GPUでMLXを使う。学習済みの1M重みは使わずに初期化。偶数位置と奇数位置を交互に2周更新し、更新対象だけを計算する。バッチ64、768ステップ。各話を一度ずつ学習する。
+Go版では初期化から学習し、偶数位置と奇数位置を交互に2周更新する。バッチ64、768ステップで各話を一度ずつ学習する。
 
 ```sh
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 ja/ten_codec.py
-python3 -u ja/train_ten.py
-PI_LLM_TEN=1 python3 ja/export_wm.py
+make cli
+build/pillm prepare corpus
+build/pillm train ten --batch 64 --steps 768 --run ten42
+build/pillm prepare quantize ten build/train/ten42/model.safetensors
+build/pillm prepare reference ten build/train/ten42/model.safetensors
 ```
 
-新しい重み、語彙、照合用の予測、指標は build/ten 内の weights.bin、tokens.json、reference.h、metrics.json。再学習版を採用するときだけ、4ファイルを一緒に ja/ten に移して再ビルドする。
+重み、語彙、予測ヘッダーは `build/prepare/ten/`、学習記録は `build/train/ten42/` に保存する。
 
 ## 今回の検証結果
 

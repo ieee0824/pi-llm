@@ -1,4 +1,4 @@
-// Quantized rows followed by their FP32 scales. See ja/train.py export().
+// Quantized rows followed by their FP32 scales. See internal/prepare/model.go.
 #ifdef MERGED
 enum { D=1152, F=1152, L=5, K=576, T=112, H=32, V=8192, CHANNELS=2 };
 #define ATT_SCALE 0.1767766952966369f

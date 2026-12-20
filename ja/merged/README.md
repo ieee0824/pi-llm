@@ -15,7 +15,7 @@ build/pillm usb --replay
 
 ## 学習と比較条件
 
-100M版のFP32チェックポイントと[青空文庫の教材](../hundred/manifest.json)を使用。学習はMacのMLX。2つの候補はそれぞれ統合直後の重みから開始し、全パラメータを更新した。バッチ8、各区間63トークン、最長320ステップ。40ステップごとに学習に使わない64区間の近似損失を比較した。
+100M版のFP32チェックポイントと[青空文庫の教材](../hundred/manifest.json)を使用。当時の学習にはMacのMLXを使用した。2つの候補はそれぞれ統合直後の重みから開始し、全パラメータを更新した。バッチ8、各区間63トークン、最長320ステップ。40ステップごとに学習に使わない64区間の近似損失を比較した。
 
 - 最初の候補は前回使わなかった各作品の部分から作った。長編の比率が高い。
 - もう一つは検証作品の著者5名に絞り、学習用の別作品から各人最大650区間を抽出してシャッフルした。前回の学習本文を含み、区切り位置を変更した。旧データと全63トークンが一致する区間を除外した。同じ作者の別作品への適応を評価しているので、未知の作家への改善は分からない。
@@ -26,21 +26,23 @@ QEMU速度比較は `make fixed-pair`。同じ書き出しで各16トークン�
 
 ## 再現
 
-プロジェクト直下から実行する。学習時には [100M版](../hundred/README.md) のビルドディレクトリとMLXを使う。
+[100M版](../hundred/README.md)の教材と学習結果を使う例。2条件とも統合直後の同じ重みから始める。
 
 ```sh
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-export PI_LLM_HUNDRED=merged
-python3 -u ja/train_merged.py
-python3 -u ja/train_merged.py --authors
-PI_LLM_AUTHORS=1 python3 ja/export_wm.py
+make cli
+build/pillm prepare fold build/train/wide100/model.safetensors
+for task in merged authors; do
+  build/pillm train "$task" --seed 100 --batch 8 --steps 320 --init build/prepare/merged/fold.safetensors --run "$task"
+done
+build/pillm prepare quantize merged build/train/authors/model.safetensors
+build/pillm prepare reference merged build/train/authors/model.safetensors
 ```
 
-作家別のモデルを採用する場合は `build/merged/authors/` の weights.bin と reference.h を一緒に ja/merged/ にコピーする。学習済みモデルの比較には次のコマンドを使う。
+変換結果は `build/prepare/merged/` に出力する。以下は公開済みの重みの採点、保存した実験結果の集計、QEMU検証を行う。
 
 ```sh
 make score-original score-merged
-python3 ja/pair_report.py
+make report
 make test-merged
 make fixed-pair
 ```
@@ -53,7 +55,7 @@ make fixed-pair
 | [統合直後](fold.log) | 1,825 | 22.63% | 5.06052 |
 | [45M・作家別の追加学習後](45M.log) | 1,904 | 23.61% | 5.01330 |
 
-統合だけではほぼ同じで、改善は追加学習後に見られた。[最初の候補](train.log)の検証損失は5.08575、[作家別](authors.log)は5.00961。後者の320ステップ版を採用した。[比較詳細](comparison.log)と[ARM検証](tests.log)。統合直後の採点は `PI_LLM_FOLD=1 python3 ja/export_wm.py` と `make score-fold` で再現できる。
+統合だけではほぼ同じで、改善は追加学習後に見られた。[最初の候補](train.log)の検証損失は5.08575、[作家別](authors.log)は5.00961。後者の320ステップ版を採用した。[比較詳細](comparison.log)と[ARM検証](tests.log)。統合直後の採点には、上の fold の直後に `build/pillm prepare quantize merged build/prepare/merged/fold.safetensors` を実行し、出力された `build/prepare/merged/weights.bin` を `build/merged/fold/weights.bin` に置いて `make score-fold` を実行する。
 
 [QEMUの固定長比較](qemu.log)では100M版5.563、45M版10.733トークン/秒で1.93倍。初代Pi Zero Wでは[前回の100M](../hundred/hardware.log)と[今回の45M](hardware.log)に同じ4件を同じ順序で送信。生成時間の合計で割った速度は2.19から4.98トークン/秒（2.28倍）、3.22から7.24文字/秒。応答完了の平均は13.51秒から6.01秒。実機は別の起動で生成長が異なる。両者で同じ続きが出たロボットの入力は15トークンで6.545秒から3.051秒に短縮された。
 

@@ -8,7 +8,7 @@
 
 ## 教材
 
-[生成器](../relation_data.py)が12人と6色から異なる2人と異なる2色を取り出し、登場順、色の割り当て、交換の有無、質問相手の全16通りを一括で生成。分割もこの16問単位。答えの色は各分割内で均等。登場する二色から無作為に選ぶと50%。モデルの選択肢は語彙全体。
+[生成器](../../internal/replay/boxes.go)が12人と6色から異なる2人と異なる2色を取り出し、登場順、色の割り当て、交換の有無、質問相手の全16通りを一括で生成。分割もこの16問単位。答えの色は各分割内で均等。登場する二色から無作為に選ぶと50%。モデルの選択肢は語彙全体。
 
 |区分|問数|学習中に共演した2人か|人物と色の対応は学習済みか|
 |---|---:|---|---|
@@ -33,38 +33,22 @@ Mac上のMLXで毎回ランダム初期化。5層、ヘッド次元4、FFN幅は
 
 [反復の確認記録](sweeps.log)はseed 41の学習例64件に正しい途中回答を渡した診断。幅32で、箱の元の持ち主の予測は反復2回だと64/64、逐次計算では17/64。反復7回の出力と逐次計算との最大絶対差は幅16と32で0.000016未満。
 
-[整合性テスト](../relation_test.py)では、質問相手、交換の有無、色の割り当てのどれか一つを反転すると必ず正解も反転することを検証した。文末の質問と交換の情報に候補二色の集合を加えても、どちらが正解かは各分割でちょうど半々になる。
+当時の整合性テストでは、質問相手、交換の有無、色の割り当てのどれか一つを反転すると必ず正解も反転することを検証した。文末の質問と交換の情報に候補二色の集合を加えても、どちらが正解かは各分割でちょうど半々になる。
 
 人物名、色、「の箱は」、句点、交換した／しなかったの文全体をそれぞれ1トークンにした専用語彙22語。中間回答ありでは2語追加。ここで測るのは短い定型文での対応付けと1回の交換。自由な日本語の読解、未知語、複数回交換、長文保持、Pi実機の量子化後の精度は対象外。
 
-## 再実行
+## Goでの実行
 
-リポジトリ直下でMLXの入ったPythonを使用。このMacでは次の環境で実行した。初回の e40 幅16は --eager、staged40 と trace40 幅32は --cpu を使用。実行環境や計算順序で値は変わりうる。
+公開した試行の再集計には `make report` を使う。以下はリポジトリ直下での[Go版の学習例](../../TRAINING.md)。学習結果は `build/train/` に保存し、過去の成績や画面は更新しない。
 
-```bash
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 ja/relation_data.py
-python3 ja/relation_run.py 16 41 tf wm --staged --cpu
-for d in 8 16 32 64; do
-  extra=()
-  if [ "$d" = 16 ]; then extra=(--eager); fi
-  python3 ja/relation_run.py "$d" 41 tf wm "${extra[@]}"
-  for seed in 41 42 43; do
-    extra=()
-    if [ "$d" = 32 ]; then
-      if [ "$seed" != 41 ]; then continue; fi
-      extra=(--cpu)
-    fi
-    python3 ja/relation_run.py "$d" "$seed" tf wm --trace "${extra[@]}"
-    python3 ja/relation_run.py "$d" "$seed" tf wm --trace --repair
-  done
-  python3 ja/relation_probe.py "$d"
+```sh
+make cli
+build/pillm prepare exercises
+for arch in tf wm; do
+  build/pillm train relation --arch "$arch" --width 16 --batch 64 --seed 41 --steps 1080 --staged --run "staged-$arch"
+  build/pillm train trace --arch "$arch" --width 16 --batch 64 --seed 41 --steps 1080 --run "trace-$arch"
+  build/pillm train trace --arch "$arch" --width 16 --batch 64 --seed 41 --steps 135 --repair --init "build/train/trace-$arch/model.safetensors" --run "repair-$arch"
 done
-for d in 16 32; do python3 ja/relation_check.py "$d"; done
-python3 ja/relation_test.py
-python3 ja/relation_report.py
-python3 ja/relation_view.py
-python3 ja/relation_summary.py
 ```
 
-重みと全予測は build/relations/ 以下。results.csv は正解率を0〜1で記録。stay と swap は交換なし／あり、either_color は文中の色を答えた割合、all16 は16通りすべてに正解した組の割合、person と source は各中間回答の正解率。[誤答例](mistakes.csv)は各条件・区分の最初の誤答。
+results.csv は正解率を0〜1で記録。stay と swap は交換なし／あり、either_color は文中の色を答えた割合、all16 は16通りすべてに正解した組の割合、person と source は各中間回答の正解率。[誤答例](mistakes.csv)は各条件・区分の最初の誤答。

@@ -22,7 +22,7 @@ build/pillm usb --replay
 
 ## 何が変わったか
 
-- [旧教材](../corpus.py)に[新しい短編40種類](../wm_corpus.py)を追加。登場人物、時刻、場所などを変えて重複を除いた66,563話から、固定シードで32,768話を学習、256話を検証に使用。語彙は244文字から565文字に増えた。検証にも同じ型の物語が含まれ、自由作文の性能は測れない。
+- [旧教材](../../internal/prepare/stories.json)に[新しい短編40種類](../../internal/prepare/stories.go)を追加。登場人物、時刻、場所などを変えて重複を除いた66,563話から、固定シードで32,768話を学習、256話を検証に使用。語彙は244文字から565文字に増えた。検証にも同じ型の物語が含まれ、自由作文の性能は測れない。
 - 学習はランダム初期値から始め、偶数位置と奇数位置を交互に更新する2周の循環更新を使う。バッチ32、1,024ステップ、各学習例は1回ずつ使用する。
 - 推論では各位置の5層分の入力を記録する。[混合処理](../mix.h)は0、2、4層の状態から、K と V それぞれの混合係数を求めて全層の情報を2チャネルにまとめる。層番号が偶数ならチャネル0、奇数なら1を読む。現在の文字の情報は全層の計算後に書き込む。最初のスロットは学習した境界値。
 - 大きな行列と行列積の入力はINT8、積和はINT32。混合係数の計算、正規化、注意計算、キャッシュはFP32。KV本体は 2 × 2 × 112 × 64 × 4 = 114,688 バイト。従来版の286,720バイトより60%小さい。混合処理には別途作業領域を使う。これは速度の改善率ではない。
@@ -40,15 +40,17 @@ make score-wm
 test-wm は QEMU の raspi0 で起動、USB の受信処理を模した入力、次の文字の予測を確認する。
 score-wm は Mac 用。Pi と同じ C の forward 処理をホスト用にコンパイルし、正解の文字を1文字ずつ入力して検証256話を採点する。全入力に共通の終了記号も採点に含める。
 
-学習し直す場合にだけ、Metal が使える Mac で以下を実行する。作業ファイルは build/wm に保存される。
+再学習の例。Go版はCPUで計算する。
 
 ```sh
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-python3 -u ja/train_wm.py
-python3 ja/export_wm.py
+make cli
+build/pillm prepare corpus
+build/pillm train wm --batch 32 --steps 1024 --run wm42
+build/pillm prepare quantize wm build/train/wm42/model.safetensors
+build/pillm prepare reference wm build/train/wm42/model.safetensors
 ```
 
-チェックポイントから変換した weights.bin、vocab.txt、reference.h、metrics.json は同じ学習結果のものを組として ja/wm に置く。テスト後、SD の kernel.img には build/wm/kernel.img を使う。元の日本語版に戻す場合は build/ja/kernel.img を使う。
+変換結果と語彙は `build/prepare/wm/`、学習記録は `build/train/wm42/` に保存する。標準のビルドは引き続き公開済みの重みを使う。
 
 ## 評価結果
 

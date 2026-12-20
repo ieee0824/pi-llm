@@ -30,8 +30,8 @@ make cli test-go
 
 従来と同じ評価入力を固定した。形式はリトルエンディアンの uint16。教材や語彙を変更する場合は古い評価入力をそのまま流用しない。
 
-- ja/wm/validation.u16 と ja/ten/validation.u16 は既存の ja/score_data.py と同スクリプトの --ten 出力。各256話、EOS込みで18,499および6,430トークン。
-- ja/hundred/validation.u16 は100Mと45Mで共用する128区間。既存の ja/pair_data.py と Go の `build/pillm pair-data` の出力一致を確認した。元の build/hundred/dataset.json がある場合は `make score-merged PAIR_EVAL=build/hundred/pair.u16` で区間を再抽出できる。
+- ja/wm/validation.u16 と ja/ten/validation.u16 は `build/pillm prepare corpus` で再生成できる。各256話、EOS込みで18,499および6,430トークン。
+- ja/hundred/validation.u16 は100Mと45Mで共用する128区間。`make prepare-books` で再生成できる。元の build/hundred/dataset.json がある場合は `make score-merged PAIR_EVAL=build/hundred/pair.u16` で区間を再抽出できる。
 - `make score-fold` は追加学習前の build/merged/fold/weights.bin が必要。これは過去の学習生成物で、クローンには含まれない。
 
 ### 互換性
@@ -88,11 +88,21 @@ remap、widen、fold の間にはそれぞれ学習工程が入る。上の操�
 
 [Go版の学習手順](TRAINING.md) に対象モデル、再開方法、移行検査の範囲をまとめた。CPU上で順伝播、逆伝播、AdamW更新、FP32保存を行う。専門モデルの混合と再帰制御の調整もGoで実行できる。4,484パラメータの関係モデルは初期化から学習してMacとQEMUで評価した。
 
-## 残りの移行範囲
+## 第5段階　実行環境の整理
 
-旧スクリプトは過去の実行条件の再現・比較用に残している。
+リポジトリから旧スクリプト98本を削除した。当時の実装は[移行前のコミット](https://github.com/ieee0824/pi-llm/tree/ebaca1e45664887bf5db00754f4183aed9db49cd)で参照できる。過去のMLXによる測定値や学習済み重みは比較のために保持する。現在の実行にPython・MLXのインストールや環境変数の設定は不要。
 
-1. 評価の拡張。保存済みの出力に依存する条件の重みからの再実行、旧 check_widen と同じ並列3反復・4系列の検査、各実験固有の対話デモの再生成。従来の個別ページは引き続き利用できる。
+|用途|現在の操作|
+|---|---|
+|所有・位置・親をたどる|[demo kin](ja/kin/README.md)|
+|3専門モデルと単一モデルを比べる|[demo mix4](ja/mix4/README.md)|
+|箱の受け渡しを追う|[demo swaps](ja/recurrent/README.md)|
+|マルコフ連鎖を再学習して採点する|`make prepare-books` の後に `build/pillm prepare ngram`。2・4・8-gramの予測結果を `build/prepare/context/` に出力|
+|既存の実験を再評価・集計する|`make report`。各実験の[再実行と再採点の範囲](ja/replay/README.md)を参照|
+
+移行時はPATHをGoとビルド・テストに必要なツールに限定し、モジュールと入力ファイルはローカルのキャッシュを使った。全Goテスト、教材と重みの照合、レポート生成、4K関係モデルの学習・再開、全機種のQEMU検査を実施した。2・4・8-gramは各26条件で旧版との最大絶対差が2×10⁻¹⁵未満だった。
+
+## 検証が残る範囲
+
+1. 保存済みの出力に依存する条件の重みからの再実行、旧版と同じ並列3反復・4系列の幅拡大検査、一部の追加分析や個別ページの再生成。従来の個別ページは引き続き利用できる。
 2. 長時間学習の検証。1M〜100Mの全量再学習、旧版の検証損失による最良モデル選択と各派生条件の精度比較は未実施。CPU版の初期値と乱数列はMLX版と異なる。
-
-各経路で再現できることを確認してから、対応する旧スクリプトとその依存を整理する。

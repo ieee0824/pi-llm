@@ -31,7 +31,7 @@ build/pillm usb --replay
 
 ## モデル構成と学習
 
-10M版のFP32チェックポイントを引き継ぎ、語彙の文字列が共通する埋め込みを移植した。最初は幅384の11,580,372パラメータで教材全体を1周する。続いて[幅を広げる処理](../widen.py)でヘッドと中間ユニットを複製し、元の出力を保つように係数を分配する。同じ値を持つユニットが別々に学習できるように、分配比は均等にしていない。拡大後に全パラメータを短く追加学習する。約1億の重みをすべて独立に初期化して大規模な事前学習をした場合と同じ能力は期待できない。
+10M版のFP32チェックポイントを引き継ぎ、語彙の文字列が共通する埋め込みを移植した。最初は幅384の11,580,372パラメータで教材全体を1周する。続いて[幅を広げる処理](../../internal/prepare/model.go)でヘッドと中間ユニットを複製し、元の出力を保つように係数を分配する。同じ値を持つユニットが別々に学習できるように、分配比は均等にしていない。拡大後に全パラメータを短く追加学習する。約1億の重みをすべて独立に初期化して大規模な事前学習をした場合と同じ能力は期待できない。
 
 | 項目 | 100M版 |
 |---|---:|
@@ -49,21 +49,20 @@ build/pillm usb --replay
 
 ## 再現方法
 
-プロジェクトのルートから実行する。ビルドにはClang、LLD、llvm-objcopyとQEMUを使う。再学習にはMLXと10M版の `build/ten/model.safetensors` が必要。青空文庫側のファイルは更新されるので、再取得時は一覧とハッシュを照合する。
+[10M版](../ten/README.md)の再学習結果を使う例。青空文庫のZIPは収録時のハッシュで照合し、不足分だけ取得する。大規模モデルの全量学習には時間がかかる。
 
 ```sh
-mkdir -p build/hundred
-curl -fsSL https://www.aozora.gr.jp/index_pages/list_person_all_extended_utf8.zip -o build/hundred/index.zip
-python3 ja/aozora.py
-python3 ja/hundred_codec.py
-cmp build/hundred/manifest.json ja/hundred/manifest.json
-export PYTHONPATH=/opt/homebrew/opt/mlx/lib/python3.15/site-packages
-PI_LLM_HUNDRED=base python3 -u ja/train_hundred.py
-PI_LLM_HUNDRED=wide python3 -u ja/train_hundred.py
-PI_LLM_HUNDRED=wide python3 ja/export_wm.py
+make cli
+build/pillm prepare books --fetch
+build/pillm prepare remap build/train/ten42/model.safetensors
+build/pillm train base --seed 100 --batch 32 --steps 1640 --init build/prepare/hundred/initial.safetensors --run base100
+build/pillm prepare widen build/train/base100/model.safetensors
+build/pillm train hundred --seed 100 --batch 4 --steps 128 --init build/prepare/hundred/wide.safetensors --run wide100
+build/pillm prepare quantize hundred build/train/wide100/model.safetensors
+build/pillm prepare reference hundred build/train/wide100/model.safetensors
 ```
 
-採用時に `build/hundred/` 内の `weights.bin`、`reference.h`、`tokens.json` を一緒に `ja/hundred/` にコピーする。保存済みモデルからのビルドは以下だけでよい。
+新しい重みと予測ヘッダーは `build/prepare/hundred/` に保存される。公開済みのモデルを試す場合は以下だけでよい。
 
 ```sh
 make test-hundred

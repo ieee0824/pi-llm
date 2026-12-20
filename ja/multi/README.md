@@ -27,26 +27,20 @@
 
 分割方式では長さ4の入力を最大で「交換回数＋人数」回処理する。外部の制御が質問から過去へたどる手順と、追跡する名前1つの保持を担う。モデルが長い文脈や手順を自力で保持できることは意味しない。各推論の入力は4トークンだけで決まるため、12×11×12通りの交換と12×6×12通りの色照合をモデルで全件計算し、結果を保存して再利用した。予測の誤りもそのまま次の呼び出しに渡す。全2,448通りで正解する重みなら、同じ入力範囲と制御手順に限り、任意長の交換列に対して正しい状態が引き継がれる。
 
-## 再実行
+## Goでの実行
 
-リポジトリ直下でMLXが使えるPythonを使用。重みを利用する場合は学習のループを省き、`ja/multi/weights.zip` を `build/multi/` に展開する。
+公開した試行の再集計には `make report` を使う。以下はリポジトリ直下での[Go版の学習例](../../TRAINING.md)。学習結果は `build/train/` に保存し、過去の成績や画面は更新しない。
 
-```bash
-python3 ja/multi_data.py
-for mode in direct trace step rotate; do
-  python3 ja/multi_train.py "$mode" 41 42 43
+```sh
+make cli
+build/pillm prepare exercises
+for task in direct step rotate multi-trace; do
+  build/pillm train "$task" --seed 41 --arch wm --batch 64 --steps 1755
 done
-python3 ja/multi_eval.py direct step rotate
-python3 ja/multi_trace.py
-python3 ja/multi_check.py
-python3 ja/multi_live.py
-python3 ja/multi_long.py
-python3 ja/multi_report.py
-python3 ja/multi_view.py
 ```
 
-[生成器](../multi_data.py) ・ [学習](../multi_train.py) ・ [検証](../multi_eval.py) ・ [途中回答の検証](../multi_trace.py)
+通常のTransformerには `--arch tf` を指定する。
 
-[direct.csv](direct.csv)、[step.csv](step.csv)、[rotate.csv](rotate.csv) の correct は最終色の正解数。perfect240 は全員に正解した場面数。hard は追跡対象が2回以上変わり、初期の色と答えも異なる質問。held_swap は未知の2人が直接交換した場面の全質問。末尾2列は各モデルの全件検査の正解数で、条件間で共通。[trace.csv](trace.csv) は自力で出した途中回答2つと最終色の正解数を記録。保存したJSONから分割方式の成績を再計算する `python3 ja/multi_check.py` は標準ライブラリだけで動く。
+[direct.csv](direct.csv)、[step.csv](step.csv)、[rotate.csv](rotate.csv) の correct は最終色の正解数。perfect240 は全員に正解した場面数。hard は追跡対象が2回以上変わり、初期の色と答えも異なる質問。held_swap は未知の2人が直接交換した場面の全質問。末尾2列は各モデルの全件検査の正解数で、条件間で共通。[trace.csv](trace.csv) は自力で出した途中回答2つと最終色の正解数を記録。[Go版](../../internal/replay/swaps.go)で保存済みの出力表から分割方式の成績を再計算できる。
 
-[逐次実行での照合](../multi_live.py)では6人・16回交換の最初の120問について、分割方式12モデルをMLXで毎回実行し、途中の各予測が保存済みの出力と一致することを検証した。
+当時の逐次実行での照合では6人・16回交換の最初の120問について、分割方式12モデルをMLXで毎回実行し、途中の各予測が保存済みの出力と一致することを検証した。
