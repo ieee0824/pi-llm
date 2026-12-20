@@ -5,6 +5,10 @@
 が kernel.img を 0x8000 にロードし、start.S がスタック、VFP、BSS を初期化する。
 infer.c は日本語の通常版と WhiteMatter 版、英語の [stories260K](https://huggingface.co/karpathy/tinyllamas/tree/main/stories260K) に対応。Linux、libc、ネット接続は起動時に不要。
 
+## 実験の進め方
+
+[研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
+
 ## 日本語 WhiteMatter 45M 版
 
 [チャネル統合版の使い方、精度と速度の比較](ja/merged/README.md)。`make test-merged` で `build/merged/kernel.img` を作成し、起動後は `python3 mac.py --ping` で `ja-wm45 stats-v1` を確認できる。
