@@ -20,6 +20,9 @@ const (
 
 type graph struct {
 	pixelMode    string
+	loop         pixelLoop
+	query        queryLoRA
+	pass         int
 	inferenceEnd int
 	// length always describes the full KV cache. rows counts active queries.
 	// lane is 0 for dense, 1 for even and 2 for odd positions.
@@ -124,9 +127,13 @@ func (g *graph) pool(states [5]tensor) (out [4]tensor) {
 			g.fwd("mixF", y.n, all.x, a.x+c*5, y.x, g.d)
 			g.back("mixGX", all.n, a.x+c*5, y.g, all.g, g.d)
 			g.back("mixGW", g.rows*5, all.x, y.g, a.g+c*5, g.d)
-			v := g.linear(g.norm(y, g.weights[p+"post.weight"]), g.weights[p+"proj."+s])
+			value := g.norm(y, g.weights[p+"post.weight"])
+			v := g.linear(value, g.weights[p+"proj."+s])
 			if r == 0 {
 				v = g.rotate(g.norm(v, g.weights["kn."+s]))
+			} else if g.query.withValue() && g.query.active(g.pass) {
+				prefix := fmt.Sprintf("vmix.proj.%d.", c)
+				v = g.add(v, g.linear(g.linear(value, g.weights[prefix+"a.weight"]), g.weights[prefix+"b.weight"]))
 			}
 			out[r*2+c] = v
 		}
@@ -159,17 +166,23 @@ func (g *graph) layers(x tensor, cache [4]tensor, skipLast bool) (tensor, [5]ten
 			break
 		}
 		w := func(name string) tensor { return g.weights[fmt.Sprintf("layers.%d.%s.weight", i, name)] }
-		y := g.norm(x, w("att"))
-		q := g.rotate(g.linear(y, w("q")))
-		k, v := cache[i%2], cache[2+i%2]
-		if g.kind == "tf" {
-			k = g.rotate(g.linear(y, w("k")))
-			v = g.linear(y, w("v"))
+		for range g.loop.applications(i) {
+			y := g.norm(x, w("att"))
+			q := g.linear(y, w("q"))
+			if g.query.active(g.pass) {
+				q = g.add(q, g.linear(g.linear(y, w("qa")), w("qb")))
+			}
+			q = g.rotate(q)
+			k, v := cache[i%2], cache[2+i%2]
+			if g.kind == "tf" {
+				k = g.rotate(g.linear(y, w("k")))
+				v = g.linear(y, w("v"))
+			}
+			x = g.add(x, g.linear(g.attention(q, k, v), w("out")))
+			y = g.norm(x, w("ff"))
+			u := g.gate(g.linear(y, w("gate")), g.linear(y, w("up")))
+			x = g.add(x, g.linear(u, w("down")))
 		}
-		x = g.add(x, g.linear(g.attention(q, k, v), w("out")))
-		y = g.norm(x, w("ff"))
-		u := g.gate(g.linear(y, w("gate")), g.linear(y, w("up")))
-		x = g.add(x, g.linear(u, w("down")))
 	}
 	return x, states
 }

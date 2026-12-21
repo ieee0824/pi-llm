@@ -14,12 +14,39 @@ type symbol [4]int
 
 var absent = symbol{-1, -1, -1, -1}
 
+// Loop is an execution plan, never an additional set of weights. The
+// empty plan preserves the original Pixel checkpoint and execution.
+type pixelLoop string
+
+func (l pixelLoop) passes() int {
+	switch l {
+	case "", "M2":
+		return 1
+	case "W2":
+		return 2
+	case "W3":
+		return 3
+	default:
+		panic("invalid pixel loop")
+	}
+}
+
+func (l pixelLoop) applications(block int) int {
+	if l == "M2" && block == 2 {
+		return 2
+	}
+	return 1
+}
+
 type pixelCodec struct {
-	Mode     string
-	Alphabet string
-	ids      map[rune]int
-	letters  []rune
-	widths   []int
+	Loop      pixelLoop `json:",omitempty"`
+	QueryLoRA queryLoRA `json:",omitempty"`
+	FFNWidth  int       `json:",omitempty"`
+	Mode      string
+	Alphabet  string
+	ids       map[rune]int
+	letters   []rune
+	widths    []int
 }
 
 func codec(mode, alphabet string) pixelCodec {
@@ -233,7 +260,10 @@ func (c pixelCodec) reference(m *model, seq []symbol) metrics {
 	for i := range inputs {
 		inputs[i] = c.input(m, &t, seq[i])
 	}
-	for i, v := range m.cyclic(&t, inputs, 0) {
+	for pass := range c.Loop.passes() {
+		inputs = m.runCyclic(&t, inputs, 0, c.Loop, pass)
+	}
+	for i, v := range inputs {
 		h := t.norm(m.final, v)
 		z := seq[i+1]
 		for j := range c.widths {

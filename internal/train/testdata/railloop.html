@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同じ5層をもう一度通すと、誰が誰に渡したか分かるか</title>
+<style>
+:root{--ink:#182e38;--muted:#506571;--jade:#086654;--pale:#dbefe9;--rust:#9c3c23;--paper:#f6f5f0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.75 system-ui,sans-serif}
+main{max-width:1160px;padding:30px 4vw 48px;margin:auto}
+header{border-top:4px solid var(--ink);padding-top:14px}
+h1,h2,h3{line-height:1.45;letter-spacing:.01em}
+h1{margin:12px 0;font-size:clamp(26px,4vw,39px)}h2{font-size:22px;margin:32px 0 12px}
+h3{font-size:16px;margin:8px 0}p{margin:8px 0}
+small,footer{color:var(--muted);font-size:14px}
+.kicker{color:var(--jade);font-weight:700;font-size:13px;letter-spacing:1.5px}
+.box,.scroll,details{background:white;border:1px solid #dbe0dd;border-radius:10px;padding:14px;margin:12px 0;overflow:auto}
+.scroll{padding:8px 12px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #e1e6e5;text-align:right;padding:8px 10px}
+th{font-weight:500;font-size:13px;color:var(--muted)}
+td:first-child,th:first-child{text-align:left;padding-left:4px}
+tr:last-child td{border:none}tr:hover td{background:#f0f7f5}
+strong,.ok{color:var(--jade)}.err{color:var(--rust)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .box{margin:6px 0}
+label{display:inline-flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px;max-width:100%}
+select,button,summary{cursor:pointer;font:inherit;color:var(--ink)}
+button,select{font-size:15px;border-radius:6px;border:1px solid #adbcbf;padding:6px 10px;min-height:38px;background:white;max-width:100%}
+button:hover,select:hover{background:var(--pale)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:12px 0}
+aside{border-left:4px solid var(--jade);padding:9px 16px;background:#e6f1ed;margin:12px 0}
+.bar{position:relative;min-width:120px;background:linear-gradient(to right,#ddf0eb var(--v),transparent var(--v))}
+.bar:before{position:absolute;left:50%;height:75%;top:12%;content:'';border-left:1px dashed #80aaa3}
+tr:hover .bar{background:linear-gradient(to right,#cce6df var(--v),transparent var(--v))}
+details{padding:10px 14px}summary{font-weight:600}
+mark{background:#ffedb8;color:inherit}
+footer{border-top:1px solid #d2dbdc;padding-top:12px;margin-top:32px}
+@media(max-width:720px){.grid{grid-template-columns:100%}.scroll{padding:5px}.box{padding:10px}td,th{padding:6px 7px}}
+</style>
+<main>
+<header><div class="kicker">PI-LLM　/　2026.12.21　/　996,612 PARAMETERS</div>
+<h1>同じ5層をもう一度通すと、<br>誰が誰に渡したか分かるか</h1>
+<p>出発点は青空文庫などで学習済みの日本語モデル。1周は通常の5層。2周と3周は5層目の出力をそのまま1層目へ戻す。中央反復は3層目だけを連続して2回使う。全条件で同じ数の重みを使った。</p>
+</header>
+<h2>01　再帰を入れる前と後</h2>
+<div class="controls">
+<label>比較する条件<select id="phase"><option value="group">主比較・追加学習は3試行平均</option><option value="base">追加学習なし</option><option value="fit">追加学習・各試行</option><option value="cross">学習と推論の設定を変更</option><option value="all">全条件</option></select></label>
+<label>問題<select id="set"><option value="fresh64">新規・64字挿入</option><option value="fresh0">新規・挿入なし</option><option value="direct64">新規・元の語順</option><option value="reverse64">新規・逆の語順</option><option value="new64">前回の保留文型</option><option value="ask64">既知・両方の役割</option><option value="gap64">既知・一方の役割</option></select></label>
+<label>分野<select id="task"><option value="all">全分野</option><option>所有</option><option>移動</option><option>時間</option><option>因果</option></select></label>
+</div>
+<div class="scroll"><table id="main"></table></div>
+<small>棒の点線は50%。「両正解」は前提を逆にした2問、「4問正解」はさらに問いを逆にした全問を当てた割合。「先」「後」は正解語の登場順。「同じ結末」は前提を逆にしても同じ候補を選んだ対の割合。点数は同点を0.5点、複数問の同時正解は同点を除く。複数試行では率の平均を表示。</small>
+<aside id="goal"></aside>
+<details open><summary>答えを変えたときに、何問を直せたか</summary>
+<p>主判定の512問を1問ずつ照合。複数の学習順をまとめた行は3回分の合計。どちらかが同点なら訂正・悪化には含めない。</p>
+<div class="scroll"><table id="flips"></table></div></details>
+<details><summary>前提を固定して、問いだけを反転すると</summary>
+<p>新規64字・全分野。前提を固定して「渡した人」と「受け取った人」を聞いた256対と、問いを固定して語順を変えた256対を別々に集計。後者では同じ語が正解となる。</p>
+<div class="scroll"><table id="diag"></table></div></details>
+<details><summary>主判定の差と95%区間</summary>
+<p>新規・64字挿入、全分野で固定。表現2通りの8問と学習順を同じ場面にまとめ、各分野16場面を復元抽出して1万回比較。未知の文型や別の初期モデルでの揺れは含まない。</p>
+<div class="scroll"><table id="delta"></table></div></details>
+<h2>02　前提と質問を入れ替えてみる</h2>
+<p>新しい64字挿入問題を1場面ずつ比較。たとえば「姉が妹に傘を手渡した」なら、渡したのは姉、受け取ったのは妹。姉と妹を入れ替えれば両方の答えが逆になる。下の4行では語順を変えて同じ関係を試す。</p>
+<div class="controls"><label>場面<select id="scene"></select></label><button id="next">次へ →</button><label>左の条件<select id="left"></select></label><label>右の条件<select id="right"></select></label></div>
+<div class="scroll"><table id="example"></table></div>
+<small>左端の前提と質問の間には全行で同じ64字を挿入。数字は候補2つの確率の合計を100%としたときの選択した側の割合。自由生成でその語が出る確率とは異なる。</small>
+<details><summary>挿入した64字を表示</summary><p id="gap"></p></details>
+<details id="extra"><summary>選択肢を与えずに生成した32文字</summary><div class="controls"><label>問い<select id="question"></select></label><label>生成seed<select id="seed"><option>42</option><option>77</option></select></label></div>
+<div class="grid" id="continuation"></div></details>
+<p><small>選択肢なしの生成は各分野の最初の2場面で実施。上の「左の条件」「右の条件」は下の作文にも反映される。</small></p>
+<h2>03　通常の日本語と自由作文</h2>
+<div class="scroll"><table id="language"></table></div>
+<small>学習に含めなかった作家の文章12,160位置。損失は小さい方が良く、Aより0.10 bitを超えて増えた場合は色を付けた。「初字」は128回の生成で正答・反対の語・その他が出た割合。反復は各作文内で同じ3文字の並びが再び出た割合。</small>
+<div class="controls"><label>書き出し<select id="story"></select></label></div>
+<div class="grid" id="stories"></div>
+<h2>04　学習中と推論時の計算</h2>
+<details><summary>答えの一文字を全語彙の中で1位に選んだ割合</summary>
+<p>学習中の教材での区間平均。保留問題の正解率とは別の指標。複数試行では学習順の平均。</p><div class="scroll"><table id="train"></table></div></details>
+<div id="perf"><div class="scroll"><table id="cost"></table></div><small>Macの計測値。所要時間の比較は同じ入力、同じ重みで実施。KVは256位置分の論理量で、実際のメモリ使用量と異なる。Piの速度はこの数値から推定できない。</small></div>
+<footer>Mac M2 ・ Go / Metal　｜　W1は1周、W2は2周、W3は3周、M2は中央反復。Aは元の重み、Dは前回の追加学習。42・77・123は学習例の並べ方。保存済みの測定結果を表示し、外部通信は行わない。</footer>
+</main>
+<script>
+const data={{.}}, $=id=>document.getElementById(id), v=id=>$(id).value;
+const el=(p,tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;p.append(n);return n};
+function table(id,headers,lines,bars=false){
+ const dst=$(id);dst.replaceChildren();
+ [headers,...lines].forEach((line,i)=>{const tr=el(dst,"tr");
+ line.forEach((cell,j)=>{const [text,cls]=Array.isArray(cell)?cell:[cell,""];const td=el(tr,i?"td":"th",text,cls);
+ if(i&&j===1&&bars){td.className="bar";td.style.setProperty("--v",text)}
+ })})
+}
+const mean=(rows,col)=>rows.reduce((s,x)=>s+Number(x[col]),0)/rows.length;
+const pct=n=>n.toFixed(2)+"%",diff=n=>(n>0?"+":"")+Number(n).toFixed(2);
+const labels={A:"追加なし・1周","A-W2":"追加なし・2周","A-W3":"追加なし・3周","A-M2":"追加なし・中央反復",W1:"追加学習・1周",W2:"追加学習・2周",M2:"追加学習・中央反復","D-W2":"1周で学習 → 2周","D-M2":"1周で学習 → 中央反復","W2-off":"2周で学習 → 1周"};
+const label=k=>labels[k]||labels[k.split("-")[0]]+" ("+k.split("-")[1]+")";
+const trained=k=>/^(W1|W2|M2)-[0-9]+$/.test(k),base=k=>k.startsWith("A");
+function groups(){
+ const map=new Map(),phase=v("phase");
+ for(const id of data.Arms){
+  if(phase==="base"&&!base(id)||phase==="fit"&&!trained(id)||phase==="cross"&&id!=="W1-42"&&id!=="W2-42"&&id!=="M2-42"&&(base(id)||trained(id))||phase==="group"&&!base(id)&&!trained(id))continue;
+  const k=phase==="group"&&trained(id)?id.split("-")[0]:id;
+  if(!map.has(k))map.set(k,[]);map.get(k).push(id);
+ }
+ return [...map]
+}
+function summary(){
+ const rows=data.Summary.filter(x=>x[1]===v("set")&&x[2]===v("task")),gs=groups();
+ table("main",["条件","単問","両正解","4問正解","先","後","同じ結末","問題数"],gs.map(([k,ids])=>{
+  const r=rows.filter(x=>ids.includes(x[0])),m=j=>mean(r,j);
+  return [label(k),pct(m(5)),pct(100*m(6)/m(3)),m(16)?pct(100*m(17)/m(16)):"—",pct(m(14)),pct(m(15)),pct(100*m(8)/m(3)),2*m(3)]
+ }),true);
+ const passed=data.Decisions.filter(x=>x[6]==="true").map(x=>label(x[0]));
+ $("goal").textContent="判定は新規・64字挿入の全分野で固定。単問70%、両正解50%、登場順ごとに60%を3分野以上で達成し、4問全正解が128組中64組以上。"+(passed.length?"該当試行　"+passed.join("、"):"今回この条件を満たした試行はない。");
+ table("diag",["条件","両問正解","問いを替えても同じ語","表現を替えて両問正解","8問全正解"],gs.map(([k,ids])=>{
+  const r=data.Diagnosis.filter(x=>ids.includes(x[0])),m=j=>mean(r,j);
+  return [label(k),pct(100*m(3)/64),pct(100*m(4)/64),pct(100*m(5)/64),pct(100*m(7)/16)]
+ }));
+ const b=Number(data.Language.find(x=>x[0]==="A")[2]);
+ table("language",["条件","損失 (bit)","次文字","初字正解","初字が逆","他の初字","反復"],gs.map(([k,ids])=>{
+  const r=data.Language.filter(x=>ids.includes(x[0])),m=j=>mean(r,j);
+  return [label(k),[m(2).toFixed(4),m(2)>b+.1?"err":""],pct(m(4)),...[5,6,7].map(j=>pct(100*m(j)/128)),pct(100*m(8)/m(9))]
+ }));
+}
+const choices=()=>[v("left"),v("right")];
+const eachCase=data.Examples.map(({ID,Pair:p},i)=>({ID,p,i})).filter(x=>x.p.Condition.endsWith("64")&&/^(direct|reverse)/.test(x.p.Condition));
+const scenes=eachCase.filter(({p})=>p.Condition==="direct64"&&p.Form===1);
+for(const {p} of scenes)$("scene").add(new Option(p.Task+" "+p.Scene+"　"+p.Prompt[0].split("。")[0]));
+for(const id of ["left","right"])for(const name of data.Arms)$(id).add(new Option(label(name),name));
+$("right").selectedIndex=Math.max(0,data.Arms.indexOf(data.Arms.includes("W2-42")?"W2-42":"A-W2"));
+function pairCards(dst,items){
+ $(dst).replaceChildren();
+ for(const arm of choices()){const box=el($(dst),"article","","box");el(box,"strong",label(arm));el(box,"p",items[arm])}
+}
+function sampled(){
+ if($("extra").hidden)return;
+ pairCards("continuation",data.Generated[v("question")+"_"+v("seed")])
+}
+function stories(){pairCards("stories",data.Stories[v("story")])}
+function example(){
+ const selected=scenes[$("scene").selectedIndex].p;
+ const rows=eachCase.filter(({p})=>p.Task===selected.Task&&p.Scene===selected.Scene);
+ const q=$("question"),saved=q.selectedIndex;q.replaceChildren();
+ const lines=[];
+ for(const {ID,p,i} of rows){
+  for(let side=0;side<2;side++){
+   const j=side^(p.Form-1),s=p.Prompt[j],cut=s.lastIndexOf("。")+1,pre=s.slice(0,cut-64),cue=s.slice(cut);
+   $("gap").textContent=s.slice(cut-64,cut);
+   const key=ID+"_"+"AB"[j];
+   if(data.Generated[key+"_42"])q.add(new Option(pre+cue,key));
+   lines.push([pre,cue,p.End[j],...choices().map(a=>{
+    const z=data.Scores[a][i][j],win=z>.001;
+    return Math.abs(z)<=.001?"同点":[p.End[win?j:1-j][0]+"　"+pct(100/(1+2**-Math.abs(z)))+(win?" ○":" ×"),win?"ok":"err"]
+   })]);
+  }
+ }
+ table("example",["前提","質問","正解",...choices().map(label)],lines);
+ $("extra").hidden=q.selectedIndex<0;
+ if(!$("extra").hidden&&saved>=0)q.selectedIndex=saved;
+ sampled();stories();
+}
+for(const k of Object.keys(data.Stories))$("story").add(new Option(k));
+table("delta",["比較","試行数","差（ポイント）","95%区間"],data.Diff.map(x=>[label(x[0])+" − "+label(x[1]),x[2],diff(x[3]),diff(x[4])+" 〜 "+diff(x[5])]));
+table("flips",["変更","問数","正解を維持","訂正","悪化","誤答を維持","同点あり"],data.Flips.filter(x=>x[2]==="1536"||x[0]==="A"||x[0]==="A-W2").map(x=>[label(x[0])+" → "+label(x[1]),x[2],x[3],[x[4],"ok"],[x[5],"err"],x[6],x[7]]));
+const runs=Object.keys(data.Training),plans=["W1","W2","M2"].filter(p=>runs.some(k=>k.startsWith(p)));
+table("train",["更新",...plans.map(label)],(data.Training[runs[0]]||[]).map((r,i)=>[r[1],...plans.map(p=>pct(mean(runs.filter(k=>k.startsWith(p)).map(k=>data.Training[k][i]),4)))]));
+$("perf").hidden=!data.Cost;
+if(data.Cost)table("cost",["方式","Metal 256字 (ms)","Go 1字 (ms)","KV論理量 (KiB)"],data.Cost.map(x=>[x[0],Number(x[1]).toFixed(2),Number(x[2]).toFixed(3),x[3]]));
+for(const id of ["task","set","phase"])$(id).onchange=summary;
+for(const id of ["left","right","scene"])$(id).onchange=example;
+$("next").onclick=()=>{const e=$("scene");e.selectedIndex=(e.selectedIndex+1)%scenes.length;example()};
+$("story").onchange=stories;$("seed").onchange=$("question").onchange=sampled;
+summary();example();
+</script></html>

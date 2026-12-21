@@ -93,7 +93,7 @@ func (gpu *metalDevice) batch(m *model, batch []example, warm int, res *metrics)
 
 func (gpu *metalDevice) prepare(m *model, batch, n, warm int, c pixelCodec) error {
 	var msg [2048]C.char
-	if gpu.graph == nil || n != gpu.length || warm != gpu.warm || gpu.rows != batch*n || gpu.pixelMode != c.Mode || gpu.shape != m.shape {
+	if gpu.graph == nil || n != gpu.length || warm != gpu.warm || gpu.rows != batch*n || gpu.pixelMode != c.Mode || gpu.loop != c.Loop || gpu.query != m.query || gpu.shape != m.shape {
 		var g *graph
 		if c.Mode == "" {
 			g = plan(m, batch, n, warm, gpu.mode)

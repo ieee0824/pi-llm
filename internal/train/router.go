@@ -157,7 +157,7 @@ func (m *model) prefix(ids []int) prefix {
 			q := t.rotate(t.linear(b.q, t.norm(b.att, h)), 4, i)
 			h = m.layer(&t, b, h, q, p.past(j % 2)[:i+1])
 		}
-		for c, pair := range m.pool(&t, states, i) {
+		for c, pair := range m.pool(&t, states, i, 0) {
 			p[0][c][i+1], p[1][c][i+1] = pair.k, pair.v
 		}
 	}

@@ -12,22 +12,25 @@ import (
 	"unicode/utf8"
 )
 
+// Each pass has independent history at the same token positions.
 // Four snapshots per prefix reproduce the alternating parallel sweeps.
 // A position contributes its current KV to a sweep before being updated.
 type pixelDecoder struct {
 	m     *model
 	c     pixelCodec
-	cache [4][2][]kv
+	cache [][4][2][]kv
 	pos   int
 }
 
 func decoder(m *model, c pixelCodec) *pixelDecoder {
-	d := &pixelDecoder{m: m, c: c}
+	d := &pixelDecoder{m: m, c: c, cache: make([][4][2][]kv, c.Loop.passes())}
 	half := m.d / 2
 	bd := m.w["boundary"]
-	for t := range d.cache {
-		for i := range 2 {
-			d.cache[t][i] = []kv{{bd.part(i*half, half), bd.part((2+i)*half, half)}}
+	for j := range d.cache {
+		for t := range d.cache[j] {
+			for i := range 2 {
+				d.cache[j][t][i] = []kv{{bd.part(i*half, half), bd.part((2+i)*half, half)}}
+			}
 		}
 	}
 	return d
@@ -37,9 +40,17 @@ func (d *pixelDecoder) push(z symbol) vec {
 	m := d.m
 	t := &tape{eval: true}
 	x := d.c.input(m, t, z)
-	pos := d.pos
+	for j := range d.cache {
+		x = d.pass(t, x, j)
+	}
 	d.pos++
-	pair := m.pool(t, [5]vec{x, x, x, x, x}, pos)
+	return t.norm(m.final, x)
+}
+
+func (d *pixelDecoder) pass(t *tape, x vec, pass int) vec {
+	m, pos := d.m, d.pos
+	cache := &d.cache[pass]
+	pair := m.pool(t, [5]vec{x, x, x, x, x}, pos, pass)
 	var y vec
 	for turn := range 4 {
 		if turn%2 == pos%2 {
@@ -47,24 +58,26 @@ func (d *pixelDecoder) push(z symbol) vec {
 			var states [5]vec
 			for i, b := range m.blocks {
 				states[i] = h
-				q := t.rotate(t.linear(b.q, t.norm(b.att, h)), m.h, pos)
-				h = m.layer(t, b, h, q, d.cache[turn][i%2])
+				for range d.c.Loop.applications(i) {
+					q := t.rotate(m.projectQuery(t, h, i, pass), m.h, pos)
+					h = m.layer(t, b, h, q, cache[turn][i%2])
+				}
 			}
 			y = h
 			if turn < 3 {
-				next := m.pool(t, states, pos)
+				next := m.pool(t, states, pos, pass)
 				for k := range 2 {
-					d.cache[turn][k] = append(d.cache[turn][k], pair[k])
+					cache[turn][k] = append(cache[turn][k], pair[k])
 				}
 				pair = next
 				continue
 			}
 		}
 		for k := range 2 {
-			d.cache[turn][k] = append(d.cache[turn][k], pair[k])
+			cache[turn][k] = append(cache[turn][k], pair[k])
 		}
 	}
-	return t.norm(m.final, y)
+	return y
 }
 
 func (d *pixelDecoder) generate(prompt string, n int, rng *rand.Rand) ([]byte, time.Duration) {
@@ -140,10 +153,31 @@ func loadPixel(path string) (*model, pixelCodec, error) {
 		return nil, meta, err
 	}
 	c := codec(meta.Mode, meta.Alphabet)
+	switch meta.Loop {
+	case "":
+	case "W2", "W3", "M2":
+		if meta.Mode != "A" {
+			return nil, c, fmt.Errorf("loop requires Pixel A")
+		}
+		c.Loop = meta.Loop
+	default:
+		return nil, c, fmt.Errorf("unknown pixel loop %q", meta.Loop)
+	}
 	if len(c.widths) == 0 || len(c.ids) > 4096 || len(c.ids) != utf8.RuneCountInString(meta.Alphabet) {
 		return nil, c, fmt.Errorf("invalid pixel metadata")
 	}
-	m := c.model(0, 96, 0)
+	if meta.QueryLoRA != "" || meta.FFNWidth != 0 {
+		if c.Loop != "W2" || c.Mode != "A" || len(c.ids) != 4096 ||
+			(meta.FFNWidth != 0 && (meta.FFNWidth != 322 || meta.QueryLoRA != "")) ||
+			(meta.QueryLoRA != "" && !meta.QueryLoRA.valid()) {
+			return nil, c, fmt.Errorf("invalid Pixel W2 adaptation")
+		}
+		c.FFNWidth, c.QueryLoRA = meta.FFNWidth, meta.QueryLoRA
+	}
+	m := c.model(0, 96, c.FFNWidth)
+	if c.QueryLoRA != "" {
+		m.attachQuery(c.QueryLoRA, 0)
+	}
 	return m, c, m.load(path + ".safetensors")
 }
 
