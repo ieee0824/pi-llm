@@ -297,7 +297,11 @@ static void usb_poll(void) {
   // Short packets terminate host reads without a separate zero-length packet.
   // Do not occupy the bulk endpoint until the terminal requests data.
   if (configured && ping) {
-#if PIXEL_QPU
+#if PIXEL_W2 && PIXEL_QPU
+    static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-w2 stats-v1 len1024 qpu-v1 ram1\r\n";
+#elif PIXEL_W2
+    static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-w2 stats-v1 len1024\r\n";
+#elif PIXEL_QPU
     static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1 len1024 qpu-v1 ram1\r\n";
 #elif defined(PIXEL_A)
     static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1 len1024\r\n";
@@ -318,6 +322,7 @@ static void usb_poll(void) {
 #else
     static const byte reply[] = "Pi-LLM ready prompt-v1\r\n";
 #endif
+    _Static_assert(sizeof reply - 1 < 64, "USB ping must fit one short packet");
     if (tx(IN1, reply, sizeof reply - 1))
       ping = 0;
   } else if (configured && streaming && sent < produced) {

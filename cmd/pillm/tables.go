@@ -9,6 +9,10 @@ import (
 )
 
 func tables(model string) error {
+	w2 := model == "pixel-w2"
+	if w2 {
+		model = "pixel-a"
+	}
 	if model == "kin" {
 		return kinHeader()
 	}
@@ -74,6 +78,9 @@ func tables(model string) error {
 	n := 112
 	if v.pixel {
 		n = 512
+		if w2 {
+			n = v.limit + 1024 // full USB input and continuation without replay
+		}
 	}
 	if model == "en" {
 		n = 512

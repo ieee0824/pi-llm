@@ -24,15 +24,23 @@ static void usb_poll(void) {}
 #ifdef JAPANESE
 #include "ja/int8.h"
 #else
+#if PIXEL_W2
+#define EMBEDDING(t, i) pass_input[i]
+#else
 #define EMBEDDING(t, i) w->embed[t][i]
+#endif
 #define ATT_SCALE 0.35355339f
 #ifdef PIXEL_A
-enum { D = 96, F = 320, L = 5, K = 48, V = 4352,
-       T = (PIXEL_LOCAL && PIXEL_WINDOW > 256) ? 512 : 256, H = 8, CHANNELS = 2 };
+enum { D = 96, F = 320, L = 5, K = 48, V = 4352, H = 8, CHANNELS = 2 };
+#if PIXEL_W2
+enum { T = MAX_PROMPT + PIXEL_MAX_OUTPUT, PASSES = 2 };
+#else
+enum { T = (PIXEL_LOCAL && PIXEL_WINDOW > 256) ? 512 : 256, PASSES = 1 };
 enum { WINDOW = PIXEL_LOCAL ? PIXEL_WINDOW : T,
        OVERLAP = PIXEL_LOCAL ? PIXEL_OVERLAP : 32 };
 _Static_assert(OVERLAP > 0 && OVERLAP < WINDOW && WINDOW <= T &&
                (WINDOW - OVERLAP) % 2 == 0, "invalid replay window");
+#endif
 _Static_assert(sizeof rope / sizeof rope[0] >= T, "short RoPE table");
 typedef struct {
   float pre[D], router[CHANNELS][L][3][D], bias[CHANNELS][L], post[D];
@@ -43,6 +51,11 @@ typedef struct {
   float ff[L][D], gate[L][F][D], down[L][D][F], up[L][F][D], final[D];
   Mixer mix[2];
   float kn[CHANNELS][H], boundary[2][CHANNELS][K];
+#if PIXEL_W2
+  float qa[L+1][D], qb[(L+1)*D];
+  float va[CHANNELS][6][D], vb[CHANNELS][K*6];
+  float recall[7];
+#endif
 } Model;
 _Static_assert(sizeof(Model) == WM_BYTES && V+3 == WM_END, "Pixel A layout");
 #else
@@ -60,7 +73,7 @@ extern Model weights;
 extern const Model weights;
 #endif
 #ifdef PIXEL_A
-static float sweep_k[4][CHANNELS][T][K], sweep_v[4][CHANNELS][T][K];
+static float sweep_k[4*PASSES][CHANNELS][T][K], sweep_v[4*PASSES][CHANNELS][T][K];
 static float (*keys)[T][K], (*values)[T][K];
 #elif defined(WHITEMATTER)
 static float keys[CHANNELS][T][K], values[CHANNELS][T][K];
@@ -146,11 +159,27 @@ static void attention(int l, int pos) {
   }
 }
 
+#if PIXEL_W2
+// A pass uses one immutable input for both active sweeps. Only the second
+// pass adds B(Ax) to query and value projections, without a second model.
+static float pass_input[D];
+static int second_pass;
+static void add_delta(float *dst, const float *src, const float left[][D],
+                      const float *right, int rows, int rank) {
+  float inner[6];
+  project(rank, D, inner, left, src);
+  for (int i = 0; i < rows; ++i)
+    dst[i] += dot(right + i * rank, inner, rank);
+}
+#endif
 #ifdef WHITEMATTER
 #include "ja/mix.h"
 #endif
 static void run_layers(int token_id, int pos) {
   const Model *w = &weights;
+#if PIXEL_W2
+  (void)token_id;
+#endif
 #ifdef WHITEMATTER
   if (pos == 0)
     for (int ch = 0; ch < CHANNELS; ch++)
@@ -165,6 +194,10 @@ static void run_layers(int token_id, int pos) {
     usb_poll();
     norm(w->att[l]);
     project(D, D, q, w->q[l], y);
+#if PIXEL_W2
+    if (second_pass)
+      add_delta(q, y, w->qa + l, w->qb + l*D, D, l == L-1 ? 2 : 1);
+#endif
 #ifdef WHITEMATTER
     for (int d = 0; d < D; d++)
       sources[l][d] = x[d];
@@ -200,39 +233,60 @@ static void run_layers(int token_id, int pos) {
 // Match the four alternating cache snapshots of pixelDecoder.push.
 // A sweep reads only earlier positions. Its update is first visible in
 // the next sweep, including when the current position is skipped.
+#if PIXEL_W2
+static void pixel_pass(int token_id, int pos, int base) {
+#else
 static void forward(int token_id, int pos) {
+  enum { base = 0 };
+#endif
   if (pos == 0)
     for (int t = 0; t < 4; t++)
       for (int c = 0; c < CHANNELS; c++)
         for (int i = 0; i < K; i++) {
-          sweep_k[t][c][0][i] = weights.boundary[0][c][i];
-          sweep_v[t][c][0][i] = weights.boundary[1][c][i];
+          sweep_k[base+t][c][0][i] = weights.boundary[0][c][i];
+          sweep_v[base+t][c][0][i] = weights.boundary[1][c][i];
         }
   for (int l = 0; l < L; l++)
     for (int i = 0; i < D; i++)
+#if PIXEL_W2
+      sources[l][i] = pass_input[i];
+#else
       sources[l][i] = weights.embed[token_id][i];
-  keys = sweep_k[0];
-  values = sweep_v[0];
+#endif
+  keys = sweep_k[base];
+  values = sweep_v[base];
   update_pool(pos);
   for (int t = 0; t < 4; t++) {
-    keys = sweep_k[t];
-    values = sweep_v[t];
+    keys = sweep_k[base+t];
+    values = sweep_v[base+t];
     if ((t & 1) == (pos & 1)) {
       run_layers(token_id, pos);
       if (t < 3) {
-        keys = sweep_k[t+1];
-        values = sweep_v[t+1];
+        keys = sweep_k[base+t+1];
+        values = sweep_v[base+t+1];
         update_pool(pos);
       }
     } else if (t < 3 && pos+1 < T) {
       for (int c = 0; c < CHANNELS; c++)
         for (int i = 0; i < K; i++) {
-          sweep_k[t+1][c][pos+1][i] = keys[c][pos+1][i];
-          sweep_v[t+1][c][pos+1][i] = values[c][pos+1][i];
+          sweep_k[base+t+1][c][pos+1][i] = keys[c][pos+1][i];
+          sweep_v[base+t+1][c][pos+1][i] = values[c][pos+1][i];
         }
     }
   }
 }
+#if PIXEL_W2
+static void forward(int token_id, int pos) {
+  second_pass = 0;
+  for (int i = 0; i < D; ++i)
+    pass_input[i] = weights.embed[token_id][i];
+  pixel_pass(token_id, pos, 0);
+  second_pass = 1;
+  for (int i = 0; i < D; ++i)
+    pass_input[i] = x[i];
+  pixel_pass(token_id, pos, 4);
+}
+#endif
 #else
 static void forward(int token_id, int pos) {
   run_layers(token_id, pos);
@@ -246,10 +300,13 @@ static void forward(int token_id, int pos) {
 #ifdef PIXEL_A
 // On the wire and in the piece table, IDs 0..2 are reserved. The model
 // itself has no BOS/EOS. Generate whole characters for the USB terminal.
-#include "pixel_sample.h"
-_Static_assert((int)PIXEL_MAX_OUTPUT <= (int)PIXEL_HISTORY, "sampler history too short");
 _Static_assert((MAX_PROMPT + PIXEL_MAX_OUTPUT) * 4 + 128 < sizeof transcript,
                "response does not fit USB replay buffer");
+#if PIXEL_W2
+#include "pixel_recall.h"
+#else
+#include "pixel_sample.h"
+_Static_assert((int)PIXEL_MAX_OUTPUT <= (int)PIXEL_HISTORY, "sampler history too short");
 _Static_assert(PIXEL_K >= 0 && PIXEL_K <= 64, "use 0 for all or 1..64");
 _Static_assert(PIXEL_TEMP >= 0 && PIXEL_PENALTY >= 1, "invalid sampler");
 _Static_assert(PIXEL_MIN_P >= 0 && PIXEL_MIN_P <= 1, "invalid min-p");
@@ -300,6 +357,7 @@ static void guard_text(void) {
 #endif
 }
 #endif
+#endif // !PIXEL_W2
 static int sample(void) {
   norm(weights.final);
 #if PIXEL_QPU
@@ -309,6 +367,9 @@ static int sample(void) {
     if ((i & 127) == 0) usb_poll();
     logits[i] = dot(weights.embed[i], y, D);
   }
+#if PIXEL_W2
+  return 259 + recall_pick(logits + 256);
+#else
 #if PIXEL_PROMPT_CACHE
   recall_prompt();
 #endif
@@ -318,6 +379,7 @@ static int sample(void) {
 #endif
   return 259 + pixel_pick(&sampler, logits + 256, V - 256, PIXEL_TEMP,
                           PIXEL_K, PIXEL_PENALTY);
+#endif
 }
 #else
 static unsigned seed = 42;
@@ -416,18 +478,22 @@ static void story(const int *prefix, int length) {
   print("pi-llm / stories260K\n");
 #endif
 #ifdef PIXEL_A
+#if PIXEL_W2
+  remembered = 0;
+#else
   pixel_start(&sampler, PIXEL_SEED);
 #if PIXEL_GUARD
   quoted = 0;
 #endif
   int history[OVERLAP], window_pos = 0;
+#endif
   int requested = prefix == custom ? (int)custom_output : 0;
   int token_id = prefix[1];
   print(piece[token_id]);
   prefix++;
   length--;
   int steps = requested ? length - 1 + requested : 112;
-#if PIXEL_PROMPT_CACHE
+#if PIXEL_PROMPT_CACHE && !PIXEL_W2
   source = prefix;
   source_length = length;
 #endif
@@ -450,7 +516,11 @@ static void story(const int *prefix, int length) {
 #ifdef TEN
     unsigned start = NOW;
 #endif
-#ifdef PIXEL_A
+#if PIXEL_W2
+    forward(token_id - 3, pos);
+    if (pos + 1 < length)
+      remember(prefix[pos + 1], length - pos - 1);
+#elif defined(PIXEL_A)
     // Rebuild the boundary and all sweeps at the training length. Keep
     // sampler state and outer prompt/response positions across windows.
     if (window_pos == WINDOW) {

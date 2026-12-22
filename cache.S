@@ -16,6 +16,8 @@ cache_on:
     add r2, r2, #1
 #ifdef HUNDRED
     cmp r2, #128
+#elif PIXEL_W2
+    cmp r2, #32
 #elif defined(TEN)
     cmp r2, #16
 #else

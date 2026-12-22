@@ -391,10 +391,49 @@ func widen(f field, a []float32, rng *rand.Rand) []float32 {
 	return b
 }
 
-// Export the character model in Pi tensor order, keeping its FP32 weights.
-// PixelABytes serializes one compatible model without replacing the local dictionary.
+// PixelABytes serializes a one-pass Pixel A model without changing the local dictionary.
 func PixelABytes(prefix string) ([]byte, []byte, error) {
-	var meta struct{ Mode, Alphabet string }
+	return pixelBytes(prefix, "")
+}
+
+// PixelW2Bytes adds the second-pass adapters and the checkpoint-bound recall head.
+func PixelW2Bytes(prefix, recall string) ([]byte, []byte, error) {
+	if recall == "" {
+		return nil, nil, fmt.Errorf("Pixel W2 requires --recall-weights")
+	}
+	return pixelBytes(prefix, recall)
+}
+
+// Order matches the trailing fields in infer.c. Queries have ranks 1,1,1,1,2,
+// and both value projections have rank 6. A and B are grouped separately.
+func pixelAdapters() []field {
+	var fields []field
+	for _, tag := range []string{"a", "b"} {
+		for i, rank := range []int{1, 1, 1, 1, 2} {
+			shape := []int{rank, 96}
+			if tag == "b" {
+				shape = []int{96, rank}
+			}
+			fields = append(fields, field{fmt.Sprintf("layers.%d.q%s.weight", i, tag), shape, false})
+		}
+	}
+	for _, tag := range []string{"a", "b"} {
+		for i := range 2 {
+			shape := []int{6, 96}
+			if tag == "b" {
+				shape = []int{48, 6}
+			}
+			fields = append(fields, field{fmt.Sprintf("vmix.proj.%d.%s.weight", i, tag), shape, false})
+		}
+	}
+	return fields
+}
+
+func pixelBytes(prefix, recall string) ([]byte, []byte, error) {
+	var meta struct {
+		Mode, Alphabet, Loop, QueryLoRA string
+		FFNWidth                        int
+	}
 	raw, err := os.ReadFile(prefix + ".json")
 	if err != nil {
 		return nil, nil, err
@@ -414,19 +453,43 @@ func PixelABytes(prefix string) ([]byte, []byte, error) {
 		seen[r] = true
 	}
 	m := layout{96, 320, 4352, 8, false}
-	w, err := readModel(prefix+".safetensors", m)
+	fields := m.fields()
+	var mix []float32
+	if recall != "" {
+		if meta.Loop != "W2" || meta.QueryLoRA != "second-qv" || (meta.FFNWidth != 0 && meta.FFNWidth != m.f) {
+			return nil, nil, fmt.Errorf("expected Pixel A/W2 with second-qv and FFN width 320")
+		}
+		coeff, err := ReadRecallWeights(prefix, recall)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, c := range coeff {
+			if math.Abs(c) > math.MaxFloat32 {
+				return nil, nil, fmt.Errorf("recall coefficient overflows FP32")
+			}
+			mix = append(mix, float32(c))
+		}
+		fields = append(fields, pixelAdapters()...)
+	} else if meta.Loop != "" || meta.QueryLoRA != "" || (meta.FFNWidth != 0 && meta.FFNWidth != m.f) {
+		return nil, nil, fmt.Errorf("expected a one-pass Pixel A checkpoint")
+	}
+	w, err := readFields(prefix+".safetensors", fields)
 	if err != nil {
 		return nil, nil, err
 	}
-	b := make([]byte, 0, estimate(m))
-	for _, f := range m.fields() {
+	size := len(mix)
+	for _, f := range fields {
+		size += f.size()
+	}
+	b := make([]byte, 0, 4*size)
+	for _, f := range fields {
 		b = appendFP(b, w[f.name])
 	}
-	return b, []byte(meta.Alphabet), nil
+	return appendFP(b, mix), []byte(meta.Alphabet), nil
 }
 
-func exportPixelA(prefix string) error {
-	b, alphabet, err := PixelABytes(prefix)
+func exportPixelA(prefix, recall string) error {
+	b, alphabet, err := pixelBytes(prefix, recall)
 	if err != nil {
 		return err
 	}
