@@ -1,0 +1,46 @@
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=113310201
+SARA REC start 0
+SARA REC 0 saved
+SARA REC 1 saved
+SARA REC failed qpu-init
+SLOT 0 usb_stage=1 powered=1 power_tries=1 attempts=5 start_us=120705071
+pi-llm / sarashina2.2 290MB
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+SLOT 1 usb_stage=1 powered=1 power_tries=1 attempts=5 start_us=155668823
+pi-llm / sarashina2.2 290MB
+FAULT code=1 status=00000000 v3d_error=00000000
+ERROR qpu-init
+[done]
+Pi-LLM ready sara-v1 ready 96b9bf49
+--- PASS: TestSaraSD (164.48s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	165.062s

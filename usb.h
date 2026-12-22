@@ -18,13 +18,74 @@ enum {
   ONE = 1 << 19
 };
 static int online, configured, line_pending, command;
+#ifdef WM4
+// Track progress even when the host gives up before assigning an address.
+// Like the Pi Zero W FMatrix monitor, use only the onboard ACT (GPIO47).
+static u32 usb_stage, usb_attempts, usb_started, usb_powered;
+#ifdef WM4_SD
+// While running, blink once per second. A steady ACT LED means every
+// result was read back. A long pause separates error flashes.
+static int offline_status;
+static void offline_light(void) {
+  static u32 stamp;
+  static int on;
+  u32 now = NOW;
+  if (offline_status == 1) {
+    if (!on || now - stamp >= 1000000u) {
+      REG(0x2020002c) = BIT(15);
+      stamp = now;
+      on = 1;
+    }
+    return;
+  }
+  u32 interval = offline_status < 0 ?
+                   (on ? 100000u : 2600000u) : 500000u;
+  if (now - stamp >= interval) {
+    on = !on;
+    REG(on ? 0x2020002c : 0x20200020) = BIT(15);
+    stamp = now;
+  }
+}
+#endif
+static void usb_reached(u32 stage) {
+  if (usb_stage < stage)
+    usb_stage = stage;
+}
+static void usb_indicate(void) {
+  static u32 epoch, last, lit = 1;
+  u32 now = NOW;
+  if (now - last < 5000)
+    return;
+  last = now;
+  if (now - epoch >= 2400000)
+    epoch = now;
+  u32 phase = now - epoch, on = phase < 750000;
+  if (!configured) {
+    on = 0;
+    for (u32 n = 0; n < usb_stage; ++n)
+      on |= phase - n * 300000 < 120000;
+  }
+  if (on != lit) {
+    REG(on ? 0x2020002c : 0x20200020) = BIT(15);
+    lit = on;
+  }
+}
+#endif
 static byte setup[8], line[7] = {0, 0xc2, 1, 0, 0, 0, 8};
 static const byte *tail;
 static unsigned remaining;
+#ifdef SARASHINA_USB
+// The Rust console owns request framing, the output buffer and cancellation.
+extern void sara_rx(byte);
+extern void sara_reset(void);
+#define receive_byte sara_rx
+static int receiving, streaming, ping;
+#else
 static char transcript[8192];
 static unsigned produced, sent;
 static int streaming, ping;
 #include "prompt.h"
+#endif
 
 static void delay(u32 us) {
   u32 start = NOW;
@@ -38,9 +99,22 @@ static int wait_reg(u32 reg, u32 mask, u32 expected) {
       return 0;
   return 1;
 }
+#ifdef SARA_QPU
+static u32 usb_power_tries;
+#endif
 static int power_usb(void) {
+#ifdef SARA_QPU
+  // Replies replace requests in place. A timed-out request can still
+  // complete, so keep each of these pre-cache messages on its own line.
+  static volatile u32 slots[3][16] __attribute__((aligned(64)));
+  if (usb_power_tries >= 3) return 0;
+  volatile u32 *msg = slots[usb_power_tries++];
+  const u32 request[8] = {32, 0, 0x28001, 8, 0, 3, 3, 0};
+  for (u32 i=0; i<8; i++) msg[i] = request[i];
+#else
   static volatile u32 msg[8]
       __attribute__((aligned(32))) = {32, 0, 0x28001, 8, 0, 3, 3, 0};
+#endif
   u32 addr = (u32)msg | 0x40000008, start = NOW;
   while (REG(0x2000b8b8) & BIT(31))
     if (NOW - start > 500000)
@@ -67,6 +141,9 @@ static int flush(u32 flags) {
   return 1;
 }
 static int bus_reset(void) {
+#ifdef SARASHINA_USB
+  sara_reset();
+#endif
   receiving = streaming = ping = configured = line_pending = remaining =
       command = 0;
   U(0x800) &= ~0x7f0u;
@@ -84,9 +161,34 @@ static int bus_reset(void) {
   arm_rx(OUT0, 1);
   return 1;
 }
+#ifdef WM4
+static void usb_prepare(void) {
+  REG(0x2020002c) = BIT(15);
+  REG(0x20200010) = (REG(0x20200010) & ~(7u << 21)) | BIT(21);
+  usb_reached(1);
+  // All VideoCore power requests precede D-cache enablement.
+#ifdef SARA_QPU
+  while (!usb_powered && usb_power_tries < 3) usb_powered = power_usb();
+#else
+  usb_powered = power_usb();
+#endif
+}
+#endif
 static void usb_init(void) {
+#ifdef WM4
+  online = configured = 0;
+  usb_started = NOW;
+  ++usb_attempts;
+  if (!usb_powered || !wait_reg(0x10, BIT(31), BIT(31)))
+    return;
+  if (!(U(0x14) & 1)) {
+    U(0x804) = BIT(1);
+    delay(250000);
+  }
+#else
   if (!power_usb() || !wait_reg(0x10, BIT(31), BIT(31)))
     return;
+#endif
   U(0xc) &= ~0x58u;
   U(0x10) = 1;
   if (!wait_reg(0x10, 1, 0))
@@ -102,6 +204,9 @@ static void usb_init(void) {
   if (!wait_reg(0x14, 1, 0))
     return;
   U(0x804) = 2;
+#ifdef WM4
+  delay(150000);
+#endif
   U(0x800) = BIT(18) | 1;
   U(0x18) = 0;
   U(0x24) = 512;
@@ -117,7 +222,25 @@ static void usb_init(void) {
   U(0x14) = ~0u;
   U(0x804) = 0x500;
   online = 1;
+#ifdef WM4
+  usb_started = NOW;
+  usb_reached(2);
+#endif
 }
+#ifdef WM4
+// Retry only before configuration. No hub control or mailbox writes here.
+static void usb_recover(void) {
+#ifdef WM4_SD
+  if (offline_status)
+    offline_light();
+  else
+#endif
+  usb_indicate();
+  if (!configured && usb_powered && usb_attempts < 5 &&
+      NOW - usb_started >= 4500000u)
+    usb_init();
+}
+#endif
 static int tx(u32 ep, const byte *p, unsigned n) {
   if ((U(ep) & (BIT(31) | STALL)) || (U(ep + 24) & 65535) < (n + 3) / 4)
     return 0;
@@ -152,6 +275,9 @@ static void stall(void) {
   U(OUT0) |= STALL;
 }
 static void control(void) {
+#ifdef WM4
+  usb_reached(4);
+#endif
   unsigned req = setup[0] * 256 + setup[1], val = setup[2] + 256 * setup[3],
            len = setup[6] + 256 * setup[7];
   byte status[2] = {0, 0};
@@ -194,6 +320,9 @@ static void control(void) {
     }
     break;
   case 5:
+#ifdef WM4
+    usb_reached(5);
+#endif
     U(0x800) = (U(0x800) & ~0x7f0u) | ((val & 127) << 4);
     break;
   case 9:
@@ -221,6 +350,10 @@ static void control(void) {
   case 0x010b:
     break;
   case 0x2122:
+#ifdef SARASHINA_USB
+    if (!(val & 1))
+      sara_reset();
+#endif
     if (!(val & 1))
       receiving = streaming = 0;
     break;
@@ -245,11 +378,21 @@ static void control(void) {
     stall();
 }
 static void usb_poll(void) {
+#ifdef WM4_SD
+  if (!online && !offline_status)
+    offline_light();
+#endif
   if (!online)
     return;
   for (int pass = 0; pass < 16; pass++) {
     u32 s = U(0x14);
     if (s & (BIT(12) | BIT(29))) {
+#ifdef WM4
+      if (s & BIT(12))
+        usb_reached(3);
+      if (configured)
+        usb_started = NOW;
+#endif
       U(0x14) = s & (BIT(12) | BIT(29));
 #if PIXEL_QPU
       upload_state = 0;
@@ -294,6 +437,7 @@ static void usb_poll(void) {
   }
   if (remaining && (U(IN0 + 8) & 1) && tx(IN0, tail, remaining))
     remaining = 0;
+#ifndef SARASHINA_USB
   // Short packets terminate host reads without a separate zero-length packet.
   // Do not occupy the bulk endpoint until the terminal requests data.
   if (configured && ping) {
@@ -307,6 +451,8 @@ static void usb_poll(void) {
     static const byte reply[] = "Pi-LLM ready prompt-v2 pixel-a stats-v1 len1024\r\n";
 #elif defined(KIN)
     static const byte reply[] = "Pi-LLM ready kin-v1 ja-wm4k seed42\r\n";
+#elif defined(WM4_COMPARE)
+    static const byte reply[] = "Pi-LLM ready prompt-v2 ja-wm100 stats-v1 wm4-v1\r\n";
 #elif defined(MERGED)
     static const byte reply[] = "Pi-LLM ready prompt-v2 ja-wm45 stats-v1\r\n";
 #elif defined(HUNDRED)
@@ -332,4 +478,5 @@ static void usb_poll(void) {
     if (tx(IN1, (const byte *)transcript + sent, n))
       sent += n;
   }
+#endif
 }

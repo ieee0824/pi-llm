@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 845" width="1120" height="845" role="img" aria-labelledby="title desc">
+ <title id="title">Sarashina2.2 の保存容量と日本語の次トークン予測</title>
+ <desc id="desc">別の40問の回答410トークンで、倍率を共有する範囲を比べた。容量が300 MB以下で精度の目安も満たしたのは0.5Bの512個単位。</desc>
+ <rect width="1120" height="845" fill="#fff"/>
+ <style>text{font:18px 'Hiragino Sans','Noto Sans CJK JP',sans-serif;fill:#183049;font-variant-numeric:tabular-nums}.title{font-size:28px;font-weight:700}.caption{font-size:16px;fill:#435974}.model{font-size:21px;font-weight:bold}.label{font-size:16px;fill:#344b63}</style>
+ <text class="title" x="45" y="51">Sarashina2.2　保存容量と日本語の次トークン予測</text>
+ <text class="caption" x="46" y="86">FMatrix 4bit ＋ rANS　／　別の40問・回答410トークン　／　損失増加は小さいほど元の性能に近い</text>
+ <path d="M40 108 H1080" stroke="#c6d3e1"/>
+ <g class="label"><text x="54" y="140">倍率共有</text><text x="188" y="140">容量（MB）</text><text x="686" y="140">損失増加（nat）</text><text x="1067" y="140" text-anchor="end">第一候補一致</text></g><text x="48" y="188" class="model">0.5B</text><g transform="translate(0,228)"><title>32個  378.97 MB  +0.0680 nat  78.0%</title>
+ <text x="58" y="0">32個</text>
+ <rect x="189" y="-14" width="189.49" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">378.97</text>
+ <rect x="685" y="-14" width="10.53" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.068</text>
+ <text x="1063" text-anchor="end">78.0%</text></g><g transform="translate(0,272)"><title>128個  328.41 MB  +0.1652 nat  77.3%</title>
+ <text x="58" y="0">128個</text>
+ <rect x="189" y="-14" width="164.21" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">328.41</text>
+ <rect x="685" y="-14" width="25.61" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.165</text>
+ <text x="1063" text-anchor="end">77.3%</text></g><g transform="translate(0,316)"><title>256個  307.67 MB  +0.1391 nat  71.0%</title>
+ <text x="58" y="0">256個</text>
+ <rect x="189" y="-14" width="153.83" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">307.67</text>
+ <rect x="685" y="-14" width="21.56" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.139</text>
+ <text x="1063" text-anchor="end">71.0%</text></g><rect x="30" y="332" width="1060" height="42" rx="6" fill="#e0f5eb"/><g transform="translate(0,360)"><title>512個  290.11 MB  +0.2723 nat  64.4%</title>
+ <text x="58" y="0">512個</text>
+ <rect x="189" y="-14" width="145.06" height="14" fill="#09745a" rx="3"/>
+ <text x="632" text-anchor="end">290.11</text>
+ <rect x="685" y="-14" width="42.20" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.272</text>
+ <text x="1063" text-anchor="end">64.4%</text></g><g transform="translate(0,404)"><title>行単位  250.94 MB  +0.6904 nat  62.0%</title>
+ <text x="58" y="0">行単位</text>
+ <rect x="189" y="-14" width="125.47" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">250.94</text>
+ <rect x="685" y="-14" width="107.01" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.690</text>
+ <text x="1063" text-anchor="end">62.0%</text></g><path d="M339 204 v212 M762.5 204 v212" fill="none" stroke="#354355" stroke-width="1.5" stroke-dasharray="4 4"/><text x="48" y="468" class="model">1B</text><g transform="translate(0,508)"><title>32個  675.73 MB  +0.0970 nat  83.9%</title>
+ <text x="58" y="0">32個</text>
+ <rect x="189" y="-14" width="337.87" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">675.73</text>
+ <rect x="685" y="-14" width="15.04" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.097</text>
+ <text x="1063" text-anchor="end">83.9%</text></g><g transform="translate(0,552)"><title>128個  593.05 MB  +0.2026 nat  78.3%</title>
+ <text x="58" y="0">128個</text>
+ <rect x="189" y="-14" width="296.52" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">593.05</text>
+ <rect x="685" y="-14" width="31.40" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.203</text>
+ <text x="1063" text-anchor="end">78.3%</text></g><g transform="translate(0,596)"><title>256個  561.59 MB  +0.1661 nat  78.5%</title>
+ <text x="58" y="0">256個</text>
+ <rect x="189" y="-14" width="280.79" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">561.59</text>
+ <rect x="685" y="-14" width="25.74" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.166</text>
+ <text x="1063" text-anchor="end">78.5%</text></g><g transform="translate(0,640)"><title>512個  536.59 MB  +0.2697 nat  72.2%</title>
+ <text x="58" y="0">512個</text>
+ <rect x="189" y="-14" width="268.29" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">536.59</text>
+ <rect x="685" y="-14" width="41.80" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+0.270</text>
+ <text x="1063" text-anchor="end">72.2%</text></g><g transform="translate(0,684)"><title>行単位  486.64 MB  +1.0085 nat  54.4%</title>
+ <text x="58" y="0">行単位</text>
+ <rect x="189" y="-14" width="243.32" height="14" fill="#3869a5" rx="3"/>
+ <text x="632" text-anchor="end">486.64</text>
+ <rect x="685" y="-14" width="156.32" height="14" fill="#b96324" rx="3"/>
+ <text x="933" text-anchor="end">+1.009</text>
+ <text x="1063" text-anchor="end">54.4%</text></g><path d="M339 484 v212 M762.5 484 v212" fill="none" stroke="#354355" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M40 736 H1080" stroke="#c6d3e1"/>
+ <text x="46" y="773" class="caption">点線は 300 MB と ＋0.5 nat の目安。緑の行は両方の上限を守り、元の第一候補とも60%以上一致した条件。</text>
+ <text x="46" y="808" class="caption">同じ正解の履歴を入力して各モデルの BF16 と比較。容量には推論器、トークナイザ、作業領域を含まない。</text></svg>

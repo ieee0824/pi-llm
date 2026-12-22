@@ -1,0 +1,13 @@
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=123296679
+SARA REC disarmed record-invalid
+Pi-LLM ready sara-v1 ready 96b9bf49
+--- PASS: TestSaraSD (139.23s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	139.747s

@@ -14,7 +14,9 @@ cache_on:
 1:  str r1, [r0, r2, lsl #2]
     add r1, r1, #0x100000
     add r2, r2, #1
-#ifdef HUNDRED
+#ifdef SARASHINA
+    cmp r2, #384
+#elif defined(HUNDRED)
     cmp r2, #128
 #elif PIXEL_W2
     cmp r2, #32

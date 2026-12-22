@@ -1,0 +1,116 @@
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=157476208
+Pi-LLM ready sara-v1 ready 96b9bf49
+pi-llm / sarashina2.2 290MB
+ERROR context
+[done]
+pi-llm / sarashina2.2 290MB
+FAULT code=1 status=00000000 v3d_error=00000000
+ERROR qpu-init
+[done]
+pi-llm / sarashina2.2 290MB
+ERROR qpu-test-required
+[done]
+pi-llm / sarashina2.2 290MB
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE A 1 frames=265 unpack=14316430 embed=365042 cpu=25694794 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 4180e579 11410 4145284d 40726495
+TEXT 日本の
+STATS tokens=1 eos=0 first_us=40726495 decode_us=0 total_us=40726495 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=1 load_us=157476208
+[done]
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE D 1 frames=265 unpack=15312590 embed=294784 cpu=23851512 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 4180e579 11410 4145284d 39814929
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE D 2 frames=265 unpack=16307394 embed=123499 cpu=4799798 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 2 31072 4194eeec 2855 414de022 61047849
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE D 3 frames=265 unpack=17463574 embed=130388 cpu=5058518 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 3 302 4199b253 42616 4146aba4 83704125
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE D 4 frames=265 unpack=14678665 embed=118360 cpu=4219884 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 4 1077 415bd121 275 414f7cd5 102718370
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE D 5 frames=265 unpack=13628066 embed=130572 cpu=3890077 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 5 355 4195b0da 317 414ed852 120346524
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE D 6 frames=265 unpack=17391059 embed=119384 cpu=5310183 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 6 278 41cd925d 297 4170aeb5 143183944
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=39814929 decode_us=103369015 total_us=143183944 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=1 load_us=157476208
+[done]
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=18400195 embed=439124 cpu=14760378 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 4180e579 11410 4145284d 33933744
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=17501217 embed=144114 cpu=2875752 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 2 31072 4194eeec 2855 414de022 54443160
+TEXT 日本の首都
+STATS tokens=2 eos=0 first_us=33933744 decode_us=20509416 total_us=54443160 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=1 load_us=157476208
+[done]
+Pi-LLM ready sara-v1 ready 96b9bf49
+--- PASS: TestSaraSD (426.79s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	427.524s

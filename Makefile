@@ -231,13 +231,77 @@ kin:
 PILLM = build/pillm
 .PHONY: cli test-kin
 cli: $(PILLM)
-$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/train/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/train/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html internal/saralog/*.go)
 	mkdir -p build
 	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
 
 all ja wm fast ten hundred merged kin score-original score-merged score-fold: | cli
 test-kin: kin
 	$(PILLM) test-kin
+
+WM4DIR = build/hundred-compression
+WM4SRC = ja/hundred/score_compression.c
+.PHONY: wm4-host wm4-tools
+wm4-host: cli
+	mkdir -p $(WM4DIR) build/hundred build/merged
+	$(PILLM) tables hundred > build/hundred/tables.h
+	$(PILLM) tables merged > build/merged/tables.h
+	clang $(PAIRFLAGS) $(WM4SRC) -o $(WM4DIR)/score
+	clang $(PAIRFLAGS) -DMERGED $(WM4SRC) -o $(WM4DIR)/score-fold
+wm4-tools: wm4-host
+	clang $(PAIRFLAGS) -DWM4 $(WM4SRC) -o $(WM4DIR)/packed
+	clang $(PAIRFLAGS) -DWM4 -DMERGED $(WM4SRC) -o $(WM4DIR)/packed-fold
+	CGO_ENABLED=0 go build -buildvcs=false -o $(WM4DIR)/wmcompress ./cmd/wmcompress
+
+WM4_MODEL ?= Q4-row
+WM4_FOLD = $(if $(filter F%,$(WM4_MODEL)),-DMERGED)
+WM4_KIND = $(if $(WM4_FOLD),merged,hundred)
+WM4_BUILD = $(WM4DIR)/$(WM4_MODEL)/$(WM4_KIND)
+.PHONY: wm4-image test-wm4
+wm4-image: cli
+	test -f $(WM4DIR)/$(WM4_MODEL).wm4
+	mkdir -p $(WM4_BUILD) build/$(WM4_KIND)
+	$(PILLM) tables $(WM4_KIND) > build/$(WM4_KIND)/tables.h
+	clang $(HUNDREDFLAGS) -DWM4 $(WM4_FOLD) -fstack-usage -c infer.c -o $(WM4_BUILD)/infer.o
+	clang $(ARM) -DTEN -DHUNDRED -DWM4 -DWM4_FILE='"$(WM4DIR)/$(WM4_MODEL).wm4"' -c start.S -o $(WM4_BUILD)/start.o
+	clang $(ARM) -DTEN -DHUNDRED -c cache.S -o $(WM4_BUILD)/cache.o
+	$(LD_LLD) --defsym=hundred_image=1 -T link.ld $(WM4_BUILD)/start.o $(WM4_BUILD)/cache.o $(WM4_BUILD)/infer.o -o $(WM4_BUILD)/kernel.elf
+	llvm-objcopy -O binary $(WM4_BUILD)/kernel.elf $(WM4_BUILD)/kernel.img
+test-wm4: wm4-image
+	$(PILLM) qemu $(WM4_BUILD)/kernel.img "吾輩は猫である。"
+
+WM4_CMP = $(WM4DIR)/compare/hundred
+WM4_CMP_FLAGS = $(HUNDREDFLAGS) -DWM4 -DWM4_COMPARE -DPIXEL_CLOCKS=1 -DPIXEL_BOOST=1
+WM4_CMP_LINK = $(LD_LLD) --defsym=hundred_image=1 -T link.ld $(WM4_CMP)/start.o $(WM4_CMP)/cache.o
+.PHONY: wm4-compare test-wm4-compare
+wm4-compare: wm4-tools
+	mkdir -p $(WM4_CMP)
+	$(WM4DIR)/wmcompress bank
+	clang $(WM4_CMP_FLAGS) -fstack-usage -c infer.c -o $(WM4_CMP)/infer.o
+	clang $(ARM) -DTEN -DHUNDRED -DWM4 -DWM4_COMPARE -DWM4_FILE='"$(WM4DIR)/Q4-row.wm4"' -c start.S -o $(WM4_CMP)/start.o
+	clang $(ARM) -DTEN -DHUNDRED -c cache.S -o $(WM4_CMP)/cache.o
+	$(WM4_CMP_LINK) $(WM4_CMP)/infer.o -o $(WM4_CMP)/kernel.elf
+	llvm-objcopy -O binary $(WM4_CMP)/kernel.elf $(WM4_CMP)/kernel.img
+test-wm4-compare: wm4-compare
+	$(PILLM) qemu $(WM4_CMP)/kernel.img "吾輩は猫である。"
+	$(WM4DIR)/wmcompress check-boot compare
+	clang $(WM4_CMP_FLAGS) -c ja/hundred/test_compare.c -o $(WM4_CMP)/test.o
+	$(WM4_CMP_LINK) $(WM4_CMP)/test.o -o $(WM4_CMP)/test.elf
+	llvm-objcopy -O binary $(WM4_CMP)/test.elf $(WM4_CMP)/test.img
+	$(PILLM) wm4-verify $(WM4_CMP)/test.img
+
+WM4_OFF = $(WM4DIR)/offline
+.PHONY: wm4-offline test-wm4-offline
+wm4-offline: wm4-tools
+	$(WM4DIR)/wmcompress bank
+	$(PILLM) wm4-fixture
+	clang $(WM4_CMP_FLAGS) -DWM4_SD -fstack-usage -c infer.c -o $(WM4_OFF)/infer.o
+	clang $(ARM) -DTEN -DHUNDRED -DWM4 -DWM4_COMPARE -DWM4_FILE='"$(WM4DIR)/Q4-row.wm4"' -c start.S -o $(WM4_OFF)/start.o
+	clang $(ARM) -DTEN -DHUNDRED -c cache.S -o $(WM4_OFF)/cache.o
+	$(LD_LLD) --defsym=hundred_image=1 -T link.ld $(WM4_OFF)/start.o $(WM4_OFF)/cache.o $(WM4_OFF)/infer.o -o $(WM4_OFF)/kernel.elf
+	llvm-objcopy -O binary $(WM4_OFF)/kernel.elf $(WM4_OFF)/kernel.img
+test-wm4-offline: wm4-offline
+	WM4_OFFLINE=1 go test -buildvcs=false -timeout=8m -count=1 -v -run '^TestWM4OfflineSD$$' ./cmd/pillm
 
 PAIR_EVAL ?= ja/hundred/validation.u16
 score-original score-merged score-fold: $(PAIR_EVAL)
@@ -364,3 +428,5 @@ pixel-sequence-image:
 	clang $(PIXEL_A_FLAGS) -DPIXEL_SEQUENCE -c test_prompt.c -o build/pixel-a/sequence.o
 	$(PIXEL_A_LINK) build/pixel-a/sequence.o -o build/pixel-a/sequence.elf
 	llvm-objcopy -O binary build/pixel-a/sequence.elf build/pixel-a/sequence.img
+
+include ja/sarashina/Makefile

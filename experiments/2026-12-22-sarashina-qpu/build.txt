@@ -1,0 +1,48 @@
+kernel and model
+9aa7268cd88315e955c25d3bf592a61249dc0d1c09bb2f5b57ce9be489de8b02  build/sarashina/qpu/boot/kernel.img
+a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306  build/sarashina/qpu/boot/model.sfm
+8c145556f401e887a12651903b9aae85467db4c11eaca190af454aacc19613fe  build/sarashina/qpu/cpu/kernel.img
+firmware build
+   text	   data	    bss	    dec	    hex	filename
+3187632	     80	77022408	80210120	4c7e8c8	build/sarashina/qpu/kernel.elf
+05000000 A __model_start
+04c88500 B __runtime_end
+0000af40 T sara_decode4
+0000b040 T sara_dot8
+tools
+go version go1.27.5 darwin/arm64
+rustc 1.95.0-nightly (7057231bd 2026-02-11)
+Apple clang version 17.0.0 (clang-1700.6.4.2)
+QEMU emulator version 11.1.2
+vc4asm
+80ab48de58ca6db3c0c52fbc93b6ed3e77177297
+sd fallback build 0e540ef9
+   text	   data	    bss	    dec	    hex	filename
+3203236	     80	77022408	80225724	4c825bc	build/sarashina/qpu-sd/kernel.elf
+0031d408 B __bss_end
+00318000 B __bss_start
+05000000 A __model_start
+04c8c500 B __runtime_end
+0000b080 T sara_decode4
+0000b180 T sara_dot8
+0e540ef92e95d70ffdfa4b5e6c87976c7964f9ebb16750c34076950b7bf89a1e  build/sarashina/qpu-sd/boot/kernel.img
+coherent build
+   text	   data	    bss	    dec	    hex	filename
+3204660	     24	77022608	80227292	4c82bdc	build/sarashina/qpu-sd/kernel.elf
+0031d4d0 B __bss_end
+00318000 B __bss_start
+05000000 A __model_start
+04c8c5c0 B __runtime_end
+0000af80 T sara_decode4
+0000b080 T sara_dot8
+3dc76711da57ca04c9ecf4afed24026524feb58f065412ed5b7bd963ef8fc0b1  build/sarashina/qpu-sd/boot/kernel.img
+resume 5 Hz build
+   text	   data	    bss	    dec	    hex	filename
+3204692	     24	77022608	80227324	4c82bfc	build/sarashina/qpu-sd/kernel.elf
+0031d4d0 B __bss_end
+00318000 B __bss_start
+05000000 A __model_start
+04c8c5c0 B __runtime_end
+0000afa0 T sara_decode4
+0000b0a0 T sara_dot8
+1b5d02ed6284fad598722c5f1086810dfa4dc4557dc9ddf58256363be7bf8eb6  build/sarashina/qpu-sd/boot/kernel.img

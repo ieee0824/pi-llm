@@ -1,0 +1,30 @@
+PASS cases=28 values=33408 max_norm_e9=1581 v3d=300000000
+trials=18 predictions=108 gpu_calls=14310 prefetch=9504 load_sequences=1 arm_hz=999998000..1000002000 temp_mc=43850..51382
+A ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.00000000 first_s=111.794800 total_s=281.264643 steps=15 decode_us=508409531 tok_s=0.02950377 mean_s=33.893969 range_us=33872241..33907977 median_us=33898609 per_question_s=[33.893917 33.892316 33.895674]
+  first mean_s unpack=21.862189 embed=0.529897 cpu=89.182869 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.749742
+  decode mean_s unpack=21.498205 embed=0.167225 cpu=12.285828 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.109935
+B ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.01455498 first_s=44.452201 total_s=167.125955 steps=15 decode_us=368021262 tok_s=0.04075851 mean_s=24.534751 range_us=24499466..24555266 median_us=24537147 per_question_s=[24.538462 24.528587 24.537204]
+  first mean_s unpack=21.865204 embed=0.529817 cpu=0.000000 prep=0.299378 wait=21.574929 collect=0.196239 gpu_lo=21.575045 gpu_hi=21.575096 overlap_lo=0.000000 overlap_hi=0.000000 other=0.516452
+  decode mean_s unpack=21.498942 embed=0.167230 cpu=0.000000 prep=0.203972 wait=2.717339 collect=0.031833 gpu_lo=2.717438 gpu_hi=2.717486 overlap_lo=0.000000 overlap_hi=0.000000 other=0.082665
+C ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.01455498 first_s=41.130594 total_s=158.767555 steps=15 decode_us=352910884 tok_s=0.04250365 mean_s=23.527392 range_us=23504615..23541349 median_us=23531833 per_question_s=[23.529257 23.524592 23.528327]
+  first mean_s unpack=22.569483 embed=0.529816 cpu=0.000000 prep=0.299756 wait=17.547899 collect=0.196554 gpu_lo=21.422738 gpu_hi=21.476887 overlap_lo=3.874724 overlap_hi=3.928860 other=0.516901
+  decode mean_s unpack=21.706040 embed=0.167222 cpu=0.000000 prep=0.202003 wait=1.504653 collect=0.031914 gpu_lo=2.834275 gpu_hi=2.905827 overlap_lo=1.329548 overlap_hi=1.401096 other=0.082783
+D ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.00000000 first_s=108.126719 total_s=259.512311 steps=15 decode_us=454156775 tok_s=0.03302824 mean_s=30.277118 range_us=30262966..30287558 median_us=30280087 per_question_s=[30.276856 30.276370 30.278129]
+  first mean_s unpack=18.192944 embed=0.449531 cpu=89.184055 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.749721
+  decode mean_s unpack=17.881228 embed=0.139773 cpu=12.285952 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.109938
+E ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.01455498 first_s=37.699705 total_s=137.735765 steps=15 decode_us=300108180 tok_s=0.04998198 mean_s=20.007212 range_us=19990603..20019109 median_us=20011521 per_question_s=[20.007150 20.004877 20.009609]
+  first mean_s unpack=18.987359 embed=0.449567 cpu=0.000000 prep=0.299695 wait=17.699225 collect=0.196546 gpu_lo=21.437536 gpu_hi=21.482776 overlap_lo=3.738201 overlap_hi=3.783427 other=0.516880
+  decode mean_s unpack=18.122421 embed=0.139774 cpu=0.000000 prep=0.201981 wait=1.568112 collect=0.031918 gpu_lo=2.862293 gpu_hi=2.922717 overlap_lo=1.294111 overlap_hi=1.354530 other=0.082780
+F ids=18/18 cpu_runner_matches=18/18 max_abs_top1=0.00000000 first_s=80.543998 total_s=212.800023 steps=15 decode_us=396768075 tok_s=0.03780546 mean_s=26.451205 range_us=26436741..26462248 median_us=26453866 per_question_s=[26.450919 26.450089 26.452607]
+  first mean_s unpack=18.193257 embed=0.449524 cpu=61.600993 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.749749
+  decode mean_s unpack=17.881131 embed=0.139750 cpu=8.460150 prep=0.000000 wait=0.000000 collect=0.000000 gpu_lo=0.000000 gpu_hi=0.000000 overlap_lo=0.000000 overlap_hi=0.000000 other=0.109925
+B/A speed=1.381468x paired=[1.381257 1.381748 1.381399] first=2.514944x total=1.682950x
+C/B speed=1.042816x paired=[1.042891 1.042679 1.042879] first=1.080758x total=1.052646x
+C/A speed=1.440617x paired=[1.440501 1.440719 1.440633] first=2.718045x total=1.771550x
+D/A speed=1.119458x paired=[1.119466 1.119431 1.119477] first=1.033924x total=1.083820x
+E/D speed=1.513310x paired=[1.513302 1.513449 1.513179] first=2.868105x total=1.884132x
+E/C speed=1.175946x paired=[1.176042 1.175943 1.175851] first=1.091006x total=1.152697x
+E/A speed=1.694088x paired=[1.694090 1.694203 1.693970] first=2.965403x total=2.042060x
+F/D speed=1.144640x paired=[1.144643 1.144660 1.144618] first=1.342455x total=1.219513x
+F/A speed=1.281377x paired=[1.281389 1.281369 1.281374] first=1.387997x total=1.321732x
+E/F speed=1.322084x paired=[1.322073 1.322182 1.321995] first=2.136462x total=1.544987x

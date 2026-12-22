@@ -12,6 +12,9 @@ enum { MAX_PROMPT = 127, VOCAB_END = 512 };
 static int incoming[127], custom[128] = {1};
 static unsigned custom_len, count, digits, value;
 static int receiving;
+#if defined(WM4_COMPARE)
+static unsigned wm4_request, wm4_custom;
+#endif
 #ifdef PIXEL_A
 // Optional first word 0x8001..0x8400 requests an exact output length.
 // A malformed or incomplete frame must never change the running request.
@@ -30,6 +33,9 @@ static void receive_byte(unsigned char c) {
   if (upload_byte(c)) return;
 #endif
   if (c == ':') {
+#if defined(WM4_COMPARE)
+    wm4_request = 0;
+#endif
 #ifdef PIXEL_A
     requested_length = 0;
 #if PIXEL_QPU
@@ -46,6 +52,9 @@ static void receive_byte(unsigned char c) {
         for (unsigned i = 0; i < count; ++i)
           custom[i + 1] = incoming[i];
         custom_len = count + 1;
+#if defined(WM4_COMPARE)
+        wm4_custom = wm4_request;
+#endif
 #ifdef PIXEL_A
         custom_output = requested_length;
 #if PIXEL_QPU
@@ -73,6 +82,13 @@ static void receive_byte(unsigned char c) {
     const unsigned width = 3;
 #endif
     if (++digits == width) {
+#if defined(WM4_COMPARE)
+      if (!count && !wm4_request && value >= 0x9b01 && value <= 0x9b04) {
+        wm4_request = value - 0x9b00;
+        value = digits = 0;
+        return;
+      }
+#endif
 #ifdef PIXEL_A
 #if PIXEL_QPU
       if (!count && !requested_length && !requested_cpu && value == 0x9001) {

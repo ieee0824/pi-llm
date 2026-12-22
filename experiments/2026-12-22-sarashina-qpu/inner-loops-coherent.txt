@@ -1,0 +1,137 @@
+0000af80 <sara_decode4>:
+    af80: e92d47f0     	push	{r4, r5, r6, r7, r8, r9, r10, lr}
+    af84: e59d4020     	ldr	r4, [sp, #0x20]
+    af88: e3a050ff     	mov	r5, #255
+    af8c: e3855c0f     	orr	r5, r5, #3840
+    af90: e3a06001     	mov	r6, #1
+    af94: e0007005     	and	r7, r0, r5
+    af98: e7937107     	ldr	r7, [r3, r7, lsl #2]
+    af9c: e1a08620     	lsr	r8, r0, #12
+    afa0: e0869a27     	add	r9, r6, r7, lsr #20
+    afa4: e005a427     	and	r10, r5, r7, lsr #8
+    afa8: e020a998     	mla	r0, r8, r9, r10
+    afac: e4c27001     	strb	r7, [r2], #1
+    afb0: e3500902     	cmp	r0, #32768
+    afb4: 34d18001     	ldrblo	r8, [r1], #1
+    afb8: 31880400     	orrlo	r0, r8, r0, lsl #8
+    afbc: e3500502     	cmp	r0, #8388608
+    afc0: 34d18001     	ldrblo	r8, [r1], #1
+    afc4: 31880400     	orrlo	r0, r8, r0, lsl #8
+    afc8: e0007005     	and	r7, r0, r5
+    afcc: e7937107     	ldr	r7, [r3, r7, lsl #2]
+    afd0: e1a08620     	lsr	r8, r0, #12
+    afd4: e0869a27     	add	r9, r6, r7, lsr #20
+    afd8: e005a427     	and	r10, r5, r7, lsr #8
+    afdc: e020a998     	mla	r0, r8, r9, r10
+    afe0: e4c27001     	strb	r7, [r2], #1
+    afe4: e3500902     	cmp	r0, #32768
+    afe8: 34d18001     	ldrblo	r8, [r1], #1
+    afec: 31880400     	orrlo	r0, r8, r0, lsl #8
+    aff0: e3500502     	cmp	r0, #8388608
+    aff4: 34d18001     	ldrblo	r8, [r1], #1
+    aff8: 31880400     	orrlo	r0, r8, r0, lsl #8
+    affc: e0007005     	and	r7, r0, r5
+    b000: e7937107     	ldr	r7, [r3, r7, lsl #2]
+    b004: e1a08620     	lsr	r8, r0, #12
+    b008: e0869a27     	add	r9, r6, r7, lsr #20
+    b00c: e005a427     	and	r10, r5, r7, lsr #8
+    b010: e020a998     	mla	r0, r8, r9, r10
+    b014: e4c27001     	strb	r7, [r2], #1
+    b018: e3500902     	cmp	r0, #32768
+    b01c: 34d18001     	ldrblo	r8, [r1], #1
+    b020: 31880400     	orrlo	r0, r8, r0, lsl #8
+    b024: e3500502     	cmp	r0, #8388608
+    b028: 34d18001     	ldrblo	r8, [r1], #1
+    b02c: 31880400     	orrlo	r0, r8, r0, lsl #8
+    b030: e0007005     	and	r7, r0, r5
+    b034: e7937107     	ldr	r7, [r3, r7, lsl #2]
+    b038: e1a08620     	lsr	r8, r0, #12
+    b03c: e0869a27     	add	r9, r6, r7, lsr #20
+    b040: e005a427     	and	r10, r5, r7, lsr #8
+    b044: e020a998     	mla	r0, r8, r9, r10
+    b048: e4c27001     	strb	r7, [r2], #1
+    b04c: e3500902     	cmp	r0, #32768
+    b050: 34d18001     	ldrblo	r8, [r1], #1
+    b054: 31880400     	orrlo	r0, r8, r0, lsl #8
+    b058: e3500502     	cmp	r0, #8388608
+    b05c: 34d18001     	ldrblo	r8, [r1], #1
+    b060: 31880400     	orrlo	r0, r8, r0, lsl #8
+    b064: e2544004     	subs	r4, r4, #4
+    b068: 1affffc9     	bne	0xaf94 <sara_decode4+0x14> @ imm = #-0xdc
+    b06c: e8bd87f0     	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+0000b080 <sara_dot8>:
+    b080: e92d4ff0     	push	{r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b084: e080c002     	add	r12, r0, r2
+    b088: e3a02000     	mov	r2, #0
+    b08c: e3a03000     	mov	r3, #0
+    b090: e3a04000     	mov	r4, #0
+    b094: e3a05000     	mov	r5, #0
+    b098: e490a004     	ldr	r10, [r0], #4
+    b09c: e8b103c0     	ldm	r1!, {r6, r7, r8, r9}
+    b0a0: e6efb07a     	uxtb	r11, r10
+    b0a4: e6efe47a     	uxtb	lr, r10, ror #8
+    b0a8: e24bb008     	sub	r11, r11, #8
+    b0ac: e24ee008     	sub	lr, lr, #8
+    b0b0: e0e32b96     	smlal	r2, r3, r6, r11
+    b0b4: e6efb87a     	uxtb	r11, r10, ror #16
+    b0b8: e0e54e97     	smlal	r4, r5, r7, lr
+    b0bc: e24be008     	sub	lr, r11, #8
+    b0c0: e1a0ac2a     	lsr	r10, r10, #24
+    b0c4: e0e32e98     	smlal	r2, r3, r8, lr
+    b0c8: e24aa008     	sub	r10, r10, #8
+    b0cc: e0e54a99     	smlal	r4, r5, r9, r10
+    b0d0: e490a004     	ldr	r10, [r0], #4
+    b0d4: e8b103c0     	ldm	r1!, {r6, r7, r8, r9}
+    b0d8: e6efb07a     	uxtb	r11, r10
+    b0dc: e6efe47a     	uxtb	lr, r10, ror #8
+    b0e0: e24bb008     	sub	r11, r11, #8
+    b0e4: e24ee008     	sub	lr, lr, #8
+    b0e8: e0e32b96     	smlal	r2, r3, r6, r11
+    b0ec: e6efb87a     	uxtb	r11, r10, ror #16
+    b0f0: e0e54e97     	smlal	r4, r5, r7, lr
+    b0f4: e24be008     	sub	lr, r11, #8
+    b0f8: e1a0ac2a     	lsr	r10, r10, #24
+    b0fc: e0e32e98     	smlal	r2, r3, r8, lr
+    b100: e24aa008     	sub	r10, r10, #8
+    b104: e0e54a99     	smlal	r4, r5, r9, r10
+    b108: e150000c     	cmp	r0, r12
+    b10c: 1affffe1     	bne	0xb098 <sara_dot8+0x18> @ imm = #-0x7c
+    b110: e0920004     	adds	r0, r2, r4
+    b114: e0a31005     	adc	r1, r3, r5
+    b118: e8bd8ff0     	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}
+
+0000b11c <_RINvNtCs6P3Mwd8pSYb_14sarashina_zero3usb5inferNtNtNtB4_4card7journal6RecordEB4_>:
+   11890: e1a06002     	mov	r6, r2
+   11894: e151000c     	cmp	r1, r12
+   11898: e58d6020     	str	r6, [sp, #0x20]
+   1189c: 0affffca     	beq	0x117cc <_RNvNtCs6P3Mwd8pSYb_14sarashina_zero3sfm6stream+0x198> @ imm = #-0xd8
+   118a0: e0062005     	and	r2, r6, r5
+   118a4: e7993102     	ldr	r3, [r9, r2, lsl #2]
+   118a8: e1a02626     	lsr	r2, r6, #12
+   118ac: e0886a23     	add	r6, r8, r3, lsr #20
+   118b0: e0050423     	and	r0, r5, r3, lsr #8
+   118b4: e0220296     	mla	r2, r6, r2, r0
+   118b8: e4c13001     	strb	r3, [r1], #1
+   118bc: e3520502     	cmp	r2, #8388608
+   118c0: 2afffff2     	bhs	0x11890 <_RNvNtCs6P3Mwd8pSYb_14sarashina_zero3sfm6stream+0x25c> @ imm = #-0x38
+   118c4: e1540007     	cmp	r4, r7
+   118c8: 2a000082     	bhs	0x11ad8 <_RNvNtCs6P3Mwd8pSYb_14sarashina_zero3sfm6stream+0x4a4> @ imm = #0x208
+   118cc: e59d0018     	ldr	r0, [sp, #0x18]
+   118d0: e0803004     	add	r3, r0, r4
+   118d4: e4d30001     	ldrb	r0, [r3], #1
+   118d8: e2844001     	add	r4, r4, #1
+   118dc: e1806402     	orr	r6, r0, r2, lsl #8
+   118e0: e3520902     	cmp	r2, #32768
+   118e4: 2affffea     	bhs	0x11894 <_RNvNtCs6P3Mwd8pSYb_14sarashina_zero3sfm6stream+0x260> @ imm = #-0x58
+   118e8: e1a02006     	mov	r2, r6
+   118ec: e1540007     	cmp	r4, r7
+   118f0: 3afffff7     	blo	0x118d4 <_RNvNtCs6P3Mwd8pSYb_14sarashina_zero3sfm6stream+0x2a0> @ imm = #-0x24
+    ff70: e4d24001     	ldrb	r4, [r2], #1
+    ff74: e4936004     	ldr	r6, [r3], #4
+    ff78: e2577001     	subs	r7, r7, #1
+    ff7c: e2444008     	sub	r4, r4, #8
+    ff80: e0e10694     	smlal	r0, r1, r4, r6
+    ff84: 1afffff9     	bne	0xff70 <_RNvMNtCs6P3Mwd8pSYb_14sarashina_zero6matmulNtB2_9Projector6linear+0xeec> @ imm = #-0x1c
+    969c: ee071f1e     	mcr	p15, #0x0, r1, c7, c14, #0x0
+    96a0: ee071f9a     	mcr	p15, #0x0, r1, c7, c10, #0x4
+    96a4: e3a01008     	mov	r1, #8

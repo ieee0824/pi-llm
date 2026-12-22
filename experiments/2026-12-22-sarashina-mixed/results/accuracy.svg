@@ -1,0 +1,100 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 1080' width='1080' height='1080' role='img' aria-labelledby='title'>
+<title id='title'>次トークンの予測損失　｜　ゼロで元モデルと同じ、左ほど低い</title><rect width='100%' height='100%' fill='#fcfcfb'/><g font-family='system-ui, Hiragino Sans, sans-serif'>
+<text x='32' y='44' font-size='24' text-anchor='start' fill='#192d41'>次トークンの予測損失　｜　ゼロで元モデルと同じ、左ほど低い</text>
+<text x='32' y='75' font-size='15' text-anchor='start' fill='#516476'>ELYZA-tasks-100 の参照回答 7,904 位置。点は全位置の平均差、線は質問単位の95%区間。</text>
+<text x='32' y='132' font-size='15' text-anchor='start' fill='#516476'>条件</text>
+<text x='287' y='132' font-size='15' text-anchor='end' fill='#516476'>重み MB</text>
+<text x='526' y='132' font-size='15' text-anchor='middle' fill='#516476'>圧縮版の損失 − BF16の損失（nat / トークン）</text>
+<text x='825' y='132' font-size='15' text-anchor='end' fill='#516476'>損失差</text>
+<text x='935' y='132' font-size='15' text-anchor='end' fill='#516476'>正解率</text>
+<text x='1048' y='132' font-size='15' text-anchor='end' fill='#516476'>一致率</text>
+<path d='M32 150 H1048 M32 950 H1048' stroke='#ccd7dc'/>
+<path d='M326 150 V950' stroke='#d6dfe2'/>
+<text x='326' y='975' font-size='14' text-anchor='middle' fill='#516476'>-0.12</text>
+<path d='M393 150 V950' stroke='#d6dfe2'/>
+<text x='393' y='975' font-size='14' text-anchor='middle' fill='#516476'>-0.06</text>
+<path d='M460 150 V950' stroke='#192d41'/>
+<text x='460' y='975' font-size='14' text-anchor='middle' fill='#516476'>0.00</text>
+<path d='M527 150 V950' stroke='#d6dfe2'/>
+<text x='527' y='975' font-size='14' text-anchor='middle' fill='#516476'>0.06</text>
+<path d='M594 150 V950' stroke='#d6dfe2'/>
+<text x='594' y='975' font-size='14' text-anchor='middle' fill='#516476'>0.12</text>
+<path d='M661 150 V950' stroke='#d6dfe2'/>
+<text x='661' y='975' font-size='14' text-anchor='middle' fill='#516476'>0.18</text>
+<path d='M728 150 V950' stroke='#d6dfe2'/>
+<text x='728' y='975' font-size='14' text-anchor='middle' fill='#516476'>0.24</text>
+<text x='32' y='188' font-size='17' text-anchor='start' fill='#145d87'>一律 512</text>
+<text x='287' y='188' font-size='16' text-anchor='end' fill='#192d41'>290.111</text>
+<path d='M487 183 H651' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='576' cy='183' r='7' fill='#145d87'/>
+<text x='825' y='188' font-size='16' text-anchor='end' fill='#192d41'>+0.1039</text>
+<text x='935' y='188' font-size='16' text-anchor='end' fill='#192d41'>47.79%</text>
+<text x='1048' y='188' font-size='16' text-anchor='end' fill='#192d41'>65.49%</text>
+<text x='32' y='255' font-size='17' text-anchor='start' fill='#145d87'>一律 448</text>
+<text x='287' y='255' font-size='16' text-anchor='end' fill='#192d41'>296.660</text>
+<path d='M538 250 H670' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='608' cy='250' r='7' fill='#145d87'/>
+<text x='825' y='255' font-size='16' text-anchor='end' fill='#192d41'>+0.1321</text>
+<text x='935' y='255' font-size='16' text-anchor='end' fill='#192d41'>49.68%</text>
+<text x='1048' y='255' font-size='16' text-anchor='end' fill='#192d41'>67.14%</text>
+<text x='32' y='321' font-size='17' text-anchor='start' fill='#a15124'>一律 256（超過）</text>
+<text x='287' y='321' font-size='16' text-anchor='end' fill='#192d41'>307.669</text>
+<path d='M421 316 H542' stroke='#a15124' stroke-width='4' stroke-linecap='round'/><circle cx='486' cy='316' r='7' fill='#a15124'/>
+<text x='825' y='321' font-size='16' text-anchor='end' fill='#192d41'>+0.0232</text>
+<text x='935' y='321' font-size='16' text-anchor='end' fill='#192d41'>50.01%</text>
+<text x='1048' y='321' font-size='16' text-anchor='end' fill='#192d41'>70.04%</text>
+<text x='32' y='388' font-size='17' text-anchor='start' fill='#145d87'>均等配分</text>
+<text x='287' y='388' font-size='16' text-anchor='end' fill='#192d41'>299.762</text>
+<path d='M491 383 H625' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='562' cy='383' r='7' fill='#145d87'/>
+<text x='825' y='388' font-size='16' text-anchor='end' fill='#192d41'>+0.0918</text>
+<text x='935' y='388' font-size='16' text-anchor='end' fill='#192d41'>48.52%</text>
+<text x='1048' y='388' font-size='16' text-anchor='end' fill='#192d41'>68.12%</text>
+<text x='32' y='455' font-size='17' text-anchor='start' fill='#145d87'>重みの誤差のみ</text>
+<text x='287' y='455' font-size='16' text-anchor='end' fill='#192d41'>299.604</text>
+<path d='M552 450 H677' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='620' cy='450' r='7' fill='#145d87'/>
+<text x='825' y='455' font-size='16' text-anchor='end' fill='#192d41'>+0.1437</text>
+<text x='935' y='455' font-size='16' text-anchor='end' fill='#192d41'>48.17%</text>
+<text x='1048' y='455' font-size='16' text-anchor='end' fill='#192d41'>69.46%</text>
+<text x='32' y='521' font-size='17' text-anchor='start' fill='#145d87'>層別</text>
+<text x='287' y='521' font-size='16' text-anchor='end' fill='#192d41'>299.985</text>
+<path d='M417 516 H551' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='487' cy='516' r='7' fill='#145d87'/>
+<text x='825' y='521' font-size='16' text-anchor='end' fill='#192d41'>+0.0243</text>
+<text x='935' y='521' font-size='16' text-anchor='end' fill='#192d41'>50.38%</text>
+<text x='1048' y='521' font-size='16' text-anchor='end' fill='#192d41'>70.65%</text>
+<text x='32' y='588' font-size='17' text-anchor='start' fill='#145d87'>行列別</text>
+<text x='287' y='588' font-size='16' text-anchor='end' fill='#192d41'>299.999</text>
+<path d='M392 583 H520' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='460' cy='583' r='7' fill='#145d87'/>
+<text x='825' y='588' font-size='16' text-anchor='end' fill='#192d41'>-0.0003</text>
+<text x='935' y='588' font-size='16' text-anchor='end' fill='#192d41'>50.28%</text>
+<text x='1048' y='588' font-size='16' text-anchor='end' fill='#192d41'>71.76%</text>
+<text x='32' y='655' font-size='17' text-anchor='start' fill='#145d87'>層別＋語彙区間</text>
+<text x='287' y='655' font-size='16' text-anchor='end' fill='#192d41'>299.979</text>
+<path d='M346 650 H464' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='409' cy='650' r='7' fill='#145d87'/>
+<text x='825' y='655' font-size='16' text-anchor='end' fill='#192d41'>-0.0459</text>
+<text x='935' y='655' font-size='16' text-anchor='end' fill='#192d41'>51.49%</text>
+<text x='1048' y='655' font-size='16' text-anchor='end' fill='#192d41'>73.67%</text>
+<text x='32' y='721' font-size='17' text-anchor='start' fill='#087659'>選抜版</text>
+<text x='287' y='721' font-size='16' text-anchor='end' fill='#192d41'>299.998</text>
+<path d='M374 716 H491' stroke='#087659' stroke-width='4' stroke-linecap='round'/><circle cx='436' cy='716' r='7' fill='#087659'/>
+<text x='825' y='721' font-size='16' text-anchor='end' fill='#192d41'>-0.0214</text>
+<text x='935' y='721' font-size='16' text-anchor='end' fill='#192d41'>51.29%</text>
+<text x='1048' y='721' font-size='16' text-anchor='end' fill='#192d41'>74.63%</text>
+<text x='32' y='788' font-size='17' text-anchor='start' fill='#145d87'>40問の損失で選抜</text>
+<text x='287' y='788' font-size='16' text-anchor='end' fill='#192d41'>299.998</text>
+<path d='M367 783 H478' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='427' cy='783' r='7' fill='#145d87'/>
+<text x='825' y='788' font-size='16' text-anchor='end' fill='#192d41'>-0.0298</text>
+<text x='935' y='788' font-size='16' text-anchor='end' fill='#192d41'>51.67%</text>
+<text x='1048' y='788' font-size='16' text-anchor='end' fill='#192d41'>74.03%</text>
+<text x='32' y='855' font-size='17' text-anchor='start' fill='#145d87'>前回と同じ上限</text>
+<text x='287' y='855' font-size='16' text-anchor='end' fill='#192d41'>290.108</text>
+<path d='M370 850 H500' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='439' cy='850' r='7' fill='#145d87'/>
+<text x='825' y='855' font-size='16' text-anchor='end' fill='#192d41'>-0.0186</text>
+<text x='935' y='855' font-size='16' text-anchor='end' fill='#192d41'>51.35%</text>
+<text x='1048' y='855' font-size='16' text-anchor='end' fill='#192d41'>73.20%</text>
+<text x='32' y='921' font-size='17' text-anchor='start' fill='#145d87'>同梱版の重み</text>
+<text x='287' y='921' font-size='16' text-anchor='end' fill='#192d41'>298.149</text>
+<path d='M386 916 H504' stroke='#145d87' stroke-width='4' stroke-linecap='round'/><circle cx='449' cy='916' r='7' fill='#145d87'/>
+<text x='825' y='921' font-size='16' text-anchor='end' fill='#192d41'>-0.0095</text>
+<text x='935' y='921' font-size='16' text-anchor='end' fill='#192d41'>51.13%</text>
+<text x='1048' y='921' font-size='16' text-anchor='end' fill='#192d41'>74.25%</text>
+<text x='32' y='1018' font-size='15' text-anchor='start' fill='#516476'>正解率は参照回答の次トークンを当てた割合。一致率はBF16と同じ第一候補を選んだ割合。</text>
+<text x='32' y='1047' font-size='15' text-anchor='start' fill='#516476'>別の40問で予測分布が最も近い版を選抜。参照文を与えた予測であり、公式の自由回答スコアとは異なる。</text>
+</g></svg>

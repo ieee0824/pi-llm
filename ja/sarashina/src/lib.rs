@@ -1,0 +1,59 @@
+#![cfg_attr(target_os = "none", no_std)]
+#![cfg_attr(not(target_os = "none"), allow(dead_code))]
+#[cfg(all(target_os = "none", feature = "qpu"))]
+mod accel;
+mod matmul;
+mod net;
+mod sfm;
+mod text;
+
+const D: usize = 1280;
+const F: usize = 4480;
+const VOCAB: usize = 102400;
+const EMB_FRAMES: usize = VOCAB / 4096;
+use sfm::Frame;
+include!(concat!(env!("SARA_ASSETS"), "/index.rs"));
+
+#[cfg(target_os = "none")]
+mod uart;
+
+#[cfg(all(target_os = "none", feature = "usb"))]
+mod card;
+#[cfg(all(target_os = "none", not(feature = "usb")))]
+mod console;
+#[cfg(all(target_os = "none", feature = "usb"))]
+mod usb;
+
+#[inline]
+fn service() {
+    #[cfg(all(target_os = "none", feature = "usb"))]
+    usb::service();
+}
+
+#[cfg(target_os = "none")]
+#[panic_handler]
+fn panic(info: &core::panic::PanicInfo) -> ! {
+    uart::log(format_args!("ERROR {}\n", info.message()));
+    #[cfg(feature = "usb")]
+    usb::halt("panic");
+    #[cfg(not(feature = "usb"))]
+    loop {
+        core::hint::spin_loop()
+    }
+}
+
+#[cfg(target_os = "none")]
+#[no_mangle]
+pub extern "C" fn generate() -> ! {
+    extern "C" {
+        fn cache_on();
+    }
+    #[cfg(feature = "usb")]
+    usb::prepare();
+    unsafe { cache_on() }
+    uart::init();
+    #[cfg(feature = "usb")]
+    usb::run();
+    #[cfg(not(feature = "usb"))]
+    console::run()
+}

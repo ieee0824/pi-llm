@@ -1,0 +1,59 @@
+running 7 tests
+test net::tests::layout_is_complete ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test net::tests::exp_relative_error ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+QEMU    0.108 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    0.109 ERROR model header
+PASS boot_missing
+QEMU    0.157 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    2.478 ERROR model crc32
+PASS boot_corrupt
+QEMU    0.160 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    2.684 CRC 96b9bf49
+QEMU    2.744 READY
+QEMU    2.745 REJECT format
+QEMU    2.745 READY
+QEMU    2.745 REJECT prompt
+QEMU    2.745 READY
+QEMU    2.746 REJECT utf8
+QEMU    2.746 READY
+QEMU    2.746 REJECT prompt
+QEMU    2.746 READY
+QEMU    2.747 REJECT context
+QEMU    2.747 READY
+QEMU    2.762 REJECT line length
+QEMU    2.762 READY
+QEMU    2.789 INPUT 9 271 271 1077 271 419 271 255 174 156 178 271 2 8
+QEMU    2.790 DONE
+QEMU    2.790 READY
+QEMU    2.790 INPUT 9 255 175 189 198 1603 1387 24 255 174 155 168 2 8
+QEMU    2.790 DONE
+QEMU    2.790 READY
+QEMU    2.790 INPUT 9 3596 259 158 206 206 2 8
+QEMU    2.790 DONE
+QEMU    2.790 READY
+QEMU    2.790 INPUT 9 372 350 421 2 8
+QEMU    2.790 DONE
+QEMU    2.790 READY
+QEMU    2.790 INPUT 9 406 598 61662 686 278 2 8
+QEMU    2.790 DONE
+QEMU    2.790 READY
+PASS invalid_requests=6 tokenizers=5
+QEMU    7.245 AUDIT 50
+QEMU    9.481 AUDIT 100
+QEMU   11.726 AUDIT 150
+QEMU   14.134 AUDIT 200
+QEMU   16.598 AUDIT 250
+QEMU   19.279 AUDIT 300
+QEMU   22.948 AUDIT 339
+QEMU   22.948 DONE
+QEMU   22.948 READY
+PASS decoded_frames=339/339
+max_rss_bytes=28344320

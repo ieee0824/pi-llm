@@ -1,0 +1,14 @@
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=79917046
+Pi-LLM ready sara-v1 checking 114ab0b2
+    sara_sd_test.go:227: bad ping
+--- FAIL: TestSaraSD (95.13s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	95.671s
+FAIL
