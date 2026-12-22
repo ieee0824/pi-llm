@@ -46,115 +46,9 @@ func TestSaraSD(t *testing.T) {
 	if record || os.Getenv("SARA_RECORD_CONSOLE") == "1" {
 		boot = "build/sarashina/qpu-sd/boot/"
 	}
-	src, e := os.Open(boot + "model.sfm")
-	must(e)
-	defer src.Close()
-	st, e := src.Stat()
-	must(e)
-	if st.Size() != 290107570 {
-		t.Fatal("model size")
-	}
-	img := filepath.Join(t.TempDir(), "fat32.img")
-	disk, e := os.OpenFile(img, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
-	must(e)
-	defer disk.Close()
-	const base = 2048
-	const total = 1 << 23
-	const fat = base + 32
-	const sectors = 4096
-	const first = fat + 2*sectors
-	must(disk.Truncate(total * 512))
-	put := func(lba int, p []byte) { _, e := disk.WriteAt(p, int64(lba)*512); must(e) }
-	le := binary.LittleEndian
-	b := make([]byte, 512)
-	b[510], b[511], b[450] = 0x55, 0xaa, 12
-	le.PutUint32(b[454:], base)
-	le.PutUint32(b[458:], total-base)
-	put(0, b)
-	clear(b)
-	b[510], b[511] = 0x55, 0xaa
-	le.PutUint16(b[11:], 512)
-	b[13], b[14], b[16] = 16, 32, 2
-	le.PutUint32(b[32:], total-base)
-	le.PutUint32(b[36:], sectors)
-	le.PutUint32(b[44:], 2)
-	put(base, b)
-	// Cluster 4 belongs to a different file. The first link jumps from 3 to 5.
-	table := make([]byte, sectors*512)
-	const end = 0x0fffffff
-	for i, c := range []uint32{0x0ffffff8, end, end, 5, end} {
-		le.PutUint32(table[4*i:], c)
-	}
-	last := int((st.Size()+8191)/8192) + 3
-	for j := 5; j < last; j++ {
-		le.PutUint32(table[j*4:], uint32(j+1))
-	}
-	le.PutUint32(table[last*4:], end)
-	// An out-of-order chain detects assumptions about contiguous LBAs.
-	logCluster := func(i int) int { return last + 1 + (7*i)%saralog.Slots }
-	if record {
-		for i := 0; i < saralog.Slots; i++ {
-			next := uint32(end)
-			if i+1 < saralog.Slots {
-				next = uint32(logCluster(i + 1))
-			}
-			le.PutUint32(table[4*logCluster(i):], next)
-		}
-	}
-	put(fat, table)
-	put(fat+sectors, table)
-	clear(b)
-	copy(b, "OTHER   BIN")
-	b[11], b[26] = 32, 4
-	le.PutUint32(b[28:], 8192)
-	copy(b[32:], "MODEL   SFM")
-	b[43], b[58] = 32, 3
-	le.PutUint32(b[60:], uint32(st.Size()))
-	blank := saralog.Blank()
-	if record {
-		copy(b[64:], "SARAQPU LOG")
-		b[75] = 32
-		le.PutUint16(b[90:], uint16(logCluster(0)))
-		le.PutUint32(b[92:], uint32(len(blank)))
-		if resume {
-			// QEMU must re-run the self-test before continuing and leave
-			// all three existing records alone on test failure.
-			fixture, err := os.ReadFile("experiments/2026-12-22-sarashina-qpu/testdata/partial.sqlog.gz")
-			must(err)
-			r, err := gzip.NewReader(bytes.NewReader(fixture))
-			must(err)
-			blank, err = io.ReadAll(io.LimitReader(r, int64(len(blank)+1)))
-			must(err)
-			must(r.Close())
-			rows, err := saralog.Read(blank)
-			must(err)
-			if len(rows) != 3 || rows[2].Failed || !strings.Contains(rows[2].Text, "TRIAL 1 A ") {
-				t.Fatal("bad resume fixture")
-			}
-		}
-		if damaged {
-			blank[len(blank)-1] = 1
-		}
-		for i := 0; i < saralog.Slots; i++ {
-			put(first+16*(logCluster(i)-2), blank[i*saralog.Size:(i+1)*saralog.Size])
-		}
-	}
-	put(first, b)
-	_, e = disk.Seek((first+16)*512, 0)
-	must(e)
-	_, e = io.CopyN(disk, src, 8192)
-	must(e)
-	_, e = disk.Seek((first+48)*512, 0)
-	must(e)
-	_, e = io.CopyN(disk, src, st.Size()-8192)
-	must(e)
-
-	beforeLog := func() string {
-		h := sha256.New()
-		_, e := io.Copy(h, io.NewSectionReader(disk, 0, int64(first+16*(last-1))*512))
-		must(e)
-		return fmt.Sprintf("%x", h.Sum(nil))
-	}
+	sd := newSaraTestDisk(t, boot+"model.sfm", record, resume, damaged)
+	disk, img, blank := sd.disk, sd.disk.Name(), sd.blank
+	first, logCluster, beforeLog := sd.first, sd.logCluster, sd.beforeLog
 	run := func(bad bool) {
 		var hash string
 		drive := "file=" + img + ",format=raw,if=sd,snapshot=on"
@@ -349,8 +243,150 @@ func TestSaraSD(t *testing.T) {
 			t.Fatal("no second request")
 		}
 	}
-	put(fat+sectors, []byte{0})
+	sd.setCorrupt(true)
 	run(true)
-	put(fat+sectors, table[:512])
+	sd.setCorrupt(false)
 	run(false)
+}
+
+type saraTestDisk struct {
+	disk       *os.File
+	blank      []byte
+	first      int
+	logCluster func(int) int
+	beforeLog  func() string
+	setCorrupt func(bool)
+}
+
+// All writes, including deliberate FAT damage, go to a new sparse file.
+func newSaraTestDisk(t *testing.T, model string, record, resume, damaged bool) saraTestDisk {
+	t.Helper()
+	return newSaraSizedTestDisk(t, model, saraBytes, record, resume, damaged)
+}
+
+func newSaraSizedTestDisk(t *testing.T, model string, size int64, record, resume, damaged bool) saraTestDisk {
+	t.Helper()
+	must := func(e error) {
+		t.Helper()
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	src, e := os.Open(model)
+	must(e)
+	defer src.Close()
+	st, e := src.Stat()
+	must(e)
+	if size < 8192 || size > devModelLimit || st.Size() != size {
+		t.Fatal("model size")
+	}
+	img := filepath.Join(t.TempDir(), "fat32.img")
+	disk, e := os.OpenFile(img, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
+	must(e)
+	t.Cleanup(func() { disk.Close() })
+	const base = 2048
+	const total = 1 << 23
+	const fat = base + 32
+	const sectors = 4096
+	const first = fat + 2*sectors
+	must(disk.Truncate(total * 512))
+	put := func(lba int, p []byte) { _, e := disk.WriteAt(p, int64(lba)*512); must(e) }
+	le := binary.LittleEndian
+	b := make([]byte, 512)
+	b[510], b[511], b[450] = 0x55, 0xaa, 12
+	le.PutUint32(b[454:], base)
+	le.PutUint32(b[458:], total-base)
+	put(0, b)
+	clear(b)
+	b[510], b[511] = 0x55, 0xaa
+	le.PutUint16(b[11:], 512)
+	b[13], b[14], b[16] = 16, 32, 2
+	le.PutUint32(b[32:], total-base)
+	le.PutUint32(b[36:], sectors)
+	le.PutUint32(b[44:], 2)
+	put(base, b)
+	// Cluster 4 belongs to a different file. The first link jumps from 3 to 5.
+	table := make([]byte, sectors*512)
+	const end = 0x0fffffff
+	for i, c := range []uint32{0x0ffffff8, end, end, 5, end} {
+		le.PutUint32(table[4*i:], c)
+	}
+	last := int((st.Size()+8191)/8192) + 3
+	for j := 5; j < last; j++ {
+		le.PutUint32(table[j*4:], uint32(j+1))
+	}
+	le.PutUint32(table[last*4:], end)
+	// An out-of-order chain detects assumptions about contiguous LBAs.
+	logCluster := func(i int) int { return last + 1 + (7*i)%saralog.Slots }
+	if record {
+		for i := 0; i < saralog.Slots; i++ {
+			next := uint32(end)
+			if i+1 < saralog.Slots {
+				next = uint32(logCluster(i + 1))
+			}
+			le.PutUint32(table[4*logCluster(i):], next)
+		}
+	}
+	put(fat, table)
+	put(fat+sectors, table)
+	clear(b)
+	copy(b, "OTHER   BIN")
+	b[11], b[26] = 32, 4
+	le.PutUint32(b[28:], 8192)
+	copy(b[32:], "MODEL   SFM")
+	b[43], b[58] = 32, 3
+	le.PutUint32(b[60:], uint32(st.Size()))
+	blank := saralog.Blank()
+	if record {
+		copy(b[64:], "SARAQPU LOG")
+		b[75] = 32
+		le.PutUint16(b[90:], uint16(logCluster(0)))
+		le.PutUint32(b[92:], uint32(len(blank)))
+		if resume {
+			// QEMU must re-run the self-test before continuing and leave
+			// all three existing records alone on test failure.
+			fixture, err := os.ReadFile("experiments/2026-12-22-sarashina-qpu/testdata/partial.sqlog.gz")
+			must(err)
+			r, err := gzip.NewReader(bytes.NewReader(fixture))
+			must(err)
+			blank, err = io.ReadAll(io.LimitReader(r, int64(len(blank)+1)))
+			must(err)
+			must(r.Close())
+			rows, err := saralog.Read(blank)
+			must(err)
+			if len(rows) != 3 || rows[2].Failed || !strings.Contains(rows[2].Text, "TRIAL 1 A ") {
+				t.Fatal("bad resume fixture")
+			}
+		}
+		if damaged {
+			blank[len(blank)-1] = 1
+		}
+		for i := 0; i < saralog.Slots; i++ {
+			put(first+16*(logCluster(i)-2), blank[i*saralog.Size:(i+1)*saralog.Size])
+		}
+	}
+	put(first, b)
+	_, e = disk.Seek((first+16)*512, 0)
+	must(e)
+	_, e = io.CopyN(disk, src, 8192)
+	must(e)
+	_, e = disk.Seek((first+48)*512, 0)
+	must(e)
+	_, e = io.CopyN(disk, src, st.Size()-8192)
+	must(e)
+
+	beforeLog := func() string {
+		h := sha256.New()
+		_, e := io.Copy(h, io.NewSectionReader(disk, 0, int64(first+16*(last-1))*512))
+		must(e)
+		return fmt.Sprintf("%x", h.Sum(nil))
+	}
+
+	return saraTestDisk{disk, blank, first, logCluster, beforeLog, func(bad bool) {
+		if bad {
+			put(fat+sectors, []byte{0})
+		} else {
+			put(fat+sectors, table[:512])
+		}
+	}}
 }

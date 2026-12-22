@@ -26,7 +26,11 @@ func saraNumbers(fields []string) (saraProfile, error) {
 }
 
 func parseSaraProfile(fields []string, mode string, index, inputs int) (saraProfile, error) {
-	if len(fields) < 3 || fields[0] != "PROFILE" || fields[1] != mode || fields[2] != strconv.Itoa(index) || inputs < 4 {
+	return parseSaraProfileAt(fields, mode, index, inputs, 0)
+}
+
+func parseSaraProfileAt(fields []string, mode string, index, inputs, reused int) (saraProfile, error) {
+	if reused < 0 || reused == 1 || reused >= inputs || len(fields) < 3 || fields[0] != "PROFILE" || fields[1] != mode || fields[2] != strconv.Itoa(index) || inputs < 4 {
 		return nil, fmt.Errorf("wrong profile for %s/%d", mode, index)
 	}
 	p, e := saraNumbers(fields[3:])
@@ -40,13 +44,34 @@ func parseSaraProfile(fields []string, mode string, index, inputs int) (saraProf
 	}
 	batches := uint64(1)
 	if index == 1 {
-		batches = uint64((inputs + 15) / 16)
+		batches = uint64((inputs - reused + 15) / 16)
 	}
 	frames := batches*240 + 25
 	if p["frames"] != frames || p["embed"] > p["unpack"] || p["unpack"] == 0 {
 		return nil, fmt.Errorf("invalid frame count or unpack time")
 	}
-	if strings.Contains("BCE", mode) {
+	// New builds can separately report SiLU work scheduled during up_proj.
+	// A partial group is never a valid report. The old overlap fields still
+	// describe only scale/weight prefetch, so do not add activation time.
+	present := 0
+	for _, k := range [...]string{"gate_async", "gate_lo", "gate_hi", "gate_jobs"} {
+		if _, ok := p[k]; ok {
+			present++
+		}
+	}
+	if present != 0 {
+		want := uint64(0)
+		if mode == "Y" {
+			want = 24 * batches
+		}
+		if _, ok := p["gate"]; !ok || present != 4 || p["gate_jobs"] != want ||
+			(p["gate_async"] == 0) != (want == 0) ||
+			p["gate_lo"] > p["gate_hi"] || p["gate_hi"] > p["gate_async"] ||
+			p["gate_async"] > p["gate"] || p["gate_hi"] > p["gpu_hi"] {
+			return nil, fmt.Errorf("invalid gate overlap accounting %v", p)
+		}
+	}
+	if strings.Contains(saraGPUModes, mode) {
 		if p["calls"] != frames || p["cpu"] != 0 || p["prep"] == 0 || p["gpu_hi"] == 0 || p["gpu_lo"] > p["gpu_hi"] ||
 			p["overlap_lo"] > p["overlap_hi"] || p["overlap_hi"] > p["gpu_hi"] || p["overlap_hi"] > p["unpack"]+frames*100 ||
 			p["v3d"] == 0 || p["v3d"] == 0xffffffff {
@@ -88,7 +113,7 @@ func (d *device) saraDiagnostic(audit bool, w io.Writer) error {
 	if _, e := io.WriteString(d, command); e != nil {
 		return e
 	}
-	var checks, tiles int
+	var checks, tiles, direct int
 	var passed bool
 	var bad string
 	for i := 0; i < 512; i++ {
@@ -99,7 +124,7 @@ func (d *device) saraDiagnostic(audit bool, w io.Writer) error {
 		line := strings.TrimSpace(string(data))
 		fmt.Fprintln(w, line)
 		if i == 0 {
-			if line != "pi-llm / sarashina2.2 290MB" {
+			if !saraBanner(line) {
 				return fmt.Errorf("unexpected test header %q", line)
 			}
 			continue
@@ -115,8 +140,21 @@ func (d *device) saraDiagnostic(audit bool, w io.Writer) error {
 				return fmt.Errorf("bad QPU check %q", line)
 			}
 			checks++
+		case "Q4CHECK":
+			if audit || direct >= 265 || passed || checks == 0 {
+				return fmt.Errorf("unexpected direct check %q", line)
+			}
+			direct = min(direct+16, 265)
+			if line != fmt.Sprintf("Q4CHECK %d 265", direct) {
+				return fmt.Errorf("incomplete direct check %q", line)
+			}
 		case "PASS":
 			p, err := saraNumbers(fs[1:])
+			if direct != 0 || p["direct_cases"] != 0 || p["direct_values"] != 0 {
+				if direct != 265 || p["direct_cases"] != 265 || p["direct_values"] == 0 {
+					return fmt.Errorf("direct QPU checks incomplete")
+				}
+			}
 			if audit || err != nil || passed || checks == 0 || p["cases"] != uint64(checks) || p["values"] == 0 || p["max_norm_e9"] > 1000000 || p["v3d"] == 0 {
 				return fmt.Errorf("bad check result %q", line)
 			}

@@ -3,7 +3,11 @@
 typedef unsigned char byte;
 typedef unsigned int u32;
 #define BIT(n) (1u << (n))
+#ifdef SARA_EP0_TEST
+#define U(r) (*test_usb_register(r))
+#else
 #define U(r) (*(volatile u32 *)(0x20980000u + (r)))
+#endif
 #define NOW REG(0x20003004)
 enum {
   IN0 = 0x900,
@@ -140,7 +144,13 @@ static int flush(u32 flags) {
   delay(1);
   return 1;
 }
+#ifdef SARA_EP0
+static void ep0_clear(void);
+#endif
 static int bus_reset(void) {
+#ifdef SARA_EP0
+  ep0_clear();
+#endif
 #ifdef SARASHINA_USB
   sara_reset();
 #endif
@@ -274,6 +284,9 @@ static void stall(void) {
   U(IN0) |= STALL;
   U(OUT0) |= STALL;
 }
+#ifdef SARA_EP0
+#include "ja/sarashina/ep0.h"
+#endif
 static void control(void) {
 #ifdef WM4
   usb_reached(4);
@@ -284,6 +297,15 @@ static void control(void) {
   const byte *p = status;
   unsigned n = 0;
   remaining = line_pending = 0;
+#ifdef SARA_EP0
+  if (ep0.setting != 1 || !ep0_abort_in()) {
+    ep0.setting = 0;
+    arm_rx(OUT0, 1);
+    stall();
+    return;
+  }
+  ep0.setting = 0;
+#endif
   U(IN0) &= ~STALL;
   if (req == 0x2120 && len == 7) {
     line_pending = 1;
@@ -374,8 +396,12 @@ static void control(void) {
     remaining = n - 64;
     n = 64;
   }
+#ifdef SARA_EP0
+  ep0_send(p, n);
+#else
   if (!tx(IN0, p, n))
     stall();
+#endif
 }
 static void usb_poll(void) {
 #ifdef WM4_SD
@@ -408,14 +434,28 @@ static void usb_poll(void) {
       break;
     u32 r = U(0x20), ep = r & 15, n = (r >> 4) & 2047, type = (r >> 17) & 15;
     if (type == 6 || type == 2) {
+#ifdef SARA_EP0
+      if (type == 6 && !ep) {
+        // SETUP_RX and SETUP_DONE need not be drained in the same poll.
+        ep0_clear();
+        ep0.setting = n == 8 ? 1 : -1;
+      }
+      if (type == 2 && !ep && line_pending)
+        line_pending = line_pending == 1 && n == 7 ? 2 : -1;
+#endif
       for (unsigned i = 0; i < n; i += 4) {
         u32 v = U(0x1000);
         for (unsigned j = i; j < n && j < i + 4; j++, v >>= 8) {
           byte c = v;
           if (type == 6 && !ep && n == 8)
             setup[j] = c;
+#ifdef SARA_EP0
+          if (type == 2 && !ep && line_pending == 2)
+            ep0.coding[j] = c;
+#else
           if (type == 2 && !ep && line_pending && n == 7)
             line[j] = c;
+#endif
           if (type == 2 && ep == 1 && configured)
             receive_byte(c);
         }
@@ -427,16 +467,24 @@ static void usb_poll(void) {
       U(OUT0 + 8) = 1;
       arm_rx(OUT0, 1);
       if (line_pending) {
+#ifdef SARA_EP0
+        ep0_line_done();
+#else
         line_pending = 0;
         tx(IN0, 0, 0);
+#endif
       }
     } else if (type == 3 && ep == 1 && configured) {
       U(OUT1 + 8) = 1;
       arm_rx(OUT1, 0);
     }
   }
+#ifdef SARA_EP0
+  ep0_poll();
+#else
   if (remaining && (U(IN0 + 8) & 1) && tx(IN0, tail, remaining))
     remaining = 0;
+#endif
 #ifndef SARASHINA_USB
   // Short packets terminate host reads without a separate zero-length packet.
   // Do not occupy the bulk endpoint until the terminal requests data.

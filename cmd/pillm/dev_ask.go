@@ -1,0 +1,156 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+)
+
+// The SD loader (dev1) and the first RAM-only builds (dev2) both
+// implement E. They have no capability request or verified-state bit.
+type devCapabilities struct {
+	mode                                string
+	checked                             bool
+	armBytes                            uint32
+	layout                              string
+	packUS, verifyUS, low, high, digest uint32
+}
+
+func parseDevCaps(line string) (devCapabilities, error) {
+	var c devCapabilities
+	f := strings.Fields(line)
+	bad := fmt.Errorf("unexpected capabilities %q", line)
+	if (len(f) != 6 && len(f) != 11) || f[0] != "DEV" || f[1] != "caps" || (f[3] != "0" && f[3] != "1") {
+		return c, bad
+	}
+	n, err := strconv.ParseUint(f[4], 16, 32)
+	if len(f[4]) != 8 || err != nil || n != 0 && (n < 384<<20 || n > 512<<20 || n%(1<<20) != 0) {
+		return c, bad
+	}
+	c = devCapabilities{mode: f[2], checked: f[3] == "1", armBytes: uint32(n), layout: f[5]}
+	if c.layout == "sfm2" && (c.mode == "G" || c.mode == "H") && len(f) == 6 {
+		return c, nil
+	}
+	if !((c.layout == "q4" && c.mode == "I") || (c.layout == "q4x16" && len(c.mode) == 1 && strings.Contains(saraDirectModes, c.mode)) ||
+		(c.layout == "q4bits" && len(c.mode) == 1 && strings.Contains(saraScaleModes, c.mode))) || len(f) != 11 || len(f[10]) != 8 {
+		return c, bad
+	}
+	for j, p := range []*uint32{&c.packUS, &c.verifyUS, &c.low, &c.high, &c.digest} {
+		base := 10
+		if j == 4 {
+			base = 16
+		}
+		value, err := strconv.ParseUint(f[6+j], base, 32)
+		if err != nil {
+			return c, bad
+		}
+		*p = uint32(value)
+	}
+	if c.verifyUS == 0 || c.low == 0 || c.low > devModelLimit || c.high == 0 || c.high > 60<<20 || (c.low|c.high)%64 != 0 || c.armBytes != 0 && c.armBytes < 388<<20+c.high {
+		return c, bad
+	}
+	return c, nil
+}
+
+func (d *device) devCapabilities(v devInfo) (devCapabilities, error) {
+	if !v.caps {
+		return devCapabilities{mode: "E", layout: "sfm2"}, nil
+	}
+	line, err := d.devSend("caps")
+	if err != nil {
+		return devCapabilities{}, err
+	}
+	return parseDevCaps(line)
+}
+func (c devCapabilities) print(w io.Writer) {
+	arm := "unknown"
+	if c.armBytes != 0 {
+		arm = strconv.Itoa(int(c.armBytes >> 20))
+	}
+	fmt.Fprintf(w, "mode=%s gpu_checked=%t arm_mib=%s layout=%s\n", c.mode, c.checked, arm, c.layout)
+	if c.layout != "sfm2" {
+		fmt.Fprintf(w, "pack_us=%d verify_us=%d low_bytes=%d high_bytes=%d packed_crc=%08x\n", c.packUS, c.verifyUS, c.low, c.high, c.digest)
+	}
+}
+
+func devAskOptions(args []string) (string, bool, error) {
+	const usage = "usage: pillm dev ask [--ram] [--length 1..1020] [--] PROMPT"
+	limit := 6
+	var ram, haveLength bool
+	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
+		if args[0] == "--" {
+			args = args[1:]
+			break
+		}
+		switch {
+		case args[0] == "--ram" && !ram:
+			ram = true
+		case args[0] == "--length" && len(args) >= 2 && !haveLength:
+			n, err := strconv.Atoi(args[1])
+			if err != nil || n < 1 || n > 1020 {
+				return "", false, fmt.Errorf("--length requires 1..1020 tokens")
+			}
+			limit, haveLength, args = n, true, args[1:]
+		default:
+			return "", false, fmt.Errorf("%s", usage)
+		}
+		args = args[1:]
+	}
+	if len(args) != 1 {
+		return "", false, fmt.Errorf("%s", usage)
+	}
+	frame, err := saraFrame(args[0], limit)
+	return frame, ram && err == nil, err
+}
+
+func (d *device) devAsk(w io.Writer, frame string) error {
+	return d.devAskSession(w, frame, "")
+}
+
+func (d *device) devAskSession(w io.Writer, frame, session string) error {
+	v, err := d.devWait(w)
+	if err != nil {
+		return err
+	}
+	if !v.valid || v.phase != "idle" {
+		return fmt.Errorf("no idle model, run pillm dev status or resume the update")
+	}
+	if session != "" && !v.prefix {
+		return fmt.Errorf("再利用には対応版が必要です。make sarashina-dev の後に dev chat --ram --reuse を使ってください")
+	}
+	c, err := d.devCapabilities(v)
+	if err != nil {
+		return err
+	}
+	if !c.checked {
+		fmt.Fprintln(w, "GPUとCPUの計算結果を照合中")
+		if err := d.saraDiagnostic(false, io.Discard); err != nil {
+			return err
+		}
+		if v.caps {
+			checked, err := d.devCapabilities(v)
+			if err != nil {
+				return err
+			}
+			if !checked.checked || checked.mode != c.mode || checked.layout != c.layout {
+				return fmt.Errorf("GPU verification could not be confirmed")
+			}
+		}
+	}
+	prefix := ":"
+	if v.stream {
+		prefix += "~"
+	}
+	if session != "" {
+		prefix += "@" + session
+	}
+	result, err := d.saraGenerate(prefix+c.mode+frame[1:], w, false)
+	if err != nil {
+		return err
+	}
+	if result.boostError != 0 || result.flags&15 != 0 {
+		fmt.Fprintf(w, "動作クロックを要確認 (boost_error=%d flags=0x%x)\n", result.boostError, result.flags)
+	}
+	return nil
+}

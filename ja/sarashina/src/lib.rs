@@ -2,8 +2,12 @@
 #![cfg_attr(not(target_os = "none"), allow(dead_code))]
 #[cfg(all(target_os = "none", feature = "qpu"))]
 mod accel;
+#[cfg(feature = "collect")]
+mod collect;
 mod matmul;
 mod net;
+#[cfg(feature = "prefix-cache")]
+mod prefix;
 mod sfm;
 mod text;
 
@@ -21,6 +25,8 @@ mod uart;
 mod card;
 #[cfg(all(target_os = "none", not(feature = "usb")))]
 mod console;
+#[cfg(any(test, all(target_os = "none", feature = "usb")))]
+mod sd_extent;
 #[cfg(all(target_os = "none", feature = "usb"))]
 mod usb;
 

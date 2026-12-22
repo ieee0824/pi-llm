@@ -101,6 +101,29 @@ build/pillm usb --kin-bench
 
 同じ重みで[復号とGPU積和の時間を個別に測る実験](experiments/2026-12-22-sarashina-qpu.md)には `make cli sarashina-qpu` を使う。比較版で起動後、`./build/pillm usb --sara-compare` が復号・GPU検査と日本語3問×6条件を順に実行する。USBが認識されない場合の単体測定には専用の `make sarashina-qpu-sd` と事前に用意した結果ファイルが必要。どちらもモデルをUSB経由で転送しない。
 
+[SDを挿したまま開発する手順](ja/sarashina/DEVELOPMENT.md)。開発用のSDから起動して、Pi Zero WのUSBデータ端子をMacにつなぐ。Macでは以下を実行する。
+
+```sh
+make sarashina-dev-chat
+```
+
+Macだけで試すときは `make sarashina-dev-sim` でビルドしてQEMUの対話を始める。ビルドだけなら `make cli sarashina-dev`。ビルド済みなら、次のように操作できる。
+
+| やりたいこと | コマンド |
+|---|---|
+| MacのQEMUで質問を繰り返す | `./build/pillm dev sim --prepack --reuse --length 6` |
+| QEMUでARMによる重みの変換から試す | `./build/pillm dev sim --length 6 '日本の首都はどこですか。'` |
+| PiのRAMを更新し、接続を保って質問を繰り返す | `./build/pillm dev chat --keep-open --ram --reuse --length 24` |
+| 更新して1問だけ送る | `./build/pillm dev ask --ram --length 6 '日本の首都はどこですか。'` |
+| 送信量だけを確認する | `make sarashina-dev-plan` |
+| ビルドしてRAMに反映する | `make sarashina-dev-run` |
+
+`あなた >` が出たら質問を1行入力する。各行は独立した質問で、`--reuse` は直前の入力と共通する冒頭の計算を再利用する。対話中に別のターミナルで `make sarashina-dev` を実行し、対話に戻って `/plan` で内容を確認してから `/reload` で切り替える。`/status` で状態確認、`/quit` で終了できる。
+
+Piは同じ重みを再送せず、対応する別のSFM2は[差分転送](experiments/2026-12-23-usb-delta.md)も選べる。実行中の版でそのまま質問するなら `--ram` を外す。完全に電源を切ると次回はSDの原本から起動する。QEMUはCPU推論用で、`--prepack` は[起動時の重みの配置をMacで行う](experiments/2026-12-23-sarashina-sim-boot.md)。GPUや物理USBの動作は実機で確認する。
+
+MacでXcodeのライセンス確認により `make` が起動しない場合は、インストール済みのCommand Line Toolsを `DEVELOPER_DIR=/Library/Developer/CommandLineTools make sarashina-dev-chat` のように指定できる。
+
 ## 日本語 WhiteMatter 45M 版
 
 [チャネル統合版の使い方、精度と速度の比較](ja/merged/README.md)。`make test-merged` で `build/merged/kernel.img` を作成し、起動後は `build/pillm usb --ping` で `ja-wm45 stats-v1` を確認できる。

@@ -2,14 +2,32 @@
 //! matrix and no second copy of the compressed file are needed.
 use crate::{
     sfm::{Decoder, Frame},
-    BATCH, D, EMB_FRAMES, F, FRAMES, VOCAB,
+    BATCH, D, F, VOCAB,
 };
+
+#[cfg(not(feature = "row-index"))]
+use crate::{EMB_FRAMES, FRAMES};
 
 pub struct Projector {
     pub dec: Decoder,
     fixed: [i32; BATCH * F],
     #[cfg(all(target_os = "none", feature = "qpu"))]
     pub pipe: crate::accel::Pipeline,
+}
+
+// A cache key is valid only inside one uninterrupted call with immutable
+// input. It never survives a normalization, attention pass or token change.
+// Different column ranges of down_proj must never share packed inputs.
+#[cfg(feature = "input-reuse")]
+#[derive(Default)]
+pub(crate) struct InputTiles(Option<(usize, usize)>);
+
+#[cfg(feature = "input-reuse")]
+impl InputTiles {
+    pub(crate) fn reuse(&mut self, frame: &Frame) -> bool {
+        let columns = (frame.col, frame.k);
+        self.0.replace(columns) == Some(columns)
+    }
 }
 
 pub(crate) fn fixed_row(x: &[f32], fixed: &mut [i32]) -> f32 {
@@ -42,6 +60,16 @@ impl Projector {
     pub fn embed(&mut self, file: &[u8], ids: &[usize], x: &mut [f32]) {
         assert_eq!(x.len(), ids.len() * D);
         assert!(ids.iter().all(|&id| id < VOCAB));
+        #[cfg(feature = "row-index")]
+        for (&id, out) in ids.iter().zip(x.chunks_exact_mut(D)) {
+            #[cfg(target_os = "none")]
+            let begin = crate::accel::tick();
+            let f = self.dec.embedding_row(file, id);
+            #[cfg(target_os = "none")]
+            crate::accel::embed_time(begin);
+            self.write_embedding(f, 0, out);
+        }
+        #[cfg(not(feature = "row-index"))]
         for f in &FRAMES[..EMB_FRAMES] {
             if !ids.iter().any(|&id| id >= f.row && id < f.row + f.m) {
                 continue;
@@ -50,27 +78,65 @@ impl Projector {
             crate::accel::decode(&mut self.dec, file, f, true);
             #[cfg(not(all(target_os = "none", feature = "qpu")))]
             self.dec.load(file, f);
-            let stride = f.stride();
             for (i, &id) in ids.iter().enumerate() {
                 if !(f.row..f.row + f.m).contains(&id) {
                     continue;
                 }
                 let row = id - f.row;
-                let w = &self.dec.codes[row * D..(row + 1) * D];
-                let mut dest = &mut x[i * D..(i + 1) * D];
-                for (j, chunk) in w.chunks(f.group()).enumerate() {
-                    let scale = self.dec.scale(row * stride + j);
-                    let (vals, rest) = dest.split_at_mut(chunk.len());
-                    for (v, &code) in vals.iter_mut().zip(chunk) {
-                        *v = (i32::from(code) - 8) as f32 * scale;
-                    }
-                    dest = rest;
-                }
+                self.write_embedding(f, row, &mut x[i * D..(i + 1) * D]);
             }
         }
     }
 
+    fn write_embedding(&self, f: &Frame, row: usize, mut dest: &mut [f32]) {
+        let stride = f.stride();
+        let w = &self.dec.codes[row * D..(row + 1) * D];
+        for (j, chunk) in w.chunks(f.group()).enumerate() {
+            let scale = self.dec.scale(row * stride + j);
+            let (vals, rest) = dest.split_at_mut(chunk.len());
+            for (v, &code) in vals.iter_mut().zip(chunk) {
+                *v = (i32::from(code) - 8) as f32 * scale;
+            }
+            dest = rest;
+        }
+    }
+
+    #[cfg(feature = "input-groups")]
+    pub fn same_input<const N: usize>(
+        &mut self,
+        file: &[u8],
+        n: usize,
+        x: &[f32],
+        outputs: [(&[Frame], &mut [f32]); N],
+    ) {
+        let mut staged = InputTiles::default();
+        for (frames, y) in outputs {
+            self.linear_one(file, frames, n, x, y, &mut staged);
+        }
+    }
+
+    #[inline(always)]
     pub fn linear(&mut self, file: &[u8], frames: &[Frame], n: usize, x: &[f32], y: &mut [f32]) {
+        self.linear_one(
+            file,
+            frames,
+            n,
+            x,
+            y,
+            #[cfg(feature = "input-reuse")]
+            &mut InputTiles::default(),
+        )
+    }
+
+    fn linear_one(
+        &mut self,
+        file: &[u8],
+        frames: &[Frame],
+        n: usize,
+        x: &[f32],
+        y: &mut [f32],
+        #[cfg(feature = "input-reuse")] _staged: &mut InputTiles,
+    ) {
         assert!((1..=BATCH).contains(&n));
         let k = x.len() / n;
         let m = y.len() / n;
@@ -78,7 +144,18 @@ impl Projector {
         assert_eq!(y.len(), m * n);
         #[cfg(all(target_os = "none", feature = "qpu"))]
         if crate::accel::gpu() {
-            self.pipe.project(&mut self.dec, file, frames, n, x, y);
+            self.pipe.project(
+                &mut self.dec,
+                file,
+                frames,
+                n,
+                x,
+                y,
+                #[cfg(feature = "gate-overlap")]
+                None,
+                #[cfg(feature = "input-reuse")]
+                _staged,
+            );
             return;
         }
         #[cfg(all(target_os = "none", feature = "qpu"))]

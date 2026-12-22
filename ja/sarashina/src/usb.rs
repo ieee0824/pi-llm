@@ -1,11 +1,14 @@
 //! Polled CDC service. On QEMU the same framed protocol can be driven via
-//! PL011 when USB is not configured. No command accepts model weights.
+//! PL011 when USB is not configured. Only the opt-in dev image accepts
+//! an application and model over the link. It never writes the card.
 use crate::{card, net::Network, sfm, text, uart, BATCH, CTX, MODEL_CRC, MODEL_LEN};
 use core::{
     fmt::{self, Write},
     mem::MaybeUninit,
     ptr::{addr_of_mut, read_volatile},
 };
+#[cfg(all(feature = "dev", feature = "record"))]
+compile_error!("dev firmware cannot write records");
 
 extern "C" {
     fn hal_prepare();
@@ -21,17 +24,25 @@ extern "C" {
     fn hal_arm() -> u32;
     fn hal_temp() -> u32;
     fn hal_flags() -> u32;
+    #[cfg(not(feature = "dev"))]
     static mut __model_start: [u8; MODEL_LEN];
+    #[cfg(feature = "dev")]
+    static mut __model_start: [u8; dev::MODEL_CAP];
     static __runtime_end: u8;
 }
 
 struct State {
     net: Network,
     tok: text::Tokenizer,
+    #[cfg(feature = "prefix-cache")]
+    prefix: crate::prefix::Prefix,
 }
 #[link_section = ".sara_work"]
 static mut WORK: MaybeUninit<State> = MaybeUninit::uninit();
-const LINE: usize = text::INPUT + 7;
+const LINE: usize = text::INPUT
+    + 7
+    + cfg!(feature = "pitch") as usize
+    + 17 * cfg!(feature = "prefix-cache") as usize;
 #[cfg(feature = "record")]
 #[path = "record.rs"]
 mod record;
@@ -58,6 +69,8 @@ static mut SD_MODE: u32 = 0;
 // functions synchronously inside hal_poll. Never borrow RX across a poll.
 #[no_mangle]
 extern "C" fn sara_reset() {
+    #[cfg(feature = "dev")]
+    dev::abort_rx();
     let rx = unsafe { &mut *addr_of_mut!(RX) };
     rx.epoch = rx.epoch.wrapping_add(1);
     rx.n = 0;
@@ -66,6 +79,10 @@ extern "C" fn sara_reset() {
 }
 #[no_mangle]
 extern "C" fn sara_rx(b: u8) {
+    #[cfg(feature = "dev")]
+    if dev::raw(b) {
+        return;
+    }
     let rx = unsafe { &mut *addr_of_mut!(RX) };
     if rx.ready {
         return;
@@ -177,6 +194,17 @@ pub fn service() {
     if unsafe { RX.ping } {
         let (s, n) = unsafe { STATUS };
         let mut p = Ping { buf: [0; 63], n: 0 };
+        #[cfg(feature = "prefix-cache")]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev8 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "scale-lut", not(feature = "prefix-cache")))]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev7 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "pitch", not(feature = "scale-lut")))]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev6 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "dev-fast", not(feature = "pitch")))]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev2 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "dev", not(feature = "dev-fast")))]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev1 {s} {n:08x}\r\n");
+        #[cfg(not(feature = "dev"))]
         let _ = write!(&mut p, "Pi-LLM ready sara-v1 {s} {n:08x}\r\n");
         if packet(&p.buf[..p.n]) {
             unsafe {
@@ -225,6 +253,10 @@ macro_rules! say {
     ($out:expr,$($args:tt)*) => {{let _=write!($out,$($args)*);}};
 }
 
+#[cfg(feature = "dev")]
+#[path = "dev.rs"]
+mod dev;
+
 trait Output: Write {
     fn emit_byte(&mut self, b: u8);
 }
@@ -247,6 +279,37 @@ fn infer(
     out: &mut impl Output,
 ) -> Result<(), &'static str> {
     let start = now();
+    #[cfg(feature = "prefix-cache")]
+    let old = s.prefix.begin();
+    #[cfg(feature = "rans-probe")]
+    if let Some(param) = line.strip_prefix(b":rans ") {
+        unsafe { hal_boost_begin() }
+        let result = crate::accel::rans_probe::run(&mut s.net.proj, file, param, out);
+        unsafe { hal_boost_end() }
+        let (arm, end, idle, temp, flags, err) = unsafe {
+            (
+                hal_first_arm(),
+                hal_last_arm(),
+                hal_arm(),
+                hal_temp(),
+                hal_flags(),
+                hal_boost_error(),
+            )
+        };
+        say!(out,"CLOCK run_arm={arm} end_arm={end} idle_arm={idle} temp_mc={temp} flags={flags} boost_error={err}\r\n");
+        return result;
+    }
+    #[cfg(feature = "stride-probe")]
+    if let Some(param) = line.strip_prefix(b":stride ") {
+        let pad = core::str::from_utf8(param)
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .ok_or("pad")?;
+        unsafe { hal_boost_begin() }
+        let result = crate::accel::stride::run(&mut s.net.proj, file, pad, out);
+        unsafe { hal_boost_end() }
+        return result;
+    }
     #[cfg(feature = "qpu")]
     if line == b":T" || line == b":R" {
         unsafe { hal_boost_begin() }
@@ -263,14 +326,41 @@ fn infer(
         .strip_prefix(':')
         .and_then(|v| v.split_once(' '))
         .ok_or("format")?;
+    // Request streaming explicitly. Existing clients continue to receive
+    // the original TOKEN / TEXT framing and unchanged benchmark output.
+    #[cfg(feature = "pitch")]
+    let (stream, num) = match num.strip_prefix('~') {
+        Some(num) => (true, num),
+        None => (false, num),
+    };
+    #[cfg(feature = "prefix-cache")]
+    let (session, num) = crate::prefix::parse(num)?;
+    #[cfg(feature = "prefix-cache")]
+    if session != 0 && !stream {
+        return Err("session");
+    }
     #[cfg(feature = "qpu")]
-    let (num, profile) = {
+    let (num, profile, _mode) = {
         let (num, mode, profile) = match num.as_bytes().first() {
+            #[cfg(feature = "direct")]
+            Some(&crate::accel::DIRECT_MODE) => (&num[1..], crate::accel::DIRECT_MODE, true),
+            #[cfg(feature = "prepack")]
+            Some(&b'I') => (&num[1..], b'I', true),
+            #[cfg(feature = "eager")]
+            Some(&b'H') => (&num[1..], b'H', true),
+            #[cfg(feature = "pitch")]
+            Some(&b'G') => (&num[1..], b'G', true),
             Some(&m @ b'A'..=b'F') => (&num[1..], m, true),
             _ => (num, b'A', false),
         };
+        #[cfg(feature = "prepack")]
+        if (matches!(mode, b'I' | crate::accel::DIRECT_MODE) && file.len() == MODEL_LEN)
+            || (file.len() != MODEL_LEN && matches!(mode, b'B' | b'C' | b'E' | b'G' | b'H'))
+        {
+            return Err("wrong-layout");
+        }
         crate::accel::begin(mode)?;
-        (num, profile)
+        (num, profile, mode)
     };
     let limit = num.parse::<usize>().map_err(|_| "limit")?;
     let mut ids = [0; CTX];
@@ -283,13 +373,20 @@ fn infer(
         say!(out, " {id}");
     }
     say!(out, "\r\n");
+    #[cfg(not(feature = "prefix-cache"))]
+    let mut used = 0;
+    #[cfg(feature = "prefix-cache")]
+    let mut used = s.prefix.common(old, session, _mode, &ids[..n]);
+    #[cfg(feature = "prefix-cache")]
+    if session != 0 {
+        say!(out, "PREFIX {used}\r\n");
+    }
     if cancelled() {
         return Err("dropped");
     }
     unsafe {
         hal_boost_begin();
     }
-    let mut used = 0;
     let mut first = 0;
     let mut last = 0;
     let mut count = 0;
@@ -337,6 +434,22 @@ fn infer(
             pred.second,
             pred.runner.to_bits()
         );
+        #[cfg(feature = "pitch")]
+        if stream {
+            // A byte fallback token can split a UTF-8 character. Encode
+            // as hex and let the client join successive pieces first.
+            say!(out, "PIECE {count} {} ", pred.best);
+            if pred.best == 2 {
+                out.emit_byte(b'-');
+            } else {
+                const HEX: &[u8; 16] = b"0123456789abcdef";
+                text::emit(&[pred.best], |b| {
+                    out.emit_byte(HEX[(b >> 4) as usize]);
+                    out.emit_byte(HEX[(b & 15) as usize]);
+                });
+            }
+            say!(out, "\r\n");
+        }
         if pred.best == 2 {
             eos = true;
             break;
@@ -372,6 +485,10 @@ fn infer(
         )
     };
     say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}\r\n",eos as u8,last-first);
+    #[cfg(feature = "prefix-cache")]
+    if !cancelled() {
+        s.prefix.commit(session, _mode, &ids[..n]);
+    }
     Ok(())
 }
 
@@ -425,10 +542,10 @@ pub fn run() -> ! {
     }
     // Give EP0 an uninterrupted enumeration window before RAM clearing
     // and the relatively long SD initialization. No delay if configured.
-    #[cfg(feature = "record")]
+    #[cfg(any(feature = "record", feature = "dev"))]
     {
         let t = now();
-        while !connected() && now() - t < 7_000_000 {
+        while !connected() && now() - t < 7_000_000 && !is_warm() {
             service();
         }
     }
@@ -447,22 +564,56 @@ pub fn run() -> ! {
         &mut *p
     };
     let file = unsafe { &mut *addr_of_mut!(__model_start) };
+    #[cfg(feature = "dev")]
+    let (file, mut update) = (file, dev::Update::new());
     let started = now();
-    if let Err(e) = load(file) {
+    let model = &mut file[..MODEL_LEN];
+    let result = if is_warm() {
+        status("checking", MODEL_LEN as u32);
+        #[cfg(feature = "dev")]
+        let packed = dev::warm_packed();
+        #[cfg(not(feature = "dev"))]
+        let packed = false;
+        if packed {
+            Ok(())
+        } else {
+            sfm::validate(model)
+        }
+    } else {
+        load(model)
+    };
+    #[cfg(feature = "prepack")]
+    let result = result.and_then(|()| {
+        const _: () = assert!(dev::MODEL_CAP == sfm::pack::LOW_CAP);
+        status("packing", MODEL_LEN as u32);
+        unsafe { hal_boost_begin() }
+        let prepared = sfm::pack::prepare(&mut s.net.proj.dec, file, dev::warm_packed());
+        unsafe { hal_boost_end() }
+        update.packed = prepared?;
+        Ok(())
+    });
+    if let Err(e) = result {
         let msg = match e {
             "model header" | "frame header" | "model crc32" => "corrupt",
             _ => e,
         };
         uart::log(format_args!("SARA ERROR {msg}\n"));
+        #[cfg(not(feature = "dev"))]
         halt(msg);
+        #[cfg(feature = "dev")]
+        {
+            update.valid = false;
+        }
     }
     let elapsed = now() - started;
     unsafe {
         LOAD_US = elapsed;
     }
-    uart::log(format_args!(
-        "SARA MODEL ready crc={MODEL_CRC:08x} load_us={elapsed}\n"
-    ));
+    if result.is_ok() {
+        uart::log(format_args!(
+            "SARA MODEL ready crc={MODEL_CRC:08x} load_us={elapsed}\n"
+        ));
+    }
     #[cfg(feature = "record")]
     if !connected() {
         record::if_armed(s, file);
@@ -470,6 +621,10 @@ pub fn run() -> ! {
     let mut buf = [0; LINE];
     loop {
         status("ready", MODEL_CRC);
+        #[cfg(feature = "dev")]
+        if !update.valid {
+            status("recovery", 0);
+        }
         service();
         let Some(n) = take(&mut buf) else {
             continue;
@@ -479,11 +634,46 @@ pub fn run() -> ! {
         }
         status("busy", 0);
         let mut out = Reply { buf: [0; 63], n: 0 };
+        #[cfg(feature = "dev")]
+        if n <= LINE && buf[..n].starts_with(b":dev ") {
+            #[cfg(feature = "prefix-cache")]
+            if !matches!(&buf[..n], b":dev info" | b":dev caps") {
+                s.prefix.begin();
+            }
+            if let Err(e) = update.request(&buf[..n], file, &mut out) {
+                if !cancelled() {
+                    say!(&mut out, "DEV error {e}\r\n");
+                }
+            }
+            unsafe {
+                ACTIVE = None;
+            }
+            continue;
+        } else if !update.valid {
+            say!(&mut out, "ERROR recovery\r\n[done]\r\n");
+            unsafe {
+                ACTIVE = None;
+            }
+            continue;
+        }
+        #[cfg(feature = "dev")]
+        say!(&mut out, "pi-llm / sarashina2.2 SFM2\r\n");
+        #[cfg(not(feature = "dev"))]
         say!(&mut out, "pi-llm / sarashina2.2 290MB\r\n");
         let result = if n > LINE {
+            #[cfg(feature = "prefix-cache")]
+            s.prefix.begin();
             Err("length")
         } else {
-            infer(s, file, &buf[..n], &mut out)
+            #[cfg(feature = "prepack")]
+            let len = if update.packed.is_some() {
+                dev::MODEL_CAP
+            } else {
+                MODEL_LEN
+            };
+            #[cfg(not(feature = "prepack"))]
+            let len = MODEL_LEN;
+            infer(s, &file[..len], &buf[..n], &mut out)
         };
         if let Err(e) = result {
             say!(&mut out, "ERROR {e}\r\n");
@@ -493,4 +683,12 @@ pub fn run() -> ! {
             ACTIVE = None;
         }
     }
+}
+
+#[inline]
+fn is_warm() -> bool {
+    #[cfg(feature = "dev")]
+    return dev::warm();
+    #[cfg(not(feature = "dev"))]
+    false
 }

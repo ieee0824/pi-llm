@@ -19,7 +19,7 @@ static u32 clock_request(u32 tag, u32 id, u32 hz, u32 restore) {
   msg[1] = 0;
   msg[2] = tag;
   msg[3] = len;
-  msg[4] = hz ? 12 : 4;
+  msg[4] = hz ? 12 : tag == 0x10005 ? 0 : 4; // Get ARM memory has an empty request.
   msg[5] = id;
   msg[6] = hz;
   msg[7] = msg[8] = 0; // Use the firmware's coupled turbo policy, then end tag.

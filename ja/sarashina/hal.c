@@ -32,8 +32,76 @@ static void log_light(void) {
   REG(on ? 0x2020002c : 0x20200020) = BIT(15);
 }
 #endif
+#ifdef SARA_DEV
+static int warm;
+static u32 warm_crc;
+void hal_dev_entry(u32 marker, u32 inverse, u32 crc, u32 check) {
+  warm = 0;
+  if (inverse == ~marker && check == ~crc) {
+    if (marker == 0x504c4431) warm = 1;
+#ifdef SARA_PREPACK
+    if (marker == 0x504c4432) warm = 2;
+#endif
+  }
+  warm_crc = warm ? crc : 0;
+}
+int hal_dev_warm(void) { return warm; }
+u32 hal_dev_crc(void) { return warm_crc; }
+#ifdef SARA_PITCH
+// Get ARM memory (base, length), not the installed SDRAM size. The
+// mailbox helper rejects anything but a single range starting at zero.
+u32 hal_arm_bytes(void) {
+  u32 len = clock_property(0x10005, 0);
+  return (len >= (384u << 20) && len <= (512u << 20) && !(len & 0xfffff)) ? len : 0;
+}
+#endif
+#ifdef SARA_PREPACK
+extern volatile u32 sara_upper_descriptors[60];
+// No descriptors are installed unless the whole range belongs to ARM.
+// Keep the top 4 MiB and everything owned by VideoCore unmapped.
+int hal_map_weights(u32 bytes) {
+  if (!bytes || bytes > (60u << 20)) return 0;
+  u32 count = (bytes + 0xfffff) >> 20;
+  if (hal_arm_bytes() < ((384 + count + 4) << 20)) return 0;
+  volatile u32 *p = sara_upper_descriptors;
+  for (u32 i = 0; i < count; i++)
+    if (p[i] != 0) return 0;
+  for (u32 i = 0; i < count; i++)
+    p[i] = ((384 + i) << 20) | 0x141e; // section, WBWA, privileged RW, XN
+  clean(p, count * 4);
+  drain();
+  __asm__ volatile("mcr p15,0,%0,c8,c7,0\n"
+                   "mcr p15,0,%0,c7,c10,4\n"
+                   "mcr p15,0,%0,c7,c5,4" :: "r"(0) : "memory");
+  return 1;
+}
+#endif
+int hal_dev_idle(void) {
+  // A GPU timeout can clear q_pending without setting a fault register.
+  return !q_pending && !q_fault && q_error != 10 &&
+#ifdef SARA_EP0
+    !ep0_busy() &&
+#else
+    !remaining && !line_pending &&
+#endif
+    (!configured || !((U(IN1) | U(IN0)) & BIT(31)));
+}
+void hal_prepare(void) { if (!warm) usb_prepare(); }
+void hal_connect(void) {
+  if (!warm) { usb_init(); return; }
+  // A handoff is made only with idle IN endpoints. Keep device address,
+  // endpoint data toggles and the already armed OUT1 across the jump.
+  if (U(0x800) & 0x7f0u) {
+    online = configured = usb_powered = 1;
+    usb_attempts = 1;
+    usb_started = NOW;
+    usb_reached(5);
+  }
+}
+#else
 void hal_prepare(void) { usb_prepare(); }
 void hal_connect(void) { usb_init(); }
+#endif
 void hal_poll(void) {
 #ifdef SARA_QPU
   q_poll();

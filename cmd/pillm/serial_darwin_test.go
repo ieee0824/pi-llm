@@ -3,19 +3,24 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
-	"golang.org/x/sys/unix"
 	"io"
+	"os"
 	"testing"
+	"time"
 	"unsafe"
+
+	"golang.org/x/sys/unix"
 )
 
-func TestPTY(t *testing.T) {
+func testPTYPair(t *testing.T) (int, string) {
+	t.Helper()
 	master, e := unix.Open("/dev/ptmx", unix.O_RDWR|unix.O_NOCTTY|unix.O_NONBLOCK, 0)
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer unix.Close(master)
+	t.Cleanup(func() { unix.Close(master) })
 	for _, req := range []uint{unix.TIOCPTYGRANT, unix.TIOCPTYUNLK} {
 		if e = unix.IoctlSetInt(master, req, 0); e != nil {
 			t.Fatal(e)
@@ -25,8 +30,35 @@ func TestPTY(t *testing.T) {
 	if _, _, errno := unix.Syscall(unix.SYS_IOCTL, uintptr(master), unix.TIOCPTYGNAME, uintptr(unsafe.Pointer(&name[0]))); errno != 0 {
 		t.Fatal(errno)
 	}
-	path := unix.ByteSliceToString(name[:])
-	e = withPort(path, func(rw io.ReadWriter) error {
+	return master, unix.ByteSliceToString(name[:])
+}
+
+func TestPTYDeadline(t *testing.T) {
+	master, path := testPTYPair(t)
+	if err := withPort(path, func(rw io.ReadWriter) error {
+		p := serial(master)
+		if n, err := p.Read(nil); n != 0 || err != nil {
+			t.Fatalf("zero length read: %d, %v", n, err)
+		}
+		deadline := time.Now().Add(15 * time.Millisecond)
+		if err := p.waitUntil(unix.POLLIN, deadline); !errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Fatalf("silent PTY: %v", err)
+		}
+		if _, err := rw.Write([]byte("x")); err != nil {
+			return err
+		}
+		if err := p.waitUntil(unix.POLLIN, time.Now().Add(-time.Millisecond)); !errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Fatalf("expired wait on readable PTY: %v", err)
+		}
+		return p.waitUntil(unix.POLLIN, time.Now().Add(time.Second))
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPTY(t *testing.T) {
+	master, path := testPTYPair(t)
+	e := withPort(path, func(rw io.ReadWriter) error {
 		d := device{rw, bufio.NewReader(rw)}
 		// Keep the slave open throughout the exchange.
 		result := make(chan error, 1)

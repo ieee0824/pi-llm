@@ -5,6 +5,8 @@ const NAMES: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/names.bin"));
 const OFFSETS: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/offsets.bin"));
 const SCORES: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/scores.bin"));
 const HASHES: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/hashes.bin"));
+#[cfg(all(target_os = "none", feature = "dev-fast"))]
+pub(crate) const TABLES: [&[u8]; 4] = [NAMES, OFFSETS, SCORES, HASHES];
 const SPACE: &str = "▁";
 pub const INPUT: usize = 4096;
 const BUFFER: usize = 3 * INPUT;

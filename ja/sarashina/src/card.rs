@@ -1,7 +1,11 @@
 //! Load MODEL.SFM on SDHC FAT32. Only the opt-in record build can write
 //! a tagged log. All FAT, directory and model access is read-only.
 //! Maintain a one-sector cache of FAT links and require both copies to agree.
-use crate::{sfm::u32at, usb, MODEL_LEN};
+use crate::{
+    sd_extent::{self, BYTES, MAX},
+    sfm::u32at,
+    usb,
+};
 use core::ptr::{read_volatile, write_volatile};
 
 type Result<T> = core::result::Result<T, &'static str>;
@@ -60,16 +64,17 @@ fn start(wide: bool) -> Result<()> {
 }
 
 fn multi(lba: u32, dst: &mut [u8]) -> Result<()> {
-    // One 8-KiB cluster per transfer. Stop automatically with CMD12.
-    assert_eq!(dst.len(), 8192);
+    // A bounded, verified run of 8 KiB clusters. Auto CMD12 at the end.
+    assert!(!dst.is_empty() && dst.len() <= MAX * BYTES && dst.len() % BYTES == 0);
     assert_eq!(dst.as_ptr() as usize & 3, 0);
+    let sectors = (dst.len() / 512) as u32;
     unsafe {
-        write_volatile((HOST + 4) as *mut u32, (16 << 16) | 512);
+        write_volatile((HOST + 4) as *mut u32, (sectors << 16) | 512);
         if hal_sd_command(18, lba, (1 << 21) | 0x36) == 0 {
             return Err("cmd18");
         }
         let mut ptr = dst.as_mut_ptr().cast::<u32>();
-        for _ in 0..16 {
+        for _ in 0..sectors {
             if hal_sd_interrupt(32) == 0 {
                 return Err("data");
             }
@@ -156,6 +161,9 @@ impl Fat {
         }
         Ok(self.first + (c - 2) * 16)
     }
+    fn run(&mut self, c: u32, remaining: usize) -> Result<usize> {
+        sd_extent::count(c, self.clusters, remaining, MAX, |p| self.next(p))
+    }
     fn next(&mut self, c: u32) -> Result<u32> {
         self.sector(c)?;
         let offset = c / 128;
@@ -205,20 +213,27 @@ impl Fat {
 pub fn load(file: &mut [u8], wide: bool, burst: bool) -> Result<()> {
     start(wide)?;
     let mut fs = Fat::open()?;
-    let mut c = fs.find(b"MODEL   SFM", MODEL_LEN)?;
+    let mut c = fs.find(b"MODEL   SFM", file.len())?;
     let mut sec = Sector([0; 512]);
     let mut pos = 0;
-    for part in file.chunks_mut(8192) {
+    while pos < file.len() {
         let lba = fs.sector(c)?;
-        if burst && part.len() == 8192 {
-            multi(lba, part)?;
+        let remaining = file.len() - pos;
+        if burst && remaining >= BYTES {
+            // Preserve the original single-cluster narrow-bus fallback.
+            let count = if wide { fs.run(c, remaining)? } else { 1 };
+            let end = pos + count * BYTES;
+            multi(lba, &mut file[pos..end])?;
+            c += count as u32 - 1;
+            pos = end;
         } else {
+            let part = &mut file[pos..pos + remaining.min(BYTES)];
             for (i, chunk) in part.chunks_mut(512).enumerate() {
                 read(lba + i as u32, &mut sec)?;
                 chunk.copy_from_slice(&sec.0[..chunk.len()]);
             }
+            pos += part.len();
         }
-        pos += part.len();
         usb::loaded(pos);
         c = fs.next(c)?;
     }
@@ -226,4 +241,78 @@ pub fn load(file: &mut [u8], wide: bool, burst: bool) -> Result<()> {
         return Err("tail");
     }
     Ok(())
+}
+
+// Streaming source for RAM updates. The only file the host can reference
+// is the fixed SD model. The cursor follows FAT links (including fragments)
+// and reads only the requested clusters. No card writes are provided.
+#[cfg(feature = "pitch")]
+pub(super) struct Original {
+    fs: Fat,
+    cluster: u32,
+    index: usize,
+}
+
+#[cfg(feature = "pitch")]
+impl Original {
+    pub(super) const SIZE: usize = 290_107_570;
+
+    pub(super) fn open() -> Result<Self> {
+        start(true)?;
+        let mut fs = Fat::open()?;
+        let cluster = fs.find(b"MODEL   SFM", Self::SIZE)?;
+        Ok(Self {
+            fs,
+            cluster,
+            index: 0,
+        })
+    }
+
+    pub(super) fn read_at(&mut self, mut off: usize, mut dst: &mut [u8]) -> Result<()> {
+        if off > Self::SIZE || dst.len() > Self::SIZE - off || off / BYTES < self.index {
+            return Err("seed-range");
+        }
+        #[repr(C, align(4))]
+        struct Block([u8; BYTES * MAX]);
+        let mut scratch = Block([0; BYTES * MAX]);
+        while !dst.is_empty() {
+            while self.index < off / BYTES {
+                self.cluster = self.fs.next(self.cluster)?;
+                self.index += 1;
+                if self.index % 128 == 0 {
+                    usb::service();
+                    if usb::cancelled() {
+                        return Err("link");
+                    }
+                }
+            }
+            usb::service();
+            if usb::cancelled() {
+                return Err("link");
+            }
+            let lba = self.fs.sector(self.cluster)?;
+            let skip = off % BYTES;
+            let count = if skip == 0 && dst.len() >= BYTES {
+                self.fs.run(self.cluster, dst.len())?
+            } else {
+                1
+            };
+            let span = count * BYTES;
+            let n = dst.len().min(span - skip);
+            let (out, rest) = dst.split_at_mut(n);
+            if n == span && (out.as_ptr() as usize & 3) == 0 {
+                multi(lba, out)?;
+            } else {
+                multi(lba, &mut scratch.0[..span])?;
+                out.copy_from_slice(&scratch.0[skip..skip + n]);
+            }
+            // Leave the cursor on the last cluster actually consumed.
+            // The next request may continue in the middle of that cluster.
+            self.cluster += count as u32 - 1;
+            self.index += count - 1;
+            off += n;
+            dst = rest;
+        }
+        Ok(())
+    }
 }

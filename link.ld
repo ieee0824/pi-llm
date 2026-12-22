@@ -1,7 +1,7 @@
 ENTRY(_start)
 SECTIONS {
     . = 0x8000;
-    .text : { KEEP(*(.text.boot)) *(.text*) }
+    .text : { KEEP(*(.text.boot)) KEEP(*(.dev_header)) KEEP(*(.text.dev_start)) *(.text*) }
     .rodata : { *(.rodata*) }
     .data : { *(.data*) }
     .wm4_bank : { *(.wm4_bank) }
