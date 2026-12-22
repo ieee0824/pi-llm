@@ -297,6 +297,8 @@ PIXEL_GUARD ?= 0
 PIXEL_MIN_P ?= 0
 PIXEL_PROMPT_CACHE ?= 0
 PIXEL_QPU ?= 0
+PIXEL_BOOST ?= 0
+PIXEL_CLOCKS ?= $(PIXEL_BOOST)
 PIXEL_PENALTY ?= 1
 PIXEL_SEED ?= 42
 PIXEL_A_FLAGS = $(ARM) -DPIXEL_A -DWHITEMATTER -DARM_FAST -DTEN -O3 -ffreestanding -fno-math-errno -Wall -Wextra
@@ -304,6 +306,7 @@ PIXEL_A_FLAGS += -DPIXEL_TEMP=$(PIXEL_TEMP) -DPIXEL_K=$(PIXEL_K) -DPIXEL_PENALTY
 PIXEL_A_FLAGS += -DPIXEL_LOCAL=$(PIXEL_LOCAL) -DPIXEL_SUFFIX=$(PIXEL_SUFFIX)
 PIXEL_A_FLAGS += -DPIXEL_GUARD=$(PIXEL_GUARD) -DPIXEL_MIN_P=$(PIXEL_MIN_P)
 PIXEL_A_FLAGS += -DPIXEL_PROMPT_CACHE=$(PIXEL_PROMPT_CACHE) -DPIXEL_QPU=$(PIXEL_QPU)
+PIXEL_A_FLAGS += -DPIXEL_CLOCKS=$(PIXEL_CLOCKS) -DPIXEL_BOOST=$(PIXEL_BOOST)
 PIXEL_A_FLAGS += -DPIXEL_WINDOW=$(PIXEL_WINDOW) -DPIXEL_OVERLAP=$(PIXEL_OVERLAP)
 PIXEL_TABLES = pixel-a
 ifneq ($(strip $(PIXEL_RECALL_WEIGHTS)),)
@@ -328,6 +331,10 @@ pixel-a: cli
 	clang $(ARM) -DTEN $(PIXEL_LAYOUT) -c cache.S -o build/pixel-a/cache.o
 	$(PIXEL_A_LINK) build/pixel-a/infer.o -o build/pixel-a/kernel.elf
 	llvm-objcopy -O binary build/pixel-a/kernel.elf build/pixel-a/kernel.img
+	cp config.txt build/pixel-a/config.txt
+ifeq ($(PIXEL_BOOST),1)
+	printf 'initial_turbo=0\n' >> build/pixel-a/config.txt
+endif
 
 test-pixel-a: pixel-a
 	$(PILLM) qemu build/pixel-a/kernel.img "吾輩は猫である。"
@@ -339,6 +346,15 @@ test-pixel-a: pixel-a
 ifneq ($(strip $(PIXEL_RECALL_WEIGHTS)),)
 	PIXEL_W2_TEST=1 go test -count=1 -buildvcs=false -timeout 12m ./cmd/pillm -v -run '^TestW2Sequence$$'
 endif
+
+ifeq ($(PIXEL_BOOST),1)
+test-pixel-a: test-pixel-boost
+endif
+.PHONY: test-pixel-boost
+test-pixel-boost:
+	mkdir -p build/pixel-a
+	$(CC) -std=c11 -Wall -Wextra -Werror qpu/test_boost.c -o build/pixel-a/test_boost
+	build/pixel-a/test_boost
 
 .PHONY: test-pixel-sequence pixel-sequence-image
 test-pixel-sequence: pixel-a

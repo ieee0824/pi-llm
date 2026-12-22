@@ -238,3 +238,24 @@ USBで重みを再転送する場合はW2、2周目だけのQ/V LoRA、FFN幅320
 ./build/pillm usb --load-model build/more-prose/New-42 \
   --recall-weights build/recall-weight/New-42-weights.json
 ```
+
+#### New-42の推論時だけ定格上限を使う
+
+Pi Zero Wで[起動約1分後に遅くなる理由](experiments/2026-12-22-usb-reload.md)と[推論中だけ高速にする実験](experiments/2026-12-22-inference-clocks.md)。標準のビルドは周波数を指定しない。次のオプションで切り替えと計測を有効にできる。
+
+```sh
+make test-pixel-w2 PIXEL_BOOST=1
+```
+
+作成される `build/pixel-a/kernel.img` と `build/pixel-a/config.txt` が対になる。後者はこのプロジェクトの起動設定に `initial_turbo=0` を追加する。すでに独自の設定があるカードでは該当行だけを反映する。起動ファイル自体の反映にはSDの更新が必要。モデルの変更は従来どおりUSBで行える。
+
+```sh
+./build/pillm usb --length 64 '雨の降る夜'
+./build/pillm usb --qpu
+```
+
+`clocks` 行の `run_arm` と `end_arm` は直前の推論の開始時と終了時、`arm` は診断時の実測周波数（Hz）。`core` と `v3d` も同じ読み方。目安は推論時にそれぞれ1,000、400、300 MHz、待機時に700、250、250 MHz。`up_us` と `down_us` には切り替え前後の計測時間も入る。生成時間の `stats` からは除外している。診断コマンドを推論中に送ると生成が中断される。
+
+- `boost_error=0` は制御と読み取りが成功したことを示す。実際の周波数は上記の実測欄で確認する。設定や保護動作により要求と異なることがある。
+- エラーのビット値は1が対象範囲外または照会失敗、2が上限要求失敗、4が下限復帰の確認失敗、8が実測失敗。4のときは次の昇速を停止するので、電源を入れ直して待機時の値を確認する。
+- 計測だけを行う場合は `make test-pixel-w2 PIXEL_CLOCKS=1` を使う。周波数切り替えの指定を外したビルドでは `initial_turbo=0` も外す。

@@ -447,8 +447,16 @@ static void decimal(unsigned value) {
 #elif defined(ARM_FAST)
 #include "bench.h"
 #endif
+#if PIXEL_CLOCKS
+#include "qpu/clocks.h"
+#elif PIXEL_BOOST
+#error "PIXEL_BOOST requires PIXEL_CLOCKS"
+#endif
 static void story(const int *prefix, int length) {
   sent = produced = 0;
+#if PIXEL_BOOST
+  boost_begin();
+#endif
 #if PIXEL_QPU
   qactive = prefix == custom && custom_cpu ? 0 : qmask;
   qcalls = qtime = 0;
@@ -507,7 +515,7 @@ static void story(const int *prefix, int length) {
 #else
     if (command == 'r' || command == 'c' || command == 'B')
 #endif
-      return;
+      goto finish;
     if (command == 'p') {
       streaming = 1;
       sent = 0;
@@ -526,7 +534,7 @@ static void story(const int *prefix, int length) {
     if (window_pos == WINDOW) {
       window_pos = 0;
       for (int j = pos - OVERLAP; j < pos; ++j) {
-        if (command == 'r' || command == 'c') return;
+        if (command == 'r' || command == 'c') goto finish;
         forward(history[j % OVERLAP], window_pos++);
       }
     }
@@ -572,6 +580,11 @@ static void story(const int *prefix, int length) {
   print("]");
 #endif
   print("\n[done]\n");
+finish:
+#if PIXEL_BOOST
+  boost_end();
+#endif
+  return;
 }
 
 void generate(void) {
@@ -630,6 +643,9 @@ void generate(void) {
         print(" qpu_us="); decimal(qtest[i][1]);
         print(" max_error_e6="); decimal(qdiff[i]);
       }
+#if PIXEL_CLOCKS
+      show_clocks();
+#endif
       print("\n[done]\n");
     }
 #endif
