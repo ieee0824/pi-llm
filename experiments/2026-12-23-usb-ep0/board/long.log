@@ -1,0 +1,391 @@
+TRIAL 0 Y "春の朝、海辺の小さな駅に一匹の猫がやってきました。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 11178 2651 275 59833 34124 1018 320 55473 291 3018 66843 278 2 8
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 1 frames=265 unpack=36243 embed=9157 cpu=0 prep=200495 wait=1705295 collect=174540 gpu_lo=1732963 gpu_hi=1733009 overlap_lo=27456 overlap_hi=27456 calls=265 ahead=264 v3d=300000000 attention=136493 gate=378210
+TOKEN 1 11178 4173066c 321 4146441e 2759545
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 2 frames=265 unpack=31265 embed=794 cpu=0 prep=17417 wait=233790 collect=14669 gpu_lo=259334 gpu_hi=265082 overlap_lo=25334 overlap_hi=31003 calls=265 ahead=264 v3d=300000000 attention=14026 gate=24926
+TOKEN 2 2651 41528de7 59833 4136834e 3111928
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 3 frames=265 unpack=31477 embed=958 cpu=0 prep=17445 wait=233547 collect=14677 gpu_lo=259137 gpu_hi=264903 overlap_lo=25370 overlap_hi=31045 calls=265 ahead=264 v3d=300000000 attention=15390 gate=24934
+TOKEN 3 275 418dd8f5 278 412874ed 3465664
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 4 frames=265 unpack=30946 embed=456 cpu=0 prep=17442 wait=233796 collect=14673 gpu_lo=259370 gpu_hi=265128 overlap_lo=25343 overlap_hi=31012 calls=265 ahead=264 v3d=300000000 attention=16740 gate=24934
+TOKEN 4 59833 41984ca7 3551 414df4f0 3820454
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 5 frames=265 unpack=31248 embed=718 cpu=0 prep=17438 wait=233527 collect=14669 gpu_lo=259302 gpu_hi=264892 overlap_lo=25567 overlap_hi=31068 calls=265 ahead=264 v3d=300000000 attention=18106 gate=24931
+TOKEN 5 34124 418fe541 291 418b088a 4176695
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 6 frames=265 unpack=31385 embed=887 cpu=0 prep=17412 wait=233632 collect=14680 gpu_lo=259196 gpu_hi=264977 overlap_lo=25361 overlap_hi=31037 calls=265 ahead=264 v3d=300000000 attention=16709 gate=24927
+TOKEN 6 1018 419d01e1 11306 418712ae 4531706
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 7 frames=265 unpack=31362 embed=898 cpu=0 prep=17447 wait=233533 collect=14679 gpu_lo=259086 gpu_hi=264850 overlap_lo=25324 overlap_hi=31004 calls=265 ahead=264 v3d=300000000 attention=18058 gate=24927
+TOKEN 7 320 416cd3c7 73241 416201c1 4888003
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 8 frames=265 unpack=30834 embed=265 cpu=0 prep=17460 wait=233781 collect=14674 gpu_lo=259602 gpu_hi=265197 overlap_lo=25606 overlap_hi=31101 calls=265 ahead=264 v3d=300000000 attention=19394 gate=24933
+TOKEN 8 55473 416be1b9 791 4158ec39 5245355
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 9 frames=265 unpack=30789 embed=275 cpu=0 prep=17445 wait=233553 collect=14663 gpu_lo=259315 gpu_hi=264900 overlap_lo=25547 overlap_hi=31040 calls=265 ahead=264 v3d=300000000 attention=20750 gate=24930
+TOKEN 9 291 419c8544 988 416ee886 5603813
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 10 frames=265 unpack=30937 embed=462 cpu=0 prep=17427 wait=233543 collect=14669 gpu_lo=259084 gpu_hi=264853 overlap_lo=25331 overlap_hi=31007 calls=265 ahead=264 v3d=300000000 attention=19365 gate=24924
+TOKEN 10 3018 418d6550 35931 41825139 5960934
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 11 frames=265 unpack=31445 embed=896 cpu=0 prep=17444 wait=233473 collect=14673 gpu_lo=259293 gpu_hi=264858 overlap_lo=25608 overlap_hi=31091 calls=265 ahead=264 v3d=300000000 attention=20738 gate=24933
+TOKEN 11 62620 4164880c 69063 413ecfcb 6319916
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE Y 12 frames=265 unpack=31325 embed=887 cpu=0 prep=17447 wait=233634 collect=14686 gpu_lo=259151 gpu_hi=264933 overlap_lo=25290 overlap_hi=30978 calls=265 ahead=264 v3d=300000000 attention=22073 gate=24936
+TOKEN 12 278 415d5480 753 4159f8fb 6680294
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE Y 13 frames=265 unpack=31144 embed=638 cpu=0 prep=17440 wait=233729 collect=14673 gpu_lo=259456 gpu_hi=265066 overlap_lo=25522 overlap_hi=31043 calls=265 ahead=264 v3d=300000000 attention=23478 gate=24928
+TOKEN 13 501 416f9783 82814 411cb826 7042023
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 14 frames=265 unpack=31070 embed=589 cpu=0 prep=17426 wait=233823 collect=14675 gpu_lo=259380 gpu_hi=265137 overlap_lo=25322 overlap_hi=30999 calls=265 ahead=264 v3d=300000000 attention=22074 gate=24924
+TOKEN 14 50473 416888cb 3018 415681cc 7402272
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 15 frames=265 unpack=31120 embed=719 cpu=0 prep=17460 wait=233651 collect=14680 gpu_lo=259124 gpu_hi=264901 overlap_lo=25259 overlap_hi=30940 calls=265 ahead=264 v3d=300000000 attention=23468 gate=24931
+TOKEN 15 275 4159b28c 23138 40ff4ee7 7763854
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 16 frames=265 unpack=30883 embed=457 cpu=0 prep=17451 wait=233707 collect=14664 gpu_lo=259215 gpu_hi=264986 overlap_lo=25286 overlap_hi=30962 calls=265 ahead=264 v3d=300000000 attention=24821 gate=24927
+TOKEN 16 1642 4129f7da 59833 4122eeab 8126607
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 17 frames=265 unpack=31257 embed=897 cpu=0 prep=17451 wait=233907 collect=14676 gpu_lo=259324 gpu_hi=265104 overlap_lo=25203 overlap_hi=30889 calls=265 ahead=264 v3d=300000000 attention=26236 gate=24931
+TOKEN 17 362 41370c5e 19569 4123b644 8491324
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 18 frames=265 unpack=31274 embed=894 cpu=0 prep=17452 wait=233693 collect=14681 gpu_lo=259348 gpu_hi=264915 overlap_lo=25441 overlap_hi=30928 calls=265 ahead=264 v3d=300000000 attention=24848 gate=24931
+TOKEN 18 8755 41338a53 92775 412700c9 8854541
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 19 frames=265 unpack=30830 embed=390 cpu=0 prep=17465 wait=233561 collect=14680 gpu_lo=259084 gpu_hi=264856 overlap_lo=25299 overlap_hi=30972 calls=265 ahead=264 v3d=300000000 attention=26203 gate=24930
+TOKEN 19 54135 41489397 47147 410ef980 9218500
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 20 frames=265 unpack=30982 embed=612 cpu=0 prep=17453 wait=233669 collect=14686 gpu_lo=259107 gpu_hi=264882 overlap_lo=25230 overlap_hi=30917 calls=265 ahead=264 v3d=300000000 attention=27551 gate=24924
+TOKEN 20 311 4146fc1a 315 413d915a 9584095
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 21 frames=265 unpack=31125 embed=705 cpu=0 prep=17460 wait=233590 collect=14678 gpu_lo=259275 gpu_hi=264848 overlap_lo=25457 overlap_hi=30955 calls=265 ahead=264 v3d=300000000 attention=28862 gate=24932
+TOKEN 21 275 412f1e45 23138 411c560b 9951028
+LAYER 36 6
+LAYER 36 12
+LAYER 36 18
+LAYER 36 24
+PROFILE Y 22 frames=265 unpack=30769 embed=456 cpu=0 prep=17439 wait=233568 collect=14686 gpu_lo=258974 gpu_hi=264722 overlap_lo=25168 overlap_hi=30845 calls=265 ahead=264 v3d=300000000 attention=27479 gate=24929
+TOKEN 22 23138 41146165 14961 4105fac9 10316163
+LAYER 37 6
+LAYER 37 12
+LAYER 37 18
+LAYER 37 24
+PROFILE Y 23 frames=265 unpack=30717 embed=328 cpu=0 prep=17469 wait=233486 collect=14670 gpu_lo=259131 gpu_hi=264734 overlap_lo=25424 overlap_hi=30930 calls=265 ahead=264 v3d=300000000 attention=28794 gate=24929
+TOKEN 23 25253 4130f9e2 4404 4120ca4f 10682496
+LAYER 38 6
+LAYER 38 12
+LAYER 38 18
+LAYER 38 24
+PROFILE Y 24 frames=265 unpack=30860 embed=497 cpu=0 prep=17440 wait=233679 collect=14674 gpu_lo=259087 gpu_hi=264862 overlap_lo=25215 overlap_hi=30906 calls=265 ahead=264 v3d=300000000 attention=30145 gate=24930
+TOKEN 24 275 4157d552 4591 41360172 11050522
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+PROFILE Y 25 frames=265 unpack=30844 embed=457 cpu=0 prep=17480 wait=233393 collect=14678 gpu_lo=258838 gpu_hi=264625 overlap_lo=25235 overlap_hi=30928 calls=265 ahead=264 v3d=300000000 attention=31492 gate=24934
+TOKEN 25 16612 412c7523 6075 41292db6 11419682
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+PROFILE Y 26 frames=265 unpack=30760 embed=448 cpu=0 prep=17456 wait=233723 collect=14682 gpu_lo=259128 gpu_hi=264881 overlap_lo=25189 overlap_hi=30854 calls=265 ahead=264 v3d=300000000 attention=30091 gate=24934
+TOKEN 26 28248 4160535a 315 415a474e 11787603
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+PROFILE Y 27 frames=265 unpack=30999 embed=680 cpu=0 prep=17500 wait=233753 collect=14670 gpu_lo=259166 gpu_hi=264929 overlap_lo=25196 overlap_hi=30864 calls=265 ahead=264 v3d=300000000 attention=31490 gate=24930
+TOKEN 27 11069 415e7c86 246 413b425c 12157245
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+PROFILE Y 28 frames=265 unpack=31358 embed=959 cpu=0 prep=17501 wait=233491 collect=14675 gpu_lo=258952 gpu_hi=264723 overlap_lo=25247 overlap_hi=30935 calls=265 ahead=264 v3d=300000000 attention=32804 gate=24924
+TOKEN 28 5060 4188ac36 1635 418726c8 12528277
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+PROFILE Y 29 frames=265 unpack=30809 embed=448 cpu=0 prep=17479 wait=233379 collect=14671 gpu_lo=258830 gpu_hi=264583 overlap_lo=25228 overlap_hi=30898 calls=265 ahead=264 v3d=300000000 attention=34145 gate=24930
+TOKEN 29 278 41c7dc5e 661 41290bb4 12899966
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+PROFILE Y 30 frames=265 unpack=30978 embed=640 cpu=0 prep=17458 wait=233836 collect=14668 gpu_lo=259247 gpu_hi=265015 overlap_lo=25201 overlap_hi=30878 calls=265 ahead=264 v3d=300000000 attention=32781 gate=24934
+TOKEN 30 1468 411effdb 501 4114bc72 13270888
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+PROFILE Y 31 frames=265 unpack=31416 embed=1019 cpu=0 prep=17500 wait=233591 collect=14684 gpu_lo=259049 gpu_hi=264814 overlap_lo=25228 overlap_hi=30907 calls=265 ahead=264 v3d=300000000 attention=34120 gate=24933
+TOKEN 31 302 415e1151 8468 413f3730 13643389
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+PROFILE Y 32 frames=265 unpack=31490 embed=1131 cpu=0 prep=17500 wait=233735 collect=14675 gpu_lo=259152 gpu_hi=264917 overlap_lo=25196 overlap_hi=30878 calls=265 ahead=264 v3d=300000000 attention=35477 gate=24932
+TOKEN 32 66085 415a5004 12355 4131e3ba 14017520
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+PROFILE Y 33 frames=265 unpack=30867 embed=493 cpu=0 prep=17513 wait=233547 collect=14685 gpu_lo=259001 gpu_hi=264775 overlap_lo=25234 overlap_hi=30921 calls=265 ahead=264 v3d=300000000 attention=36811 gate=24935
+TOKEN 33 275 41911178 3399 412c5a17 14392200
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+PROFILE Y 34 frames=265 unpack=30796 embed=455 cpu=0 prep=17484 wait=233906 collect=14684 gpu_lo=259314 gpu_hi=265077 overlap_lo=25195 overlap_hi=30873 calls=265 ahead=264 v3d=300000000 attention=35412 gate=24935
+TOKEN 34 1642 413a24b8 54135 4139592b 14765685
+LAYER 49 6
+LAYER 49 12
+LAYER 49 18
+LAYER 49 24
+PROFILE Y 35 frames=265 unpack=31313 embed=900 cpu=0 prep=17523 wait=233556 collect=14679 gpu_lo=259043 gpu_hi=264827 overlap_lo=25270 overlap_hi=30959 calls=265 ahead=264 v3d=300000000 attention=36791 gate=24929
+TOKEN 35 362 4143ce33 1638 41438ad6 15140743
+LAYER 50 6
+LAYER 50 12
+LAYER 50 18
+LAYER 50 24
+PROFILE Y 36 frames=265 unpack=31304 embed=892 cpu=0 prep=17512 wait=233656 collect=14675 gpu_lo=259136 gpu_hi=264913 overlap_lo=25252 overlap_hi=30932 calls=265 ahead=264 v3d=300000000 attention=38120 gate=24929
+TOKEN 36 77797 414e2b3e 29735 413a6a55 15517202
+LAYER 51 6
+LAYER 51 12
+LAYER 51 18
+LAYER 51 24
+PROFILE Y 37 frames=265 unpack=30856 embed=499 cpu=0 prep=17511 wait=233550 collect=14675 gpu_lo=258981 gpu_hi=264757 overlap_lo=25212 overlap_hi=30893 calls=265 ahead=264 v3d=300000000 attention=39488 gate=24927
+TOKEN 37 31231 4121cdac 11263 4111a318 15894496
+LAYER 52 6
+LAYER 52 12
+LAYER 52 18
+LAYER 52 24
+PROFILE Y 38 frames=265 unpack=31415 embed=1052 cpu=0 prep=17459 wait=233736 collect=14674 gpu_lo=259346 gpu_hi=264942 overlap_lo=25387 overlap_hi=30891 calls=265 ahead=264 v3d=300000000 attention=38093 gate=24931
+TOKEN 38 2940 4127c67e 18447 412025b4 16271116
+LAYER 53 6
+LAYER 53 12
+LAYER 53 18
+LAYER 53 24
+PROFILE Y 39 frames=265 unpack=31372 embed=1018 cpu=0 prep=17483 wait=233469 collect=14671 gpu_lo=259096 gpu_hi=264683 overlap_lo=25394 overlap_hi=30891 calls=265 ahead=264 v3d=300000000 attention=39497 gate=24928
+TOKEN 39 315 41560bf4 73493 411ea01d 16648839
+LAYER 54 6
+LAYER 54 12
+LAYER 54 18
+LAYER 54 24
+PROFILE Y 40 frames=265 unpack=31362 embed=946 cpu=0 prep=17507 wait=233377 collect=14676 gpu_lo=259037 gpu_hi=264621 overlap_lo=25436 overlap_hi=30940 calls=265 ahead=264 v3d=300000000 attention=40855 gate=24933
+TOKEN 40 63595 414c9fe2 15368 4121df74 17027846
+LAYER 55 6
+LAYER 55 12
+LAYER 55 18
+LAYER 55 24
+PROFILE Y 41 frames=265 unpack=31141 embed=835 cpu=0 prep=17487 wait=233748 collect=14668 gpu_lo=259126 gpu_hi=264885 overlap_lo=25173 overlap_hi=30852 calls=265 ahead=264 v3d=300000000 attention=42253 gate=24928
+TOKEN 41 275 419623a4 7359 418918e4 17408376
+LAYER 56 6
+LAYER 56 12
+LAYER 56 18
+LAYER 56 24
+PROFILE Y 42 frames=265 unpack=30810 embed=456 cpu=0 prep=17490 wait=233773 collect=14678 gpu_lo=259187 gpu_hi=264961 overlap_lo=25199 overlap_hi=30884 calls=265 ahead=264 v3d=300000000 attention=40854 gate=24933
+TOKEN 42 1018 411cbcb6 11306 41184dad 17787180
+LAYER 57 6
+LAYER 57 12
+LAYER 57 18
+LAYER 57 24
+PROFILE Y 43 frames=265 unpack=31219 embed=898 cpu=0 prep=17511 wait=233655 collect=14665 gpu_lo=259023 gpu_hi=264804 overlap_lo=25143 overlap_hi=30835 calls=265 ahead=264 v3d=300000000 attention=42254 gate=24934
+TOKEN 43 320 41293af4 21758 4126010d 18167699
+LAYER 58 6
+LAYER 58 12
+LAYER 58 18
+LAYER 58 24
+PROFILE Y 44 frames=265 unpack=30580 embed=265 cpu=0 prep=17504 wait=233873 collect=14665 gpu_lo=259249 gpu_hi=265010 overlap_lo=25160 overlap_hi=30832 calls=265 ahead=264 v3d=300000000 attention=43607 gate=24927
+TOKEN 44 34703 414bf457 65017 412a61e3 18549124
+LAYER 59 6
+LAYER 59 12
+LAYER 59 18
+LAYER 59 24
+PROFILE Y 45 frames=265 unpack=31432 embed=1069 cpu=0 prep=17507 wait=233686 collect=14667 gpu_lo=259134 gpu_hi=264910 overlap_lo=25221 overlap_hi=30912 calls=265 ahead=264 v3d=300000000 attention=44949 gate=24933
+TOKEN 45 455 41950d5c 431 4192d168 18932600
+LAYER 60 6
+LAYER 60 12
+LAYER 60 18
+LAYER 60 24
+PROFILE Y 46 frames=265 unpack=31056 embed=715 cpu=0 prep=17470 wait=233601 collect=14668 gpu_lo=259201 gpu_hi=264799 overlap_lo=25380 overlap_hi=30886 calls=265 ahead=264 v3d=300000000 attention=43552 gate=24934
+TOKEN 46 12343 412c8fd6 8609 411eb23c 19314191
+LAYER 61 6
+LAYER 61 12
+LAYER 61 18
+LAYER 61 24
+PROFILE Y 47 frames=265 unpack=30947 embed=616 cpu=0 prep=17498 wait=233616 collect=14681 gpu_lo=259030 gpu_hi=264799 overlap_lo=25188 overlap_hi=30873 calls=265 ahead=264 v3d=300000000 attention=44892 gate=24927
+TOKEN 47 306 415323fa 291 414d849e 19697057
+LAYER 62 6
+LAYER 62 12
+LAYER 62 18
+LAYER 62 24
+PROFILE Y 48 frames=265 unpack=30732 embed=399 cpu=0 prep=17502 wait=233738 collect=14670 gpu_lo=259323 gpu_hi=264915 overlap_lo=25369 overlap_hi=30870 calls=265 ahead=264 v3d=300000000 attention=46240 gate=24927
+TOKEN 48 23138 4115e3f8 17061 410c5758 20081160
+LAYER 63 6
+LAYER 63 12
+LAYER 63 18
+LAYER 63 24
+PROFILE Y 49 frames=265 unpack=30695 embed=330 cpu=0 prep=17506 wait=233574 collect=14669 gpu_lo=259022 gpu_hi=264794 overlap_lo=25212 overlap_hi=30899 calls=265 ahead=264 v3d=300000000 attention=47551 gate=24932
+TOKEN 49 10180 411f060f 9703 411aece0 20466386
+LAYER 64 6
+LAYER 64 12
+LAYER 64 18
+LAYER 64 24
+PROFILE Y 50 frames=265 unpack=30794 embed=450 cpu=0 prep=17483 wait=233697 collect=14677 gpu_lo=259105 gpu_hi=264889 overlap_lo=25189 overlap_hi=30879 calls=265 ahead=264 v3d=300000000 attention=46168 gate=24932
+TOKEN 50 5480 41634a10 11771 4154d290 20850416
+LAYER 65 6
+LAYER 65 12
+LAYER 65 18
+LAYER 65 24
+PROFILE Y 51 frames=265 unpack=30973 embed=673 cpu=0 prep=17570 wait=233734 collect=14672 gpu_lo=259120 gpu_hi=264896 overlap_lo=25155 overlap_hi=30838 calls=265 ahead=264 v3d=300000000 attention=47524 gate=24934
+TOKEN 51 291 416706f9 15333 41468851 21236091
+LAYER 66 6
+LAYER 66 12
+LAYER 66 18
+LAYER 66 24
+PROFILE Y 52 frames=265 unpack=30831 embed=462 cpu=0 prep=17589 wait=233760 collect=14683 gpu_lo=259188 gpu_hi=264963 overlap_lo=25202 overlap_hi=30898 calls=265 ahead=264 v3d=300000000 attention=48880 gate=24929
+TOKEN 52 315 417273be 29849 4156f66a 21623046
+LAYER 67 6
+LAYER 67 12
+LAYER 67 18
+LAYER 67 24
+PROFILE Y 53 frames=265 unpack=31230 embed=945 cpu=0 prep=17594 wait=233713 collect=14671 gpu_lo=259102 gpu_hi=264857 overlap_lo=25158 overlap_hi=30835 calls=265 ahead=264 v3d=300000000 attention=50242 gate=24933
+TOKEN 53 275 416fc420 23138 41235093 22011746
+LAYER 68 6
+LAYER 68 12
+LAYER 68 18
+LAYER 68 24
+PROFILE Y 54 frames=265 unpack=30795 embed=456 cpu=0 prep=17562 wait=233849 collect=14682 gpu_lo=259269 gpu_hi=265038 overlap_lo=25194 overlap_hi=30885 calls=265 ahead=264 v3d=300000000 attention=48841 gate=24928
+TOKEN 54 3018 414c2769 50473 4143a0de 22398690
+LAYER 69 6
+LAYER 69 12
+LAYER 69 18
+LAYER 69 24
+PROFILE Y 55 frames=265 unpack=31202 embed=898 cpu=0 prep=17583 wait=233704 collect=14668 gpu_lo=259292 gpu_hi=264858 overlap_lo=25370 overlap_hi=30851 calls=265 ahead=264 v3d=300000000 attention=50175 gate=24931
+TOKEN 55 15109 414cb158 33767 4144cc3e 22787280
+LAYER 70 6
+LAYER 70 12
+LAYER 70 18
+LAYER 70 24
+PROFILE Y 56 frames=265 unpack=30786 embed=496 cpu=0 prep=17584 wait=233823 collect=14679 gpu_lo=259190 gpu_hi=264969 overlap_lo=25149 overlap_hi=30831 calls=265 ahead=264 v3d=300000000 attention=51535 gate=24931
+TOKEN 56 15036 414cd5bd 3407 4131b42d 23176907
+LAYER 71 6
+LAYER 71 12
+LAYER 71 18
+LAYER 71 24
+PROFILE Y 57 frames=265 unpack=31141 embed=885 cpu=0 prep=17604 wait=233812 collect=14674 gpu_lo=259321 gpu_hi=264896 overlap_lo=25290 overlap_hi=30781 calls=265 ahead=264 v3d=300000000 attention=52847 gate=24930
+TOKEN 57 1458 414c7351 4806 41490436 23568185
+LAYER 72 6
+LAYER 72 12
+LAYER 72 18
+LAYER 72 24
+PROFILE Y 58 frames=265 unpack=30694 embed=404 cpu=0 prep=17569 wait=233761 collect=14676 gpu_lo=259142 gpu_hi=264908 overlap_lo=25158 overlap_hi=30832 calls=265 ahead=264 v3d=300000000 attention=51477 gate=24933
+TOKEN 58 16802 417bf3c3 1391 41457024 23957590
+LAYER 73 6
+LAYER 73 12
+LAYER 73 18
+LAYER 73 24
+PROFILE Y 59 frames=265 unpack=30673 embed=336 cpu=0 prep=17578 wait=233642 collect=14680 gpu_lo=259077 gpu_hi=264826 overlap_lo=25209 overlap_hi=30879 calls=265 ahead=264 v3d=300000000 attention=52838 gate=24932
+TOKEN 59 41836 41399d7d 12735 412a2ea1 24348267
+LAYER 74 6
+LAYER 74 12
+LAYER 74 18
+LAYER 74 24
+PROFILE Y 60 frames=265 unpack=31172 embed=886 cpu=0 prep=17579 wait=233788 collect=14673 gpu_lo=259121 gpu_hi=264880 overlap_lo=25130 overlap_hi=30801 calls=265 ahead=264 v3d=300000000 attention=54180 gate=24926
+TOKEN 60 7359 419c35ea 1606 4171709d 24740859
+LAYER 75 6
+LAYER 75 12
+LAYER 75 18
+LAYER 75 24
+PROFILE Y 61 frames=265 unpack=31422 embed=1067 cpu=0 prep=17570 wait=233716 collect=14682 gpu_lo=259136 gpu_hi=264911 overlap_lo=25209 overlap_hi=30891 calls=265 ahead=264 v3d=300000000 attention=55534 gate=24929
+TOKEN 61 278 41c63a70 821 413dd82c 25135011
+LAYER 76 6
+LAYER 76 12
+LAYER 76 18
+LAYER 76 24
+PROFILE Y 62 frames=265 unpack=30911 embed=640 cpu=0 prep=17555 wait=233650 collect=14676 gpu_lo=259189 gpu_hi=264771 overlap_lo=25308 overlap_hi=30805 calls=265 ahead=264 v3d=300000000 attention=54133 gate=24934
+TOKEN 62 25 41a5921a 501 41361bff 25527160
+LAYER 77 6
+LAYER 77 12
+LAYER 77 18
+LAYER 77 24
+PROFILE Y 63 frames=265 unpack=31136 embed=816 cpu=0 prep=17567 wait=233609 collect=14675 gpu_lo=259001 gpu_hi=264791 overlap_lo=25166 overlap_hi=30866 calls=265 ahead=264 v3d=300000000 attention=55514 gate=24931
+TOKEN 63 25 41bfcd62 271 4138adaf 25920905
+LAYER 78 6
+LAYER 78 12
+LAYER 78 18
+LAYER 78 24
+PROFILE Y 64 frames=265 unpack=31139 embed=817 cpu=0 prep=17584 wait=233808 collect=14678 gpu_lo=259229 gpu_hi=264985 overlap_lo=25178 overlap_hi=30855 calls=265 ahead=264 v3d=300000000 attention=56858 gate=24928
+TOKEN 64 501 412df26d 3018 41219c21 26316183
+TEXT 春の朝、海辺の小さな駅に一匹の猫がやってきた。その猫は、海から続く砂浜で、静かに座り、周囲の様子を観察していました。風は穏やかで、海から伝わった光が空を照らし、駅に停車した列車が静かに過ぎていくのを、猫は少し遠い目をしながら見つめていました。\x0a\x0aその
+STATS tokens=64 eos=0 first_us=2759545 decode_us=23556638 total_us=26316183 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=55686 flags=0 sd_mode=0 load_us=24468908
+[done]
+RESULT tokens=64 first_us=2759545 decode_us=23556638 total_us=26316183 wall_first_us=2760095 wall_us=26322178 tok_s=2.67441 text="春の朝、海辺の小さな駅に一匹の猫がやってきた。その猫は、海から続く砂浜で、静かに座り、周囲の様子を観察していました。風は穏やかで、海から伝わった光が空を照らし、駅に停車した列車が静かに過ぎていくのを、猫は少し遠い目をしながら見つめていました。\n\nその"
