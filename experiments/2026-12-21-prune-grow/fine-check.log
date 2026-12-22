@@ -1,0 +1,18 @@
+=== RUN   TestPruneGrowFineCheck
+f=124 loss=2.9085191e-07 grad=9.58775253e-07
+f=126 loss=7.15448348e-07 grad=6.58480758e-07
+f=127 loss=1.70601803e-07 grad=9.54600181e-07
+f=188 loss=3.41495987e-07 grad=8.61853148e-07
+f=190 loss=5.23212766e-07 grad=7.74713284e-07
+f=191 loss=3.51828469e-08 grad=7.30489633e-07
+f=252 loss=4.51051546e-07 grad=1.08453226e-06
+f=254 loss=2.42615087e-07 grad=7.18228469e-07
+f=255 loss=2.39433067e-07 grad=1.16225208e-06
+drop=16 delta 0.07867082 0.07332253
+drop=8 delta 0.03036284 0.02249825
+drop=4 delta 0.00787038 0.01270676
+actual width 124
+matched random delta 0.03357216 0.03172887
+--- PASS: TestPruneGrowFineCheck (24.82s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	25.315s

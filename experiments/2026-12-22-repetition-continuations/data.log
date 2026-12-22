@@ -1,0 +1,12 @@
+=== RUN   TestRepContinueData
+eligible heldout 455 10
+wiki=64 works=11 authors=4 shared=4
+d8e342e209c581981e4797f505c23db944911861b949a9e16671633344da978d  build/repetition-continuations/prompts.jsonl
+1c1108c567d1e34b0356b43c71d366de11b679f600c3bd9c8b37904933f9a287  build/repetition-continuations/sources.csv
+cfec5d784957037c653d8e67df6b7812442887f5eae3b069568b0c42f61cca05  build/repetition-onset/Target-42-contexts.csv
+fd1965f401161556cf8e3ad5398e7baabf809bf97cf92c86195308c6cb6a84ea  build/repetition-onset/Target-77-contexts.csv
+94991302e7db370ab52255224dbb404b27e3e00674ad145fdb63f39944227f46  build/repetition-onset/Target-123-contexts.csv
+ad386984fce4f681c6965d125bdc20c929cc7c27360dc08b657cbceda4aebb5d  build/repetition-continuations/data.sha256
+--- PASS: TestRepContinueData (6.17s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	6.874s

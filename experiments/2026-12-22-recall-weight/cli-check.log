@@ -1,0 +1,12 @@
+=== RUN   TestRecallWeightExport
+build/recall-weight/New-42-weights.json
+build/recall-weight/New-77-weights.json
+build/recall-weight/New-123-weights.json
+--- PASS: TestRecallWeightExport (0.06s)
+=== RUN   TestRecallWeightCommand
+New-42 matching continuations 4 wrong checkpoint rejected
+New-77 matching continuations 4 wrong checkpoint rejected
+New-123 matching continuations 4 wrong checkpoint rejected
+--- PASS: TestRecallWeightCommand (3.62s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	3.964s

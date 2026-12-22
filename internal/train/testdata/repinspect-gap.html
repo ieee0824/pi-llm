@@ -1,0 +1,153 @@
+#phrases>div{margin-bottom:12px}.headline{font-family:"Hiragino Mincho ProN",serif;font-size:clamp(15px,2vw,20px);margin-top:6px}.model{padding-bottom:14px}.model h2{margin-bottom:10px}.metric{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;align-items:end;padding:11px 0}.metric+.metric{border-top:1px solid var(--line)}.metric strong{display:block;font-size:24px}.metric small{display:block}.fill{height:5px;background:var(--quiet);margin-top:4px;border-radius:4px}.level{height:100%;border-radius:4px;background:var(--green)}.second .level{background:var(--orange)}.changes{font-size:14px;border-top:1px solid var(--line);padding:10px 0 4px}.question p{margin-bottom:0}.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}.out{display:grid;grid-template-columns:1fr 1fr;gap:5px}.out b{font-weight:500}.facts{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.insertion{color:var(--sub);font-size:.9em}.ask{font-weight:600}.warn{color:var(--orange)}.model-name{display:block;margin:3px 0 2px;font-weight:600}.note{line-height:1.8}.row{margin-bottom:9px}#what{font-size:14px}#focus{margin:14px 0 6px}.question{display:grid;gap:10px}#phraseCount{margin-left:auto}#caseCount{padding-bottom:9px}.factNote{font-size:.92em}
+@media(max-width:650px){.choices{gap:7px;grid-template-columns:1fr}.metric strong{font-size:20px}}
+</style></head><body><main>
+<header><div><div class="kicker">PI-LLM · 999,492 / 999,589 PARAMETERS</div><h1>読点ひとつで変わる答え</h1></div><label>試行<select id="seed"></select></label></header>
+<p id="focus">人物と出来事と問いは同じです。途中に挟んだ一文を変えて、同じ人の名前を答えられるか比べます。</p>
+<div class="fields">
+<label class="grow">問題の種類<select id="set"></select></label>
+<label>分野<select id="topic"><option>全分野</option><option>所有</option><option>移動</option><option>時間</option><option>因果</option></select></label>
+</div>
+<div class="fields">
+<label class="grow">挿入文 A<select id="a"></select></label>
+<label class="grow">挿入文 B<select id="b"></select></label>
+</div>
+<div class="columns pane" id="phrases"></div>
+<p class="note" id="what"></p>
+<div class="fields">
+<label class="grow">比較元<select id="left"></select></label>
+<button id="swap" class="switch" aria-label="比較元と比較先を入れ替える">⇄</button>
+<label class="grow">比較先<select id="right"></select></label>
+</div>
+<div class="columns pane" id="cards"></div>
+<div class="fields"><label class="grow">表示する例<select id="filter"><option value="all">すべての場面</option><option value="change">比較先の答えが一つ以上変わった</option><option value="win">比較先でBだけ全問正解</option><option value="lose">比較先でAだけ全問正解</option><option value="safe">比較先だけが両方で全問正解</option><option value="loss">比較元だけが両方で全問正解</option><option value="both">両モデルが全てに正解</option></select></label><small id="caseCount"></small></div>
+<div class="selector" id="browse"><button id="prev">前の例</button><select id="pick" aria-label="個別の例"></select><button id="next">次の例</button></div>
+<section class="pane" aria-live="polite" id="sample"></section>
+<details><summary>条件と読み方</summary>
+<p>一つの場面で、主人公二人の役割を交換し、尋ねる役割も変えます。4問がそろって初めて1場面と数えます。正解は名前と句点。選択肢を与えず、最初の句点か3字までを採点します。答えの変更は、正解から誤答に変わった場合も、別の誤答になった場合も含みます。</p>
+<p>Pointは正しい名前と参照位置を学び、Copyでは本文の文字を出力に加えるかも学びます。探索では既出の人物ペアを使います。確認では新しいペアだけを使用。CrossとBothは前提と問いの片方ずつを言い換えた問題も学んだ条件です。00は元の文型、11は前提と問いを両方言い換えた初めての組み合わせ、22は両方とも未学習の表現です。</p>
+<p>Narrowの挿入文は0・10・16字。Wideでは2つの読点と「白い」の位置を動かして0・9・11・13・16・17・18字にしています。どちらも8例ずつの文字ごとの出現回数は同じです。Copyの付く条件とBothは97個の係数で、本文から写す割合を学習しました。</p>
+<p>表示された集計は上で選択した分野と試行の全件です。下の絞り込みは表示する例だけを変えます。読点を加えると語句の区切り方と入力の長さが同時に変わります。</p>
+</details>
+<footer>手元で生成した架空の人物の問題です。外部への通信はありません。</footer>
+</main>
+<script type="application/json" id="dataset">__DATA__</script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id),val=id=>get(id).value;
+const sets=JSON.parse(get("dataset").textContent);
+const el=(tag,cls="",value="")=>{const a=document.createElement(tag);a.className=cls;a.textContent=value;return a};
+const ready=sets.length>6;
+const aliases={past:"昔",record:"記録",memory:"記憶",sound:"犬の声",rain:"雨",new:"二つの14字"};
+const labels={Point:"名前と参照位置",Copy:"Point＋コピー",Cross:"文型の組み替え",Both:"Cross＋コピー",Narrow:"挿入文は3通りの長さ",NarrowCopy:"Narrow＋コピー",Wide:"挿入文は7通りの長さ",WideCopy:"Wide＋コピー"};
+const names=["Point","Copy","Cross","Both","Narrow","NarrowCopy","Wide","WideCopy"];
+const group=s=>s.Style+"-"+(s.Style==="22"?"new":s.Family);
+const pilot=s=>["past","record"].includes(s.Family);
+const desc=s=>(pilot(s)?"探索":"確認")+" · "+s.Style+" · "+aliases[group(s).split("-")[1]];
+const groups=new Map(sets.map(s=>[group(s),desc(s)]));
+function select(id,items,v){
+ const o=get(id);
+ o.replaceChildren(...items.map(([k,s])=>new Option(s,k)));
+ if(items.some(([k])=>String(k)===String(v)))o.value=v;
+}
+function questionSets(){
+ const items=sets.flatMap((s,i)=>group(s)===val("set")?[[i,s.N+"字　"+s.Gap]]:[]);
+ const s=sets[items[0][0]],probe=pilot(s),last=s.Family==="record";
+ select("a",items,items[+last][0]);select("b",items,items[+last+1][0]);
+ const choices=names.filter(k=>s.Answers[val("seed")][k]).map(k=>[k,k+" · "+labels[k]]);
+ select("left",choices,probe?"Point":"NarrowCopy");
+ select("right",choices,probe?"Copy":"WideCopy");
+ get("filter").value="all";refresh();
+}
+const matches=(r,q)=>r.reduce((n,a,i)=>n+(a===q.Gold[i]),0);
+const changed=(r,s)=>r.reduce((n,a,i)=>n+(a!==s[i]),0);
+function diff(a,b){
+ const x=Array.from(a),y=Array.from(b);
+ let start=0,end=0;
+ while(start<x.length&&x[start]===y[start])start++;
+ while(end<x.length-start&&end<y.length-start&&x[x.length-1-end]===y[y.length-1-end])end++;
+ return [x.slice(0,start).join(""),x.slice(start,x.length-end).join(""),x.slice(x.length-end).join("")];
+}
+function paragraph(pair,x,y){
+ const box=el("div","pad"),txt=el("p","headline");
+ const [pre,mid,post]=diff(x.Gap,y.Gap);
+ txt.append(pre);if(mid)txt.append(el("mark","",mid));txt.append(post);
+ box.append(el("small","",pair+"　"+x.N+"字"),txt);
+ return box;
+}
+const format=(x,n)=>(100*x/n).toFixed(1)+"%";
+function metric(title,n,denom,unit){
+ const box=el("div");
+ const track=el("div","fill"),fill=el("div","level");fill.style.width=format(n,denom);
+ track.append(fill);
+ box.append(el("small","",title),el("strong","",format(n,denom)),el("small","",n+" / "+denom+unit),track);
+ return box;
+}
+let one,two,list,cases;
+const replies=(s,k,i)=>s.Answers[val("seed")][k][i];
+const full=(i,k)=>[one,two].every(s=>matches(replies(s,k,i),cases[i])===4);
+function model(k,idx){
+ const box=el("section","pad model");
+ box.append(el("h2","",k+" · "+labels[k]));
+ for(const [j,s] of [one,two].entries()){
+  const col=el("div",j?"metric second":"metric");
+  const count=idx.map(i=>matches(replies(s,k,i),cases[i]));
+  const p=j?"B　":"A　";
+  col.append(metric(p+"4問とも正解",count.filter(n=>n===4).length,idx.length,"場面"),metric(p+"正解した問い",count.reduce((a,b)=>a+b,0),4*idx.length,"問"));
+  box.append(col);
+ }
+ const n=idx.reduce((a,i)=>a+changed(replies(one,k,i),replies(two,k,i)),0);
+ const good=idx.filter(i=>full(i,k)).length;
+ box.append(el("div","changes","答えの変化 "+n+" / "+4*idx.length+"問　両方で全問正解 "+good+" / "+idx.length+"場面"));
+ return box;
+}
+function refresh(){
+ const old=val("pick"),l=val("left"),r=val("right");
+ one=sets[+val("a")];two=sets[+val("b")];cases=one.Cases;
+ if(JSON.stringify(cases)!==JSON.stringify(two.Cases))throw Error("unpaired questions");
+ get("phrases").replaceChildren(paragraph("A",one,two),paragraph("B",two,one));
+ const mark=diff(one.Gap,two.Gap)[1],after=diff(two.Gap,one.Gap)[1];
+ get("what").textContent=one.Gap===two.Gap?"同じ挿入文を指定しています。":mark===""&&after==="、"?"Bでは読点を一つ足しました。":mark==="、"&&after===""?"Bでは読点を一つ取りました。":"色の付いた部分が異なります。";
+ const idx=cases.map((_,i)=>i).filter(i=>val("topic")==="全分野"||cases[i].Topic===val("topic"));
+ get("cards").replaceChildren(model(l,idx),model(r,idx));
+ list=idx.filter(i=>{
+  const a=replies(one,r,i),b=replies(two,r,i),q=cases[i];
+  return {all:true,change:changed(a,b)>0,win:matches(a,q)<4&&matches(b,q)===4,lose:matches(a,q)===4&&matches(b,q)<4,safe:!full(i,l)&&full(i,r),loss:full(i,l)&&!full(i,r),both:full(i,l)&&full(i,r)}[val("filter")];
+ });
+ select("pick",list.map(i=>[i,cases[i].Topic+" #"+i+"　"+cases[i].Fact[0]]),old);
+ show();
+}
+function show(){
+ const j=get("pick").selectedIndex,n=list.length;
+ get("browse").hidden=!n;get("prev").disabled=j<=0;get("next").disabled=j+1>=n;
+ get("caseCount").textContent=n?(j+1)+" / "+n+" 場面":"該当なし";
+ const box=get("sample");
+ if(!n){box.replaceChildren(el("p","empty","該当する例がありません。"));return}
+ const i=list[j],q=cases[i];
+ box.replaceChildren(el("div","answer-meta",q.Topic+" #"+i+"　挿入文だけをAとBで差し替えます。"));
+ for(let k=0;k<4;k++){
+  const row=el("section","question pad"),head=el("div","facts"),text=el("p");
+  text.append("問"+(k+1)+"　"+q.Fact[Math.floor(k/2)],el("span","insertion"," ［挿入文］ "),el("span","ask",q.Ask[k%2]));
+  head.append(text,el("b","factNote","正解　"+q.Gold[k]));
+  const cols=el("div","choices");
+  for(const key of [val("left"),val("right")]){
+   const col=el("div"),pair=el("div","out");
+   for(const [j,s] of [one,two].entries()){
+    const v=replies(s,key,i)[k],hit=v===q.Gold[k];
+    pair.append(el("b",hit?"correct":"wrong",(j?"B　":"A　")+(v||"空")+(hit?" ○":" ×")));
+   }
+   col.append(el("small","model-name",key),pair);cols.append(col);
+  }
+  row.append(head,cols);box.append(row);
+ }
+}
+const initialSeed=new URLSearchParams(location.hash.slice(1)).get("seed");
+select("seed",Object.keys(sets[0].Answers).map(s=>[s,"seed "+s]),initialSeed||(ready?"42":"77"));
+select("set",Array.from(groups),ready?"00-memory":"00-record");
+get("set").onchange=questionSets;
+for(const id of ["seed","topic","a","b","left","right","filter"])get(id).onchange=refresh;
+get("swap").onclick=()=>{const l=val("left");get("left").value=val("right");get("right").value=l;refresh()};
+get("pick").onchange=show;
+get("prev").onclick=()=>{get("pick").selectedIndex--;show()};
+get("next").onclick=()=>{get("pick").selectedIndex++;show()};
+questionSets();
+</script></body></html>

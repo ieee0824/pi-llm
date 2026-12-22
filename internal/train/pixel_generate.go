@@ -167,8 +167,12 @@ func loadPixel(path string) (*model, pixelCodec, error) {
 		return nil, c, fmt.Errorf("invalid pixel metadata")
 	}
 	if meta.QueryLoRA != "" || meta.FFNWidth != 0 {
+		// The staged model can also be exported before reaching width 320.
+		staged := meta.QueryLoRA == queryValue && meta.FFNWidth >= 8 &&
+			meta.FFNWidth <= 320 && meta.FFNWidth%8 == 0
+		wide := meta.FFNWidth == 322 && meta.QueryLoRA == ""
 		if c.Loop != "W2" || c.Mode != "A" || len(c.ids) != 4096 ||
-			(meta.FFNWidth != 0 && (meta.FFNWidth != 322 || meta.QueryLoRA != "")) ||
+			(meta.FFNWidth != 0 && !wide && !staged) ||
 			(meta.QueryLoRA != "" && !meta.QueryLoRA.valid()) {
 			return nil, c, fmt.Errorf("invalid Pixel W2 adaptation")
 		}

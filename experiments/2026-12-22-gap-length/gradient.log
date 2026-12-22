@@ -1,0 +1,14 @@
+=== RUN   TestGapLengthGradient
+Narrow gap=0 longestPrompt=42 rel=9.4852553e-07
+Narrow gap=10 longestPrompt=52 rel=9.325725e-07
+Narrow gap=16 longestPrompt=58 rel=1.0508415e-06
+Wide gap=0 longestPrompt=42 rel=9.4852553e-07
+Wide gap=9 longestPrompt=51 rel=1.150274e-06
+Wide gap=11 longestPrompt=53 rel=9.382543e-07
+Wide gap=13 longestPrompt=55 rel=9.6714532e-07
+Wide gap=16 longestPrompt=58 rel=9.393009e-07
+Wide gap=17 longestPrompt=59 rel=9.7441281e-07
+Wide gap=18 longestPrompt=60 rel=1.0445189e-06
+--- PASS: TestGapLengthGradient (42.09s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	42.544s

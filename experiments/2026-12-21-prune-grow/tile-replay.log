@@ -1,0 +1,10 @@
+=== RUN   TestPruneGrowTileReplay
+2026-12-21T19:01:20+09:00 Target-42 1280 f=320 train=6.05331 119.41s
+2026-12-21T19:03:19+09:00 Target-42 1536 f=320 train=5.89622 119.41s
+2026-12-21T19:05:11+09:00 Target-42 1792 f=320 train=5.84184 111.25s
+2026-12-21T19:07:00+09:00 Target-42 2048 f=320 train=5.74979 109.62s
+reference 70bb2a2d09a273d665c97617938b066904c1af5a9bcfd69d6172b4c5fb3d9d9b
+replayed  70bb2a2d09a273d665c97617938b066904c1af5a9bcfd69d6172b4c5fb3d9d9b
+--- PASS: TestPruneGrowTileReplay (460.56s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	461.198s

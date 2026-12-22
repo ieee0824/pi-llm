@@ -1,0 +1,10 @@
+=== RUN   TestContextReuseLoss
+type=A normal=384 answer=8 negative=0 grad_rel=1.01964416e-06
+type=A normal=384 answer=8 negative=4 grad_rel=1.10113963e-06
+type=B normal=384 answer=12 negative=0 grad_rel=1.0592011e-06
+type=B normal=384 answer=12 negative=4 grad_rel=1.13930675e-06
+type=D normal=384 answer=12 negative=0 grad_rel=1.02320491e-06
+type=D normal=384 answer=12 negative=4 grad_rel=1.10228609e-06
+--- PASS: TestContextReuseLoss (20.05s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	20.385s

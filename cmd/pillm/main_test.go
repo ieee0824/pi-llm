@@ -10,6 +10,15 @@ import (
 )
 
 func root(t *testing.T) { t.Helper(); t.Chdir("../..") }
+func TestPixelCharacterCount(t *testing.T) {
+	for _, args := range [][]string{{}, {"2"}, {"0", "missing", "猫"}, {"x", "missing", "猫"}, {"4", "missing", "猫", "extra"}, {"4", "--gate", "file"}, {"4", "--unknown", "file", "test", "猫"}, {"4", "--gate", "", "test", "猫"}} {
+		err := run(append([]string{"pixel", "--chars"}, args...))
+		if err == nil || !strings.Contains(err.Error(), "--chars") {
+			t.Errorf("invalid count or usage %q: %v", args, err)
+		}
+	}
+}
+
 func TestKin(t *testing.T) {
 	got, e := kinPrompt([]string{"本:持ち主:太郎", "太郎:親:結衣", "結衣:場所:玄関"}, "本:持ち主:親:場所")
 	if e != nil || got != ":00a00300f00300801100800e01001501001100f00a\n" {
@@ -144,6 +153,59 @@ func TestModelWire(t *testing.T) {
 	for _, args := range [][]string{{"--cpu"}, {"--load-model"}, {"--cpu", "--qpu"}, {"--cpu", "--ping"}, {"--load-model", "m", "--length", "20"}, {"--load-model", "m", "--replay"}, {"--qpu", "x"}} {
 		if usb(args) == nil {
 			t.Fatal(args)
+		}
+	}
+}
+
+func TestWeightedRecallArguments(t *testing.T) {
+	for _, opts := range [][]string{
+		{"--recall-weights"}, {"--recall-weights", ""},
+		{"--recall-weights", "f", "--gate", "g"},
+		{"--gate", "g", "--recall-weights", "f"},
+		{"--recall-weights", "f", "--dampen"},
+		{"--dampen", "--recall-weights", "f"},
+		{"--recall", "0.06,12", "--recall-weights", "f"},
+		{"--recall-weights", "f", "--recall", "0.06,12"},
+		{"--recall-weights", "--dampen"},
+	} {
+		a := append([]string{"pixel", "--chars", "4"}, opts...)
+		if err := run(append(a, "missing", "山空")); err == nil || !strings.Contains(err.Error(), "usage:") {
+			t.Errorf("invalid flags %q: %v", opts, err)
+		}
+	}
+	err := run([]string{"pixel", "--chars", "4", "--recall-weights", "missing-weights", "missing", "山空"})
+	if err == nil || !strings.Contains(err.Error(), "missing-weights") {
+		t.Fatalf("weights file not used: %v", err)
+	}
+}
+
+func TestRecallArguments(t *testing.T) {
+	for _, v := range []string{"", "0.2", "0.2,12,3", "abc,3", "0.1,x", "NaN,3", ".1,+Inf", "1.5,30"} {
+		err := run([]string{"pixel", "--chars", "3", "--recall", v, "missing", "日本語"})
+		if err == nil || !strings.Contains(err.Error(), "--recall") {
+			t.Fatal("bad memory", v, err)
+		}
+	}
+}
+
+func TestDampenArguments(t *testing.T) {
+	for _, a := range [][]string{
+		{"--dampen"}, {"--dampen", "--dampen", "missing", "猫"},
+		{"--dampen", "--gate", "file", "missing", "猫"},
+		{"--gate", "file", "--dampen", "missing", "猫"},
+		{"--recall", "0.06,12", "--dampen", "missing"},
+	} {
+		if err := run(append([]string{"pixel", "--chars", "4"}, a...)); err == nil || !strings.Contains(err.Error(), "usage:") {
+			t.Fatalf("%v: %v", a, err)
+		}
+	}
+	for _, a := range [][]string{
+		{"--dampen", "missing", "猫"},
+		{"--recall", "0.06,12", "--dampen", "missing", "猫"},
+		{"--dampen", "--recall", "0.06,12", "missing", "猫"},
+	} {
+		if err := run(append([]string{"pixel", "--chars", "4"}, a...)); err == nil || !strings.Contains(err.Error(), "missing") {
+			t.Fatalf("%v: %v", a, err)
 		}
 	}
 }

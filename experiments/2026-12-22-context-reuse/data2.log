@@ -1,0 +1,12 @@
+=== RUN   TestContextReuseData
+train groups=1024 pairs=676 longest=58 hash=a31143459b21706b75f1ca5f967c5505dc6a9eb725a84c77bdb9d99fba097e34
+dev groups=384 pairs=80 longest=61 hash=a9bff50bb3cf723557144516cbea689c68ef96f6230c8d75cf6d2a7849e7297d
+test groups=384 pairs=80 longest=61 hash=534344ea25ec2294fe8c43e8c7893e75b0e259f086b8ce626ef3bba7b502aa87
+reserve groups=384 pairs=80 longest=61 hash=dfb9c49a8b6790a1806476c1261157d7058f919ed8a29a3a838919fba85de27e
+train groups=1024 pairs=676 longest=58 hash=a31143459b21706b75f1ca5f967c5505dc6a9eb725a84c77bdb9d99fba097e34
+dev groups=384 pairs=80 longest=61 hash=a9bff50bb3cf723557144516cbea689c68ef96f6230c8d75cf6d2a7849e7297d
+test groups=384 pairs=80 longest=61 hash=534344ea25ec2294fe8c43e8c7893e75b0e259f086b8ce626ef3bba7b502aa87
+reserve groups=384 pairs=80 longest=61 hash=dfb9c49a8b6790a1806476c1261157d7058f919ed8a29a3a838919fba85de27e
+--- PASS: TestContextReuseData (0.05s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	0.500s

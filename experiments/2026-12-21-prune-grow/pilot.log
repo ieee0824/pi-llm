@@ -1,0 +1,15 @@
+=== RUN   TestPruneGrowPilot
+parity f=128 params=723012 loss=5.395561384347047e-07 grad=8.808387983309662e-07
+timing f=128 4x64 arena=131MiB 0.10811s/step 2368.05 chars/s
+timing f=128 8x64 arena=258MiB 0.19051s/step 2687.48 chars/s
+parity f=112 params=699972 loss=6.469923938823285e-07 grad=5.726108493310942e-07
+parity f=192 params=815172 loss=4.351586362361104e-07 grad=8.933118765316038e-07
+parity f=168 params=780612 loss=9.987032711933352e-08 grad=1.0290497821489723e-06
+parity f=256 params=907332 loss=6.171427529011453e-07 grad=9.307678660250429e-07
+parity f=224 params=861252 loss=6.210374756676629e-07 grad=7.705115372600266e-07
+parity f=320 params=999492 loss=6.528603115896203e-07 grad=1.1216722662476207e-06
+timing f=320 4x64 arena=154MiB 0.14618s/step 1751.30 chars/s
+timing f=320 8x64 arena=300MiB 0.25901s/step 1976.73 chars/s
+--- PASS: TestPruneGrowPilot (15.54s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	16.090s

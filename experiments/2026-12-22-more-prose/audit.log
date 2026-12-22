@@ -1,0 +1,28 @@
+=== RUN   TestMoreProseRanges
+--- PASS: TestMoreProseRanges (0.00s)
+=== RUN   TestMoreProseAudit
+Again Wiki 49152 2451633
+Again Book 49152 4908680
+New Wiki 49152 7366209
+New Book 49152 9823785
+test Wiki 128 9830185
+test Book 128 9836585
+reserve Wiki 128 9842985
+reserve Book 128 9849385
+42 Again e96c4b843b41ae5013054d1d707a89e54e7bd41bb12981aa5613f39509b2eace 6291456
+42 New 790233943f620293b26c1e8981aed3af0877b443e90db72f5cc42f94c6b0f105 6291456
+77 Again 3e7f78609aea07fdd9e941b4ab3764bc120829f2364111fcc1b5b004368904ba 6291456
+77 New 9afea763ff220e6a84ed2084324686413f29348730acb952592f9d8c2b3b82f1 6291456
+123 Again 40f7243f6f66d47e5da6b1310515b94ac37ce84cb2845adb11f2476507d468a3 6291456
+123 New c3b821837118d2713a64ef3d700aeb5bcb39718a7250565b9fe87d4dab7cf6bb 6291456
+--- PASS: TestMoreProseAudit (5.51s)
+=== RUN   TestMoreProseIndex
+--- PASS: TestMoreProseIndex (0.00s)
+=== RUN   TestMoreProseYear
+--- PASS: TestMoreProseYear (0.00s)
+=== RUN   TestMoreProseVerdict
+--- PASS: TestMoreProseVerdict (0.00s)
+=== RUN   TestMoreProseSchedule
+--- PASS: TestMoreProseSchedule (0.00s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	6.248s

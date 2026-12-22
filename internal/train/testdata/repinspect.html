@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>同じ書き出しの続き | pi-llm 実験ノート</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f1;--panel:#fff;--ink:#172924;--sub:#50645e;--line:#c9d4cd;--quiet:#e7eee8;--green:#026653;--orange:#a74b19;--marked:#f9e1be;--dupe:#865293;--negative:#a33423}
+@media(prefers-color-scheme:dark){:root{--bg:#141e1c;--panel:#1b2a26;--ink:#f0f4ef;--sub:#bdccc6;--line:#445750;--quiet:#263c35;--green:#86debf;--orange:#ffb17b;--marked:#62401e;--dupe:#e2aef8;--negative:#ff9d94}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 "Hiragino Sans",system-ui,sans-serif;font-feature-settings:"tnum"}main{max-width:1024px;margin:auto;padding:28px clamp(14px,4vw,42px) 40px}header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,3vw,30px);font-family:"Hiragino Mincho ProN",serif;letter-spacing:.02em;font-weight:600}h2{font-size:16px}h3{font-size:14px}.kicker{font:600 12px/1.7 ui-monospace,monospace;color:var(--green);letter-spacing:.09em;margin-bottom:4px}.note,small,footer{font-size:13px;color:var(--sub)}button,select{background:var(--panel);color:var(--ink);font:inherit;min-height:40px;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:6px 10px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover,select:hover{border-color:var(--green)}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--dupe);outline-offset:3px}nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}nav{margin:20px 0 10px}.row.between{justify-content:space-between}.fields{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0}label{display:grid;color:var(--sub);gap:3px;font-size:13px;min-width:0;max-width:100%}label select{font-size:15px}label.grow{flex:1 1 11rem}.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.pad{padding:16px 20px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:0}.columns>*{min-width:0}.columns>*+*{border-left:1px solid var(--line)}.summary{margin:4px 0 7px}.metrics{display:grid;gap:5px;grid-template-columns:1.2fr 1fr .9fr}.metrics strong{display:block;color:var(--ink);font-size:clamp(18px,2.1vw,23px);line-height:1.4}.metrics small{display:block;line-height:1.5}.badge{font-size:12px;font-weight:600;color:var(--green);letter-spacing:.02em}#change{font-size:14px;color:var(--sub);min-height:24px}#entries{margin-top:16px;border-top:1px solid var(--line);padding-top:2px}.selector{display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:9px 0}.selector select{flex:1 1 18rem;max-width:100%;font-size:14px}.quote{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;line-height:1.94;letter-spacing:.025em;overflow-wrap:anywhere;white-space:pre-wrap}.opening{padding:13px 20px;background:var(--quiet);border-bottom:1px solid var(--line)}.opening small{font-size:12px}.opening .quote{font-size:19px}.sample h3{margin-bottom:6px}.measure{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;color:var(--sub);font-size:13px}mark,.recurring{background:var(--marked);color:var(--ink);border-radius:2px}.duplicate{text-decoration-line:underline;text-underline-offset:.29em;text-decoration-thickness:2px;text-decoration-color:var(--dupe);text-decoration-skip-ink:none}.key{display:flex;gap:7px 17px;flex-wrap:wrap;margin-top:11px;color:var(--sub);font-size:13px}.key mark{padding:0 5px}.correct{color:var(--green);font-weight:600}.wrong{color:var(--negative)}.question{border-bottom:1px solid var(--line)}.question:last-child{border-bottom:none}.question p{font-size:16px;margin-bottom:8px;overflow-wrap:anywhere}.responses{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.responses b{font-size:17px;display:block;overflow-wrap:anywhere}.responses small{display:block;line-height:1.45}.answer-meta{background:var(--quiet);border-bottom:1px solid var(--line);padding:10px 20px;font-weight:600}details{margin-top:20px;font-size:14px;border-top:1px solid var(--line);padding:14px 2px;color:var(--sub)}summary{cursor:pointer;color:var(--ink);font-weight:500}details p{margin:8px 0}.empty{text-align:center;padding:28px}footer{margin-top:5px}#browse{min-width:0}.switch{align-self:end}#sample{scroll-margin-top:12px}[hidden]{display:none!important}
+@media(max-width:720px){main{padding-top:16px}.columns{grid-template-columns:1fr}.columns>*+*{border-left:0;border-top:1px solid var(--line)}.pad{padding:12px 14px}.opening,.answer-meta{padding:11px 14px}.fields label.grow{flex-basis:calc(50% - 30px)}label select,select,button{min-height:44px;font-size:16px;padding-inline:7px}.selector select{order:-1;flex-basis:100%}.quote{font-size:18px;line-height:1.85}nav button{font-size:14px;flex-grow:1}#meta{font-size:12px}.metrics small{font-size:12px}.sample h3{font-size:13px}.responses small{font-size:12px}.row.between{gap:5px}}
+@media(max-width:440px){.fields label.grow{flex-basis:100%}.fields .switch{display:none}.responses b{font-size:16px}h1{font-size:21px}.metrics strong{font-size:18px}nav{gap:6px;margin-top:12px}nav button{font-size:13px;min-height:40px}}
+[hidden]{display:none!important}.responses>div{min-width:0;overflow-wrap:anywhere}.responses small+small,.responses b+small{margin-top:4px}
+@media(min-width:761px){main{padding-top:17px}nav{margin:12px 0 8px}.pad{padding:12px 17px}.fields{margin:8px 0}#entries{margin-top:11px}.opening{padding:9px 17px}.quote{line-height:1.77}nav button{font-size:14px}.measure{padding-top:7px;margin-top:7px}}
+@media(max-width:480px){.fields label{flex-basis:100%}.metrics{grid-template-columns:1.14fr .99fr 1fr}.metrics>div{min-width:0;overflow-wrap:anywhere}.metrics small,.responses small{font-size:12px}nav button{min-height:44px}}
+.outside{color:var(--sub);font-size:.9em}.inside{background:var(--quiet)}
+.story .responses b{font-size:16px;line-height:1.75}.story .responses{gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.story .responses{grid-template-columns:1fr;gap:8px}.story .responses div{border-left:2px solid var(--line);padding-left:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div id="modelSize" class="kicker">PI-LLM · 999,492 PARAMETERS</div><h1 id="heading">同じ書き出しの続き</h1></div>
+<label>試行<select id="seed"></select></label>
+</header>
+<nav id="tabs" aria-label="比較する試験"></nav>
+<p class="note" id="intro"></p>
+<div class="fields">
+<label class="grow">比較元<select id="before"></select></label>
+<button id="swap" class="switch" aria-label="比較元と比較先を入れ替える">⇄</button>
+<label class="grow">比較先<select id="after"></select></label>
+<label id="zone" hidden>比較区間<select id="part"><option value="0">冒頭 1〜48字</option><option value="1">中盤 41〜88字</option><option value="2" selected>後半 81〜128字</option><option value="3">全文 1〜128字</option></select></label>
+<label>集計対象<select id="source"></select></label>
+<label id="findBox">反復の見方<select id="find"><option value="cycle">短い周期</option><option value="phrase">同じ12字以上が2か所</option><option value="miss">短い周期なしで12字以上が2か所</option></select></label>
+</div>
+<p class="note" id="findNote" hidden>追加分析です。選択区間の中で離れていても、重ならない2か所で12字以上が一致すれば拾います。名前や引用など意図した繰り返しも含みます。色は最長の一致箇所を示します。</p>
+<div class="columns pane summary" id="summary"></div>
+<div id="change"></div>
+<section id="entries">
+<div class="fields">
+<label class="grow">表示する例<select id="subset"></select></label>
+<label id="sortbox" class="grow">並べ方<select id="sort"><option value="row">資料の順</option><option value="less">重複4字が減った順</option><option value="more">重複4字が増えた順</option></select></label>
+<small id="tally"></small></div>
+<div class="selector" id="browse">
+<button id="prev">前の例</button><select id="pick" aria-label="個別の例"></select><button id="next">次の例</button>
+</div>
+<div id="sample" aria-live="polite"></div>
+<div id="legend" class="key"><span><mark id="legendMark">最初に検出した周期</mark></span><span class="duplicate">既に出た4字の末尾</span><span>同じ部分に両方が付くこともあります</span></div>
+</section>
+<details><summary>条件と数え方</summary>
+<p>幅96、5層を2周するWhiteMatter。最初の学習は12,288更新。<span id="budget"></span>どのモデルも1位の字を選びます。各集計は選んだ1試行と資料に対応し、下の「表示する例」で絞っても分母は変わりません。</p>
+<p id="naturalInfo">自然文は先頭の16字を読み、48字を出力しました。周期は2〜16字が3回続くか、1字が6回続くと検出します。最初の1回分から色を付け、同じ並びが続いた分も含めます。重複4字は45か所のうち、同じ4字が既に現れている位置の割合です。BPCは正しい前文から原文64字を予測したときの平均損失で、小さいほど良好です。</p>
+<p id="qaInfo">人物の問いは名前と句点を自力で出すと正答。前提の入れ替えと問いの入れ替えを交差させた4問で一組です。Eは補助教材になかった人名で、FはEと同じ人名のまま言い回しも変更。生成は句点か3字までです。</p>
+<p id="armsInfo"></p>
+</details>
+<footer>Mac 上の保存済み実験。出力は事実と異なる場合があります。表示中の文面は端末内に留まります。</footer>
+</main>
+<script type="application/json" id="dataset">__DATA__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const report = JSON.parse(get("dataset").textContent);
+const adaptive=!!report.Adaptive;
+const isMemory=!!report.Cache||adaptive;
+const detail=arm=>report.Adaptive[panel.ID][val("seed")][arm];
+const isOutput=report.Panels[0].ID.startsWith("out-");
+const isReuse=!!report.Reuse;
+const isDistance=isReuse&&report.Panels[0].Arms.includes("Far");
+const perSource=(isOutput||isMemory)?report.Panels[0].Prompts.length/2:128;
+const isCross=!!report.Copy;
+const isStory=report.Panels[0].ID==="story";
+document.body.classList.toggle("story",isStory);
+const titles = {"out-Calm":"反復対策を学習した後","out-New":"反復対策を学習する前","memory-New":"地の文を追加","memory-Base":"最初の学習","memory-Calm":"反復対策も追加",story:"128字の通常文",trigger:"「その時、」の後",recombination:"通常文への影響",long:"128字の追試",natural:"通常文への影響",test:"反復の主試験", reserve:"反復の追試", fresh:"重複4字の試験", qa:isStory?"貸し借りの二文":report.Focus?"人名の選択と参照位置":"人物の問い","prose-test":"読み直しと新規文","prose-reserve":"新規文の追試"};
+const names = {Fit:"一定割合を学習",Switch:"1字ごとに割合を変える",Far:"離れていれば許す",Near:"近ければ許す",Late:"長い一致から抑える",Once:"短い語は一度だけ再利用",Gold:"実際の原文",Soft:"出力の重複を抑える",Mix:"入力の参照＋重複を抑える",Old:"既存の系列罰則",Raw:"そのまま",Count:"書き出しの文字頻度",Key:"似た状態を参照",Slide:"自分で書いた字も参照",Calm:"反復を抑える", Script:"二文を教える", Locate:"二文と位置を教える", Relay:"位置＋コピー", Copy:"位置＋コピー", Cross:"文型を組み替える", Both:"組み替え＋コピー", Point:"名前と位置を教える",Write:"名前を教える",Base:"追加学習前", Plain:"通常文", Fixed:"最初の失敗例", Refresh:"失敗例を更新", Role:"人物の教材", Joint:"人物＋失敗例を更新", Again:"既読をもう一度",New:"新しい文章", Span:"重複4字", Replay:"新旧の失敗例", SpanReplay:"重複4字＋新旧の例"};
+const kinds = isStory?{U:"初見名",K:"既知名",O:"初めての品物",S:"前提の語順",T:"期限の表現",L:"長い挿入文"}:isCross?Object.fromEntries(["U","K"].flatMap(k=>["00","01","10","11","22"].map((s,i)=>[k+s,(k==="U"?"初見名":"既知名")+"・"+["基本形","問いを変更","前提を変更","両方変更","新しい表現"][i]]))):{A:"一文字の人名", B:"二文字の人名", C:"頭の字が同じ", D:"末尾の字が同じ", E:"初めての人名", F:"初めての人名と言い換え"};
+const naturalFilters = {all:"すべて", resolved:"反復が消えた", induced:"反復が新たに出た", both:"両方とも反復した", neither:"どちらも反復しなかった"};
+const triggerFilters = {all:"すべて",resolved:"教材の型が消えた",induced:"教材の型が新たに出た",both:"両方に教材の型が出た",neither:"どちらにも型が出なかった"};
+const qaFilters = isStory?{all:"すべて", resolved:"4本とも一致するようになった", induced:"4本一致から外れた", both:"両方とも不一致あり", neither:"どちらも4本一致"}:{all:"すべて", resolved:"4問正解になった", induced:"4問正解から外れた", both:"両方とも誤答あり", neither:"どちらも4問正解"};
+const el=(type,cls="",label="")=>{const o=document.createElement(type);o.className=cls;o.textContent=label;return o};
+const val=id=>get(id).value;
+const pct=x=>(100*x).toFixed(1)+"%";
+const sum=(idx,fn)=>idx.reduce((v,i)=>v+fn(i),0);
+const label=arm=>arm+" · "+names[arm];
+function options(id,items,preferred){
+ const node=get(id),frag=document.createDocumentFragment();
+ for(const [key,title] of items)frag.append(new Option(title,key));
+ node.replaceChildren(frag);
+ if(preferred!==undefined&&items.some(([key])=>String(key)===String(preferred)))node.value=preferred;
+}
+const phraseFilters = {all:"すべて",resolved:"比較元だけで一致",induced:"比較先だけで一致",both:"両方で一致",neither:"どちらもなし"};
+const missFilters = {all:"すべて",resolved:"比較元だけが該当",induced:"比較先だけが該当",both:"両方が該当",neither:"どちらも該当なし"};
+const thirds=()=>isReuse&&val("find")==="third";
+const finding=()=>!thirds()&&!trigger&&!qa&&val("find")!=="cycle";
+const isMatch=r=>thirds()?r.third.size>0:finding()?r.Phrases[0][2]>=12&&(val("find")!=="miss"||!r.Period):r.Period>0;
+const filters=()=>thirds()?missFilters:qa?qaFilters:trigger?triggerFilters:!finding()?naturalFilters:val("find")==="miss"?missFilters:phraseFilters;
+function applyFinding(){
+ get("findNote").hidden=!finding();
+ get("legendMark").textContent=thirds()?"同じ4字の3回目以降の末尾":finding()?"最長の一致箇所（12字以上）":"最初に検出した周期";
+ options("subset",Object.entries(filters()));
+}
+let isLong=false,trigger=false;
+const ranges=[[0,48],[40,88],[80,128],[0,128]];
+const span=()=>isLong?ranges[+val("part")]:trigger?[0,32]:isMemory?[0,64]:[0,48];
+function thirdPositions(text){
+ const [lo,hi]=span(),runes=Array.from(text),seen=new Map(),ends=new Set();
+ for(let j=lo+3;j<hi;j++){
+  const key=runes.slice(j-3,j+1).join(""),n=seen.get(key)||0;
+  if(n>=2)ends.add(j);
+  seen.set(key,n+1);
+ }
+ return ends;
+}
+function selected(data,arm){
+ if(!isLong)return data;
+ return data.map((r,i)=>{
+  const [Start,Period,End,Dup4]=r.Pieces[+val("part")];
+  const third=isReuse?thirdPositions(r.Text):null;
+  if(isReuse&&val("part")==="3"&&third.size!==report.Reuse[val("seed")][i].Third[panel.Arms.indexOf(arm)])throw Error("third count mismatch");
+  return {third,Text:r.Text,Start,Period,End,Dup4,Any:r.Period>0,Phrases:[r.Phrases[+val("part")]]};
+ });
+}
+let panel,qa=false,rows=[],left,right,judgements=[];
+function choose(p){
+ panel=p;
+ qa=p.ID==="qa";
+ isLong=isOutput||p.ID==="long"||p.ID==="story";
+ trigger=p.ID==="trigger";
+ for(const tab of get("tabs").children)tab.setAttribute("aria-pressed",tab.dataset.panel===p.ID);
+ get("heading").textContent=qa?"二人のうち、どちらですか":"同じ書き出しの続き";
+ get("intro").textContent=qa?"同じ二人の役割や問いを変えた4問です。選択肢は与えず、人名と句点を出せたかを調べます。":"同じ16字を読ませて48字を書かせました。どの書き出しで反復が消えて、どこで新たに出たかを確認できます。";
+ get("zone").hidden=!isLong;
+ if(isLong){
+  get("heading").textContent="反復はいつ始まるか";
+  get("intro").textContent="同じ書き出しから128字を生成。比較区間を変えると、同じ文章の冒頭・中盤・後半それぞれで反復を数え直します。";
+  get("naturalInfo").textContent="書き出しは16字。選んだ範囲内で、2〜16字の3連続、または同じ字の6連続を反復とします。重複4字も選択範囲内で数えます。「全文の短い周期」だけは常に128字が対象です。";
+ }
+ const arms=qa?Object.keys(report.Replies[val("seed")]):p.Arms;
+ const comparisons={long:["Plain","Fixed"],test:["Plain","Fixed"],reserve:["Role","Joint"],fresh:["Refresh","SpanReplay"],natural:["Write","Point"],qa:report.Focus?["Write","Point"]:["Plain","Joint"],"prose-test":["Again","New"],"prose-reserve":["Again","New"]};
+ if(isCross){
+  comparisons.recombination=["Point",arms.includes("Both")?"Both":"Copy"];
+  comparisons.qa=["Point","Copy"];
+  get("modelSize").textContent="PI-LLM · 999,492 / 999,589 PARAMETERS";
+  if(qa) get("heading").textContent="名前を組み替えても追えるか";
+ }
+ if(isStory){
+  comparisons.story=["New","Calm"];
+  comparisons.trigger=["Calm","Relay"];
+  comparisons.qa=["Locate","Relay"];
+  get("modelSize").textContent="PI-LLM · 999,492 / 999,589 PARAMETERS";
+  if(qa){
+   get("heading").textContent="傘を返すのは、どちらの人か";
+   get("intro").textContent="人の役割と返却日を入れ替えた4本。返却日には借り手が返し、期限を過ぎたら貸し手が催促します。二文目の反応まで手本と一致したかを調べます。";
+  }
+  if(trigger){
+   get("heading").textContent="関係のない話でも傘を返すのか";
+   get("intro").textContent="通常文の16字に「。その時、」を足して32字を生成。貸し借りの教材で使った言い回しが混じった例を探せます。";
+   get("naturalInfo").textContent="冒頭8字が「□□は□□に□を」の形か、文中に「を返した。」「を返すように言った。」「はそれを受け取った。」「はうなずいた。」のどれかがあれば教材の型と数えます。偶然の一致も含みます。周期は2〜16字の3連続または同じ字の6連続、重複4字の分母は1本につき29か所です。";
+  }
+ }
+ if(isMemory){
+  comparisons[p.ID]=["Key","Slide"];
+  get("heading").textContent="自分で書いた字も覚えておくと？";
+  get("intro").textContent="同じ32字を読んで64字を生成。Keyは書き出しの31か所を参照し、Slideは一字書くたびに一番古い記憶を入れ替えます。";
+  get("naturalInfo").textContent="1字の6連続か2〜16字の3連続があれば反復と数えます。64字のうち4字窓は61か所。重複4字では生成文の中で同じ4字が再び出た場所を、入力と共通の4字では書き出しにも同じ4字がある場所を数えます。";
+ }
+ if(isOutput){
+  comparisons[p.ID]=["Key","Mix"];
+  get("part").value="3";
+  get("heading").textContent="書いた文をまた書いてしまう";
+  get("intro").textContent="同じ32文字を読み、128文字の続きを生成しました。入力から言葉を思い出す方法に、自分で書いた並びを繰り返しにくくする処理を加えます。比較先で Gold を選ぶと原文も読めます。";
+  get("naturalInfo").textContent="入力を除いた選択区間で、2〜16字の3連続、または同じ字の6連続を短い周期として数えます。全文の短い周期は常に128字が対象です。重複4字は同じ4文字が既に区間内に現れた箇所の割合です。";
+  get("findNote").textContent="区間内で同じ連続12字以上が重ならない2か所にあれば拾います。色は最長の一致箇所。引用や名前を意図的に繰り返した場合も含みます。";
+ }
+ if(isReuse){
+  comparisons[p.ID]=["Mix","Once"];
+  get("heading").textContent="もう一度だけ書いてもいい？";
+  get("intro").textContent="同じ32文字の続きで、短い語句の2回目を許してみました。マーカーは同じ4字が3回目以降に現れた末尾。別に、原文どおりに繰り返せたかも示します。";
+  get("naturalInfo").textContent="各方式で128字を自力で生成。重複は比較区間の中で数え直します。4字の2回目から下線、3回目からは色も付けます。短い周期は同じ1字の6連続か、同じ2〜16字の3連続です。";
+  options("sort",[["row","資料の順"],["less","3回目以降が減った順"],["more","3回目以降が増えた順"]]);
+  get("find").append(new Option("同じ4字が3回以上","third"));
+ }
+ if(isDistance){
+  comparisons[p.ID]=["Mix","Far"];
+  get("heading").textContent="離れていれば、もう一度書いてもいい？";
+  get("intro").textContent="出力中で同じ4字がもう一度出るとき、末尾どうしが17字以上離れている場合だけ扱いを変えました。原文を使った次字の試験と、自力で128字を書いた試験を見比べます。";
+  get("naturalInfo").textContent="上の反復は各方式で128字を自力で書いた場合です。選択区間の中で2〜16字の3連続または1字の6連続を短い周期として数えます。同じ4字が再登場したら末尾に下線を付けます。";
+ }
+ if(adaptive){
+   comparisons[p.ID]=["Key","Switch"];
+   get("heading").textContent="いつ書き出しを思い出すか";
+   get("modelSize").textContent="PI-LLM · 999,492 + 0 / 1 / 7 PARAMETERS";
+   get("intro").textContent="同じ32文字を読んで64文字を生成。書き出しの言葉を、毎回同じ割合で候補に加えるか、文字ごとに判断するかを比べます。";
+ }
+ if(qa&&!report.Focus&&!isStory&&!isCross&&arms.includes("Role"))comparisons.qa=["Role","Joint"];
+ const [a,b]=comparisons[p.ID],list=arms.map(k=>[k,label(k)]);
+ options("before",list,arms.includes(a)?a:"Plain");
+ options("after",list,arms.includes(b)?b:arms.at(-1));
+ options("source",qa?[...(isCross||isStory?[]:[["main","主試験 A〜D"]]),...Object.keys(kinds).map(k=>[k,k+" · "+kinds[k]]),["all",isStory?"全条件 U・K・O・S・T・L":isCross?"全条件 K・U":"全条件 A〜F"]]:[["all","両方の資料"],["wiki","日本語Wikipedia"],["book","青空文庫"]]);
+ get("findBox").hidden=qa||trigger;
+ get("find").value=isDistance?"cycle":isReuse?"third":isOutput?"phrase":"cycle";
+ applyFinding();
+ get("sort").value="row";
+ get("sortbox").hidden=get("legend").hidden=qa;
+ get("qaInfo").hidden=!qa;
+ get("naturalInfo").hidden=qa;
+ get("budget").textContent=report.Focus?"WriteとPointは通常文1,572,864字と人物問題16,384問で4,096更新しています。比較用のFixedとJointは1,024更新です。":arms.includes("Again")?"読み直しと新規文の追加は両条件で6,291,456字、12,288更新です。":"反復と人物の追加学習に通常文393,216字を1,024更新で使いました。";
+ get("armsInfo").textContent=report.Focus?"Writeは正しい名前と句点を学習。Pointでは1個の注意ヘッドに正しい文字の位置も教えます。推論時に位置や正解は渡しません。FixedとJointは前の実験で失敗例を使った条件で、Jointには人物の教材も含みます。"+(qa?"正しい位置への注意の割合は、正しい前文を与えて別に測っています。★はその位置の確率が最も高かった場合です。":""):arms.includes("Again")?"AgainとNewは同じ出発点から、同じ文字数を同じ順番の資料配分で追加学習しました。":arms.map(label).join("　")+"。Fixedは追加学習前のモデルで負例を作成。Refreshは256更新ごとに作り直します。"+(p.ID==="fresh"?"Replayは2区間目から過去に採った例も使います。Spanは連続した周期に限らず、4字の並びが再び現れた箇所を探します。":"");
+ if(isCross){
+  get("budget").textContent="同じ4文字で、教材にあった名前の新しいペア（K）と、その2人の末字を交換した初見の名前（U）を作っています。どちらも全24組です。";
+  get("qaInfo").textContent="数字の左は前提、右は問い。0は基本形、1は言い換え、2は新しい表現です。各場面では名前と問いを交換した4問を生成。名前に続く句点までが正解です。";
+  get("armsInfo").textContent="Pointは名前の文字と位置を学習。CopyはPointに97個の係数を足し、必要に応じて本文から文字を写します。"+(arms.includes("Both")?"Crossは文型00、01、10を学習し、BothはCrossにコピーを加えます。":"")+(qa?" ★は正しい位置が1位のとき。コピーの%は過去の文字に配った確率の合計です。いずれも正しい前文を与えたときの値です。":"");
+ }
+ if(isStory){
+  get("budget").textContent="Newは新しい文章でさらに12,288更新。Calm・Script・LocateはNewから2,048更新し、通常文786,432字と反復の失敗例を使います。";
+  get("qaInfo").textContent="Kは個々の名前が既知、Uは同じ漢字で作った初見の名前です。O・S・T・LはUから1条件だけを変更。人物と期限を一つずつ入れ替え、二つ目の句点か32字まで自力で生成しています。採点は手本との文字単位の完全一致です。ほかの自然な結末も不一致になります。";
+  get("armsInfo").textContent="Calmは通常文と失敗例のみ。Scriptは物語8,192本を追加。Locateは人物と品物の文字を参照する位置も教えます。RelayはLocateに97個の係数を加え、前に出た文字を直接写す割合を学習します。";
+ }
+ if(isMemory){
+  const base=p.ID.split("-")[1];
+  get("budget").textContent=base==="Base"?"":base==="New"?"Newは別の文章でさらに12,288更新。":"Calmは新しい文章で12,288更新した後、反復を抑える学習を2,048更新。";
+  get("armsInfo").textContent="Countは入力の2〜32文字目に何が何回出たかで元の予測を補います。KeyとSlideは、それぞれの文字を読む直前のモデルの状態を保存し、今の状態に似ているほど大きな重みを与えます。どの方式でも新たな学習はしていません。";
+ }
+ if(isOutput){
+  get("budget").textContent=p.ID==="out-Calm"?"Calmは新しい文章で12,288更新し、反復を抑える学習を2,048更新。":"Newは新しい文章でさらに12,288更新。";
+  get("armsInfo").textContent="Rawは通常の生成。KeyとMixでは入力に出た文字のうち、似た状態の直後に出たものを優遇します。SoftとMixでは出力の末尾3字以上が過去の並びと同じとき、その続きを書く確率を下げます。Oldは2字の一致から強い減点を始め、短い並びの一部は4回目を禁止します。Goldは書き出しに続く原文です。";
+ }
+ if(isReuse){
+  get("armsInfo").textContent="全方式で入力だけを参照。Keyは抑制なし。Mixは過去の出力と末尾3字以上が一致したら同じ続きを減点。Lateは6字から。OnceはLateに加え、4字の3回目からMixと同じ減点です。Goldは書き出しに続く原文。下の次字試験は正しい文を毎回与え、続き128字の中で同じ4字の2回目以降を完成する直前だけを採点しました。比較区間には連動しません。";
+ }
+ if(isDistance){
+  get("armsInfo").textContent="全方式で入力だけを参照。同じ4字の2回目で短い一致なら、Mixはいつでも抑え、Onceは許します。Farは前の出現と17字以上離れていれば、Nearは16字以内なら許します。3回目以降や、7字以上に伸びる一致はどれも抑えます。Goldは原文。別試験では原文どおりの続きを毎回与え、4字の再使用を完成する字の予測を採点。括弧内の距離別の内訳は2回目だけを含みます。比較区間には連動しません。";
+ }
+ if(adaptive){
+  get("armsInfo").textContent="Rawは本体のみ。Keyは6%、Fitは同じ学習資料で最適な一定割合、Switchは7個の係数から1字ずつ割合を決めます。どれも出力は記憶に加えません。原文を使う試験では正しい前文を与えて続きの32字を採点します。";
+ }
+ refresh(false);
+}
+function countCorrect(reply,i){return reply[i].filter((v,j)=>v===report.Scenes[i].Answers[j]).length}
+function metrics(arm,data,idx){
+ const col=el("section","pad");
+ col.append(el("h2","",label(arm)));
+ if(adaptive){
+    const v=detail(arm),avg=k=>sum(idx,i=>v[i][k])/idx.length;
+    col.append(el("small","","参照の平均 "+pct(avg("Mean"))+"　冒頭16字 "+pct(avg("First"))+" → 末尾16字 "+pct(avg("Last"))));
+ }else if(isMemory){
+  const cfg=report.Cache[panel.ID][val("seed")][panel.Arms.indexOf(arm)];
+  col.append(el("small","",cfg.Lambda?"記憶から "+pct(cfg.Lambda)+(cfg.Scale?"　類似度の倍率 "+cfg.Scale:"　均等に参照"):"モデルの確率のみ"));
+ }
+ const grid=el("div","metrics");
+ const n=idx.length;
+ const m=(caption,x,note)=>{
+  const unit=el("div");
+  unit.append(el("small","",caption),el("strong","",x),el("small","",note));
+  grid.append(unit);
+ };
+ if(qa){
+  const total=sum(idx,i=>countCorrect(data,i)),all=sum(idx,i=>+(countCorrect(data,i)===4)),same=sum(idx,i=>+(new Set(data[i]).size===1));
+  m(isStory?"4本とも一致":"4問すべて正解",pct(all/n),all+" / "+n+" 組");
+  m(isStory?"二文とも一致":"1問ごとの正解",pct(total/(n*4)),total+" / "+n*4+(isStory?" 本":" 問"));
+  if(isStory){
+   const first=sum(idx,i=>data[i].filter((s,j)=>s.startsWith(report.Scenes[i].Answers[j].split("。")[0]+"。")).length);
+   m("一文目が一致",pct(first/(n*4)),first+" / "+n*4+" 本");
+  }else if(report.Focus){
+   const head=report.Focus[val("seed")][arm],hits=sum(idx,i=>sum(head[i],v=>v[0][0]));
+   m("初字の位置が1位",pct(hits/(n*4)),hits+" / "+n*4+" 問");
+  }else m("4問とも同じ答え",pct(same/n),same+" / "+n+" 組");
+ }else{
+  const loops=sum(idx,i=>+isMatch(data[i])),dup=sum(idx,i=>data[i].Dup4),bits=sum(idx,i=>data[i].Bits),hits=sum(idx,i=>data[i].Hits);
+  m(thirds()?"同じ4字が3回以上":finding()?(val("find")==="miss"?"周期なし・12字":"12字以上が一致"):isLong?"区間内の反復":"反復した文章",pct(loops/n),loops+" / "+n+" 本");
+  const [lo,hi]=span(),windows=n*(hi-lo-3);m("重複4字",pct(dup/windows),dup+" / "+windows);
+  if(isReuse){
+   const times=sum(idx,i=>data[i].third.size);m("3回目以降",pct(times/windows),times+" / "+windows);
+   const k=panel.Arms.indexOf(arm);
+   if(arm!=="Gold"){
+    const samples=report.Reuse[val("seed")],counts=sum(idx,i=>samples[i].Score.Count),hit=sum(idx,i=>samples[i].Score.Correct[k]);
+    col.append(grid,el("p","measure","別試験 · 原文で繰り返すべき字の正解率（128字） "+(counts?pct(hit/counts):"—")+"　"+hit+" / "+counts));
+    if(isDistance){
+     const splits=[0,1].map(j=>{
+      const den=sum(idx,i=>samples[i].ByDistance[j].Count),num=sum(idx,i=>samples[i].ByDistance[j].Correct[k]);
+      return (j?"17字以上 ":"16字以内 ")+num+" / "+den;
+     });
+     col.append(el("p","measure","2回目だけ（"+splits.join("　")+"）"));
+    }
+    return col;
+   }
+  }else if(isLong){const all=sum(idx,i=>+data[i].Any);m("全文の短い周期",pct(all/n),all+" / "+n+" 本")}else if(isMemory)m("入力と共通の4字",pct(hits/windows),hits+" / "+windows);else if(trigger)m("教材の型が出た",pct(hits/n),hits+" / "+n+" 本");else m("原文のBPC",(bits/(64*n)).toFixed(4),"正解 "+pct(hits/(64*n)));
+ }
+ col.append(grid);
+ if(adaptive){
+   const x=detail(arm),loss=sum(idx,i=>x[i].Loss)/n,hits=sum(idx,i=>x[i].Hits);
+   col.append(el("p","measure","別試験 · 原文の次字予測　"+loss.toFixed(4)+" BPC　正解 "+hits+" / "+n*32));
+ }
+ return col;
+}
+function refresh(keep=true){
+ const chosen=keep?val("pick"):undefined,src=val("source"),seed=val("seed"),a=val("before"),b=val("after");
+ const trial=qa?report.Replies[seed]:panel.Trials[seed];left=selected(trial[a],a);right=selected(trial[b],b);
+ const idx=left.map((_,i)=>i).filter(i=>src==="all"||(qa?(src==="main"?i<256:report.Scenes[i].Kind===src):(i<perSource)===(src==="wiki")));
+ get("summary").replaceChildren(metrics(a,left,idx),metrics(b,right,idx));
+ const bad=(data,i)=>qa?countCorrect(data,i)<4:trigger?data[i].Hits>0:isMatch(data[i]);
+ judgements=left.map((_,i)=>bad(left,i)?(bad(right,i)?"both":"resolved"):(bad(right,i)?"induced":"neither"));
+ const n=k=>sum(idx,i=>+(judgements[i]===k));
+ const captions=filters();
+ get("change").textContent=["resolved","induced","both","neither"].map(k=>captions[k]+" "+n(k)+(qa?"組":"本")).join("　");
+ rows=idx.filter(i=>val("subset")==="all"||judgements[i]===val("subset"));
+ if(!qa&&val("sort")!=="row"){
+  const diff=i=>isReuse?right[i].third.size-left[i].third.size:right[i].Dup4-left[i].Dup4;
+  const dir=val("sort")==="less"?1:-1;
+  rows.sort((i,j)=>dir*(diff(i)-diff(j))||i-j);
+ }
+ const title=i=>qa?report.Scenes[i].Kind+" · "+report.Scenes[i].Topic+"  #"+i+"　"+Array.from(report.Scenes[i].Prompts[0]).slice(0,16).join("")+"…":(i<perSource?"Wiki":"青空")+" #"+i%perSource+"　"+panel.Prompts[i];
+ options("pick",rows.map(i=>[i,title(i)]),chosen);
+ show();
+}
+function output(arm,r,i){
+ const box=el("section","pad"),line=el("p","quote"),text=Array.from(r.Text),seen=new Set();
+ box.append(el("h3","",label(arm)));
+ if(adaptive){
+   const x=detail(arm)[i];
+   box.append(el("small","","この例の参照割合　冒頭16字 "+pct(x.First)+" → 末尾16字 "+pct(x.Last)));
+ }
+ const [lo,hi]=span(),[first,second,len]=r.Phrases[0];let dup=0;
+ for(let j=0;j<text.length;j++){
+  if(j<lo||j>=hi){line.append(el("span","outside",text[j]));continue}
+  const key=text.slice(Math.max(lo,j-3),j+1).join("");
+  const again=j-lo>=3&&seen.has(key);
+  if(j-lo>=3)seen.add(key);
+  if(again)dup++;
+  const highlight=thirds()?r.third.has(j):finding()?len>=12&&[first,second].some(k=>j-lo>=k&&j-lo<k+len):r.Start>0&&j+1-lo>=r.Start&&j+1-lo<=r.End;
+  line.append(el(highlight?"mark":"span",(again?"duplicate ":"")+(isLong&&!highlight&&hi-lo<128?"inside":""),text[j]));
+ }
+ if(dup!==r.Dup4)throw Error("4-gram count mismatch");
+ const info=r.Period?"周期 "+r.Period+"字（"+(r.Start+lo)+"〜"+(r.End+lo)+"字目）":"周期の検出なし";
+ box.append(line,el("p","measure",info+"　重複4字 "+dup+" / "+(hi-lo-3)+(isReuse?"　うち3回目以降 "+r.third.size:"")));
+ if(finding()){
+  const where=k=>(lo+k+1)+"〜"+(lo+k+len)+"字目";
+  const phrase=len?"最長 "+len+"字（"+where(first)+"・"+where(second)+"）":"離れた一致箇所なし";
+  box.append(el("p","measure",(isMatch(r)?"該当　":"対象外　")+phrase));
+ }
+ return box;
+}
+function scene(i){
+ const q=report.Scenes[i],box=el("div","pane");
+ box.append(el("div","answer-meta",q.Kind+" · "+kinds[q.Kind]+"　"+q.Topic+" #"+i));
+ for(let k=0;k<4;k++){
+  const row=el("div","pad question"),line=el("div","responses");
+  row.append(el("p","",(isStory?"場面":"問")+(k+1)+"　"+q.Prompts[k]));
+  const reference=isStory?"手本":"正解";
+  for(const [title,text,correct] of [[reference,q.Answers[k],true],[val("before"),left[i][k],left[i][k]===q.Answers[k]],[val("after"),right[i][k],right[i][k]===q.Answers[k]]]){
+   const item=el("div"),hot=title===reference;
+   item.append(el("small","",title+(hot?"":correct?"　○":"　×")),el("b",hot?"":correct?"correct":"wrong",text||"（空）"));
+   if(report.Focus){
+    if(hot)item.append(el("small","","★ 正しい位置が1位"));
+    else report.Focus[val("seed")][title][i][k].forEach(([top,p],j)=>item.append(el("small","",(j+1)+"字目の位置 "+pct(p)+(top?" ★":""))));
+    if(isCross&&!hot&&report.Copy[val("seed")][title]){
+      const [first,second]=report.Copy[val("seed")][title][i][k];
+      item.append(el("small","","コピー "+pct(first)+" / "+pct(second)));
+    }
+   }
+   line.append(item);
+  }
+  row.append(line);box.append(row);
+ }
+ return box;
+}
+function show(){
+ const j=get("pick").selectedIndex,i=rows[j],n=rows.length;
+ get("browse").hidden=!n;
+ get("tally").textContent=n?(j+1)+" / "+n+(qa?" 組":" 本"):"0 件";
+ get("prev").disabled=j<=0;get("next").disabled=j>=n-1;
+ get("legend").hidden=qa||!n;
+ const sample=get("sample");
+ if(!n){sample.replaceChildren(el("p","empty pane","この条件に当てはまる例はありません。"));return}
+ if(qa){sample.replaceChildren(scene(i));return}
+ const box=el("div","sample pane"),head=el("div","opening"),cols=el("div","columns");
+ head.append(el("small","",(i<perSource?"日本語Wikipedia":"青空文庫")+" #"+i%perSource+"　｜　"+filters()[judgements[i]]),el("p","quote",panel.Prompts[i]));
+ cols.append(output(val("before"),left[i],i),output(val("after"),right[i],i));
+ box.append(head,cols);
+ if(isReuse&&[val("before"),val("after")].sort().join(",")===(isDistance?"Far,Mix":"Mix,Once")){
+  const ex=report.Reuse[val("seed")][i].Examples;
+  if(ex){
+   const details=el("div","pad");
+   details.append(el("small","","別試験 · 原文の続きで、正誤が変わった最初の字（各方向）"));
+   for(const match of ex.matchAll(/([01])@(\d+) (.{8}) → (.)\/(.) 正解(.)/gu)){
+    const [,lost,pos,prefix,mix,once,correct]=match;
+    details.append(el("p","",(+pos+1)+"字目　「"+prefix+"」の次は「"+correct+"」　Mix「"+mix+"」 → "+(isDistance?"Far":"Once")+"「"+once+"」　"+(lost==="1"?"正解を失った":"正解に戻った")));
+   }
+   box.append(details);
+  }
+ }
+ sample.replaceChildren(box);
+}
+get("tabs").hidden=report.Panels.length===1&&!report.Scenes;
+const initial=new URLSearchParams(location.hash.slice(1));
+options("seed",report.Seeds.map(s=>[s,"seed "+s]),initial.get("seed"));
+const panels=report.Scenes?[...report.Panels,{ID:"qa"}]:report.Panels;
+for(const p of panels){
+ const tab=el("button","",titles[p.ID]);tab.dataset.panel=p.ID;
+ tab.addEventListener("click",()=>choose(p));get("tabs").append(tab);
+}
+for(const id of ["source","sort","subset","before","after","seed","part"])get(id).addEventListener("change",()=>refresh(!["source","subset","sort"].includes(id)));
+get("find").onchange=()=>{applyFinding();refresh(false)};
+get("swap").onclick=()=>{const a=val("before");get("before").value=val("after");get("after").value=a;refresh()};
+get("pick").onchange=show;
+get("prev").onclick=()=>{get("pick").selectedIndex--;show()};
+get("next").onclick=()=>{get("pick").selectedIndex++;show()};
+const start=panels.find(p=>p.ID===initial.get("panel"));
+choose(start||(report.Focus||isStory?{ID:"qa"}:report.Panels[0]));
+</script>
+</body>
+</html>

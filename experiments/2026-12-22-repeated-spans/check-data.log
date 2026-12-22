@@ -1,0 +1,9 @@
+=== RUN   TestRepSpanData
+eligible articles 1009 eligible writers 10
+source,passages,documents,authors,shared_with_previous_two_sets,labels,opening_chars,generated_chars
+Wiki,128,128,0,0,8192,16,48
+Book,128,10,4,2,8192,16,48
+4db79937ab7d77371df3ed48f26eb468797075b9851850d0276f3cbf56c420e1  build/repeated-spans/fresh.jsonl
+--- PASS: TestRepSpanData (3.75s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	4.139s

@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>一文字ごとの内部状態 · pi-llm</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f6f7;
+        --paper: #fff;
+        --ink: #19293a;
+        --mute: #54657a;
+        --line: #d9e0e6;
+        --faint: #eff2f6;
+        --grid: #e9eef4;
+        --blue: #1265bc;
+        --red: #b64012;
+        --green: #007c70;
+        --violet: #8551b6;
+        --gold: #927100;
+        --hi: #fff0df;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10151b;
+          --paper: #17202a;
+          --ink: #e8edf4;
+          --mute: #afbecd;
+          --line: #344355;
+          --grid: #283442;
+          --faint: #1f2b38;
+          --blue: #79baff;
+          --red: #ff9c6a;
+          --green: #56d8c2;
+          --violet: #cca2ff;
+          --gold: #eac975;
+          --hi: #402b22;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.6 system-ui,
+          -apple-system,
+          "Hiragino Sans",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1350px;
+        padding: 26px 3.6% 45px;
+        margin: auto;
+      }
+      header,
+      .row,
+      .spread,
+      nav,
+      .range,
+      .marker,
+      .tags {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .spread,
+      header {
+        justify-content: space-between;
+      }
+      h1,
+      h2,
+      p,
+      figure,
+      h3 {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 2.6vw, 34px);
+        letter-spacing: 0.02em;
+        font-weight: 700;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.45;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      .kicker {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        letter-spacing: 0.11em;
+        color: var(--mute);
+      }
+      small,
+      .small,
+      label,
+      .sub,
+      footer {
+        font-size: 13px;
+        color: var(--mute);
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: var(--ink);
+        accent-color: var(--red);
+        max-width: 100%;
+      }
+      button,
+      select,
+      input[type="text"] {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        min-height: 36px;
+        padding: 0.28em 0.75em;
+      }
+      button,
+      select,
+      input[type="range"] {
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--faint);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      button[aria-pressed="true"],
+      .primary {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .primary:hover {
+        opacity: 0.87;
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      nav {
+        margin: 18px 0 14px;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      nav button,
+      nav button[aria-pressed="true"] {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--mute);
+        padding: 9px 15px;
+        font-weight: 600;
+        min-height: 42px;
+        border-bottom: 3px solid transparent;
+      }
+      nav button[aria-pressed="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--red);
+      }
+      nav button:hover {
+        color: var(--ink);
+      }
+      .panel {
+        background: var(--paper);
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: 16px 18px;
+        min-width: 0;
+      }
+      #description {
+        margin: 4px 0 14px;
+        color: var(--mute);
+      }
+      #description b {
+        color: var(--ink);
+      }
+      #tools {
+        margin-bottom: 14px;
+      }
+      #tools select {
+        max-width: min(100%, 550px);
+      }
+      #tools input[type="text"] {
+        width: 5em;
+      }
+      #tools .row {
+        flex: 1;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+        gap: 14px;
+      }
+      .chart {
+        position: relative;
+        margin-top: 7px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        height: clamp(320px, 31vw, 466px);
+        touch-action: pan-y;
+        cursor: crosshair;
+      }
+      #tip {
+        pointer-events: none;
+        position: absolute;
+        z-index: 2;
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 6px;
+        padding: 0.4em 0.7em;
+        max-width: 95%;
+        font-size: 13px;
+      }
+      #key {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px 14px;
+        font-size: 13px;
+      }
+      #key label,
+      .marker {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        color: var(--ink);
+      }
+      #key input {
+        margin: 0;
+      }
+      #fit {
+        font-size: 13px;
+        color: var(--mute);
+      }
+      #detail {
+        overflow-wrap: anywhere;
+      }
+      #detail > section + section,
+      #detail > p + section {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      #detail p {
+        margin: 6px 0;
+      }
+      .marker {
+        font-weight: 600;
+      }
+      .letter {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .candidates {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        font-size: 13px;
+        white-space: nowrap;
+        margin-top: 6px;
+      }
+      .candidates span {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .candidates b {
+        font-size: 17px;
+      }
+      .candidates i {
+        height: 4px;
+        width: 100%;
+        background: var(--faint);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .candidates em {
+        height: 100%;
+        display: block;
+      }
+      .range {
+        margin: 4px 0 0;
+      }
+      .range input {
+        flex: 1;
+        min-width: 80px;
+        width: 0;
+      }
+      .range output {
+        min-width: 7em;
+        text-align: right;
+        font-weight: 600;
+      }
+      #player {
+        margin-top: 14px;
+      }
+      #tracks {
+        margin: 14px 0 0;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: 6.4em minmax(0, 1fr);
+        gap: 8px;
+        align-items: start;
+        margin: 8px 0;
+      }
+      .text {
+        display: flex;
+        gap: 1px;
+        flex-wrap: wrap;
+      }
+      .text button {
+        padding: 0;
+        font-size: 16px;
+        min-height: 28px;
+        line-height: 1.4;
+        flex: 1 0 1.16em;
+        max-width: 2em;
+        background: var(--faint);
+        border: 0;
+        border-radius: 3px;
+      }
+      .text button.past {
+        background: transparent;
+      }
+      .text button:hover {
+        box-shadow: inset 0 0 0 1px var(--mute);
+      }
+      .text button.loop {
+        background: var(--hi);
+      }
+      .text button.current {
+        background: var(--tone);
+        color: var(--paper);
+        font-weight: 600;
+      }
+      .text button.prev {
+        box-shadow: inset 0 -3px 0 var(--tone);
+      }
+      .tags {
+        gap: 6px;
+      }
+      .tags button,
+      #tools button,
+      .range button,
+      #detail button {
+        font-size: 14px;
+      }
+      #boundary {
+        margin-top: 14px;
+      }
+      #boundary canvas {
+        height: 162px;
+      }
+      #boundary .row {
+        margin: 6px 0;
+        gap: 8px;
+      }
+      #boundary input {
+        width: 4.1em;
+      }
+      .bad {
+        color: var(--red);
+        font-weight: 600;
+      }
+      #detail .neighbors {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        margin-top: 8px;
+        gap: 5px;
+      }
+      #detail .neighbors button {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+      }
+      #detail .neighbors b {
+        font-size: 19px;
+      }
+      #detail .neighbors span {
+        font-size: 13px;
+      }
+      #detail .neighbors button[aria-pressed="true"] span {
+        color: inherit;
+      }
+      .tipline {
+        background: var(--faint);
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      footer {
+        margin: 18px 0 0;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      footer p {
+        max-width: 95ch;
+        overflow-wrap: anywhere;
+        margin: 6px 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          padding: 13px 14px;
+        }
+        #detail.trace {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+        }
+        #detail.trace > section + section {
+          border-top: 0;
+          padding-top: 0;
+          margin-top: 0;
+        }
+        .strip {
+          grid-template-columns: 1fr;
+          gap: 2px;
+        }
+      }
+      @media (max-width: 690px) {
+        main {
+          padding: 15px 10px 28px;
+        }
+        nav {
+          gap: 0;
+          justify-content: space-between;
+        }
+        nav button {
+          padding: 8px 4px;
+          font-size: 14px;
+        }
+        #detail.trace {
+          display: block;
+        }
+        #detail.trace > section + section {
+          border-top: 1px solid var(--line);
+          padding-top: 8px;
+          margin-top: 9px;
+        }
+        .range input {
+          flex-basis: 100%;
+          order: 2;
+        }
+        .range output {
+          min-width: 5em;
+        }
+        .text button {
+          flex-basis: 1.32em;
+          min-height: 34px;
+        }
+        .spread {
+          gap: 6px;
+        }
+        #tools .row {
+          flex-basis: 100%;
+        }
+        #tools select {
+          max-width: 100%;
+        }
+        canvas {
+          height: 315px;
+        }
+      }
+      @media (pointer: coarse) {
+        button,
+        select,
+        input[type="text"] {
+          min-height: 42px;
+        }
+        .text button {
+          min-height: 40px;
+          flex-basis: 1.72em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="kicker">PI-LLM &nbsp; / &nbsp; WHITEMATTER W2 &nbsp; · &nbsp; SEED 42</div>
+          <h1>一文字ごとの内部状態</h1>
+        </div>
+        <label>モデル　<select id="model"></select></label>
+      </header>
+      <nav aria-label="観察する対象">
+        <button id="navTrace" aria-pressed="true">生成の軌跡</button
+        ><button id="navCloud" aria-pressed="false">同じ句の直後</button
+        ><button id="navEmbed" aria-pressed="false">文字の配置</button>
+      </nav>
+      <p id="description"></p>
+      <div id="tools" class="spread"></div>
+      <div class="grid">
+        <figure class="panel">
+          <div class="spread">
+            <h2 id="plotTitle"></h2>
+            <label
+              >表示軸　<select id="axes">
+                <option value="01">第1・第2主成分</option>
+                <option value="02">第1・第3主成分</option>
+                <option value="12">第2・第3主成分</option>
+              </select></label
+            >
+          </div>
+          <div id="fit"></div>
+          <div class="chart">
+            <canvas id="plane" role="img" aria-label="内部状態の投影位置"></canvas>
+            <div id="tip" hidden></div>
+          </div>
+          <figcaption>
+            <div id="key"></div>
+            <p class="small" id="caption"></p>
+          </figcaption>
+        </figure>
+        <aside class="panel" id="detail" aria-live="polite"></aside>
+      </div>
+      <section class="panel" id="player">
+        <div class="spread">
+          <h2 id="prompt"></h2>
+          <div class="tags" id="jumps"></div>
+        </div>
+        <div class="range">
+          <button id="run" class="primary">再生</button><button aria-label="前の文字" id="back">←</button
+          ><button aria-label="次の文字" id="next">→</button
+          ><input
+            id="step"
+            type="range"
+            min="1"
+            max="48"
+            value="12"
+            aria-label="予測する文字の位置"
+          /><output for="step" id="stepValue"></output>
+        </div>
+        <div id="tracks"></div>
+        <p id="event" class="small"></p>
+      </section>
+      <section class="panel" id="boundary">
+        <div class="spread">
+          <h2>どこで候補の順位が逆転したか</h2>
+          <button id="usePair">現在の上位2字で比べる</button>
+        </div>
+        <div class="row">
+          <label>直前の文字　<input id="prevChar" type="text" value="時" /></label
+          ><label>候補 A　<input id="first" type="text" value="、" /></label
+          ><label>候補 B　<input id="second" type="text" value="に" /></label
+          ><button id="applyPair">表示</button>
+        </div>
+        <p id="gapInfo" class="small"></p>
+        <canvas id="margin" role="img" aria-label="最大確率で生成した位置ごとの候補間のスコア差"></canvas>
+        <div id="diffList" class="tags"></div>
+      </section>
+      <footer>
+        <details>
+          <summary>何を描いているか</summary>
+          <p>
+            正規化後の96次元の出力直前の状態を、平均を引いた主成分分析（PCA）で投影しています。軸はモデル、入力、表示対象を切り替えるたびに別々です。座標の左右や上下を別の図と比べることはできません。点の比較には元の96成分のコサイン類似度を使います。1に近いほど方向が似ています。記憶全体や意味の一致は保証しません。
+          </p>
+          <p>
+            毎回1位と上位20からの抽選は同じ16字から開始。原文は正しい次の字を1字ずつ与えます。予測確率は4,096字で正規化した値で、抽選時の候補絞り込み前です。入力のバイト代替用256行は除外。文字の配置は入力と出力に共有する重みです。候補のスコアは重みと内部状態の内積なので、文字同士の近さだけでは順位は決まりません。
+          </p>
+          <p>
+            48字の中で長さ1〜16の同一の並びが3回以上、かつ合計6字以上続いた最初の区間を検出します。開始は句読点になることもあります。12件は既知の例と比較用の例です。全体の発生率を表す標本ではありません。文脈断片・重みを含むため、手元での閲覧用です。
+          </p>
+          <p id="weights"></p>
+        </details>
+      </footer>
+    </main>
+    <!--SPACE_INPUT-->
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const colors = () => getComputedStyle(document.documentElement);
+      const color = (key) =>
+        colors()
+          .getPropertyValue("--" + key)
+          .trim();
+      const hue = ["blue", "red", "green", "violet", "gold", "mute"];
+      const policy = ["原文", "毎回1位", "上位20抽選"],
+        marks = ["●", "◆", "▲"];
+      const names = ["ひらがな", "カタカナ", "漢字", "英数字", "記号・ほか"];
+      const words = ["その時、", "その後、"];
+      const original = [...document.querySelectorAll("script[data-source]")];
+      let data,
+        letters,
+        ids,
+        mode = 0,
+        sample = 0,
+        step = 11,
+        word = 0,
+        glyph = "そ",
+        context = 0,
+        filter = "all";
+      let playing,
+        viewPoints = [],
+        gapPoints = [],
+        projection,
+        highlight = -1,
+        whichPair = ["時", "、", "に"];
+      const visible = [true, true, true];
+      let nearIDs = [],
+        selected = [];
+      const N = 48,
+        D = 96;
+      const pct = (x, n = 2) => (100 * x).toFixed(n) + "%";
+      function put(parent, tag, text, cls = "") {
+        const el = document.createElement(tag);
+        if (text != null) el.textContent = text;
+        if (cls) el.className = cls;
+        parent.append(el);
+        return el;
+      }
+      function act(parent, text, fn, chosen) {
+        const b = put(parent, "button", text);
+        b.type = "button";
+        b.onclick = fn;
+        if (chosen !== undefined) b.setAttribute("aria-pressed", String(chosen));
+        return b;
+      }
+      function opt(el, text, value) {
+        const o = put(el, "option", text);
+        o.value = String(value);
+        return o;
+      }
+      function txt(id, text) {
+        $(id).textContent = text;
+      }
+      function unpack(proj) {
+        if (!proj.values) {
+          let blob = atob(proj.Raw),
+            container = Uint8Array.from(blob, (x) => x.charCodeAt(0));
+          let f = new Float32Array(container.buffer);
+          if (f.length !== D * proj.XYZ.length) throw Error("dimension mismatch");
+          proj.values = f;
+        }
+        return proj;
+      }
+      function dot(proj, a, b, other = proj) {
+        let val = 0;
+        for (let k = 0; k < D; k++) val += proj.values[D * a + k] * other.values[D * b + k];
+        return val;
+      }
+      function cosine(p, i, j) {
+        return Math.min(1, Math.max(-1, dot(p, i, j) / Math.sqrt(dot(p, i, i) * dot(p, j, j))));
+      }
+      function near(proj, id, allow, limit) {
+        let list = [];
+        for (let k = 0; k < proj.XYZ.length; k++)
+          if (k !== id && allow(k)) list.push([k, cosine(proj, id, k)]);
+        list.sort((a, b) => b[1] - a[1]);
+        return list.slice(0, limit);
+      }
+      function glyphClass(s) {
+        if (/\p{Script=Hiragana}/u.test(s)) return 0;
+        if (/\p{Script=Katakana}/u.test(s)) return 1;
+        if (/\p{Script=Han}/u.test(s)) return 2;
+        if (/[a-zA-Z0-9０-９ａ-ｚＡ-Ｚ]/u.test(s)) return 3;
+        return 4;
+      }
+      function showChar(s) {
+        return s === " " ? "␣" : s === "　" ? "□" : s;
+      }
+      function docLabel(id) {
+        return (id >= 128 ? "青空文庫 " : "Wiki ") + (id % 128);
+      }
+      function cloudLabel(point) {
+        const gen = point.Source.includes("-greedy");
+        return (
+          (gen ? "生成" : "学習") +
+          " · " +
+          (point.Source.startsWith("Wiki") ? "Wiki" : "青空文庫") +
+          " " +
+          point.Row
+        );
+      }
+      function setData() {
+        halt();
+        const source = original[$("model").selectedIndex];
+        data = JSON.parse(source.textContent);
+        letters = Array.from(data.Alphabet);
+        ids = new Map(letters.map((c, i) => [c, i]));
+        unpack(data.Embedding);
+        $("navCloud").hidden = !data.Clouds?.length;
+        if (mode === 1 && !data.Clouds?.length) mode = 0;
+        txt("weights", data.Model + "　重み SHA-256　" + data.SHA);
+        if (!ids.has(glyph)) glyph = "そ";
+        context = 0;
+        render();
+      }
+      function modeTo(m) {
+        halt();
+        mode = m;
+        render();
+      }
+      function current() {
+        return data.Cases[sample];
+      }
+      function history(c, j, k) {
+        return Array.from(c.Prompt + c.Text[j])
+          .slice(0, k + 16)
+          .slice(-13)
+          .join("");
+      }
+      function activeCloud() {
+        return data.Clouds[word];
+      }
+      function period() {
+        return current().Repeat.Period || 4;
+      }
+      function selectedAxes() {
+        return Array.from($("axes").value, Number);
+      }
+      function pointKind(k) {
+        if (mode === 0) return Math.floor(k / N);
+        if (mode === 1) {
+          const p = activeCloud().Samples[k];
+          return p.Source.endsWith("-greedy") ? 1 : p.Source === "Wiki" ? 0 : 2;
+        }
+        return glyphClass(letters[k]);
+      }
+      function isShown(k) {
+        return mode === 0 ? visible[pointKind(k)] : mode === 1 ? cloudFilter(k) : true;
+      }
+      function cloudFilter(k) {
+        const p = activeCloud().Samples[k];
+        if (filter === "top") return p.Choice.Top[0] === ids.get("そ");
+        if (filter === "other") return p.Choice.Top[0] !== ids.get("そ");
+        return filter === "all" || (filter === "greedy") === p.Source.endsWith("-greedy");
+      }
+      function shortLabel(k) {
+        if (mode === 0) {
+          const j = pointKind(k),
+            at = k % N;
+          return (
+            policy[j] +
+            " · " +
+            (at + 1) +
+            "字目　" +
+            history(current(), j, at) +
+            " → " +
+            letters[current().Choices[k].Actual]
+          );
+        }
+        if (mode === 1) {
+          const p = activeCloud().Samples[k];
+          return (
+            cloudLabel(p) +
+            "　" +
+            p.Prefix +
+            " → " +
+            letters[p.Choice.Actual] +
+            "　1位 " +
+            letters[p.Choice.Top[0]]
+          );
+        }
+        return (
+          showChar(letters[k]) +
+          "　" +
+          names[pointKind(k)] +
+          "　類似度 " +
+          cosine(projection, ids.get(glyph), k).toFixed(4)
+        );
+      }
+      function keyDot(parent, j, label) {
+        const a = put(parent, "span", null, "marker"),
+          symbol = put(a, "span", marks[j] || "●");
+        symbol.style.color = "var(--" + hue[j] + ")";
+        put(a, "span", label);
+        return a;
+      }
+      function buildKey() {
+        const key = $("key");
+        key.replaceChildren();
+        const labels =
+          mode === 0 ? policy : mode === 1 ? ["学習 · Wiki", "毎回1位の生成", "学習 · 青空文庫"] : names;
+        labels.forEach((s, j) => {
+          let p = key;
+          if (mode === 0) {
+            p = put(key, "label");
+            const box = put(p, "input");
+            box.type = "checkbox";
+            box.checked = visible[j];
+            box.style.accentColor = "var(--" + hue[j] + ")";
+            box.onchange = () => {
+              visible[j] = box.checked;
+              if (!visible.some(Boolean)) {
+                visible[j] = true;
+                box.checked = true;
+              }
+              draw();
+            };
+          }
+          keyDot(p, j, s);
+        });
+      }
+      function menu(where, label, options, selected, onchange) {
+        const holder = put(where, "label", label + "　"),
+          sel = put(holder, "select");
+        options.forEach(([name, value]) => opt(sel, name, value));
+        sel.value = selected;
+        sel.onchange = () => onchange(sel.value);
+        return sel;
+      }
+      function tools() {
+        const p = $("tools");
+        p.replaceChildren();
+        if (mode === 0) {
+          const examples = data.Cases.map((a, i) => {
+            const r = a.Repeat,
+              s = r.Period
+                ? Array.from(a.Text[1])
+                    .slice(r.Start - 1, r.Start - 1 + r.Period)
+                    .join("")
+                : "48字で検出なし";
+            return [docLabel(a.ID) + "　" + s + "　／　…" + Array.from(a.Prompt).slice(-7).join(""), i];
+          });
+          menu(p, "入力", examples, sample, (k) => {
+            halt();
+            sample = Number(k);
+            step = Math.min(47, (current().Repeat.Finish || 12) - 1);
+            setPairAtStep();
+            render();
+          });
+          put(p, "span", "各経路48字　·　同じ冒頭16字", "small");
+        } else if (mode === 1) {
+          const row = put(p, "div", null, "row");
+          words.forEach((s, i) =>
+            act(
+              row,
+              s,
+              () => {
+                word = i;
+                context = 0;
+                filter = "all";
+                render();
+              },
+              word === i,
+            ),
+          );
+          menu(
+            p,
+            "表示",
+            [
+              ["すべて", "all"],
+              ["学習だけ", "train"],
+              ["生成だけ", "greedy"],
+              ["「そ」が1位", "top"],
+              ["他の字が1位", "other"],
+            ],
+            filter,
+            (x) => {
+              filter = x;
+              render();
+            },
+          );
+        } else {
+          const field = put(p, "div", null, "row");
+          put(field, "label", "1文字を指定").htmlFor = "letter";
+          const input = put(field, "input");
+          input.type = "text";
+          input.id = "letter";
+          input.value = glyph;
+          input.size = 3;
+          const choose = () => {
+            if (!ids.has(input.value)) {
+              txt("letterError", "語彙にある1文字を入力してください");
+              return;
+            }
+            pickGlyph(input.value);
+          };
+          act(field, "探す", choose);
+          input.onkeydown = (e) => {
+            if (e.key === "Enter" && !e.isComposing) choose();
+          };
+          for (const ch of ["そ", "の", "時", "、", "に", "。", "後"])
+            if (ids.has(ch)) act(field, ch, () => pickGlyph(ch));
+          put(p, "span", "", "bad").id = "letterError";
+        }
+      }
+      function pickGlyph(s) {
+        glyph = s;
+        $("letter").value = s;
+        txt("letterError", "");
+        refresh();
+      }
+      function frame(id, drawFn) {
+        const el = $(id),
+          w = el.getBoundingClientRect().width,
+          h = el.getBoundingClientRect().height;
+        if (!w || !h) return;
+        const ratio = Math.min(3, devicePixelRatio || 1);
+        el.width = Math.round(w * ratio);
+        el.height = Math.round(h * ratio);
+        const ctx = el.getContext("2d");
+        ctx.scale(ratio, ratio);
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        drawFn(ctx, w, h);
+      }
+      function stroke(ctx, x1, y1, x2, y2, ink, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      function shape(ctx, x, y, r, j, ink) {
+        ctx.beginPath();
+        if (j === 1) {
+          ctx.moveTo(x, y - r * 1.25);
+          ctx.lineTo(x + r * 1.15, y);
+          ctx.lineTo(x, y + r * 1.25);
+          ctx.lineTo(x - r * 1.15, y);
+          ctx.closePath();
+        } else if (j === 2) {
+          ctx.moveTo(x, y - r * 1.2);
+          ctx.lineTo(x + r * 1.1, y + r);
+          ctx.lineTo(x - r * 1.1, y + r);
+          ctx.closePath();
+        } else {
+          ctx.arc(x, y, r, 0, 2 * Math.PI);
+        }
+        ctx.fillStyle = ink;
+        ctx.fill();
+      }
+      function draw() {
+        const [u, v] = selectedAxes(),
+          f = projection.Fraction;
+        txt(
+          "fit",
+          "表示する分散 " +
+            pct(f[u] + f[v], 1) +
+            "　·　第" +
+            (u + 1) +
+            "成分 " +
+            pct(f[u], 1) +
+            " ／ 第" +
+            (v + 1) +
+            "成分 " +
+            pct(f[v], 1),
+        );
+        const pal = hue.map(color),
+          muted = color("mute"),
+          line = color("line"),
+          grid = color("grid"),
+          ink = color("ink"),
+          paper = color("paper");
+        frame("plane", (g, w, h) => {
+          const pts = projection.XYZ;
+          let xmin = Infinity,
+            xmax = -Infinity,
+            ymin = Infinity,
+            ymax = -Infinity;
+          for (const a of pts) {
+            xmin = Math.min(xmin, a[u]);
+            xmax = Math.max(xmax, a[u]);
+            ymin = Math.min(ymin, a[v]);
+            ymax = Math.max(ymax, a[v]);
+          }
+          const pad = 24,
+            scale = Math.min(
+              (w - 2 * pad) / Math.max(xmax - xmin, 0.0001),
+              (h - 2 * pad) / Math.max(ymax - ymin, 0.0001),
+            );
+          const x = (q) => w / 2 + (q - (xmin + xmax) / 2) * scale,
+            y = (q) => h / 2 - (q - (ymin + ymax) / 2) * scale;
+          const tick = Math.pow(10, Math.floor(Math.log10(55 / scale))),
+            inc = [1, 2, 5, 10].map((d) => tick * d).find((d) => d * scale >= 42);
+          for (let j = -Math.floor(x(0) / scale / inc); x(j * inc) < w; j++)
+            stroke(g, x(j * inc), 5, x(j * inc), h - 4, j === 0 ? line : grid);
+          for (let j = -Math.floor((h - y(0)) / scale / inc); y(j * inc) > 0; j++)
+            stroke(g, 4, y(j * inc), w - 4, y(j * inc), j === 0 ? line : grid);
+          g.fillStyle = muted;
+          g.fillText("PC" + (v + 1) + " ↑", 4, 10);
+          g.textAlign = "right";
+          g.fillText("PC" + (u + 1) + " →", w - 3, h - 10);
+          viewPoints = pts.map((p, i) => ({ x: x(p[u]), y: y(p[v]), i, j: pointKind(i) }));
+          if (mode === 0) {
+            for (const j of [0, 2, 1]) {
+              if (!visible[j]) continue;
+              for (let k = 1; k < N; k++) {
+                const a = viewPoints[j * N + k - 1],
+                  b = viewPoints[j * N + k];
+                g.globalAlpha = k > step ? 0.075 : k > step - period() ? 0.88 : 0.23;
+                if (j === 2) g.setLineDash([4, 4]);
+                stroke(g, a.x, a.y, b.x, b.y, pal[j], k <= step && k > step - period() ? 2 : 1);
+                g.setLineDash([]);
+              }
+            }
+          }
+          for (const p of viewPoints) {
+            if (!isShown(p.i)) continue;
+            g.globalAlpha = mode === 0 ? (p.i % N <= step ? 0.66 : 0.15) : mode === 1 ? 0.46 : 0.36;
+            shape(g, p.x, p.y, mode === 0 ? 2.9 : mode === 1 ? 3.4 : 1.95, p.j, pal[p.j]);
+          }
+          g.globalAlpha = 1;
+          let labels = [];
+          function label(p, msg, clr) {
+            g.font = "600 13px system-ui,sans-serif";
+            const tw = g.measureText(msg).width + 9,
+              th = 21;
+            for (const [dx, dy] of [
+              [10, -19],
+              [10, 2],
+              [-tw - 9, -20],
+              [-tw - 9, 2],
+              [5, -34],
+              [-tw / 2, 12],
+              [-tw / 2, -29],
+            ]) {
+              let l = p.x + dx,
+                t = p.y + dy;
+              if (
+                l < 0 ||
+                t < 0 ||
+                l + tw >= w ||
+                t + th >= h ||
+                labels.some((a) => l < a[0] + a[2] && a[0] < l + tw && t < a[1] + th && a[1] < t + th)
+              )
+                continue;
+              labels.push([l, t, tw]);
+              g.fillStyle = paper;
+              g.globalAlpha = 0.94;
+              g.fillRect(l, t, tw, th);
+              g.globalAlpha = 1;
+              g.fillStyle = clr;
+              g.textAlign = "left";
+              g.fillText(msg, l + 4, t + th / 2);
+              break;
+            }
+          }
+          function mark(k, msg, major = true) {
+            const p = viewPoints[k],
+              clr = pal[p.j];
+            g.beginPath();
+            g.arc(p.x, p.y, major ? 8.5 : 4.2, 0, 2 * Math.PI);
+            g.fillStyle = paper;
+            g.fill();
+            if (major) {
+              g.strokeStyle = ink;
+              g.lineWidth = 1.3;
+              g.stroke();
+            }
+            shape(g, p.x, p.y, major ? 5.6 : 3.1, p.j, clr);
+            if (msg) label(p, msg, major ? ink : clr);
+          }
+          if (mode === 0) {
+            for (const j of [1, 0, 2]) {
+              if (!visible[j]) continue;
+              const k = j * N + step,
+                prev = k - period();
+              if (step >= period()) {
+                const a = viewPoints[prev],
+                  p = viewPoints[k];
+                g.beginPath();
+                g.arc(a.x, a.y, 10, 0, 2 * Math.PI);
+                g.setLineDash([3, 3]);
+                g.strokeStyle = pal[j];
+                g.lineWidth = 1.5;
+                g.stroke();
+                stroke(g, a.x, a.y, p.x, p.y, pal[j], 1.25);
+                g.setLineDash([]);
+              }
+              mark(k, marks[j] + " " + showChar(letters[current().Choices[k].Actual]));
+            }
+          } else if (mode === 1) {
+            if (selected.length)
+              mark(context, "次は " + showChar(letters[activeCloud().Samples[context].Choice.Actual]));
+          } else {
+            const id = ids.get(glyph);
+            mark(id, showChar(glyph));
+            for (const [k] of nearIDs.slice(0, 8)) mark(k, showChar(letters[k]), false);
+          }
+          if (highlight >= 0 && isShown(highlight)) {
+            const p = viewPoints[highlight];
+            g.beginPath();
+            g.arc(p.x, p.y, 11, 0, Math.PI * 2);
+            g.lineWidth = 1.5;
+            g.strokeStyle = ink;
+            g.stroke();
+          }
+        });
+      }
+      function position(event, id) {
+        const r = $(id).getBoundingClientRect();
+        return [event.clientX - r.left, event.clientY - r.top];
+      }
+      function pick(event) {
+        const [x, y] = position(event, "plane");
+        let r = event.pointerType === "touch" ? 27 : 16,
+          choice = -1;
+        for (const p of viewPoints) {
+          if (!isShown(p.i)) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < r) {
+            choice = p.i;
+            r = d;
+          }
+        }
+        return choice;
+      }
+      function clearTip() {
+        highlight = -1;
+        $("tip").hidden = true;
+      }
+      $("plane").onpointermove = (e) => {
+        if (e.pointerType === "touch") return;
+        const k = pick(e);
+        if (k === highlight) return;
+        clearTip();
+        highlight = k;
+        draw();
+        if (k < 0) return;
+        const p = viewPoints[k],
+          tip = $("tip");
+        tip.textContent = shortLabel(k);
+        tip.hidden = false;
+        tip.style.left =
+          Math.min(Math.max(1, p.x + 12), $("plane").clientWidth - tip.offsetWidth - 3) + "px";
+        tip.style.top = Math.max(2, p.y - tip.offsetHeight - 12) + "px";
+      };
+      $("plane").onpointerleave = () => {
+        clearTip();
+        draw();
+      };
+      $("plane").onclick = (e) => {
+        const k = pick(e);
+        if (k < 0) return;
+        clearTip();
+        if (mode === 0) go(k % N);
+        else if (mode === 1) {
+          context = k;
+          refresh();
+        } else pickGlyph(letters[k]);
+      };
+      function candidates(parent, item, tone) {
+        const row = put(parent, "div", null, "candidates");
+        for (let k = 0; k < 3; k++) {
+          const p = put(row, "span");
+          put(p, "b", showChar(letters[item.Top[k]]));
+          put(p, "span", pct(item.P[k]));
+          const fill = put(put(p, "i"), "em");
+          fill.style.width = pct(item.P[k]);
+          fill.style.background = "var(--" + tone + ")";
+        }
+      }
+      function trackInfo(box) {
+        for (const j of [1, 0, 2]) {
+          const el = put(box, "section"),
+            head = put(el, "div", null, "spread"),
+            idx = j * N + step,
+            item = current().Choices[idx];
+          keyDot(head, j, policy[j]);
+          put(head, "div", showChar(letters[item.Actual]), "letter");
+          const h = history(current(), j, step);
+          put(el, "p", "…" + h + "　→　" + item.Rank + "位 · " + pct(item.Probability), "small");
+          const previous = idx - period();
+          if (step >= period()) {
+            const u = cosine(projection, idx, previous);
+            const info = put(el, "div", null, "spread");
+            put(info, "span", period() + "字前との類似度", "small");
+            put(info, "strong", u.toFixed(5));
+          } else put(el, "div", period() + "字前との類似度　—", "small");
+          candidates(el, item, hue[j]);
+        }
+      }
+      function buildPlayer() {
+        const ex = current(),
+          tracks = $("tracks"),
+          jump = $("jumps"),
+          r = ex.Repeat;
+        tracks.replaceChildren();
+        jump.replaceChildren();
+        txt("prompt", "入力　" + ex.Prompt);
+        if (r.Period) {
+          act(jump, "2周目の先頭", () => go(r.Repeat - 1));
+          act(jump, "反復を検出", () => go(r.Finish - 1));
+          if (r.Finish + r.Extra < N) act(jump, "反復を抜ける", () => go(r.Finish + r.Extra));
+          txt(
+            "event",
+            "毎回1位では" +
+              r.Start +
+              "字目から" +
+              r.Period +
+              "字周期。" +
+              r.Finish +
+              "字目で反復を検出し、" +
+              (r.Finish + r.Extra) +
+              "字目まで同じ周期が続きました。下線は比較位置です。",
+          );
+        } else txt("event", "毎回1位で48字以内に反復を検出しませんでした。比較間隔は4字です。");
+        for (const j of [1, 0, 2]) {
+          const strip = put(tracks, "div", null, "strip");
+          keyDot(strip, j, policy[j]);
+          const s = put(strip, "div", null, "text");
+          s.style.setProperty("--tone", "var(--" + hue[j] + ")");
+          Array.from(ex.Text[j]).forEach((ch, k) => {
+            const b = act(s, showChar(ch), () => go(k));
+            b.dataset.step = k;
+            b.setAttribute("aria-label", policy[j] + "の" + (k + 1) + "字目 " + ch);
+            if (j === 1 && r.Period && k + 1 >= r.Start && k < r.Finish + r.Extra) b.classList.add("loop");
+          });
+        }
+      }
+      function updatePlayer() {
+        $("back").disabled = step === 0;
+        $("next").disabled = step === 47;
+        $("step").value = step + 1;
+        txt("stepValue", step + 1 + " / 48 字目");
+        for (const b of $("tracks").querySelectorAll("button")) {
+          const k = Number(b.dataset.step);
+          b.classList.toggle("current", k === step);
+          b.classList.toggle("prev", k === step - period());
+          b.classList.toggle("past", k < step);
+          if (k === step) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+        }
+        drawGap();
+      }
+      function cloudInfo(box) {
+        const points = activeCloud().Samples;
+        const groups = [
+          points.filter((p) => !p.Source.endsWith("-greedy")),
+          points.filter((p) => p.Source.endsWith("-greedy")),
+        ];
+        put(box, "h2", words[word] + " の次は「そ」か");
+        groups.forEach((a, j) => {
+          const p = put(box, "p");
+          put(p, "strong", (j ? "生成" : "学習") + " " + a.length + "件");
+          put(
+            p,
+            "div",
+            "実際 " +
+              a.filter((t) => t.Choice.Actual === ids.get("そ")).length +
+              "件　／　予測1位 " +
+              a.filter((t) => t.Choice.Top[0] === ids.get("そ")).length +
+              "件",
+            "small",
+          );
+        });
+        if (!selected.length) {
+          put(box, "p", "条件に合う点がありません。");
+          return;
+        }
+        const point = points[context],
+          section = put(box, "section");
+        const pos = selected.indexOf(context);
+        const header = put(section, "div", null, "spread");
+        const arrows = put(header, "div", null, "tags");
+        act(arrows, "←", () => {
+          context = selected[(pos + selected.length - 1) % selected.length];
+          refresh();
+        }).setAttribute("aria-label", "前の文脈");
+        act(arrows, "→", () => {
+          context = selected[(pos + 1) % selected.length];
+          refresh();
+        }).setAttribute("aria-label", "次の文脈");
+        put(header, "span", pos + 1 + " / " + selected.length + " 件", "small");
+        put(section, "p", cloudLabel(point) + " · " + (point.Offset + 1) + "字目から", "small");
+        put(section, "p", "…" + point.Prefix + " → " + showChar(letters[point.Choice.Actual]), "tipline");
+        put(
+          section,
+          "p",
+          "「そ」の予測確率 " + pct(point.So) + "　·　次の字は" + point.Choice.Rank + "位",
+          "small",
+        );
+        candidates(section, point.Choice, hue[pointKind(context)]);
+        const last = put(box, "section");
+        const generated = point.Source.endsWith("-greedy");
+        put(last, "h3", "96次元で近い" + (generated ? "学習例" : "生成例"));
+        const list = near(
+          projection,
+          context,
+          (i) => generated !== points[i].Source.endsWith("-greedy"),
+          2,
+        );
+        if (!list.length) put(last, "p", "対応する例なし", "small");
+        for (const [idx, sim] of list) {
+          const s = points[idx],
+            p = put(last, "p");
+          act(
+            p,
+            "…" + s.Prefix + " → " + showChar(letters[s.Choice.Actual]) + "　" + sim.toFixed(4),
+            () => {
+              filter = "all";
+              context = idx;
+              tools();
+              refresh();
+            },
+          );
+        }
+      }
+      function embeddingInfo(box) {
+        const i = ids.get(glyph);
+        const h = put(box, "div", null, "spread");
+        put(h, "h2", "「" + showChar(glyph) + "」の近くにある字");
+        put(box, "p", "96次元の重みでのコサイン類似度", "small");
+        nearIDs = near(projection, i, () => true, 12);
+        const list = put(box, "div", null, "neighbors");
+        for (const [k, v] of nearIDs) {
+          const b = act(list, "", () => pickGlyph(letters[k]));
+          put(b, "b", showChar(letters[k]));
+          put(b, "span", v.toFixed(4));
+        }
+        put(box, "p", "選択した字の重みの長さ　" + Math.sqrt(dot(projection, i, i)).toFixed(4), "small");
+        put(
+          box,
+          "p",
+          "図では近くても、残りの次元で遠く離れることがあります。順位は元の96成分で計算しました。",
+          "tipline",
+        );
+      }
+      function setPairAtStep() {
+        const ex = current(),
+          ch = Array.from(ex.Prompt + ex.Text[1])[15 + step],
+          pair = ex.Choices[N + step].Top;
+        whichPair = [ch, letters[pair[0]], letters[pair[1]]];
+        setPairInputs();
+      }
+      function setPairInputs() {
+        ["prevChar", "first", "second"].forEach((s, i) => ($(s).value = whichPair[i]));
+      }
+      $("usePair").onclick = () => {
+        setPairAtStep();
+        drawGap();
+      };
+      $("applyPair").onclick = () => {
+        const v = ["prevChar", "first", "second"].map((id) => $(id).value);
+        if (v[1] === v[2] || v.some((c, i) => !(i === 0 && !c) && !ids.has(c))) {
+          txt("gapInfo", "候補には語彙に含まれる異なる1文字を指定してください。");
+          return;
+        }
+        whichPair = v;
+        drawGap();
+      };
+      function drawGap() {
+        const [prev, a, b] = whichPair;
+        const chosen = Array.from(current().Prompt + current().Text[1]),
+          points = [];
+        for (let k = 0; k < N; k++) {
+          if (prev && chosen[k + 15] !== prev) continue;
+          const gap =
+            dot(projection, N + k, ids.get(a), data.Embedding) -
+            dot(projection, N + k, ids.get(b), data.Embedding);
+          points.push({ k, gap });
+        }
+        const box = $("diffList");
+        box.replaceChildren();
+        txt(
+          "gapInfo",
+          points.length
+            ? "毎回1位の経路で" +
+                (prev ? "「" + prev + "」の直後" : "全位置") +
+                " · " +
+                points.length +
+                "件。縦軸は候補 A − B のスコア差。0 をまたぐと2字の順位が逆転します。"
+            : "この文字の直後はありません。直前の文字を空にすると全位置を表示できます。",
+        );
+        $("margin").hidden = !points.length;
+        gapPoints = [];
+        if (!points.length) return;
+        const bound = Math.max(0.03, ...points.map((x) => Math.abs(x.gap))) * 1.14;
+        frame("margin", (g, w, h) => {
+          const x = (k) => 55 + ((w - 81) * k) / (N - 1),
+            y = (d) => h / 2 - 7 - (d * (h / 2 - 24)) / bound;
+          g.fillStyle = color("mute");
+          g.font = "12px system-ui, sans-serif";
+          for (const sign of [-1, 0, 1]) {
+            const pos = y(sign * bound);
+            stroke(g, x(0), pos, x(47), pos, color(sign ? "grid" : "line"), sign ? 1 : 1.5);
+            g.textAlign = "left";
+            g.fillText(sign ? (sign > 0 ? a + " +" : b + " −") + bound.toFixed(2) : "同点", 1, pos);
+          }
+          for (const k of [0, 11, 23, 35, 47]) {
+            g.textAlign = "center";
+            g.fillText(k + 1 + "字", x(k), h - 9);
+          }
+          stroke(g, x(step), 12, x(step), h - 24, color("line"), 2);
+          for (let i = 0; i < points.length; i++) {
+            const p = points[i],
+              q = points[i - 1],
+              cx = x(p.k),
+              cy = y(p.gap);
+            if (q) stroke(g, x(q.k), y(q.gap), cx, cy, color("mute"), 1.5);
+            shape(g, cx, cy, p.k === step ? 6 : 4, p.gap > 0 ? 0 : 1, color(p.gap > 0 ? "blue" : "red"));
+            gapPoints.push({ x: cx, y: cy, k: p.k });
+          }
+        });
+        for (const p of points) {
+          const text = p.k + 1 + "字 " + (p.gap >= 0 ? "+" : "") + p.gap.toFixed(3);
+          act(box, text, () => go(p.k), step === p.k);
+        }
+      }
+      $("margin").onclick = (e) => {
+        const [x] = position(e, "margin");
+        let best = null;
+        for (const p of gapPoints) if (!best || Math.abs(p.x - x) < Math.abs(best.x - x)) best = p;
+        if (best) go(best.k);
+      };
+      function halt() {
+        clearInterval(playing);
+        playing = null;
+        txt("run", "再生");
+        $("detail").setAttribute("aria-live", "polite");
+      }
+      function go(k, manual = true) {
+        if (manual) halt();
+        step = Math.min(47, Math.max(0, k));
+        clearTip();
+        refresh();
+      }
+      $("back").onclick = () => go(step - 1);
+      $("next").onclick = () => go(step + 1);
+      $("step").oninput = (e) => go(Number(e.target.value) - 1);
+      $("run").onclick = () => {
+        if (playing) {
+          halt();
+          return;
+        }
+        $("detail").setAttribute("aria-live", "off");
+        if (step === 47) go(0, false);
+        txt("run", "一時停止");
+        playing = setInterval(() => {
+          go(step + 1, false);
+          if (step === 47) halt();
+        }, 650);
+      };
+      function refresh() {
+        const box = $("detail");
+        box.replaceChildren();
+        box.classList.toggle("trace", mode === 0);
+        if (mode === 0) {
+          trackInfo(box);
+          updatePlayer();
+        }
+        if (mode === 1) {
+          selected = activeCloud()
+            .Samples.map((_, i) => i)
+            .filter(cloudFilter);
+          if (!selected.includes(context)) context = selected[0] ?? 0;
+          cloudInfo(box);
+        }
+        if (mode === 2) embeddingInfo(box);
+        draw();
+      }
+      function render() {
+        clearTip();
+        ["navTrace", "navCloud", "navEmbed"].forEach((s, i) =>
+          $(s).setAttribute("aria-pressed", String(mode === i)),
+        );
+        $("player").hidden = $("boundary").hidden = mode !== 0;
+        txt(
+          "description",
+          [
+            "同じ文章の続きで、次の文字を選ぶ直前の位置を追います。点や文字を選ぶと、3通りの読み方を同じ位置で比べられます。",
+            "学習文と生成文で同じ4文字を読んだ直後の位置です。生成では同じ文の中で繰り返した回数も含みます。",
+            "4,096文字の入出力に使う固定の重みです。点を選ぶと、その文字に近い字を元の96次元で探せます。",
+          ][mode],
+        );
+        txt("plotTitle", ["次の字を選ぶ位置", "「" + words[word] + "」の直後", "文字ごとの重み"][mode]);
+        txt(
+          "caption",
+          [
+            "大きな印は今回の位置。点線の輪は" +
+              period() +
+              "字前。太い線は直近の" +
+              period() +
+              "歩です。重なった点は下の文字列から選べます。",
+            "学習例と生成例を合わせて投影。絞り込みでも軸は変えません。右の件数は全件の集計です。",
+            "ラベルは96次元で近い字の一部です。文字の種類は表記による分類です。",
+          ][mode],
+        );
+        projection = unpack(
+          mode === 0 ? current().Projection : mode === 1 ? activeCloud().Projection : data.Embedding,
+        );
+        tools();
+        buildKey();
+        if (mode === 0) buildPlayer();
+        refresh();
+      }
+      ["navTrace", "navCloud", "navEmbed"].forEach((id, i) => ($(id).onclick = () => modeTo(i)));
+      $("axes").onchange = () => draw();
+      original.forEach((el, i) => {
+        const who = el.dataset.source.split("-")[0],
+          n = { Target: "999,492", Medium: "861,252", Small: "723,012" };
+        opt($("model"), n[who] + " パラメータ", i);
+      });
+      $("model").onchange = () => {
+        setData();
+        if (mode === 0 && $("model").selectedIndex !== 0) {
+          setPairAtStep();
+          drawGap();
+        }
+      };
+      setData();
+      new ResizeObserver(() => {
+        draw();
+        if (mode === 0) drawGap();
+      }).observe($("plane"));
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        draw();
+        if (mode === 0) drawGap();
+      });
+    </script>
+  </body>
+</html>

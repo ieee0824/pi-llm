@@ -1,0 +1,7 @@
+=== RUN   TestPruneGrowFlow
+round 1 f=128 -> 112 -> 192 CPU max |delta| 0 Metal delta 0
+round 2 f=192 -> 168 -> 256 CPU max |delta| 0 Metal delta 0
+round 3 f=256 -> 224 -> 320 CPU max |delta| 0 Metal delta 0
+--- PASS: TestPruneGrowFlow (38.36s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	38.786s

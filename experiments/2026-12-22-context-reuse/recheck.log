@@ -1,0 +1,12 @@
+=== RUN   TestContextReuseSummary
+model,vs,seeds_higher,seeds_lower,delta_all4_pp,sd,verdict
+Role,Plain,0,0,0.00000000,0.00000000,partial
+Joint,Refresh,0,0,0.00000000,0.00000000,partial
+Joint,Role,0,0,0.00000000,0.00000000,partial
+seeds,better,joint_vs_role_any_pp,joint_vs_refresh_any_pp,joint_vs_plain_bpc,joint_vs_plain_accuracy_pp,joint_vs_role_all4_pp,verdict
+1,1,-18.35937500,18.35937500,0.00736673,-0.09155273,0.00000000,partial
+--- PASS: TestContextReuseSummary (0.63s)
+=== RUN   TestContextReuseScoring
+--- PASS: TestContextReuseScoring (0.00s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	1.782s

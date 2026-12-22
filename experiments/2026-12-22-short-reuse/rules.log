@@ -1,0 +1,16 @@
+=== RUN   TestShortReuseData
+eligible 160 10
+candidates 1753 9
+Wiki ids 96 prior evaluation rows 96
+Book ids 11 prior evaluation rows 96
+cb88b69644fb7dd5a23cf0285081932f06ea24bc5b3b2245961b9162e5971485  build/short-reuse/test.jsonl
+f19dd7e8801eafbae79e3a45652bbf7c9b4cfbcb1d40dd9140d0db3e837a587a  build/short-reuse/sources.csv
+manifest 2f9b2475a4a25f6359c03f55285407578070d3b14ddc8dbe8abfe2ef920d15de
+--- PASS: TestShortReuseData (7.14s)
+=== RUN   TestShortReuseParity
+Key and Mix match on two development prefixes; max bits error 0
+--- PASS: TestShortReuseParity (8.10s)
+=== RUN   TestShortReuseRules
+--- PASS: TestShortReuseRules (0.02s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	15.598s

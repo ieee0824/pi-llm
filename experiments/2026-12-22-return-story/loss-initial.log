@@ -1,0 +1,12 @@
+=== RUN   TestReturnStoryLoss
+form=2 point=false answers=100 pointers=28 negative=0 rel=6.6857621e-07 head_delta=-1.1357489e-06
+form=2 point=true answers=100 pointers=28 negative=0 rel=8.2799869e-07 head_delta=-1.1357489e-06
+form=3 point=false answers=100 pointers=28 negative=4 rel=8.5701603e-07 head_delta=3.8053025e-06
+form=3 point=true answers=100 pointers=28 negative=4 rel=8.4213982e-07 head_delta=3.8053025e-06
+form=1 point=false answers=100 pointers=28 negative=0 rel=7.2832399e-07 head_delta=2.2923069e-06
+form=1 point=true answers=100 pointers=28 negative=0 rel=7.9583357e-07 head_delta=2.2923069e-06
+form=1 point=false answers=100 pointers=28 negative=4 rel=7.4177369e-07 head_delta=-2.6939189e-06
+form=1 point=true answers=100 pointers=28 negative=4 rel=7.1641984e-07 head_delta=-2.6939189e-06
+--- PASS: TestReturnStoryLoss (26.21s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	26.673s

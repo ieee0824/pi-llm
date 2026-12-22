@@ -1,0 +1,13 @@
+=== RUN   TestReturnStoryPlan
+--- PASS: TestReturnStoryPlan (0.04s)
+=== RUN   TestReturnStoryData
+eligible heldout 277 10
+wiki=128 book=11 authors=4 shared_authors=4 inputs=256
+b8ae96cefae2e3be73d0df349429434661d05a64e30e294029e303f71bb4098a  build/return-story/natural.jsonl
+a9d3687e17eca6a5dd2ccaa8791f170bb45c921c30a0f8496916c43b82ec59c3  build/return-story/names.csv
+07b5f69f3bde4b59b44ea9a686d2a1863242a12cb8e14fc112fb2fed1462c0a8  build/return-story/orders.csv
+985d763f246ab827080c0d0294f42c9f01d9bd27a02522e6faa5735a006c2ddb  build/return-story/sources.csv
+3462b43531bfa863abd05fa5e9c709cdcbb2666cab35ed21d5c8f1deaf0d1aac  build/return-story/data.sha256
+--- PASS: TestReturnStoryData (3.00s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	3.494s

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>小さな日本語モデルの実験ノート</title>
+<style>
+:root{color-scheme:light;--ink:#162b34;--paper:#f7f6f1;--soft:#526168;--rule:#d3d8d5;--fill:#edece6;--accent:#006b65;--lose:#ad512d;--white:#fff;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.8 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-feature-settings:"palt";letter-spacing:.02em}
+main{max-width:1180px;margin:auto;padding:36px 32px 80px}
+header{padding:8px 0 24px;border-top:3px solid var(--ink)}
+.kicker{font:600 12px var(--mono);letter-spacing:.09em;color:var(--accent);display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap;margin:13px 0 22px}
+h1,h2,p,h3{margin:0}
+h1{font:700 clamp(25px,4vw,44px)/1.44 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.03em}
+header p{max-width:885px;margin-top:12px}
+p,small,summary{color:var(--soft)}
+.tag{font-size:12px;letter-spacing:.08em;color:var(--accent);font-weight:650}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:none;border-radius:6px;padding:6px 16px;font-size:14px;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #269d96;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+label{display:flex;gap:10px;align-items:center;font-size:14px}
+select{background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:7px 12px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;padding:12px 0;border-block:1px solid var(--rule)}
+#scope{font-size:13px;margin:12px 0 22px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+article{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:23px 24px 18px;min-width:0}
+h2{font:700 21px/1.5 "Hiragino Mincho ProN","Yu Mincho",serif;margin:6px 0}
+h3{font-size:14px;line-height:1.6;display:flex;align-items:baseline;justify-content:space-between;gap:15px;border-top:1px solid var(--rule);padding-top:14px;margin:17px 0 10px}
+h3 span{flex:none;font-size:12px;font-weight:500}
+article p{font-size:14px;line-height:1.75;min-height:3.5em}
+.row{display:grid;grid-template-columns:96px minmax(20px,1fr) 65px 119px;gap:8px;align-items:center;min-height:30px;font-variant-numeric:tabular-nums;font-feature-settings:normal;letter-spacing:0}
+.row b{font:600 13px var(--mono)}
+.track{background:var(--fill);height:10px;border-radius:2px}
+.bar{height:100%;background:var(--accent);border-radius:2px}
+.rate{font:600 14px var(--mono);text-align:right}
+.row small{font:12px var(--mono);text-align:right}
+.links{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);font-size:13px}
+.links a:first-child{font-weight:600}
+details{margin-top:24px;border-block:1px solid var(--rule);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:76ch;margin:12px 0 2px;font-size:14px}
+footer{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:20px;font-size:14px}
+@media(max-width:1040px){section{grid-template-columns:1fr}article p{min-height:0}main{max-width:775px}}
+@media(max-width:570px){main{padding:20px 14px 36px}.kicker{font-size:11px;gap:6px}article{padding:16px}button{font-size:13px;padding:6px 10px}nav{gap:2px}h2{font-size:19px}h3{gap:6px}.row{grid-template-columns:1fr 66px 107px;gap:2px 4px;margin-block:10px}.track{grid-column:1/-1;grid-row:2;height:6px}.row b{font-size:12px}.row small{font-size:11px}.rate{font-size:13px}header p{font-size:14px}h3 span{font-size:11px}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f0f1ea;--paper:#121d23;--soft:#aabdc1;--rule:#3e4e53;--fill:#38484b;--accent:#65d4bc;--lose:#eca17c;--white:#1e2a31}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker"><span>PI-LLM　/　研究ノート</span><span>2026.12.21 — 12.22　·　MAC</span></div>
+<h1>同じ言葉を、いつ繰り返す？</h1>
+<p>「その時、その時、」は止めたい。でも、さっき出てきた名前はもう一度書いてほしい。約100万パラメータの日本語モデルで、文章の続き、人物の関係、言葉の再使用を調べました。</p>
+</header>
+<div class="controls">
+<nav id="topics" aria-label="テーマ"></nav>
+<label>試行<select id="trial"><option value="all">3試行の合計</option></select></label>
+</div>
+<p id="scope" aria-live="polite"></p>
+<section id="results" aria-label="比較の結果"></section>
+<details><summary>数え方と、読み取れる範囲</summary>
+<p>棒は0〜100%。右端は該当数と分母。合計表示は同じ例を3つの初期値のモデルで試した延べ数です。3倍の独立した資料があるわけではありません。比較は同じ図の中で行ってください。各実験で書き出しや長さが異なります。</p>
+<p>短い周期は同じ字が6個、または同じ2〜16字が3回続いた場合。12字以上の一致は連続した同じ文字列が重ならない2か所にある場合です。意図した引用や地名も数えます。Goldは人が書いた原文です。</p>
+<p>次字予測では正しい直前の文章を毎回与えます。自力で書く試験では自分で選んだ字が次の入力になります。文字が合うことだけでは意味の正しさは判断できません。各欄は観察用に抜粋した指標です。事前の判定、試行差、失敗例は各実験の記録から確認できます。</p>
+</details>
+<footer><a href="../state-space/index.html">反復前後の内部状態を見る</a><a href="../state-space/report-ja.html">図入りの中間報告を読む</a><a href="../../experiments/2026-12-22-repetition-comparison.md">コマンドと行列の大きさ</a></footer>
+</main>
+<script id="data" type="application/json">__RESULTS__</script>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const {Trials,Chapters}=JSON.parse(byId("data").textContent);
+const fmt=n=>n.toLocaleString("ja-JP");
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const link=(path,text)=>{const a=make("a","",text);a.href=path;return a};
+function casesLink(chapter,trial){
+ const params=new URLSearchParams();
+ if(trial!=="all")params.set("seed",Trials[trial]);
+ const panel={"22-repeated-spans":"fresh","22-more-prose":"prose-test","22-context-reuse":"qa","22-recombination":"qa"}[chapter.Path];
+ if(panel)params.set("panel",panel);
+ return chapter.Page+".html"+(params.size?"#"+params:"");
+}
+let active="すべて";
+Trials.forEach((seed,i)=>byId("trial").add(new Option("試行 "+seed,i)));
+for(const group of [active,...new Set(Chapters.map(c=>c.Group))]){
+ const button=make("button","",group);
+ button.addEventListener("click",()=>{active=group;render()});
+ byId("topics").append(button);
+}
+function render(){
+ for(const button of byId("topics").children)button.setAttribute("aria-pressed",button.textContent===active);
+ const t=byId("trial").value;
+ const show=Chapters.filter(c=>active==="すべて"||active===c.Group);
+ byId("scope").textContent=show.length+"件の実験　·　"+(t==="all"?"同じ例を試行42・77・123で比較した延べ数":"試行 "+Trials[t])+"　·　棒の長さは割合（0〜100%）";
+ byId("results").replaceChildren(...show.map(c=>{
+  const card=make("article");
+  card.append(make("div","tag",String(Chapters.indexOf(c)+1).padStart(2,"0")+"　/　"+c.Group),make("h2","",c.Title),make("p","",c.Note));
+  for(const m of c.Stats){
+   const title=make("h3","",m.Title),sign=make("span","",m.Ratio==="prompt4/windows"?"参考値":m.Small?"↓ 減らしたい":"↑ 増やしたい");
+   sign.style.color=m.Small?"var(--lose)":"var(--accent)";
+   title.append(sign);card.append(title);
+   m.Arms.split(" ").forEach((name,i)=>{
+    const values=m.Values[i], [hit,n]=t==="all"? values.reduce(([a,b],[v,w])=>[a+v,b+w],[0,0]):values[t];
+    const row=make("div","row"),track=make("div","track"),bar=make("div","bar");
+    track.setAttribute("aria-hidden","true");bar.style.width=(100*hit/n)+"%";
+    if(m.Small)bar.style.background="var(--lose)";
+    track.append(bar);
+    row.append(make("b","",name),track,make("div","rate",(100*hit/n).toFixed(1)+"%"),make("small","",fmt(hit)+" / "+fmt(n)));
+    card.append(row);
+   });
+  }
+  const links=make("div","links");
+  if(c.Page)links.append(link(casesLink(c,t),"実際の出力を比べる →"));
+  links.append(link("../../experiments/2026-12-"+c.Path+".md","仮説と結果の記録"));
+  card.append(links);return card;
+ }));
+}
+byId("trial").onchange=render;
+render();
+</script>
+</body>
+</html>
