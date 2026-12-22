@@ -204,3 +204,37 @@ make test-pixel-a PIXEL_QPU=1 PIXEL_A_MODEL=build/long-ja/final/model PIXEL_WIND
 ```sh
 "$v/vc4asm" -V -C qpu/gemv.inc "$v/share/vc4inc/vc4.qinc" qpu/gemv.qasm
 ```
+
+### Pi Zero WでNew-42を動かす
+
+[移植と照合の記録](experiments/2026-12-22-new42-pi.md)。Macに学習済みの `build/more-prose/New-42.{json,safetensors}` と、対応する `build/recall-weight/New-42-weights.json` が必要。これらの学習出力はリポジトリには含めていない。
+
+```sh
+make test-pixel-w2
+# 最大入力と1,024文字生成の検査も加える場合
+PIXEL_W2_FULL=1 make test-pixel-w2
+```
+
+生成先は1周版と共通の `build/pixel-a/kernel.img`。起動用のSDにこのファイルを置き、`config.txt` の起動先が `kernel=kernel.img` であることを確認する。別のモデルをビルドすると生成先とMac側の文字表が更新される。Pi Zero Wの「USB」端子から接続して次を実行する。
+
+```sh
+./build/pillm usb --ping
+./build/pillm usb --length 64 '雨の降る夜'
+./build/pillm usb --qpu
+./build/pillm usb --cpu --length 64 '雨の降る夜'
+./build/pillm usb --length 64 '小さな駅で二人は別れた。その翌朝、'
+```
+
+起動応答は `pixel-w2`。入力は80トークンまで。辞書外の文字はUTF-8の各バイトが1トークンになる。出力は1〜1,024文字。入力の末尾31トークンから作った記憶と本体の予測を混ぜ、最大確率の文字を選ぶ。以前の温度やTop-kの設定は使わない。Macで同じ続きを生成するコマンドは次のとおり。
+
+```sh
+./build/pillm pixel --chars 64 --recall-weights build/recall-weight/New-42-weights.json \
+  build/more-prose/New-42 '雨の降る夜'
+```
+
+USBで重みを再転送する場合はW2、2周目だけのQ/V LoRA、FFN幅320、同じ文字表のモデルに対応する係数ファイルも指定する。Macでメタデータと重みのハッシュを照合し、Piで文字表と転送内容のCRC32を照合する。電源を入れ直すとSD版に戻る。
+
+```sh
+./build/pillm usb --load-model build/more-prose/New-42 \
+  --recall-weights build/recall-weight/New-42-weights.json
+```

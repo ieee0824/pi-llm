@@ -28,6 +28,10 @@ static void update_pool(int pos) {
       rms(mixed, mixed, m->post, D);
       float *dst = branch ? values[ch][pos + 1] : keys[ch][pos + 1];
       project(K, D, dst, m->proj[ch], mixed);
+#if PIXEL_W2
+      if (branch && second_pass)
+        add_delta(dst, mixed, weights.va[ch], weights.vb[ch], K, 6);
+#endif
       if (!branch) {
         for (int i = 0; i < K; i += H)
           rms(dst + i, dst + i, weights.kn[ch], H);

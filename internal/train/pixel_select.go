@@ -1,54 +1,16 @@
 package train
 
 import (
-	"crypto/sha256"
-	"encoding/json"
 	"fmt"
-	"math"
-	"os"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/ieee0824/pi-llm/internal/prepare"
 )
 
-// The format fixes the six features, their order, the 31 prompt slots,
-// a cosine scale of 12 and the half-sigmoid mapping to a mixture weight.
-const recallFormat = "pixel-a-w2-recall31-v1"
+const recallFormat = prepare.RecallFormat
 
-type recallConfig struct {
-	Format, Weight, Metadata string
-	Coefficients             []*float64 // A JSON null must not silently become zero.
-}
-
-func readRecallWeights(path, file string) (recallWeights, error) {
-	var w recallWeights
-	data, err := os.ReadFile(file)
-	if err != nil {
-		return w, err
-	}
-	var cfg recallConfig
-	if err := json.Unmarshal(data, &cfg); err != nil {
-		return w, fmt.Errorf("--recall-weights: %w", err)
-	}
-	if cfg.Format != recallFormat || len(cfg.Coefficients) != len(w) {
-		return w, fmt.Errorf("invalid --recall-weights format or coefficient count")
-	}
-	for i, v := range cfg.Coefficients {
-		if v == nil || math.IsNaN(*v) || math.IsInf(*v, 0) {
-			return w, fmt.Errorf("invalid recall coefficient %d", i)
-		}
-		w[i] = *v
-	}
-	for _, f := range []struct{ suffix, hash string }{{".json", cfg.Metadata}, {".safetensors", cfg.Weight}} {
-		raw, err := os.ReadFile(path + f.suffix)
-		if err != nil {
-			return w, err
-		}
-		if fmt.Sprintf("%x", sha256.Sum256(raw)) != f.hash {
-			return w, fmt.Errorf("--recall-weights does not match %s", path+f.suffix)
-		}
-	}
-	return w, nil
-}
+type recallConfig prepare.RecallConfig
 
 // PixelWeightedRecallText uses a learned mixture at every character.
 // The memory is frozen once the prompt has been read.
@@ -56,7 +18,8 @@ func PixelWeightedRecallText(path, file, prompt string, count int) (string, erro
 	if count < 1 || prompt == "" || !utf8.ValidString(prompt) {
 		return "", fmt.Errorf("pixel --chars requires a positive count and a non-empty UTF-8 prompt")
 	}
-	w, err := readRecallWeights(path, file)
+	coefficients, err := prepare.ReadRecallWeights(path, file)
+	w := recallWeights(coefficients)
 	if err != nil {
 		return "", err
 	}

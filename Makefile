@@ -284,6 +284,9 @@ cli-metal:
 
 # Pixel A uses the large-image memory map and USB timing of the 10M build.
 PIXEL_A_MODEL ?= build/train/pixel-cool-42/best/A-42
+PIXEL_W2_MODEL ?= build/more-prose/New-42
+PIXEL_W2_RECALL ?= build/recall-weight/New-42-weights.json
+PIXEL_RECALL_WEIGHTS ?=
 PIXEL_TEMP ?= 0.8
 PIXEL_K ?= 20
 PIXEL_LOCAL ?= 1
@@ -302,15 +305,27 @@ PIXEL_A_FLAGS += -DPIXEL_LOCAL=$(PIXEL_LOCAL) -DPIXEL_SUFFIX=$(PIXEL_SUFFIX)
 PIXEL_A_FLAGS += -DPIXEL_GUARD=$(PIXEL_GUARD) -DPIXEL_MIN_P=$(PIXEL_MIN_P)
 PIXEL_A_FLAGS += -DPIXEL_PROMPT_CACHE=$(PIXEL_PROMPT_CACHE) -DPIXEL_QPU=$(PIXEL_QPU)
 PIXEL_A_FLAGS += -DPIXEL_WINDOW=$(PIXEL_WINDOW) -DPIXEL_OVERLAP=$(PIXEL_OVERLAP)
-PIXEL_A_LINK = $(LD_LLD) --defsym=large_image=1 -T link.ld build/pixel-a/start.o build/pixel-a/cache.o
+PIXEL_TABLES = pixel-a
+ifneq ($(strip $(PIXEL_RECALL_WEIGHTS)),)
+PIXEL_TABLES = pixel-w2
+PIXEL_LAYOUT = -DPIXEL_W2=1
+PIXEL_A_FLAGS += $(PIXEL_LAYOUT)
+PIXEL_ADAPTER = --recall-weights "$(PIXEL_RECALL_WEIGHTS)"
+PIXEL_RAM = --defsym=pixel_w2_image=1
+endif
+PIXEL_A_LINK = $(LD_LLD) --defsym=large_image=1 $(PIXEL_RAM) -T link.ld build/pixel-a/start.o build/pixel-a/cache.o
+.PHONY: pixel-w2 test-pixel-w2
+pixel-w2 test-pixel-w2:
+	$(MAKE) $(@:pixel-w2=pixel-a) PIXEL_QPU=1 PIXEL_A_MODEL="$(PIXEL_W2_MODEL)" PIXEL_RECALL_WEIGHTS="$(PIXEL_W2_RECALL)"
+
 .PHONY: pixel-a test-pixel-a
 pixel-a: cli
 	mkdir -p build/pixel-a
-	$(PILLM) prepare pixel-a $(PIXEL_A_MODEL)
-	$(PILLM) tables pixel-a > build/pixel-a/tables.h
+	$(PILLM) prepare pixel-a "$(PIXEL_A_MODEL)" $(PIXEL_ADAPTER)
+	$(PILLM) tables $(PIXEL_TABLES) > build/pixel-a/tables.h
 	clang $(PIXEL_A_FLAGS) -c infer.c -o build/pixel-a/infer.o
 	clang $(ARM) -DPIXEL_A -DPIXEL_QPU=$(PIXEL_QPU) -c start.S -o build/pixel-a/start.o
-	clang $(ARM) -DTEN -c cache.S -o build/pixel-a/cache.o
+	clang $(ARM) -DTEN $(PIXEL_LAYOUT) -c cache.S -o build/pixel-a/cache.o
 	$(PIXEL_A_LINK) build/pixel-a/infer.o -o build/pixel-a/kernel.elf
 	llvm-objcopy -O binary build/pixel-a/kernel.elf build/pixel-a/kernel.img
 
@@ -321,6 +336,9 @@ test-pixel-a: pixel-a
 	$(PIXEL_A_LINK) build/pixel-a/custom.o -o build/pixel-a/custom.elf
 	llvm-objcopy -O binary build/pixel-a/custom.elf build/pixel-a/custom.img
 	$(PILLM) qemu build/pixel-a/custom.img "雨の降る夜"
+ifneq ($(strip $(PIXEL_RECALL_WEIGHTS)),)
+	PIXEL_W2_TEST=1 go test -count=1 -buildvcs=false -timeout 12m ./cmd/pillm -v -run '^TestW2Sequence$$'
+endif
 
 .PHONY: test-pixel-sequence pixel-sequence-image
 test-pixel-sequence: pixel-a

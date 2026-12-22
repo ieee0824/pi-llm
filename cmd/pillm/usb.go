@@ -68,6 +68,9 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
+		if f[2] == "prompt-v2" && f[3] == "pixel-w2" {
+			return "pixel-a", nil // same prompt encoder, different RAM layout
+		}
 		v := map[string]string{"prompt-v2 pixel-a": "pixel-a", "prompt-v1 ja-1M": "ja", "prompt-v1 ja-wm": "wm", "prompt-v1 ja-wm10": "ten", "prompt-v2 ja-wm45": "merged", "prompt-v2 ja-wm100": "hundred", "kin-v1 ja-wm4k": "kin"}[f[2]+" "+f[3]]
 		if v != "" {
 			return v, nil
@@ -174,7 +177,7 @@ func (d *device) stream(mode string, dst io.Writer) error {
 	return fmt.Errorf("response too long")
 }
 func usb(a []string) error {
-	var port, ask, mode, modelPath string
+	var port, ask, mode, modelPath, recall string
 	var cpu bool
 	var length int
 	var args []string
@@ -187,6 +190,11 @@ func usb(a []string) error {
 			a = nil
 		case "--cpu":
 			cpu = true
+		case "--recall-weights":
+			if len(a) == 0 || a[0] == "" || recall != "" {
+				return fmt.Errorf("--recall-weights requires one file")
+			}
+			recall, a = a[0], a[1:]
 		case "--load-model":
 			if len(a) == 0 || a[0] == "" || mode != "" {
 				return fmt.Errorf("expected one model prefix")
@@ -228,6 +236,9 @@ func usb(a []string) error {
 			}
 			args = append(args, k)
 		}
+	}
+	if recall != "" && mode != "load" {
+		return fmt.Errorf("usb --recall-weights requires --load-model")
 	}
 	if cpu && (mode != "" || ask != "" || len(args) != 1) {
 		return fmt.Errorf("--cpu requires a prompt")
@@ -285,7 +296,7 @@ func usb(a []string) error {
 				if !slices.Contains(strings.Fields(ready), "ram1") {
 					return fmt.Errorf("firmware lacks ram1")
 				}
-				return d.upload(modelPath)
+				return d.upload(modelPath, recall, ready)
 			}
 		}
 		req, e := d.commandLength(mode, ask, args, length)
@@ -299,8 +310,21 @@ func usb(a []string) error {
 	})
 }
 
-func (d *device) upload(path string) error {
-	weights, alphabet, err := prepare.PixelABytes(path)
+func (d *device) upload(path, recall, ready string) error {
+	model, err := modelFor(ready)
+	if err != nil || model != "pixel-a" {
+		return fmt.Errorf("expected Pixel A or Pixel W2 firmware")
+	}
+	w2 := strings.Fields(ready)[3] == "pixel-w2"
+	if w2 != (recall != "") {
+		return fmt.Errorf("use --recall-weights only with pixel-w2 firmware, where it is required")
+	}
+	var weights, alphabet []byte
+	if w2 {
+		weights, alphabet, err = prepare.PixelW2Bytes(path, recall)
+	} else {
+		weights, alphabet, err = prepare.PixelABytes(path)
+	}
 	if err != nil {
 		return err
 	}
