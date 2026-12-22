@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>誰が渡した？　二文字の人名テスト</title>
+<style>
+:root{--ink:#172d3e;--muted:#536574;--line:#d8e1e3;--paper:#f3f6f5;--teal:#006e60;--light:#d7ede7;--copper:#a4441a;--gold:#c57532;--blue:#385e95;--bar:#e8eeef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:32px 32px 60px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3.4vw,42px);letter-spacing:-.02em;line-height:1.38;margin:6px 0 10px}
+h1 span{display:inline-block}
+h2{font-size:20px;line-height:1.4}
+h3{font-size:15px;font-weight:600}
+p,small,.muted{color:var(--muted)}
+small{font-size:13px}
+.topline,.flex,.controls,.nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.topline,.flex,.nav{justify-content:space-between}
+.topline{padding-bottom:11px;border-bottom:1px solid #b8c7c9;margin-bottom:18px;font-size:12px;color:var(--muted)}
+.mark{letter-spacing:.13em;font-weight:700;color:var(--teal)}
+.tag,.badge{border-radius:5px;background:var(--light);color:var(--teal);font-weight:650;padding:4px 8px;font-size:12px}
+header p{max-width:65em}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 16px}
+.cards article{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);padding:16px 21px;border-radius:4px 4px 12px 12px}
+.cards article:nth-child(2){border-top-color:var(--gold)}
+.cards article:last-child{border-top-color:var(--blue)}
+.cards strong{display:block;font-size:clamp(28px,3vw,38px);line-height:1.5;letter-spacing:-.02em}
+section{background:#fff;border:1px solid var(--line);padding:22px 25px;border-radius:13px;margin-bottom:16px;min-width:0}
+.controls,.nav{margin:14px 0}
+button,select{font:inherit;line-height:1.4;font-size:14px;min-height:38px;max-width:100%;padding:7px 12px;background:#fff;color:var(--ink);border:1px solid #b7c7cb;border-radius:7px;cursor:pointer}
+button:hover,select:hover {border-color:var(--teal)}
+button:focus-visible,select:focus-visible{outline:3px solid #7bbed8;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.active{background:var(--ink);color:white;border-color:var(--ink)}
+button.switch{color:var(--teal);background:#f4faf7;border-color:#95c8ba}
+#metric{gap:5px}
+#metric button{font-size:13px;padding:7px 11px}
+.legends{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
+.dot{display:inline-block;width:10px;height:10px;background:var(--teal);margin-right:6px;border-radius:2px}
+.barline{display:grid;grid-template-columns:minmax(172px,23%) minmax(100px,1fr) 82px 123px;gap:12px;align-items:center;border-bottom:1px solid #edf0f2;padding:11px 0}
+.barline:last-child{border-bottom:none}
+.barline b{font-size:17px;text-align:right}
+.barline small{text-align:right}
+.barline strong{font-size:14px}
+.pill{display:inline-grid;place-items:center;background:#ecf2f2;width:25px;height:25px;border-radius:6px;margin-right:8px;color:#245765}
+.track{background:var(--bar);height:11px;border-radius:4px;position:relative}
+.fill{height:100%;border-radius:4px;background:var(--teal)}
+.band{display:block;position:absolute;top:-3px;height:17px;border-left:1px solid #233c4e;border-right:1px solid #233c4e;opacity:.65}
+.explain{background:#f2f7f7;padding:12px 15px;border-radius:7px;color:#344a57;font-size:14px;margin:10px 0 0}
+.scores{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cards span{font-size:13px;color:var(--muted)}
+#examples{scroll-margin-top:18px}
+.example{display:grid;grid-template-columns: minmax(280px,1fr) minmax(90px,.28fr) minmax(100px,.33fr) minmax(185px,.54fr);gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:13px 2px}
+.example.head{color:var(--muted);font-weight:600;font-size:13px;padding:7px 2px}
+.example:last-child{border:0}
+.example .answer{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.answer small{display:block;font-size:12px;font-weight:500;margin-top:3px}
+#changes{background:#f5f7f8;padding:8px 12px;border-radius:6px;font-size:13px}
+.example .question{line-height:1.7}
+.question b{display:inline-block}
+.good{color:var(--teal)}
+.bad{color:var(--copper)}
+.scoreline{font-size:13px}
+.scoreline small{display:block;font-size:12px}
+#cases{margin:0}
+#pair{margin-left:auto}
+#curve{margin-top:12px;display:block;width:100%;height:245px}
+#curve text{fill:#526876;font-size:12px;font-family:inherit}
+.split{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.split p{font-size:14px;margin-top:12px}
+.split section{padding:22px}
+.info{margin:12px 0 0;display:grid;grid-template-columns:1fr auto;gap:9px;font-size:14px}
+.info dt,.info dd{margin:0}
+.info dd{font-weight:650}
+footer{font-size:13px;color:var(--muted);padding:0 5px}
+.blank{padding:28px 0;text-align:center}
+.matrix{width:100%;border-collapse:collapse;text-align:right;table-layout:fixed;margin-top:12px}
+.matrix th,.matrix td{padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.matrix th:first-child{width:36%;text-align:left}
+.matrix thead th{color:var(--muted);font-weight:500;font-size:13px}
+.matrix tbody tr:last-child{background:#eef7f4}
+.matrix tbody button{border:0;padding:0;color:var(--teal);text-align:left;font-weight:650;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#mix .muted{font-size:14px;margin-top:8px}
+#mix{margin-top:20px}
+#split,#plan{font-weight:560}
+#status[aria-live]{max-width:100%}
+@media(max-width:600px){.matrix th,.matrix td{padding:10px 3px;font-size:13px}.matrix th:first-child{width:33%}.matrix tbody button,.matrix thead th{font-size:12px}.matrix thead th{vertical-align:bottom}#mix .muted{font-size:13px}#compare .controls{margin:6px 0}}
+[hidden]{display:none!important}
+@media(max-width:850px){.split{grid-template-columns:1fr;gap:0}.cards{gap:10px}.cards article{padding:14px}.example{grid-template-columns:1fr 1.1fr 1.4fr}.example.head{display:none}.example .question{grid-column:1/-1}.example>div:not(:first-child):before{display:block;content:attr(data-label);font-size:12px;font-weight:500;color:var(--muted)}.barline{grid-template-columns:164px minmax(45px,1fr) 75px;gap:8px}.barline small{grid-column:1/-1;text-align:right}.barline b{font-size:16px}main{padding:22px 18px}section{padding:18px}#pair{margin:0}}
+@media(max-width:600px){main{padding:16px 12px 32px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards article:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px}.cards article:last-child strong{grid-area:1/2/3/3}.cards h3{font-size:13px}.cards article{padding:12px}.cards span{font-size:12px}section,.split section{padding:15px}h2{font-size:18px}.barline{grid-template-columns:1fr auto;gap:5px 10px}.track{grid-row:2}.barline b{grid-area:1/2}.barline small{grid-column:2;text-align:right;font-size:12px}.example{grid-template-columns:1fr 1.3fr;gap:9px}.scoreline{grid-column:1/-1}.scoreline small{display:inline;margin-left:8px}.nav{gap:8px}.nav button{padding:7px 10px}#pair{order:3}.controls{gap:7px}.info{font-size:13px}body{font-size:14px}select{padding:7px 8px}}
+@media print{body{background:white}section,.cards{break-inside:avoid}.nav button{display:none}main{padding:0}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="topline"><span class="mark">WHITE MATTER　/　名前の生成実験</span><span>Mac M2　·　2026.12.21</span></div>
+<div class="flex"><span class="tag" id="status" aria-live="polite"></span><small id="params"></small></div>
+<h1>誰が渡した？　<span>二文字の人名テスト</span></h1>
+<p>「が」と「に」の順番を変え、渡し手と受け手を両方聞く。先頭が同じ二人でも、初めて読む名前でも、最後まで書き分けられるか。</p>
+</header>
+<section id="mix" hidden>
+<div class="flex"><h2>Wikipediaの文章を混ぜると？</h2><select id="loss" aria-label="自然文の指標"><option value="0">次文字の損失（低いほど良い）</option><option value="1">次文字の正解率（高いほど良い）</option></select></div>
+<p class="muted">人名を12,288回学習したモデルから、さらに12,288回更新。追加分の25%を自然文に置き換えた。Wikipediaは12,288記事から各19字を抜き出し、後ろの11字ずつを予測させた。</p>
+<table class="matrix"><thead><tr><th scope="col">学習条件</th><th scope="col">初見名 E<br>完全一致</th><th scope="col">日本語<br>Wiki</th><th scope="col">青空<br>文庫</th></tr></thead><tbody id="comparison"></tbody></table>
+<p id="units" class="muted"></p>
+<p class="muted">人名は追加実験の確認問題、地の文は各5,632字。3試行の平均。学習条件を押すと、その結果と回答例を下で確認できる。</p>
+</section>
+<div id="compare" class="flex"><h2>5条件の比較</h2><div class="controls">
+<select id="split" aria-label="問題の区分"><option value="test">主実験の最終問題</option><option value="reserve">追加実験の確認問題</option></select>
+<select id="plan" aria-label="比較するモデル"></select></div></div>
+<div class="cards" id="headline"></div>
+<section>
+<div id="metric" class="controls"></div><p id="description"></p>
+<div id="bars"></div>
+<p id="legend" class="muted"></p>
+<div id="insight" class="explain"></div>
+</section>
+<section id="examples">
+<div class="flex"><h2>実際の4問で確かめる</h2><span class="badge" id="correct"></span></div>
+<div class="controls">
+<select id="kind" aria-label="条件"></select><select id="seed" aria-label="試行"></select>
+<select id="reference" aria-label="同じ試行で比較する学習条件" hidden></select>
+<select id="filter" aria-label="表示する組"><option value="any">すべての組</option><option value="all">4問とも正解</option><option value="some">1〜3問正解</option><option value="none">全問不正解</option><option value="first">初字だけ合う例</option><option value="mix">二人の字が混ざる例</option><option value="gained" id="gained">比較先が誤り、こちらが正解</option><option value="lost" id="lost">比較先が正解、こちらが誤り</option></select>
+<button id="pair" class="switch">末尾を交換する</button>
+</div>
+<p id="changes" aria-live="polite" hidden></p>
+<div id="cases"></div>
+<div class="nav"><small id="counter"></small><div class="controls" style="margin:0"><button id="prev">← 前の組</button><button id="next">次の組 →</button></div></div>
+<p class="explain">「生成」は問いの続きで毎回1位を選び、最初の句点か3トークンで止めた結果。「二択」は本文の二人について名前全体の負の対数確率を比べる。小さい方が有力。句点は含めず、丸める前の値で比較した。二択の候補を生成時に渡すことはない。</p>
+</section>
+<div class="split">
+<section id="curvePanel">
+<div class="flex"><h2>学習中の変化</h2><select id="curveKind" aria-label="学習曲線の条件"></select></div>
+<p id="curveNote"></p><div class="legends"><span><i class="dot" style="background:var(--gold)"></i>初字</span><span><i class="dot"></i>句点まで一致</span><span><i class="dot" style="background:var(--blue)"></i>4問とも正解</span></div>
+<svg id="curve" role="img" aria-label="開発問題の正解率の推移"></svg><small id="last"></small>
+</section>
+<section>
+<h2>初見の名前で起きたこと</h2>
+<p id="matched"></p>
+<p id="support"></p>
+<dl id="mistakes" class="info"></dl>
+<p>混合教材に出る名前と、二人の字が混ざった名前は重複することがある。句点で終わる二文字の回答を集計した。</p>
+</section>
+</div>
+<footer>
+<p>人名の混合学習ではA〜Dの人名を学習し、二人の組み合わせを保留した。Eはそれぞれの字を同じ位置で見ているが、その組み合わせは学習していない。二文字の合成人名144通りは青空文庫の学習部分・以前の関係教材・追加学習に使ったWikipediaの断片に連続して現れないものを使った。</p>
+<p>一文字版の教師信号は先頭のみ。今回は句点までを学習した。継続版は混合学習の重みを引き継いで学習率と最適化の履歴をリセットした。結果はこの授受文型での診断で、自由な物語の生成能力は測っていない。</p>
+</footer>
+</main>
+<script>
+"use strict";
+const study={{.}};
+let data=study;
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=(x,n=1)=>(100*x/n).toFixed(2)+"%";
+const num=n=>n.toLocaleString("ja-JP");
+function options(node,list,label){node.innerHTML=list.map(k=>'<option value="'+esc(k)+'">'+esc(label(k))+'</option>').join("")}
+const labels={A:"一文字",B:"二文字・両方違う",C:"先頭が同じ",D:"末尾が同じ",E:"初見の二文字"};
+const titles={Full:"人名の混合学習 · 12,288更新",Base:"追加学習前",QVWide:"前回の一文字版",Mask:"初字を隠す学習",Long:"授受文のみ · 24,576更新",Wiki:"Wikipediaを追加 · 24,576更新",Book:"青空文庫を追加 · 24,576更新"};
+const metrics={
+ Exact:["完全一致","全語彙から自力で生成し、名前の直後に「。」まで出せた割合。"],
+ Name:["名前のみ","正解の名前から始まれば正解。名前の直後の文字は問わない。"],
+ First:["初字のみ","名前の初字だけを採点。Cではどちらを選んでも初字が同じになる。"],
+ Second:["正しい初字の次","正しい初字を入力した後、二文字目を全語彙から正しく選べた割合。Aに二文字目はない。"],
+ Four:["4問とも正解","渡す向きと質問を入れ替えた4問を、句点まで全て正しく生成した組の割合。"],
+ Choice:["名前の二択","二人の名前を最後まで比較し、正しい方の確率が高かった割合。同点は不正解。"],
+ ChoiceFour:["二択で4問正解","渡す向きと質問を入れ替えた4問のすべてで、正しい名前の確率がもう一人より高かった組の割合。"]
+};
+const planList=()=>Array.from(new Set(data.Runs.map(r=>r.split("-")[0])));
+const plans=planList();
+const runs=()=>data.Runs.filter(k=>k.split("-")[0]===$("plan").value);
+const total=(k,metric)=>runs().reduce((v,id)=>v+data.Stats[id][k][metric],0);
+const perGroup=m=>m==="Four"||m==="ChoiceFour";
+const size=(k,metric)=>total(k,"N")/(perGroup(metric)?4:1);
+const rate=(k,metric)=>total(k,metric)/size(k,metric);
+let metric="Exact",index=0,available=[];
+const isHit=(q,z,j)=>z[j].o===q.A[j]+"。";
+const hitCount=(q,z)=>z.filter((a,j)=>isHit(q,z,j)).length;
+const label=k=>k+"　"+labels[k];
+function configurePlan(key){
+ const list=planList();
+ options($("plan"),list,k=>titles[k]);
+ $("plan").value=list.includes(key)?key:list[0];
+ $("status").textContent=data.Dev?"開発問題　·　途中経過":data.Reserved?"追加実験の確認問題　·　3,392問":"主実験の最終問題　·　3,872問";
+}
+configurePlan("Full");
+for(const id of ["kind","curveKind"]){options($(id),data.Kinds,label);$(id).value="E"}
+$("split").hidden=!study.Reserve;
+function prose(){
+ if(!study.Prose)return;
+ $("mix").hidden=false;
+ const mode=Number($("loss").value);
+ const format=(k,c)=>study.Prose[k][c][mode].toFixed(mode?2:3)+(mode?"%":"");
+ $("comparison").innerHTML=[["Full","追加前の人名モデル"],["Long","授受文のみ"],["Book","青空文庫を追加"],["Wiki","Wikipediaを追加"]].map(([k,label])=>{
+   const ids=study.Reserve.Runs.filter(id=>id.startsWith(k+"-"));
+   const sum=f=>ids.reduce((v,id)=>v+study.Reserve.Stats[id].E[f],0);
+   return '<tr><th scope="row"><button data-model="'+k+'">'+label+'</button></th><td>'+pct(sum("Exact"),sum("N"))+'</td><td>'+format(k,"Wiki")+'</td><td>'+format(k,"Book")+'</td></tr>';
+ }).join("");
+ $("units").textContent=(mode?"直前まで正しい文を与えたときの次文字の正解率。":"損失は正しい文字の予測にかかった平均ビット数（BPC）。")+"人名学習前のW2はWikipediaで "+format("Base","Wiki")+"、青空文庫で "+format("Base","Book")+"。";
+}
+function overview(){
+ const p=$("plan").value;
+ $("params").textContent=p==="Base"?"996,612 パラメータ　／　LoRA なし":"999,492 パラメータ　／　2周目の LoRA 2,880 個を更新";
+ const blocks=[["B　既知名の完全一致","B","Exact"],["E　初見名の完全一致","E","Exact"],["E　4問とも正解","E","Four"]];
+ $("headline").innerHTML=blocks.map(([title,k,m])=>'<article><h3>'+title+'</h3><strong>'+pct(rate(k,m))+'</strong><span>'+num(total(k,m))+' / '+num(size(k,m))+(m==="Four"?" 組":" 問")+'</span></article>').join("");
+ $("metric").innerHTML=Object.keys(metrics).map(k=>'<button data-key="'+k+'" aria-pressed="'+(metric===k)+'" class="'+(metric===k?'active':'')+'">'+metrics[k][0]+'</button>').join("");
+ $("description").textContent=metrics[metric][1];
+ $("bars").innerHTML=data.Kinds.map(k=>{
+   if(k==="A"&&metric==="Second")return '<div class="barline"><strong><span class="pill">A</span>一文字</strong><span class="track"></span><b>―</b><small>対象外</small></div>';
+   const vals=runs().map(id=>{const s=data.Stats[id][k];return 100*s[metric]*(perGroup(metric)?4:1)/s.N});
+   const lo=Math.min(...vals),hi=Math.max(...vals),v=100*rate(k,metric);
+   const range=vals.length>1?'<i class="band" title="'+lo.toFixed(2)+'〜'+hi.toFixed(2)+'%" style="left:'+lo+'%;width:'+(hi-lo)+'%"></i>':"";
+   return '<div class="barline"><strong><span class="pill">'+k+'</span>'+labels[k]+'</strong><div class="track"><div class="fill" style="width:'+v+'%;background:'+(k==='E'?'var(--gold)':'var(--teal)')+'"></div>'+range+'</div><b>'+pct(rate(k,metric))+'</b><small>'+num(total(k,metric))+' / '+num(size(k,metric))+(perGroup(metric)?" 組":" 問")+'</small></div>';
+ }).join("");
+ $("legend").textContent=runs().length>1?"同じ問題で行った3試行の平均。縦線は各試行の最小値と最大値。分母は延べ数。":"1試行の結果。";
+ $("insight").textContent=(p==="QVWide"?"前回は一文字目だけを学習し、句点は教えていない。":"")+"先頭が同じ二人では、初字が合うのは "+pct(rate("C","First"))+"、句点まで一致するのは "+pct(rate("C","Exact"))+"。";
+ $("matched").textContent=(data.Dev?"開発用の初見名を使った。":data.Reserved?"学習も調整も行わずに保留した12人。Bとは別の組み合わせ。":"BとEは同じ4文字。二人の末尾だけを交換した。")+"名前の二択は "+pct(rate("E","Choice"))+"、自由生成の完全一致は "+pct(rate("E","Exact"))+"。";
+ $("support").textContent="本文の二人のどちらかで書き始める確率は平均 "+pct(rate("E","Either"))+"。二択で正解しても「名前。」を書けなかったのは延べ "+num(total("E","ChoiceOnly"))+" 問。";
+ $("mistakes").innerHTML=[["逆の人を回答","ReverseRole"],["二人の字が混ざる","Hybrid"],["混合教材にあった人名","Known"]].map(([l,f])=>'<dt>'+l+'</dt><dd>'+num(total("E",f))+' 件　'+pct(rate("E",f))+'</dd>').join("");
+}
+function selectRun(){
+ const id=$("seed").value;
+ options($("seed"),runs(),r=>r==="Base"?"W2":("試行 "+r.split("-")[1].replace("@"," · ") + (r.includes("@")?" 更新":"")));
+ const sameSeed=runs().find(k=>k.split("-")[1]===id.split("-")[1]);
+ if(sameSeed)$("seed").value=sameSeed;
+ $("seed").disabled=runs().length===1;
+ const refs=({Long:["Full"],Book:["Long"],Wiki:["Long","Book"]}[$("plan").value]||[]).filter(k=>data.Runs.includes(k+"-42"));
+ $("reference").hidden=refs.length===0;
+ options($("reference"),[...refs,""],v=>v?"比較先　"+shortTitle[v]:"比較なし");
+}
+const shortTitle={Long:"授受文のみ",Book:"青空文庫",Full:"追加前"};
+function referenceRows(){
+ const plan=$("reference").value;
+ return plan?data.Scores[plan+"-"+$("seed").value.split("-")[1]][$("kind").value]:null;
+}
+function filterGroups(keep){
+ const ref=referenceRows();
+ for(const key of ["gained","lost"]){
+  $(key).hidden=$(key).disabled=!ref;
+  if(!ref&&$("filter").value===key)$("filter").value="any";
+ }
+ const k=$("kind").value,method=$("filter").value,rows=data.Scores[$("seed").value][k];
+ let gains=0,losses=0;
+ available=data.Q[k].map((q,i)=>{
+  const z=rows[i],n=hitCount(q,z);
+  let gain=0,loss=0;
+  if(ref)for(let j=0;j<4;j++){
+   const hit=isHit(q,z,j),old=isHit(q,ref[i],j);
+   if(hit&&!old)gain++;
+   if(!hit&&old)loss++;
+  }
+  gains+=gain;losses+=loss;
+  const ok=method==="any"||method==="gained"&&gain>0||method==="lost"&&loss>0||method==="all"&&n===4||method==="some"&&n>0&&n<4||method==="none"&&n===0||
+   method==="first"&&z.some((a,j)=>a.o.startsWith(q.A[j][0])&&!a.o.startsWith(q.A[j]))||
+   method==="mix"&&(k==="B"||k==="E")&&z.some((a,j)=>a.o===q.A[j][0]+q.A[j^1][1]+"。"||a.o===q.A[j^1][0]+q.A[j][1]+"。");
+  return ok?i:-1;
+ }).filter(i=>i>=0);
+ $("changes").hidden=!ref;
+ if(ref)$("changes").textContent=label(k)+" 全"+num(rows.length*4)+"問で、選択中のモデルだけが正解 "+gains+"問、比較先だけが正解 "+losses+"問。生成欄の下段は同じ試行の比較先。";
+ if(!keep||!available.includes(index))index=available[0]??-1;
+ examples();
+}
+function examples(){
+ const k=$("kind").value,id=$("seed").value;
+ $("pair").hidden=data.Dev||data.Reserved||!(k==="E"||k==="B")||index<0;
+ $("pair").textContent=k==="E"?"末尾を交換して B へ":"末尾を交換して E へ";
+ $("prev").disabled=$("next").disabled=available.length<2;
+ if(index<0){$("cases").innerHTML='<div class="blank">該当する組はありません</div>';$("counter").textContent="0 組";$("correct").textContent="該当なし";return}
+ const q=data.Q[k][index],z=data.Scores[id][k][index],ref=referenceRows();
+ $("counter").textContent=(available.indexOf(index)+1)+" / "+available.length+" 組　·　"+k+" "+String(index+1).padStart(3,"0");
+ $("correct").textContent=hitCount(q,z)+" / 4 問正解";
+ $("cases").innerHTML='<div class="example head"><div>問題</div><div>正解</div><div>生成</div><div>二択と各候補の bit</div></div>'+q.P.map((text,j)=>{
+  const [premise,ask]=text.split("。"),a=q.A[j],b=q.A[j^1],p=z[j],win=isHit(q,z,j);
+  const old=ref?'<small>'+shortTitle[$("reference").value]+(isHit(q,ref[index],j)?" ✓ ":" × ")+esc(ref[index][j].o)+'</small>':"";
+  return '<div class="example"><div class="question">'+esc(premise)+'。<b>'+esc(ask)+'</b></div>'+
+    '<div data-label="正解">'+esc(a)+'。</div><div class="answer '+(win?"good":"bad")+'" data-label="生成">'+(win?"✓ ":"× ")+esc(p.o)+old+'</div>'+
+    '<div data-label="二択" class="scoreline"><b class="'+(p.w>0?"good":"bad")+'">'+esc(p.w===0?"同点":p.w>0?a:b)+'</b><small>'+esc(a)+" "+p.b[0].toFixed(2)+" ／ "+esc(b)+" "+p.b[1].toFixed(2)+'</small></div></div>';
+ }).join("");
+}
+function curve(){
+ const panel=$("curvePanel"),k=$("curveKind").value;
+ const keys=runs().filter(r=>data.Trace[r]);
+ panel.hidden=keys.length===0;
+ panel.parentElement.style.gridTemplateColumns=keys.length?"":"1fr";
+ if(!keys.length)return;
+ const records=keys.flatMap(key=>data.Trace[key].filter(r=>r[2]===k));
+ const series=Array.from(new Set(records.map(r=>+r[1]))).sort((a,b)=>a-b).map(step=>{
+   const set=records.filter(r=>+r[1]===step);
+   const n=set.reduce((a,r)=>a+(+r[3]),0);
+   return [step,...[4,7,8].map(j=>100*set.reduce((a,r)=>a+(+r[j]),0)*(j===8?4:1)/n)];
+ });
+ const host=$("curve"),w=Math.max(250,Math.round(host.clientWidth)),h=245,x0=40,span=w-54,max=series.at(-1)[0],X=n=>x0+span*n/max,Y=n=>208-1.87*n;
+ let svg="";
+ for(let i=0;i<=100;i+=25){svg+='<path d="M'+x0+' '+Y(i)+'H'+(w-14)+'" stroke="#d7e0e0"/><text x="32" y="'+(Y(i)+4)+'" text-anchor="end">'+i+'%</text>'}
+ const ticks=w<360?2:4;
+ for(let j=0;j<=ticks;j++){const n=Math.round(max*j/ticks);svg+='<text x="'+X(n)+'" y="231" text-anchor="'+(j===ticks?'end':'middle')+'">'+num(n)+'</text>'}
+ for(const [j,color] of [[1,"#c57532"],[2,"#006e60"],[3,"#385e95"]]){
+  svg+='<polyline points="'+series.map(a=>X(a[0])+','+Y(a[j])).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.7" stroke-linejoin="round"/>';
+  for(const a of series)svg+='<circle cx="'+X(a[0])+'" cy="'+Y(a[j])+'" r="3.6" fill="'+color+'"><title>'+num(a[0])+' 更新　'+a[j].toFixed(2)+'%</title></circle>';
+ }
+ host.setAttribute("viewBox","0 0 "+w+" "+h);host.innerHTML=svg;
+ $("curveNote").textContent="開発問題での正解率。横軸は更新数。"+(keys.length>1?"3試行の平均。":"");
+ const last=series.at(-1);
+ $("last").textContent=num(last[0])+" 更新で完全一致 "+last[2].toFixed(2)+"%、4問とも正解 "+last[3].toFixed(2)+"%。";
+}
+$("metric").onclick=e=>{if(e.target.dataset.key){metric=e.target.dataset.key;overview();$("metric").querySelector(".active").focus({preventScroll:true})}};
+$("kind").onchange=()=>filterGroups(false);
+$("filter").onchange=()=>filterGroups(false);
+$("seed").onchange=()=>filterGroups(true);
+$("reference").onchange=()=>filterGroups(true);
+$("pair").onclick=()=>{$("filter").value="any";$("kind").value=$("kind").value==="E"?"B":"E";filterGroups(true)};
+for(const [id,delta] of [["prev",-1],["next",1]])$(id).onclick=()=>{index=available[(available.indexOf(index)+delta+available.length)%available.length];examples()};
+$("curveKind").onchange=curve;
+$("plan").onchange=()=>{overview();selectRun();filterGroups(true);curve()};
+$("split").onchange=()=>{
+ data=$("split").value==="reserve"?study.Reserve:study;
+ configurePlan($("plan").value);
+ $("filter").value="any";index=0;$("plan").onchange();
+};
+$("loss").onchange=prose;
+$("comparison").onclick=e=>{
+ const key=e.target.dataset.model;
+ if(!key)return;
+ $("split").value="reserve";data=study.Reserve;
+ configurePlan(key);metric="Exact";index=0;
+ $("filter").value="any";$("kind").value=$("curveKind").value="E";
+ $("plan").onchange();$("compare").scrollIntoView({block:"start"});
+};
+window.addEventListener("resize",curve);
+prose();overview();selectRun();filterGroups(false);curve();
+</script>
+</body>
+</html>

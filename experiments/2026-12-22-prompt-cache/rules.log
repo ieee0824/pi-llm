@@ -1,0 +1,16 @@
+=== RUN   TestPromptCacheData
+eligible 160 10
+authors from earlier evaluations 4 wiki 96 books 11
+9b6ff4cf4b896143af3c6b6ee576eb8567369d28f7d59b80ec5f5a9d4099c7b6  build/prompt-cache/dev.jsonl
+e3fd1dd6ad691b652ef51916dfc9d879aa7c398454e263ccfc2295da08de7b06  build/prompt-cache/test.jsonl
+f0635372ae8543ce1754bb7fab8460b03694ca6b477691acaf3df9fef9d25efb  build/prompt-cache/sources.csv
+0f0ef214cc1f0f8d9fe55821791e4ba8dd6b8435dae534bf00029af93295ee54  build/prompt-cache/data.sha256
+--- PASS: TestPromptCacheData (2.90s)
+=== RUN   TestPromptCacheMemory
+--- PASS: TestPromptCacheMemory (0.00s)
+=== RUN   TestPromptCacheRules
+--- PASS: TestPromptCacheRules (0.00s)
+=== RUN   TestPromptCacheCheck
+--- PASS: TestPromptCacheCheck (0.87s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	4.254s

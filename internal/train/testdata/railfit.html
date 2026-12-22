@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>関係を学習すると結末は変わるか｜Pi-LLM</title>
+<style>
+*{box-sizing:border-box}body{margin:24px auto;max-width:1100px;padding:0 3vw;background:#f4f2ed;color:#192e35;font:16px/1.75 system-ui,sans-serif}h1{font-size:clamp(23px,3.4vw,36px);line-height:1.4}h2{font-size:21px;margin:26px 0 12px}p{margin:10px 0}small,footer{color:#435d66}button,select{font:inherit;border:1px solid #acbcbe;border-radius:5px;background:white;color:inherit;padding:6px;max-width:100%;margin:3px 0}section,.scroll{background:white;border:1px solid #ddded9;border-radius:12px;padding:16px;overflow:auto}table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:6px 9px;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}th{font-weight:500;font-size:14px}strong{color:#016d63}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}mark{background:#f8e5a7}.ok{color:#016d63}.err{color:#a63a29}aside{padding:12px 16px;border-left:4px solid #047165;background:#e4efea;margin:12px 0}footer{font-size:14px;margin-top:24px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}section,.scroll{padding:10px}}
+</style>
+<small>PI-LLM　/　2026.12.21　/　Pixel A　996,612 パラメータ</small>
+<h1>関係を学習すると、選ぶ結末は変わるか</h1>
+<p>Aは現行版。B〜Dは同じ重みから各2,048更新。Bは青空文庫だけで学習。CとDは同じ文章を読み、Dだけ答えの一文字の損失を64倍にした。</p>
+<h2>1　前提を反転し、問いも逆にする</h2>
+<select id="set" aria-label="教材"><option value="new64">新しい文型・64字挿入（主判定）</option><option value="new0">新しい文型・挿入なし</option><option value="ask64">学習した文型・逆の問いも出す</option><option value="gap64">学習した文型・4通りの書き方</option></select>
+<select id="task" aria-label="分野"><option value="all">全分野</option><option>所有</option><option>移動</option><option>時間</option><option>因果</option></select>
+<div class="scroll"><table id="main"></table></div>
+<aside>「両方正解」は前提を入れ替えた2問とも正解した対。「4問正解」は貸し手と借り手のように、逆の問いでも両方正解した場面。「後の語へ」はどちらの問いでも後から登場した語へ相対確率が動いた場面。最後の指標は選択が変わらない場合も含む。</aside>
+<details id="decompose"><summary>問いの違いと言及順の影響を分ける（探索）</summary>
+<div class="scroll"><table id="effect"></table></div>
+<small>先に出た語を聞くときと後に出た語を聞くときで、正しい方向への対数オッズの変化を測る。平均が「問いに沿う」、後者から前者を引いた差の半分が「後の語へ」。単位はbit。条件・分野を切り替えると表も変化する。</small></details>
+<details><summary>主判定の差とばらつき</summary>
+<div class="scroll"><table id="delta"></table></div>
+<small>新しい文型・64字挿入・全分野で固定。場面を分野内で1万回復元抽出した区間。学習の乱数によるばらつきは含まない。</small>
+</details>
+<h2>2　同じ問題で比べる</h2>
+<select id="scene" aria-label="問題"></select> <button id="next">次へ →</button>
+<div class="grid" id="detail"></div>
+<small>黄色は反転させた語。二つの結末の確率を合計100%に換算して、選んだ結末の割合を表示。差が0.001 bit以内なら同点。実際の抽選での出現率とは異なる。</small>
+<details id="extra"><summary>同じ問題から二択を示さずに生成した32文字を見る</summary>
+<select id="seed" aria-label="乱数シード"><option>42</option><option>77</option></select>
+<div class="grid" id="generated"></div>
+</details>
+<h2>3　日本語の予測と自由生成</h2>
+<div class="scroll"><table id="quality"></table></div>
+<p>原文は学習に使わなかった12作家の12,160位置。損失は小さいほど良い。「初字」は新しい文型の128本で二択を示さず正しい一字を生成した件数。反復率は下の8本の作文の中で既出の3文字が再び出た割合。</p>
+<p>作文の黄色い部分は、関係教材と連続して一致した最長の箇所。一般的な言い回しでも一致する。</p>
+<select id="story" aria-label="書き出し"></select><div class="grid" id="samples"></div>
+<h2>4　学習中の答えの一文字</h2>
+<p>混合した教材で正解に割り当てた損失と、正解が全語彙の中で1位になった割合。各行は直前の記録からの区間。ここだけは学習中に見た例を使う。</p>
+<div class="scroll"><table id="train"></table></div>
+<footer>Mac M2 / Go・Metal　学習seed 42の1試行。実験の適用範囲はこの教材とモデルに限る。通信は行わない。</footer>
+<script>
+const d={{.}}, by=id=>document.getElementById(id), labels={A:"A　現行",B:"B　青空文庫",C:"C　関係教材",D:"D　答えを重視"};
+const make=(root,tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;root.append(e);return e};
+function table(root,head,rows){
+ root.replaceChildren();
+ for(const [i,line] of [head,...rows].entries()){
+  const tr=make(root,"tr");for(const v of line)make(tr,i?"td":"th",v);
+ }
+}
+let options=[];
+function render(){
+ const set=by("set").value,task=by("task").value,select=by("scene");
+ const rows=d.Summary.filter(x=>x[1]===set&&x[2]===task);
+ table(by("main"),["条件","単問","先の語が正解","後の語が正解","両方正解","4問正解","後の語へ","初字が抽選対象"],rows.map(x=>[labels[x[0]],...[5,14,15].map(k=>Number(x[k]).toFixed(2)+"%"),x[6]+"/"+x[3],...([17,19].map(k=>+x[16]?x[k]+"/"+x[16]:"—")),x[11]+"/"+(2*x[3])]));
+ const effects=d.Effect.filter(x=>x[1]===set&&x[2]===task);
+ by("decompose").hidden=!effects.length;
+ table(by("effect"),["条件","問いに沿う","後の語へ","問いに沿う（絶対値）","後の語へ（絶対値）"],effects.map(x=>[labels[x[0]],...x.slice(4).map(n=>Number(n).toFixed(3))]));
+ options=d.Examples.filter(x=>x.Pair.Condition===set&&(task==="all"||x.Pair.Task===task));
+ select.replaceChildren();
+ for(const {Pair:p} of options)select.add(new Option(p.Task+" "+p.Scene+"　"+p.Prompt[0].split("。").at(-1)+"…　("+p.Form+")"));
+ show();
+}
+function show(){
+ const {Pair:p,Margin:m}=options[by("scene").selectedIndex],root=by("detail");
+ root.replaceChildren();
+ const gen=by("generated");gen.replaceChildren();
+ by("extra").hidden=true;
+ for(let j=0;j<2;j++){
+  const i=p.Condition!=="gap64"&&p.Form===2?1-j:j;
+  const title="前提 "+(j?"Ⅱ":"Ⅰ"),box=make(root,"section");make(box,"strong",title);
+  const free=d.Completions[p.Prompt[i]+"　seed "+by("seed").value];
+  if(free){
+   by("extra").hidden=false;
+   const card=make(gen,"section");make(card,"strong",title+"　正解の初字は「"+p.End[i][0]+"」");
+   for(const arm of d.Arms)make(card,"p",arm+"　"+free[arm]);
+  }
+  const text=make(box,"p");
+  Array.from(p.Prompt[i]).forEach((ch,k)=>ch===p.Prompt[1-i][k]?text.append(ch):make(text,"mark",ch));
+  make(box,"b","正解　"+p.End[i]);
+  for(const arm of d.Arms){
+   const margin=m[arm][i],which=margin>0?0:1;
+   const tie=Math.abs(margin)<=0.001;
+   make(box,"div",arm+"　"+(tie?"同点":p.End[which]+"　"+(100/(1+2**(-Math.abs(margin)))).toFixed(2)+"%　"+(which===i?"○":"×")),tie?"":which===i?"ok":"err");
+  }
+ }
+}
+function stories(){
+ const root=by("samples");root.replaceChildren();
+ for(const arm of d.Arms){
+  const box=make(root,"section"),key=by("story").value,story=d.Stories[key][arm];
+  const match=d.Overlap.find(x=>x[0]===arm&&x[2]+"　seed "+x[1]===key);
+  make(box,"strong",labels[arm]+"　最長 "+match[3]+"字");
+  const p=make(box,"p"),i=story.indexOf(match[4]);
+  p.append(story.slice(0,i));make(p,"mark",match[4]);p.append(story.slice(i+match[4].length));
+ }
+}
+for(const k of Object.keys(d.Stories))by("story").add(new Option(k));
+table(by("quality"),["条件","損失 (bit)","次文字","初字","反復率"],d.Language.map(x=>[labels[x[0]],Number(x[2]).toFixed(4),Number(x[4]).toFixed(2)+"%",x[5]+"/128",(100*x[8]/x[9]).toFixed(2)+"%"]));
+by("seed").onchange=show;
+const pp=x=>(+x>0?"+":"")+Number(x).toFixed(2);
+table(by("delta"),["比較","差（ポイント）","95%区間"],d.Delta.map(x=>[x[0]+" − "+x[1],pp(x[2]),pp(x[3])+" 〜 "+pp(x[4])]));
+const trained=["C","D"].filter(arm=>d.Training[arm]);
+table(by("train"),["更新",...trained.flatMap(a=>[a+" 損失 (bit)",a+" 正解率"])],(d.Training.C||[]).map((x,i)=>[x[1],...trained.flatMap(a=>[Number(d.Training[a][i][3]).toFixed(3),Number(d.Training[a][i][4]).toFixed(2)+"%"])]));
+by("set").onchange=by("task").onchange=render;
+by("scene").onchange=show;by("story").onchange=stories;
+by("next").onclick=()=>{const e=by("scene");e.selectedIndex=(e.selectedIndex+1)%options.length;show()};
+render();stories();
+</script>
+</html>

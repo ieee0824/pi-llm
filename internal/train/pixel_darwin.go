@@ -15,7 +15,7 @@ func (g *graph) byteLookup(ids int, w tensor) tensor {
 }
 
 func pixelPlan(m *model, batch, n int, c pixelCodec) *graph {
-	g := &graph{shape: m.shape, rows: batch * n, length: n, pixelMode: c.Mode, weights: map[string]tensor{}}
+	g := &graph{shape: m.shape, rows: batch * n, length: n, pixelMode: c.Mode, loop: c.Loop, query: m.query, weights: map[string]tensor{}}
 	for _, k := range m.names {
 		g.weights[k] = g.new(len(m.w[k].x))
 	}
@@ -38,7 +38,13 @@ func pixelPlan(m *model, batch, n int, c pixelCodec) *graph {
 	default:
 		x = g.byteLookup(g.ids, g.weights["embed.weight"])
 	}
-	h := g.norm(g.cyclic(x, trimmedSweep), g.weights["final.weight"])
+	// Never detach x between passes. All adjoints accumulate into the
+	// same parameter tensors, with exactly one embedding and final norm.
+	for pass := range c.Loop.passes() {
+		g.pass = pass
+		x = g.cyclic(x, trimmedSweep)
+	}
+	h := g.norm(x, g.weights["final.weight"])
 	for j, width := range c.widths {
 		offset := j * g.rows
 		var y tensor
@@ -68,9 +74,21 @@ func (gpu *metalDevice) pixelBatch(m *model, c pixelCodec, batch [][]symbol, tra
 
 // context counts unscored prefix symbols, including the first input.
 func (gpu *metalDevice) pixelContext(m *model, c pixelCodec, batch [][]symbol, context []int, train bool) (metrics, error) {
+	return gpu.pixelTargets(m, c, batch, batch, context, train)
+}
+
+// The model can receive a corrupted history with the original labels.
+// Both sequences include a final label and must have identical alignment.
+func (gpu *metalDevice) pixelTargets(m *model, c pixelCodec, batch, targets [][]symbol, context []int, train bool) (metrics, error) {
 	var r metrics
+	if len(batch) != len(targets) || (context != nil && len(context) != len(batch)) {
+		return r, fmt.Errorf("pixel target batch size mismatch")
+	}
 	n := 0
-	for _, seq := range batch {
+	for i, seq := range batch {
+		if len(seq) == 0 || len(targets[i]) != len(seq) {
+			return r, fmt.Errorf("misaligned pixel targets at sequence %d", i)
+		}
 		n = max(n, len(seq)-1)
 	}
 	if n < 1 {
@@ -96,7 +114,7 @@ func (gpu *metalDevice) pixelContext(m *model, c pixelCodec, batch [][]symbol, c
 					a[gpu.ids+off] = float32(z[k])
 				}
 				if context == nil || j+1 >= context[i] {
-					a[gpu.labels+off] = float32(seq[j+1][k])
+					a[gpu.labels+off] = float32(targets[i][j+1][k])
 				}
 			}
 		}

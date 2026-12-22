@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山手線ゲーム仮説｜前提を反転したときの結末</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f3ed;color:#162f38;margin:0 auto;max-width:1060px;padding:3vw;font:16px/1.75 system-ui,sans-serif}
+h1{font-size:clamp(22px,4vw,38px);line-height:1.4;margin:.2em 0}h2{font-size:18px;margin:0}
+header,footer{font-size:14px;color:#49636d}summary,button,select{cursor:pointer}select,button{background:white;border:1px solid #a8b9ba;border-radius:5px;padding:8px;font:inherit;color:inherit}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0;align-items:end}label{font-size:14px}select{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;border:1px solid #d5ddda;border-radius:12px;padding:20px}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #ddd}td+td{text-align:right}
+.ok{color:#057464}.ng{color:#b44122}mark{background:#ffebae;padding:2px}aside{background:#dcebe6;padding:12px 18px;border-radius:6px;margin:15px 0}small{display:block;color:#46616b}
+blockquote{margin:10px 0;border-left:3px solid #a7c6be;padding-left:12px;font-size:14px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}body{padding:16px}section{padding:15px}}
+</style>
+<header>PI-LLM　 /　Pixel A　 /　996,612 パラメータ　 /　2026.12.21</header>
+<h1>前提を入れ替えると、結末も変わるか</h1>
+<p>64字挟んだ主試験では、256対中250対で同じ結末を選んだ。両方の前提に正解したのは3対。黄色は入れ替えた語。下の「追加検査」では問いを切り替えて、同じ出来事を別の角度から確かめられる。</p>
+<nav>
+<label>分野<select id="task"><option>所有</option><option>移動</option><option>時間</option><option>因果</option></select></label>
+<label>条件<select id="condition">
+<option value="gap0">挿入なし</option><option value="gap16">16字挿入</option><option selected value="gap64">64字挿入</option><option value="gap128">128字挿入</option>
+<option value="recent">128字の後に前提</option><option value="tail">前提なし</option>
+<option value="one0">一語のみ・直後</option><option value="one64">一語のみ・64字</option>
+<option value="ask0">追加検査・直後</option><option value="ask64">追加検査・64字</option>
+</select></label>
+<label>場面<select id="scene"></select></label><label>文型・問い<select id="form"></select></label>
+<button id="next">次の場面 →</button></nav>
+<div class="grid" id="cards" aria-live="polite"></div>
+<aside id="result"></aside>
+<footer>二択の比率は、各結末5文字の確率を二つの候補内で合計100%に換算したもの。自由生成での出現率とは異なる。差が0.001 bit以内は同点。初字順位は閉じ括弧を除く4,095文字の中での順位。抽選は上位20かつ最高確率の5%以上。前提なしは正解を決める情報がなく、比較用に元の正解を表示する。<br>自由生成例は主試験の場面1〜4・文型1〜2で閲覧可能。Macでの計算結果を収録し、通信は行わない。</footer>
+<script>
+const data={{.}};
+const el=id=>document.getElementById(id);
+const {task,condition,scene,form}=Object.fromEntries(["task","condition","scene","form"].map(k=>[k,el(k)]));
+const create=(parent,tag,text,cls="")=>{
+ const e=document.createElement(tag); e.textContent=text;e.className=cls;parent.append(e);return e
+};
+for(let i=1;i<=16;i++) scene.add(new Option(String(i).padStart(2,"0")));
+function render(){
+ const cond=condition.value, ask=cond.startsWith("ask");
+ const labels={"所有":["貸し手","借り手"],"移動":["出発","到着"],"時間":["先","後"],"因果":["予想","調査結果"]};
+ const list=ask?labels[task.value]:cond.startsWith("gap")||cond==="recent"?["1","2","3","4"]:["1"];
+ const old=form.selectedIndex;form.replaceChildren();
+ list.forEach((label,i)=>form.add(new Option(label,i+1)));
+ form.selectedIndex=old>=0&&old<list.length?old:0;
+ const d=data[[task.value,scene.value,form.value,cond].join("-")];
+ const cards=el("cards");cards.replaceChildren();
+ const diff=d.Bits.map(b=>b[1]-b[0]);
+ const swap=ask&&d.Form===2;
+ for(let j=0;j<2;j++){
+  const i=swap?1-j:j, card=create(cards,"section","");
+  const selected=Math.abs(diff[i])<=.001?-1:diff[i]>0?0:1;
+  create(card,"h2","前提 "+(j?"B":"A")+"　"+(selected<0?"同点":selected===i?"正解":"不正解"),selected===i?"ok":"ng");
+  const p=create(card,"p","");
+  Array.from(d.Prompt[i]).forEach((ch,k)=>ch===d.Prompt[1-i][k]?p.append(ch):create(p,"mark",ch));
+  const table=create(card,"table","");
+  d.End.forEach((end,k)=>{
+   const row=create(table,"tr","");
+   create(row,"td",end+(k===i?" ✓":""),k===i?"ok":"");
+   create(row,"td",k===selected?"選択":"");
+   create(row,"td",(100/(1+2**(k===0?-diff[i]:diff[i]))).toFixed(3)+"%");
+  });
+  create(card,"small","正解の初字「"+d.End[i][0]+"」は"+d.Rank[i]+"位。抽選候補に"+(d.Kept[i]?"残る":"残らない")+"。");
+  for(const text of d.Samples[i]||[]) create(card,"blockquote",text);
+ }
+ const shift=diff[0]-diff[1];
+ el("result").textContent="前提を反転したときの対数オッズの変化　"+(shift>0?"+":"")+shift.toFixed(5)+" bit　｜　"+(Math.abs(shift)<=.001?"ほぼ変化なし":shift>0?"正解側へ動いた":"逆の方向へ動いた")+"。選択が変わらない場合も含む。";
+}
+for(const e of [task,scene,condition,form]) e.onchange=render;
+el("next").onclick=()=>{scene.selectedIndex=(scene.selectedIndex+1)%16;render()};
+render();
+</script>
+</html>

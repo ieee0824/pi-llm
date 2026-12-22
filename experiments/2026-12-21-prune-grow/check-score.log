@@ -1,0 +1,7 @@
+=== RUN   TestPruneGrowScoreCheck
+artificial CPU 10.485449 Metal 10.485448 max loss delta 7.493848e-06, flags 0, hit differences 0/512
+artificial greedy suffixes 48: 3/4, 128: 4/4
+artificial top20 suffixes 48: 0/4, 128: 0/4
+--- PASS: TestPruneGrowScoreCheck (5.19s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	5.696s

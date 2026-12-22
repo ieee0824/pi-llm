@@ -1,0 +1,11 @@
+=== RUN   TestRepLearnLoss
+length=8 clean=48 negative=0 loss_diff=1.791116e-07 ul_cpu=0 ul_gpu=0 relative_gradient=9.93162e-07
+length=8 clean=48 negative=4 loss_diff=1.791116e-07 ul_cpu=0.002763043857 ul_gpu=0.002763068066 relative_gradient=1.004452e-06
+length=64 clean=384 negative=0 loss_diff=2.5564309e-09 ul_cpu=0 ul_gpu=0 relative_gradient=1.237873e-06
+length=64 clean=384 negative=4 loss_diff=2.5564309e-09 ul_cpu=0.002191246478 ul_gpu=0.002191238103 relative_gradient=1.384752e-06
+--- PASS: TestRepLearnLoss (6.24s)
+=== RUN   TestRepLearnExtreme
+    replearn_loss_darwin_test.go:242: saturated logits and derivatives [-90 -25 -12 -6 -1 0 1 6 18 92]
+--- PASS: TestRepLearnExtreme (0.02s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	6.497s

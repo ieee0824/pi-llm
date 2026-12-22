@@ -3,11 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 
 	"github.com/ieee0824/pi-llm/internal/prepare"
 	"github.com/ieee0824/pi-llm/internal/replay"
 	"github.com/ieee0824/pi-llm/internal/train"
 )
+
+const pixelCharUsage = "pillm pixel --chars COUNT [--gate FILE | --recall-weights FILE | [--recall WEIGHT,SCALE] [--dampen]] MODEL_PREFIX PROMPT"
 
 func run(a []string) error {
 	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
@@ -20,6 +24,7 @@ pillm report
 pillm prepare --help
 pillm train --help
 pillm pixel [--sample] MODEL_PREFIX PROMPT | pillm pixel [--sample] --bench RUN_DIRECTORY
+` + pixelCharUsage + ` (Pixel A, greedy, continuation only)
 pillm pixel --compare RUN_DIRECTORY (Metal, train with --curve)
 pillm score-kin MODEL.safetensors
 pillm test-kin`)
@@ -32,6 +37,54 @@ pillm test-kin`)
 		return demo(a[1:], os.Stdout)
 	}
 	if a[0] == "pixel" {
+		if len(a) > 1 && a[1] == "--chars" {
+			dampen := len(a) > 3 && a[3] == "--dampen"
+			if dampen {
+				a = append(a[:3:3], a[4:]...)
+			} else if len(a) == 8 && a[3] == "--recall" && a[5] == "--dampen" {
+				dampen = true
+				a = append(a[:5:5], a[6:]...)
+			}
+			plain := len(a) == 5 && !strings.HasPrefix(a[3], "--")
+			hasOption := len(a) == 7 && a[4] != "" && !strings.HasPrefix(a[5], "--")
+			withGate := !dampen && hasOption && a[3] == "--gate"
+			withRecall := hasOption && a[3] == "--recall"
+			withWeights := !dampen && hasOption && a[3] == "--recall-weights" && !strings.HasPrefix(a[4], "--")
+			if !plain && !withGate && !withRecall && !withWeights {
+				return fmt.Errorf("usage: %s", pixelCharUsage)
+			}
+			n, err := strconv.Atoi(a[2])
+			if err != nil || n < 1 {
+				return fmt.Errorf("--chars expects a positive integer")
+			}
+			var line string
+			if withGate {
+				line, err = train.PixelCopyText(a[5], a[4], a[6], n)
+			} else if withWeights {
+				line, err = train.PixelWeightedRecallText(a[5], a[4], a[6], n)
+			} else if withRecall {
+				w, s, ok := strings.Cut(a[4], ",")
+				weight, e1 := strconv.ParseFloat(w, 64)
+				scale, e2 := strconv.ParseFloat(s, 64)
+				if !ok || e1 != nil || e2 != nil {
+					return fmt.Errorf("--recall expects WEIGHT,SCALE")
+				}
+				if dampen {
+					line, err = train.PixelDampedText(a[5], a[6], n, weight, scale)
+				} else {
+					line, err = train.PixelRecallText(a[5], a[6], n, weight, scale)
+				}
+			} else if dampen {
+				line, err = train.PixelDampedText(a[3], a[4], n, 0, 0)
+			} else {
+				line, err = train.PixelText(a[3], a[4], n)
+			}
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprintln(os.Stdout, line)
+			return err
+		}
 		return train.Pixel(a[1:])
 	}
 	if a[0] == "train" {

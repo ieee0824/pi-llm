@@ -18,6 +18,27 @@ build/pillm phrase --check
 
 [4専門モデルの短文生成](ja/phrase/README.md)は Mac 上で実行する。上の例では「朝、結は庭で花を植える。」と表示する。
 
+### Macで同じ書き出しから生成を比較する
+
+[反復を学習したモデル](experiments/2026-12-21-repetition-learning/README.md)を作成した作業コピーで、書き出しの続きを指定文字数だけ表示する。各行に必要な重みは `.json` と `.safetensors` の組で、コマンドには拡張子を付けない。
+
+```sh
+build/pillm pixel --chars 128 build/repetition-learning/Plain-42 '小さな駅で二人は別れた。その翌朝、'
+build/pillm pixel --chars 128 build/repetition-learning/Fixed-42 '小さな駅で二人は別れた。その翌朝、'
+```
+
+`--chars` はPixel A用。辞書から毎回最も確率の高い文字を選び、入力を除く続きを表示する。従来の `pixel` コマンドは出力の長さをバイト数で扱う。[モデルの一覧と個々の出力の比べ方](experiments/2026-12-22-repetition-comparison.md)。
+
+[登場人物の名前を本文から写す実験](experiments/2026-12-22-recombination.md)では、`--chars 3 --gate build/recombination/Copy-42-gate.json build/answer-position/Point-42` の後に書き出しを渡す。重みはローカルで作成する。係数ファイルは学習元のモデルと文字表に対応する。
+
+[書き出しを参照する実験](experiments/2026-12-22-prompt-cache.md)では、`pixel --chars 64 --recall 0.06,12` の後にモデルと書き出しを渡す。これはTarget-42の開発例で選んだ設定。入力の最後の31か所までを使い、モデルの出力確率に6%だけ混ぜる。生成した字は参照先に加えない。ほかの設定は[比較の手引き](experiments/2026-12-22-repetition-comparison.md)に記載。
+
+[長い並びの反復を抑える実験](experiments/2026-12-22-input-output-repeat.md)では、`pixel --chars 128 --recall 0.06,12 --dampen` のように指定できる。`--dampen` 単独でも使える。書き出しは抑制の対象外で、生成済みの直近256字だけを照合する。
+
+[参照率の実験](experiments/2026-12-22-recall-weight.md)では、同じ本体に7個の係数を加え、1字ごとに書き出しを参照する割合を変えた。[係数の書き出しと使い方](experiments/2026-12-22-recall-weight/README.md)に沿って `--recall-weights` を指定する。Newでは原文の次の1字の正解が増えた一方、自由生成では入力の語句をそのまま書き写す例が増えた。いずれもMac用で、指定を省けば従来どおりに動く。
+
+[同じ100万パラメータの行列の形状と演算数](experiments/2026-12-22-repetition-comparison.md#このモデルの行列はどれくらい大きいか)と、[FMatrix の Pi Zero 実測の検算](experiments/2026-12-22-fmatrix-review.md)を記録した。後者は開発用 New-42 の出力と実機ログを照合し、学習済みの重みを差分で表したときに省ける積の数も数えた。
+
 ### Piをつながずに関係モデルを試す
 
 同梱の重みを使う。上から、家族と位置の推論、専門モデルの混合4条件、複数人の箱の交換。既定のシードは41で、末尾に `--seed 42` または `--seed 43` を指定できる。

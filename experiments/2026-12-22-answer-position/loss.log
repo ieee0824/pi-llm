@@ -1,0 +1,12 @@
+=== RUN   TestAnswerPositionLoss
+kind=A point=false answers=8 pointers=4 negative=0 rel=8.7061533e-07 head_delta=8.1323132e-07
+kind=A point=true answers=8 pointers=4 negative=0 rel=9.1986427e-07 head_delta=8.1323132e-07
+kind=B point=false answers=12 pointers=8 negative=4 rel=9.3795941e-07 head_delta=1.3707229e-07
+kind=B point=true answers=12 pointers=8 negative=4 rel=9.321103e-07 head_delta=1.3707229e-07
+kind=C point=false answers=12 pointers=8 negative=0 rel=8.7410948e-07 head_delta=3.7949759e-07
+kind=C point=true answers=12 pointers=8 negative=0 rel=8.682556e-07 head_delta=3.7949759e-07
+kind=D point=false answers=12 pointers=8 negative=4 rel=9.9970705e-07 head_delta=8.6396071e-07
+kind=D point=true answers=12 pointers=8 negative=4 rel=9.5711717e-07 head_delta=8.6396071e-07
+--- PASS: TestAnswerPositionLoss (46.29s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	47.032s

@@ -24,6 +24,9 @@ type model struct {
 	w          map[string]vec
 	emb, final vec
 	blocks     []block
+	query      queryLoRA
+	queryDelta [5]queryFactors
+	valueDelta [2]queryFactors
 }
 
 type block struct{ att, q, k, v, out, ff, gate, up, down vec }
@@ -163,7 +166,7 @@ func (t *tape) mix(states [5]vec, weights vec) vec {
 	return z
 }
 
-func (m *model) pool(t *tape, states [5]vec, pos int) [2]kv {
+func (m *model) pool(t *tape, states [5]vec, pos, pass int) [2]kv {
 	var out [2]kv
 	for r, p := range []string{"kmix.", "vmix."} {
 		var z [5]vec
@@ -186,6 +189,10 @@ func (m *model) pool(t *tape, states [5]vec, pos int) [2]kv {
 			if r == 0 {
 				out[c].k = t.rotate(t.norm(m.w[[]string{"kn.0.weight", "kn.1.weight"}[c]], h), m.h, pos)
 			} else {
+				if m.query.withValue() && m.query.active(pass) {
+					pair := m.valueDelta[c]
+					h = t.add(h, t.linear(pair.b, t.linear(pair.a, v)))
+				}
 				out[c].v = h
 			}
 		}
@@ -196,6 +203,14 @@ func (m *model) pool(t *tape, states [5]vec, pos int) [2]kv {
 // A sweep reads a snapshot of the whole cache. Committing each position
 // immediately would let later queries see states from the same sweep.
 func (m *model) cyclic(t *tape, x []vec, warm int) []vec {
+	return m.cyclicPass(t, x, warm, "")
+}
+
+func (m *model) cyclicPass(t *tape, x []vec, warm int, loop pixelLoop) []vec {
+	return m.runCyclic(t, x, warm, loop, 0)
+}
+
+func (m *model) runCyclic(t *tape, x []vec, warm int, loop pixelLoop, pass int) []vec {
 	n := len(x)
 	half := m.d / 2
 	bd := m.w["boundary"]
@@ -215,7 +230,7 @@ func (m *model) cyclic(t *tape, x []vec, warm int) []vec {
 		initial = &frozen
 	}
 	for i, h := range x[:n-1] {
-		write(i, m.pool(initial, [5]vec{h, h, h, h, h}, i))
+		write(i, m.pool(initial, [5]vec{h, h, h, h, h}, i, pass))
 	}
 	y := make([]vec, n)
 	pending := make([][2]kv, n)
@@ -230,11 +245,13 @@ func (m *model) cyclic(t *tape, x []vec, warm int) []vec {
 			var states [5]vec
 			for l, b := range m.blocks {
 				states[l] = h
-				q := tr.rotate(tr.linear(b.q, tr.norm(b.att, h)), m.h, i)
-				h = m.layer(tr, b, h, q, cache[l%2][:i+1])
+				for range loop.applications(l) {
+					q := tr.rotate(m.projectQuery(tr, h, l, pass), m.h, i)
+					h = m.layer(tr, b, h, q, cache[l%2][:i+1])
+				}
 			}
 			if turn < turns-1 && i < n-1 {
-				pending[i] = m.pool(tr, states, i)
+				pending[i] = m.pool(tr, states, i, pass)
 			}
 			if turn >= turns-2 {
 				y[i] = h

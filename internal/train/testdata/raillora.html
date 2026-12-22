@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渡したのは誰？　WhiteMatter 2周目のLoRA</title>
+<style>
+:root{color-scheme:light;--ink:#142c3c;--muted:#546976;--soft:#ecf2f2;--edge:#dce5e6;--jade:#08766a;--orange:#ad4e27;--paper:#f4f7f6;--panel:#fff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1136px;margin:auto;padding:40px 28px 64px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3.6vw,40px);line-height:1.38;letter-spacing:.02em;margin:8px 0}
+h1 span{display:inline-block}
+h2{font-size:19px;line-height:1.4}
+header{padding:0 0 22px}header p{max-width:60em}
+.tag{font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--jade)}
+p,small,.sub{color:var(--muted)}
+.panel{border:1px solid var(--edge);border-radius:14px;background:var(--panel);margin-bottom:18px;padding:23px}
+.tiles,.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.tiles>div{border-top:3px solid var(--jade);background:var(--panel);padding:15px 18px;border-radius:4px 4px 12px 12px;box-shadow:0 1px 3px #152c3c0c}
+.tiles strong{display:block;font-size:30px;line-height:1.5;letter-spacing:-.03em}
+.tiles span{font-weight:600;font-size:13px}
+.tiles small{display:block;font-size:13px}
+.split{grid-template-columns:1.05fr 1fr}
+.split>.panel{margin:0}
+.split>.panel{min-width:0}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.controls{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+label{font-size:12px;color:var(--muted);display:grid;gap:3px;min-width:0}
+select,button{background:white;border:1px solid #bbcace;border-radius:7px;padding:7px 10px;color:var(--ink);font:inherit;font-size:14px;min-height:37px;cursor:pointer;max-width:100%}
+button:focus-visible,select:focus-visible{outline:3px solid #75bbac}
+button:hover{background:var(--soft)}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:500}
+th,td{padding:9px 10px;border-bottom:1px solid var(--edge)}
+th:first-child,td:first-child{text-align:left}
+td:first-child{font-weight:600}
+tr:last-child td{border:0}
+tr.emph{background:#f0f9f6}
+.good{color:var(--jade);font-weight:700}
+.miss{color:#a34122}
+.bar{display:grid;align-items:center;grid-template-columns:1fr 53px;gap:9px;min-width:118px}
+.track{background:var(--soft);height:8px;border-radius:3px;overflow:hidden}
+.fill{background:var(--jade);height:100%}
+.note{margin-top:12px;font-size:13px}
+#plot{display:block;width:100%;height:auto}
+#pair{min-width:190px}
+#cases{margin-top:14px}
+#cases .question{font-size:15px;white-space:normal;min-width:245px;max-width:440px;font-weight:500}
+#cases small{font-size:12px;display:block}
+#cases td{vertical-align:middle}
+#cases .answer{font-weight:700;font-size:17px}
+#cases th:not(:first-child){white-space:normal}
+#explain{margin:8px 0 0}
+#details td{padding:8px}
+#details .bar{min-width:90px}
+#legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:2px}
+#legend span{font-weight:600}
+details{padding:4px}summary{cursor:pointer;font-weight:600}
+li{margin-top:5px}
+@media(max-width:820px){main{padding:24px 14px 40px}.panel{padding:16px}.split{grid-template-columns:1fr}.tiles{grid-template-columns:1fr;gap:8px}.tiles>div{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:4px;padding:10px 14px}.tiles strong{grid-column:2;grid-row:1/3;font-size:25px}.tiles small{font-size:12px}.line{gap:8px}label{max-width:100%}select{font-size:13px}th,td{padding:8px}}
+@media(max-width:820px){.scroll{overscroll-behavior-x:contain}.scroll:first-of-type{max-width:100%}#description::after{content:"表は横にスクロールできます。";display:block;color:var(--jade);font-size:12px}}
+@media(max-width:560px){.bar,#details .bar{display:block;min-width:48px}.track{display:none}#cases .question{min-width:174px}th,td{font-size:12px;padding:8px 6px}h1 span{display:block}.tag{font-size:11px}.panel{padding:14px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="tag">PI-LLM &nbsp; / &nbsp; WHITEMATTER &nbsp; 02 &nbsp; / &nbsp; 2026.12.21</div>
+<h1><span>渡したのは誰？</span> <span>受け取ったのは？</span></h1>
+<p>学習に出てきた20人を新しくペアにしたとき、モデルは二人の役割を追えるか。元の996,612個の重みを固定し、2周目にだけLoRAを足しました。追加は2,880個、合計999,492個です。</p>
+</header>
+<div class="tiles" id="cards"></div>
+<section class="panel">
+<div class="line"><h2>どの条件で解けたか</h2>
+<div class="controls"><label>問題<select id="set"></select></label><label>試行<select id="seed"></select></label></div></div>
+<p id="description"></p>
+<div class="scroll"><table><thead><tr><th>条件</th><th>単問正解率</th><th>4問全正解率</th><th>本文の人名</th><th>二択なら</th><th>日本語の損失差</th><th>主試験合格</th></tr></thead><tbody id="overview"></tbody></table></div>
+<p class="note">入力に選択肢を付けず、4,352候補のうち次に来る文字の1位を採点。前提と問いを入れ替えた全4問に正解した組も集計しました。「本文の人名」は登場した二人のいずれかが1位の率。「二択なら」は二人だけを比べた参考値です。日本語の損失差は元モデル比の bit/token で、正の値ほど悪化しています。</p>
+</section>
+<section class="panel">
+<div class="line"><h2>言い回しを増やすとどうなる？</h2><span class="sub">追加実験　別の20ペア・各320問・3試行平均</span></div>
+<p>2周目のQ＋Vで、同じ人・物・正答の延べ12,800問を使いました。元の型を繰り返す条件と、半分をBかCに変えた条件を比較。Dは、別々に習った前提と問いを初めて組み合わせた文です。</p>
+<div class="scroll"><table><thead><tr><th>評価する文の型</th><th>元の型だけ</th><th>言い換えあり</th><th>単問の差</th><th>元の型で4問全正解</th><th>言い換えで4問全正解</th></tr></thead><tbody id="patterns"></tbody></table></div>
+<p class="note">Aは「本を渡した。渡したのは」、Bは「手渡した」に、Cは「本を渡した人は」に変更。Dは「本を手渡した。本を渡した人は」、Eは「本を手渡した。本を手渡した人は」、Fは「本を渡した。渡した者は」です。どれも受け手の問いを半分含みます。DとEは受け手の問いが共通です。言い換えありの総入力長は4.7%増えました。</p>
+</section>
+<section class="panel">
+<div class="line"><h2>4問を並べてみる</h2><span class="sub" id="runInfo"></span></div>
+<div class="controls">
+<label>左のモデル<select id="a"></select></label>
+<label>右のモデル<select id="b"></select></label>
+<label>試行番号<select id="trial"></select></label>
+<label>二人・物・語順<select id="pair"></select></label>
+<button id="prev" aria-label="前の4問">←</button><button id="next" aria-label="次の4問">→</button>
+<button id="err">左が間違えた次の組</button>
+</div>
+<div class="scroll"><table id="cases"><thead><tr><th>モデルが読んだ文</th><th>正答</th><th id="aname"></th><th id="bname"></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="explain">予測1位と正答の順位を表示します。二択で選んだ人と、正答から相手を引いた対数確率差も載せています。プラスなら正答の方が高く、差が±0.001 bit以内なら同点です。</p>
+</section>
+<div class="split">
+<section class="panel">
+<div class="line"><h2>開発用320問での学習曲線</h2><label>指標<select id="metric"><option value="1">単問</option><option value="2">4問全正解</option></select></label></div>
+<div id="legend"></div>
+<svg viewBox="0 0 470 252" role="img" aria-label="400、800、1600、3200更新での開発用の正解率" id="plot"></svg>
+<p class="note">横軸は更新数、縦軸は正解率です。点線は主試験で使う基準。上の2モデルと試行番号に連動します。</p>
+</section>
+<section class="panel">
+<div class="line"><h2>どちらの役割で間違えるか</h2></div>
+<div class="scroll"><table id="details"><thead><tr><th>正答の条件</th><th id="alabel"></th><th id="blabel"></th></tr></thead><tbody id="slices"></tbody></table></div>
+<p class="note">各行は上で選んだ問題と試行番号での正解率。語順を逆にした問題も同数あるため、いつも先に出た人を答えると単問は50%、4問全正解は0%になります。</p>
+</section>
+</div>
+<section class="panel">
+<div class="line"><h2>条件を変えたときの差</h2><span class="sub">未知ペア50組・全試行</span></div>
+<div class="scroll"><table><thead><tr><th>左から右を引いた差</th><th>単問の差</th><th>95%区間</th><th>4問全正解の差</th><th>95%区間</th></tr></thead><tbody id="diffs"></tbody></table></div>
+<p class="note">単位はパーセントポイント。二人を一組として、同じ組の物・語順・質問と3試行をまとめたまま1万回復元抽出しました。組をまたいで人名が重なるため、他の人名や別の課題への保証はありません。</p>
+</section>
+<details><summary>教材、比較条件と合格基準</summary>
+<ul>
+<li>人名のペアは学習100対、開発20対、主試験50対、予備20対。全員が各分割に同じ回数ずつ登場します。「少量」は学習の最初の20対です。</li>
+<li>学習は8種類の物と2語順。同じ出来事を4問で扱います。100対では6,400問を2回、20対では1,280問を10回。どちらも3,200更新です。</li>
+<li>Qはどこを見るか、Vはそこからどんな情報を読むかに関わる行列です。Qのみは各層ランク3。Q＋VはQを1・1・1・1・2、共有するVを6・6にして予算をそろえました。「両周」は両方に同じLoRAを適用。「FFN」は両周で共用する中間層を2チャネル拡張しています。</li>
+<li>Q＋Vは開発結果から足した探索条件です。「16問」は1更新に4組を入れ、8回ずつ教材を見せた版です。更新数は同じで、延べ質問数が4倍あります。</li>
+<li>主試験合格には単問70%以上、4問全正解100/200組以上、かつ両語順・両質問・先出と後出について各60%以上が必要です。3試行中2試行以上の合格かつ平均正解率が元モデルを超えるかで判定しました。</li>
+<li>日本語の予測は学習に含めていない12作家の95区間で、各区間末尾の128位置を評価しました。授受関係の初字を当てる能力と、長い文章を書ける能力は分けて考えます。</li>
+</ul></details>
+</main>
+<script>
+const D={{.}};
+"use strict";
+const $=id=>document.getElementById(id);
+const names={Base:"元モデル",Small:"Q・2周目・少量",Second:"Q・2周目",Both:"Q・両周",FFN:"FFN・両周",QVSmall:"Q＋V・2周目・少量",QV:"Q＋V・2周目",QVBoth:"Q＋V・両周",QVWide:"Q＋V・2周目・16問"};
+const parts={main:["未知のペア","初めて組み合わせた50対に、本と鍵の2種類、語順2通りで800問。"],seen:["学習済みのペア","全条件で学習対象になりうる20対から、学習用と同じ320問。元モデルは未学習です。"],dev:["開発用","学習とも主試験とも重ならない20対に320問。探索条件を決める際に使いました。"],item:["未知の物","未知の50対で、教材に登場しなかった「笛」を渡す400問。"],phrase:["言い換え","未知の50対で、本を「手渡した」と書き、問いも変えた400問。"],gap64:["64字の挿入","未知の50対で、本の受け渡しと問いの間に同じ64字を挟んだ400問。"]};
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
+function opts(id,values,show,value){const s=$(id);s.replaceChildren();values.forEach((v,i)=>s.add(new Option(show(v,i),v)));if(value!=null)s.value=value}
+const pct=x=>(+x).toFixed(1)+"%";
+const signed=(x,n=1)=>(x>0?"+":"")+(+x).toFixed(n);
+const arm=(p,seed)=>p==="Base"?p:p+"-"+seed;
+const mean=arr=>arr.reduce((a,b)=>a+Number(b),0)/arr.length;
+const summary=(p,s,seed)=>D.Summary.find(row=>row[0]===arm(p,seed)&&row[1]===s);
+function bar(x,color){
+ const td=el("td"),box=el("div",null,"bar"),track=el("div",null,"track"),fill=el("div",null,"fill");
+ fill.style.width=x+"%";if(color)fill.style.background=color;
+ track.append(fill);box.append(track,el("span",pct(x)));td.append(box);return td
+}
+function header(){
+ const formLabels={A:"元の文",B:"前提だけ変更",C:"問いだけ変更",D:"BとCの組み合わせ",E:"問いにも「手渡した」",F:"初めての「者は」"};
+ for(const [code,label] of Object.entries(formLabels)){
+  const [x,y]=["QV","Varied"].map(p=>D.Patterns.find(r=>r[0]===p&&r[1]===code));
+  const tr=el("tr",null,code==="D"?"emph":"");
+  tr.append(el("td",code+"　"+label),el("td",pct(x[3])),el("td",pct(y[3])),el("td",signed(y[3]-x[3])+" pt"),el("td",pct(x[7])),el("td",pct(y[7])));
+  $("patterns").append(tr)
+ }
+ for(const p of ["Second","QV","QVWide"]){
+  const row=D.Overview.find(x=>x[0]===p),card=el("div");
+  card.append(el("span",names[p]+"　未知ペア平均"),el("strong",pct(row[2])),el("small","4問全正解 "+pct(row[6])+"　合格 "+row[15]+"/3試行"));
+  $("cards").append(card)
+ }
+ for(const row of D.Diff.filter(r=>r[2]==="top")){
+  const [a,b]=row,all=D.Diff.find(r=>r[0]===a&&r[1]===b&&r[2]==="all4");
+  const tr=el("tr");tr.append(el("td",names[a]+" − "+names[b]));
+  for(const x of [row,all]){
+   tr.append(el("td",signed(x[5])),el("td",signed(x[6])+" 〜 "+signed(x[7])))
+  }
+  $("diffs").append(tr)
+ }
+}
+function overview(){
+ const s=$("set").value,seed=$("seed").value;
+ $("description").textContent=parts[s][1];
+ $("overview").replaceChildren();
+ for(const p of D.Plans){
+  const ids=p==="Base"?[0]:(seed==="all"?D.Seeds:[seed]);
+  const avg=index=>mean(ids.map(i=>summary(p,s,i)[index]));
+  const bits=mean(ids.map(i=>D.Language.find(r=>r[0]===arm(p,i))[5]));
+  const passed=ids.filter(i=>{
+   const r=summary(p,"main",i);return +r[3]>=560&&+r[8]>=100&&r.slice(19,25).every(x=>+x>=60)
+  }).length;
+  const tr=el("tr",null,["Second","QV","QVWide"].includes(p)?"emph":"");
+  tr.append(el("td",names[p]),bar(avg(4)),bar(avg(9),"#587e9b"),el("td",pct(avg(6))),el("td",pct(avg(11))),el("td",p==="Base"?"基準":signed(bits,3),bits>.10?"miss":""),el("td",p==="Base"?"—":passed+"/"+ids.length,passed>ids.length/2?"good":""));
+  $("overview").append(tr)
+ }
+}
+function cases(){
+ const set=$("set").value,idx=+$("pair").value,trial=$("trial").value;
+ const q=D.Questions[set][idx],a=$("a").value,b=$("b").value;
+ $("runInfo").textContent=parts[set][0]+"　"+(idx+1)+" / "+D.Questions[set].length+"組";
+ $("aname").textContent=$("alabel").textContent=names[a];
+ $("bname").textContent=$("blabel").textContent=names[b];
+ $("rows").replaceChildren();
+ for(const [j,prompt] of q.Text.entries()){
+  const tr=el("tr"),gold=q.Answer[j];
+  tr.append(el("td",prompt+"…","question"),el("td",gold,"answer"));
+  for(const p of [a,b]){
+   const rs=D.Results[arm(p,trial)][set][idx][j],other=q.Answer[j^1],td=el("td");
+   td.append(el("span",rs.t+(rs.t===gold?"  ✓":"  ×"),"answer "+(rs.t===gold?"good":"miss")));
+   td.append(el("small","正答は "+rs.r+" 位"));
+   td.append(el("small","二択 "+(rs.c>0?gold:rs.c<0?other:"同点")+"　"+signed(rs.d,3)+" bit"));
+   tr.append(td)
+  }
+  $("rows").append(tr)
+ }
+ const u=summary(a,set,trial),v=summary(b,set,trial);
+ $("slices").replaceChildren();
+ ["渡し手が先","受け手が先","渡し手を問う","受け手を問う","正解が先の人","正解が後の人"].forEach((label,i)=>{
+  const tr=el("tr");tr.append(el("td",label),bar(+u[19+i]),bar(+v[19+i],"#ad4e27"));$("slices").append(tr)
+ });
+ chart()
+}
+function move(step,errors=false){
+ const set=$("set").value,box=$("pair"),n=D.Questions[set].length,run=arm($("a").value,$("trial").value);
+ for(let i=1;i<=n;i++){
+  const j=(+box.value+step*i+n)%n;
+  if(errors&&!D.Results[run][set][j].some(r=>r.r!==1))continue;
+  box.value=j;cases();return
+ }
+ $("runInfo").textContent="左のモデルはこの集合の全問に正解しています。"
+}
+function refresh(){
+ const set=$("set").value,gs=D.Questions[set];
+ opts("pair",gs.map((_,i)=>i),i=>(i+1)+"　"+gs[i].Names.join("と")+"・"+gs[i].Item+"・"+(gs[i].Reverse?"に→が":"が→に"),0);
+ overview();cases()
+}
+function chart(){
+ const svg=$("plot"),legend=$("legend"),metric=+$("metric").value,trial=$("trial").value;
+ svg.replaceChildren();legend.replaceChildren();
+ const mk=(tag,attrs,text)=>{
+  const a=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);
+  if(text!=null)a.textContent=text;svg.append(a);return a
+ };
+ const xx=step=>48+389*(step-400)/2800,yy=value=>215-value*1.91;
+ const label=(x,y,text,anchor="middle")=>mk("text",{x,y,"font-size":12,"text-anchor":anchor,fill:"#526876"},text);
+ for(const n of [0,25,50,75,100]){
+  mk("line",{x1:48,x2:437,y1:yy(n),y2:yy(n),stroke:"#e0e8ea"});label(39,yy(n)+4,n+"%","end")
+ }
+ for(const s of [400,800,1600,3200])label(xx(s),239,s);
+ const target=metric===1?70:50;
+ mk("line",{x1:48,x2:437,y1:yy(target),y2:yy(target),stroke:"#78909d","stroke-dasharray":"5 5"});
+ for(const [sel,color] of [["a","#08766a"],["b","#ad4e27"]]){
+  const p=$(sel).value,run=arm(p,trial),den=metric===1?320:80;
+  const points=p==="Base"?[400,800,1600,3200].map(s=>[s,+summary(p,"dev",trial)[metric===1?4:9]]):D.Training[run].map(r=>[+r[0],100*r[metric]/den]);
+  const cap=el("span",names[p]+"　"+pct(points.at(-1)[1]));cap.style.color=color;legend.append(cap);
+  mk("polyline",{points:points.map(([x,y])=>xx(x)+","+yy(y)).join(" "),fill:"none",stroke:color,"stroke-width":2.6});
+  for(const [x,y] of points){
+   const dot=mk("circle",{cx:xx(x),cy:yy(y),r:4.5,fill:color,stroke:"white","stroke-width":1});
+   const title=document.createElementNS("http://www.w3.org/2000/svg","title");title.textContent=names[p]+" "+x+"更新 "+pct(y);dot.append(title)
+  }
+ }
+}
+opts("set",Object.keys(parts),k=>parts[k][0],"main");
+opts("seed",["all",...D.Seeds],v=>v==="all"?"全試行の平均":v,"all");
+opts("trial",D.Seeds,v=>v,42);
+opts("a",D.Plans,k=>names[k],"QVWide");opts("b",D.Plans,k=>names[k],"Second");
+$("set").onchange=refresh;
+$("seed").onchange=()=>{overview();if($("seed").value!=="all"){$("trial").value=$("seed").value;cases()}};
+for(const id of ["pair","a","b","trial"])$(id).onchange=cases;
+$("metric").onchange=chart;
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+$("err").onclick=()=>move(1,true);
+header();refresh();
+</script></body></html>

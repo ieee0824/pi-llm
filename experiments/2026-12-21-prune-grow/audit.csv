@@ -1,0 +1,11 @@
+source,split,windows,targets,unique_target_characters,targets_absent_from_train,targets_with_under_ten_train_labels
+Wiki,dev,64,4096,840,0,0
+Book,dev,64,4096,665,0,3
+Wiki,test,512,32768,1769,0,12
+Book,test,512,32768,1815,0,28
+Wiki,reserve,256,16384,1400,0,4
+Book,reserve,256,16384,1358,0,12
+Wiki,cal,384,24576,1628,0,2
+Book,cal,384,24576,1489,1,26
+Wiki,train,49152,3145728,3566,0,665
+Book,train,49152,3145728,4041,0,2380

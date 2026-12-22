@@ -1,0 +1,9 @@
+=== RUN   TestLongRepetitionData
+eligible heldout 594 10
+wiki=128 book=10 authors=4 shared_authors=4 inputs=256
+ea953e3a48cf021c073282f8ab6e913be1416393aea3a3a2276db37366769511  build/long-repetition/openings.jsonl
+d61053eaea58b35c24ab2b45cfbb7a2f8b6956d30cee96845f45d86177a4cc91  build/long-repetition/sources.csv
+09d495b691beb48f92ae0cee513915f8e1b616f5ca7935b2717f73fbbf66a273  build/long-repetition/data.sha256
+--- PASS: TestLongRepetitionData (6.17s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	6.794s

@@ -1,0 +1,13 @@
+model,mask,pass,layer,channel,prompts,observed,eligible,control_minus_base_bits,higher_response,d,activation_criterion,patch_delta_bits,less_likely,changed,patch_criterion
+PruneGrow-77,cycle,-1,-1,-1,256,205,205,-0.026910884,,,,0.009052387,138,0,false
+PruneGrow-77,cycle_random1,-1,-1,-1,256,205,205,-0.026910884,,,,0.001018295,150,0,false
+PruneGrow-77,cycle_random2,-1,-1,-1,256,205,205,-0.026910884,,,,0.000031809,111,0,false
+PruneGrow-77,cycle_random3,-1,-1,-1,256,205,205,-0.026910884,,,,0.000470917,129,0,false
+PruneGrow-77,rank1,0,4,250,256,205,205,-0.026910884,156,0.6914434,true,-0.000042917,67,0,false
+PruneGrow-77,rank2,1,3,152,256,205,205,-0.026910884,149,0.6211995,true,0.000154243,103,0,false
+PruneGrow-77,rank3,1,1,278,256,205,205,-0.026910884,124,0.4867653,true,0.000048765,145,0,false
+PruneGrow-77,rank4,0,4,255,256,205,205,-0.026910884,139,0.7379237,true,0.000171673,160,0,false
+PruneGrow-77,rank5,0,1,32,256,205,205,-0.026910884,146,0.7264554,true,0.007818210,145,0,false
+PruneGrow-77,rank6,1,0,316,256,205,205,-0.026910884,136,0.5345956,true,0.000093601,134,0,false
+PruneGrow-77,rank7,0,0,202,256,205,205,-0.026910884,138,0.5630214,true,0.000446397,129,0,false
+PruneGrow-77,rank8,0,1,193,256,205,205,-0.026910884,144,0.7163024,true,0.000376627,144,0,false

@@ -1,0 +1,18 @@
+=== RUN   TestRepNeuronAlignment
+matched 65 positions x 4352 logits, four-site intervention changed 65 positions
+matched 65 positions x 4352 logits, four-site intervention changed 65 positions
+--- PASS: TestRepNeuronAlignment (1.97s)
+=== RUN   TestRepNeuronData
+split,source,prompts,documents,authors
+find,Wiki,128,128,0
+find,Book,128,11,4
+confirm,Wiki,128,128,0
+confirm,Book,128,9,4
+patch,Wiki,128,128,0
+patch,Book,128,10,4
+0ae1ed0c9afd51bf0912c2b76688ea5bcdc1d0de851058d735a7e6120af78b33  build/repetition-neurons/find.jsonl
+7462fdb36ae380b87d417734d351c8d56096086cf7127cbd6c1e56027d35eb29  build/repetition-neurons/confirm.jsonl
+2b523957f3eb6632f1265460504bc5b97476ba215234b78083fab28b247c51bb  build/repetition-neurons/patch.jsonl
+--- PASS: TestRepNeuronData (4.00s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	6.588s

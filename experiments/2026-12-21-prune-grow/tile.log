@@ -1,0 +1,26 @@
+=== RUN   TestPruneGrowTile
+exact forward/backward/optimizer 128
+f=128 median 541.71 ms vs 421.43 ms ratio 1.285
+exact forward/backward/optimizer 320
+f=320 median 825.75 ms vs 517.72 ms ratio 1.595
+exact forward/backward/optimizer 112
+exact forward/backward/optimizer 120
+exact forward/backward/optimizer 124
+exact forward/backward/optimizer 126
+exact forward/backward/optimizer 127
+exact forward/backward/optimizer 192
+exact forward/backward/optimizer 168
+exact forward/backward/optimizer 184
+exact forward/backward/optimizer 188
+exact forward/backward/optimizer 190
+exact forward/backward/optimizer 191
+exact forward/backward/optimizer 256
+exact forward/backward/optimizer 224
+exact forward/backward/optimizer 240
+exact forward/backward/optimizer 248
+exact forward/backward/optimizer 252
+exact forward/backward/optimizer 254
+exact forward/backward/optimizer 255
+--- PASS: TestPruneGrowTile (60.11s)
+PASS
+ok  	github.com/ieee0824/pi-llm/internal/train	60.800s
