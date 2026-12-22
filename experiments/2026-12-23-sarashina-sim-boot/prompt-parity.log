@@ -1,0 +1,47 @@
+mkdir -p build
+CGO_ENABLED=0 go build -buildvcs=false -o build/pillm ./cmd/pillm
+make SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=9863168
+mkdir -p build/sarashina/dev/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev/target
+    Finished `release` profile [optimized] target(s) in 0.04s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -DSARA_EP0 -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev/kernel.map \
+	  build/sarashina/dev/start.o build/sarashina/dev/cache.o build/sarashina/dev/hal.o build/sarashina/dev/rans.o build/sarashina/dev/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev/kernel.elf build/sarashina/dev/boot/kernel.img
+llvm-size build/sarashina/dev/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3682304	     24	77879936	81562264	4dc8a98	build/sarashina/dev/kernel.elf
+SARA_SIM_PROMPT_TEST=1 go test -buildvcs=false -count=1 -timeout 30m -v ./cmd/pillm -run '^TestDevSimPromptParity$'
+=== RUN   TestDevSimPromptParity
+guest prepack=false reuse=false image=37cafcaa model=96b9bf49 packed_crc=e6d9b407
+prompt=1 limit=12 reused=0 inputs=[9 45429 313 2007 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2007 316 315 15274 49725 313 4708 316 1745 278] question="日本語の「赤」を英語で一語だけ書いてください。" answer="日本語の「赤」を英語で書くと「red」となります。"
+top2 1 ["45429 418c2a1a 313 41816572" "313 419f6a99 314 414ddbe8" "2007 41914590 4708 416735cc" "316 41ba3735 297 4181304b" "315 41a34219 302 41951bca" "15274 4189c524 2711 41710f7f" "49725 41534e25 791 414cc2dd" "313 4172754a 10922 415baf4a" "4708 418783cf 10922 417da73e" "316 41b31123 297 41836d04" "1745 419b329e 1132 41900bf2" "278 41c93b9f 661 417484c4"]
+prompt=2 limit=12 reused=0 inputs=[9 45429 313 2925 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2925 316 315 15274 49725 313 10326 316 1745 278] question="日本語の「青」を英語で一語だけ書いてください。" answer="日本語の「青」を英語で書くと「blue」となります。"
+top2 2 ["45429 418bd72c 313 418100c2" "313 419d7f5a 314 41441498" "2925 419c69e5 16848 417519be" "316 41bd8f77 297 4182b6da" "315 41a3ee42 302 419bba9f" "15274 41881ef4 2711 416ed12c" "49725 41545bad 302 414ca75a" "313 41730721 275 416013a1" "10326 417db6ad 7712 41578ad9" "316 41b8e112 297 418af188" "1745 419d7790 1132 41948416" "278 41cb5217 661 41779a28"]
+prompt=3 limit=8 reused=0 inputs=[9 45429 313 2925 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2925 316 315 15274 49725 313] question="日本語の「青」を英語で一語だけ書いてください。" answer="日本語の「青」を英語で書くと「"
+top2 3 ["45429 418bd72c 313 418100c2" "313 419d7f5a 314 41441498" "2925 419c69e5 16848 417519be" "316 41bd8f77 297 4182b6da" "315 41a3ee42 302 419bba9f" "15274 41881ef4 2711 416ed12c" "49725 41545bad 302 414ca75a" "313 41730721 275 416013a1"]
+prompt=4 limit=8 reused=0 inputs=[9 45429 313 2925 316 2 8] ids=[45429 313 2925 316 302 275 6469 41202] question="日本語の「青」" answer="日本語の「青」は、主に緑色"
+top2 4 ["45429 418f249b 313 418b58b3" "313 41a63c8c 12937 41360c27" "2925 41b04205 16848 4184f4ba" "316 41c0509b 321 41825f90" "302 41978ec6 471 41900360" "275 4181887b 599 414ff707" "6469 4150b837 13277 4149f793" "41202 41471bf5 38105 413727ea"]
+prompt=5 limit=12 reused=0 inputs=[9 14349 23858 18594 315 73569 278 10145 315 70879 311 278 2 8] ids=[14349 23858 275 934 18594 315 36115 621 278 10145 302 313] question="朝の駅で手紙を拾った。続きを一文で。" answer="朝の駅で、私は手紙を拾いました。続きは「"
+top2 5 ["14349 416d4662 2651 413c19cb" "23858 418266cc 1018 415d0b5d" "275 416a4e02 18594 415a4a45" "934 41354579 18594 41337035" "18594 413e1842 1446 41062089" "315 416c4087 54441 41608126" "36115 417af086 11980 413534c8" "621 41a04674 275 4171502d" "278 41c93c3c 359 4144a2e4" "10145 4148460a 501 413ef26b" "302 4180733a 315 414aa53f" "313 416e4ccb 275 4152eab2"]
+prompt=6 limit=10 reused=0 inputs=[9 3551 255 174 156 157 306 279 1912 278 1151 277 1912 278 8314 302 368 2 8] ids=[3551 255 174 156 157 306 279 1912 317 275] question="小さな🍎が2個。さらに1個。合計は？" answer="小さな🍎が2個と、"
+top2 6 ["3551 4170c67e 313 415bf4c7" "255 41882eec 350 41302b22" "174 41edae9f 172 41913e39" "156 41e7b463 157 41b753d5" "157 41cad28e 158 418c5971" "306 419e8fe6 302 4158c81c" "279 419ad678 16519 41489ff2" "1912 41a2e19d 997 417e5817" "317 4178dc00 362 41553f3c" "275 4183db5b 1151 41820aa6"]
+guest prepack=true reuse=true image=37cafcaa model=96b9bf49 packed_crc=e6d9b407
+prompt=1 limit=12 reused=0 inputs=[9 45429 313 2007 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2007 316 315 15274 49725 313 4708 316 1745 278] question="日本語の「赤」を英語で一語だけ書いてください。" answer="日本語の「赤」を英語で書くと「red」となります。"
+prompt=2 limit=12 reused=3 inputs=[9 45429 313 2925 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2925 316 315 15274 49725 313 10326 316 1745 278] question="日本語の「青」を英語で一語だけ書いてください。" answer="日本語の「青」を英語で書くと「blue」となります。"
+prompt=3 limit=8 reused=14 inputs=[9 45429 313 2925 316 315 15274 791 3323 988 8078 1051 278 2 8] ids=[45429 313 2925 316 315 15274 49725 313] question="日本語の「青」を英語で一語だけ書いてください。" answer="日本語の「青」を英語で書くと「"
+prompt=4 limit=8 reused=5 inputs=[9 45429 313 2925 316 2 8] ids=[45429 313 2925 316 302 275 6469 41202] question="日本語の「青」" answer="日本語の「青」は、主に緑色"
+prompt=5 limit=12 reused=0 inputs=[9 14349 23858 18594 315 73569 278 10145 315 70879 311 278 2 8] ids=[14349 23858 275 934 18594 315 36115 621 278 10145 302 313] question="朝の駅で手紙を拾った。続きを一文で。" answer="朝の駅で、私は手紙を拾いました。続きは「"
+prompt=6 limit=10 reused=0 inputs=[9 3551 255 174 156 157 306 279 1912 278 1151 277 1912 278 8314 302 368 2 8] ids=[3551 255 174 156 157 306 279 1912 317 275] question="小さな🍎が2個。さらに1個。合計は？" answer="小さな🍎が2個と、"
+PASS prompts=6 positions=62 top2=124 input and output IDs, scores, text and reuse counts matched
+--- PASS: TestDevSimPromptParity (421.94s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	422.416s

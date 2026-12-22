@@ -1,0 +1,186 @@
+TRIAL 0 G "海の色が青く見えるのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 42481 2925 1058 7953 753 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE G 1 frames=265 unpack=19182739 embed=409881 cpu=0 prep=322768 wait=3372743 collect=185383 gpu_lo=7436262 gpu_hi=7478550 overlap_lo=4063317 overlap_hi=4105599 calls=265 ahead=264 v3d=300000000
+TOKEN 1 1642 4183c248 2768 41539d20 23627289
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE G 2 frames=265 unpack=18194160 embed=145261 cpu=0 prep=204427 wait=8394 collect=25532 gpu_lo=1066178 gpu_hi=1130886 overlap_lo=1057650 overlap_hi=1122358 calls=265 ahead=264 v3d=300000000
+TOKEN 2 42481 41b2bcde 306 418bb1c4 42140524
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE G 3 frames=265 unpack=18179210 embed=130559 cpu=0 prep=204432 wait=8404 collect=25544 gpu_lo=1067147 gpu_hi=1131838 overlap_lo=1058600 overlap_hi=1123290 calls=265 ahead=264 v3d=300000000
+TOKEN 3 2925 41890b3a 16848 416a5d5c 60640893
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE G 4 frames=265 unpack=18194067 embed=145206 cpu=0 prep=204447 wait=8445 collect=25552 gpu_lo=1068177 gpu_hi=1132838 overlap_lo=1059598 overlap_hi=1124259 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1058 41930f9f 1214 416dae12 79158157
+TEXT 海の色が青く
+STATS tokens=4 eos=0 first_us=23627289 decode_us=55530868 total_us=79158157 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44925 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=23627289 decode_us=55530868 total_us=79158157 wall_first_us=23627592 wall_us=79163336 tok_s=0.05402 text="海の色が青く"
+TRIAL 0 H "海の色が青く見えるのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 42481 2925 1058 7953 753 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE H 1 frames=265 unpack=16881277 embed=356059 cpu=0 prep=322758 wait=3503726 collect=185217 gpu_lo=7477322 gpu_hi=7511468 overlap_lo=3973384 overlap_hi=4007513 calls=265 ahead=264 v3d=300000000
+TOKEN 1 1642 4183c248 2768 41539d20 21456651
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE H 2 frames=265 unpack=15881028 embed=126441 cpu=0 prep=204491 wait=8413 collect=25543 gpu_lo=1092153 gpu_hi=1148983 overlap_lo=1083593 overlap_hi=1140423 calls=265 ahead=264 v3d=300000000
+TOKEN 2 42481 41b2bcde 306 418bb1c4 37656851
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE H 3 frames=265 unpack=15867737 embed=113301 cpu=0 prep=204502 wait=8335 collect=25543 gpu_lo=1091322 gpu_hi=1148071 overlap_lo=1082821 overlap_hi=1139570 calls=265 ahead=264 v3d=300000000
+TOKEN 3 2925 41890b3a 16848 416a5d5c 53845718
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE H 4 frames=265 unpack=15880632 embed=126428 cpu=0 prep=204497 wait=8529 collect=25528 gpu_lo=1089589 gpu_hi=1146584 overlap_lo=1080939 overlap_hi=1137934 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1058 41930f9f 1214 416dae12 70049706
+TEXT 海の色が青く
+STATS tokens=4 eos=0 first_us=21456651 decode_us=48593055 total_us=70049706 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=21456651 decode_us=48593055 total_us=70049706 wall_first_us=21457564 wall_us=70055129 tok_s=0.06174 text="海の色が青く"
+TRIAL 0 H "朝、駅のホームで"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2651 275 11306 3064 311 2 8
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE H 1 frames=265 unpack=16701598 embed=242072 cpu=0 prep=307146 wait=2992497 collect=165227 gpu_lo=6693117 gpu_hi=6730623 overlap_lo=3700398 overlap_hi=3737886 calls=265 ahead=264 v3d=300000000
+TOKEN 1 22106 4171fb5f 3570 4159e079 20661257
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE H 2 frames=265 unpack=15868846 embed=114319 cpu=0 prep=204477 wait=8241 collect=25537 gpu_lo=1090929 gpu_hi=1147616 overlap_lo=1082555 overlap_hi=1139242 calls=265 ahead=264 v3d=300000000
+TOKEN 2 488 41bec218 4280 41577a87 36847039
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE H 3 frames=265 unpack=15881925 embed=126402 cpu=0 prep=204495 wait=8238 collect=25541 gpu_lo=1090276 gpu_hi=1147053 overlap_lo=1081884 overlap_hi=1138661 calls=265 ahead=264 v3d=300000000
+TOKEN 3 328 41a833fb 278 419446a4 53047927
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE H 4 frames=265 unpack=15880640 embed=126442 cpu=0 prep=204486 wait=8377 collect=25546 gpu_lo=1089397 gpu_hi=1146077 overlap_lo=1080872 overlap_hi=1137552 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1707 41687088 6998 413c35d7 69249717
+TEXT おはようございます！今日は
+STATS tokens=4 eos=0 first_us=20661257 decode_us=48588460 total_us=69249717 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47615 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=20661257 decode_us=48588460 total_us=69249717 wall_first_us=20662156 wall_us=69255257 tok_s=0.06174 text="おはようございます！今日は"
+TRIAL 0 G "朝、駅のホームで"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2651 275 11306 3064 311 2 8
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE G 1 frames=265 unpack=18993967 embed=278646 cpu=0 prep=307095 wait=2874656 collect=165248 gpu_lo=6661813 gpu_hi=6704588 overlap_lo=3786931 overlap_hi=3829698 calls=265 ahead=264 v3d=300000000
+TOKEN 1 22106 4171fb5f 3570 4159e079 22835780
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE G 2 frames=265 unpack=18181419 embed=131747 cpu=0 prep=204426 wait=8361 collect=25538 gpu_lo=1069617 gpu_hi=1134018 overlap_lo=1061124 overlap_hi=1125524 calls=265 ahead=264 v3d=300000000
+TOKEN 2 488 41bec218 4280 41577a87 41334188
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE G 3 frames=265 unpack=18194920 embed=145203 cpu=0 prep=204441 wait=8421 collect=25549 gpu_lo=1067183 gpu_hi=1132106 overlap_lo=1058612 overlap_hi=1123535 calls=265 ahead=264 v3d=300000000
+TOKEN 3 328 41a833fb 278 419446a4 59848225
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE G 4 frames=265 unpack=18194314 embed=145187 cpu=0 prep=204421 wait=8375 collect=25543 gpu_lo=1067746 gpu_hi=1132569 overlap_lo=1059231 overlap_hi=1124054 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1707 41687088 6998 413c35d7 78363604
+TEXT おはようございます！今日は
+STATS tokens=4 eos=0 first_us=22835780 decode_us=55527824 total_us=78363604 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47615 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=22835780 decode_us=55527824 total_us=78363604 wall_first_us=22836741 wall_us=78369082 tok_s=0.05403 text="おはようございます！今日は"
+TRIAL 0 G "月の表面には何が"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 373 71513 7756 306 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE G 1 frames=265 unpack=19064694 embed=408695 cpu=0 prep=291849 wait=2373768 collect=144764 gpu_lo=5885274 gpu_hi=5928146 overlap_lo=3511281 overlap_hi=3554142 calls=265 ahead=264 v3d=300000000
+TOKEN 1 373 418540cd 3715 416eacad 22302813
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE G 2 frames=265 unpack=18194995 embed=145220 cpu=0 prep=204436 wait=8350 collect=25536 gpu_lo=1067515 gpu_hi=1132189 overlap_lo=1059020 overlap_hi=1123694 calls=265 ahead=264 v3d=300000000
+TOKEN 2 71513 41b5a863 45984 418d5dd2 40812739
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE G 3 frames=265 unpack=18177875 embed=129337 cpu=0 prep=204454 wait=8259 collect=25547 gpu_lo=1069179 gpu_hi=1133694 overlap_lo=1060783 overlap_hi=1125298 calls=265 ahead=264 v3d=300000000
+TOKEN 3 302 41a0e2ea 30983 41540c9f 59307518
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE G 4 frames=265 unpack=18196014 embed=145225 cpu=0 prep=204423 wait=8341 collect=25542 gpu_lo=1069210 gpu_hi=1133921 overlap_lo=1060724 overlap_hi=1125435 calls=265 ahead=264 v3d=300000000
+TOKEN 4 275 417a2eaa 54630 413fa7e1 77822548
+TEXT 月の表面には、
+STATS tokens=4 eos=0 first_us=22302813 decode_us=55519735 total_us=77822548 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47615 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=22302813 decode_us=55519735 total_us=77822548 wall_first_us=22303095 wall_us=77827870 tok_s=0.05403 text="月の表面には、"
+TRIAL 0 H "月の表面には何が"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 373 71513 7756 306 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE H 1 frames=265 unpack=16744883 embed=354991 cpu=0 prep=291923 wait=2490963 collect=144768 gpu_lo=5912841 gpu_hi=5950353 overlap_lo=3421667 overlap_hi=3459165 calls=265 ahead=264 v3d=300000000
+TOKEN 1 373 418540cd 3715 416eacad 20100294
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE H 2 frames=265 unpack=15881131 embed=126453 cpu=0 prep=204495 wait=8391 collect=25550 gpu_lo=1092285 gpu_hi=1149015 overlap_lo=1083754 overlap_hi=1140483 calls=265 ahead=264 v3d=300000000
+TOKEN 2 71513 41b5a863 45984 418d5dd2 36296511
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE H 3 frames=265 unpack=15867362 embed=112295 cpu=0 prep=204491 wait=8294 collect=25535 gpu_lo=1091987 gpu_hi=1148934 overlap_lo=1083565 overlap_hi=1140512 calls=265 ahead=264 v3d=300000000
+TOKEN 3 302 41a0e2ea 30983 41540c9f 52480859
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE H 4 frames=265 unpack=15882794 embed=126422 cpu=0 prep=204494 wait=8332 collect=25553 gpu_lo=1092740 gpu_hi=1149664 overlap_lo=1084262 overlap_hi=1141185 calls=265 ahead=264 v3d=300000000
+TOKEN 4 275 417a2eaa 54630 413fa7e1 68682803
+TEXT 月の表面には、
+STATS tokens=4 eos=0 first_us=20100294 decode_us=48582509 total_us=68682803 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=48692 flags=0 sd_mode=0 load_us=3795013
+[done]
+RESULT tokens=4 first_us=20100294 decode_us=48582509 total_us=68682803 wall_first_us=20100653 wall_us=68688168 tok_s=0.06175 text="月の表面には、"

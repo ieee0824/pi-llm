@@ -1,0 +1,12 @@
+A n=5 first_us=19032866 decode_us=19801439 total_us=38834305 tokens=60 wall_first_us=19035557 wall_us=38863864 tps=2.77758 min=0 max=0
+A first mean_ms n=5 unpack=53.8460 prep=268.5110 wait=2272.3594 collect=237.9544 gpu_lo=2315.5270 gpu_hi=2315.6840 overlap_lo=42.7286 overlap_hi=42.8104 gate=519.1860 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=283.5372
+A rest mean_ms n=55 unpack=31.1574 prep=17.4259 wait=233.4216 collect=14.6676 gpu_lo=259.0750 gpu_hi=264.8300 overlap_lo=25.4053 overlap_hi=31.0693 gate=24.9363 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=22.1273
+B n=5 first_us=19400444 decode_us=19915464 total_us=39315908 tokens=60 wall_first_us=19403216 wall_us=39345552 tps=2.76167 min=-1.51020 max=-0.74455
+B first mean_ms n=5 unpack=53.8462 prep=268.2272 wait=2272.4114 collect=238.0120 gpu_lo=2315.4712 gpu_hi=2315.6366 overlap_lo=42.6836 overlap_hi=42.7668 gate=595.4354 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=283.4662
+B rest mean_ms n=55 unpack=31.1669 prep=17.3423 wait=233.4465 collect=14.7256 gpu_lo=259.0003 gpu_hi=264.7568 overlap_lo=25.3585 overlap_hi=31.0309 gate=27.1575 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=22.1231
+A->B reduction first_us=-1.9313% decode_us=-0.5758% total_us=-1.2401% wall_first_us=-1.9314% wall_us=-1.2394%
+C n=5 first_us=17047087 decode_us=18741971 total_us=35789058 tokens=60 wall_first_us=17068986 wall_us=35818965 tps=2.93459 min=6.04388 max=8.70223
+C first mean_ms n=5 unpack=53.6188 prep=268.5396 wait=1792.7954 collect=238.5760 gpu_lo=2313.5944 gpu_hi=2322.8340 overlap_lo=42.4120 overlap_hi=42.4948 gate=603.2850 gate_async=487.0504 gate_lo=477.9554 gate_hi=487.0342 attention=283.6014
+C rest mean_ms n=55 unpack=31.0632 prep=17.4405 wait=209.1211 collect=14.7743 gpu_lo=259.2052 gpu_hi=264.9320 overlap_lo=25.1873 overlap_hi=30.8297 gate=29.9587 gate_async=24.6745 gate_lo=24.6745 gate_hi=24.6745 attention=22.1562
+A->C reduction first_us=10.4334% decode_us=5.3505% total_us=7.8416% wall_first_us=10.3310% wall_us=7.8348%
+B->C reduction first_us=12.1304% decode_us=5.8924% total_us=8.9705% wall_first_us=12.0301% wall_us=8.9631%

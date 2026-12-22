@@ -1,0 +1,96 @@
+mkdir -p build
+CGO_ENABLED=0 go build -buildvcs=false -o build/pillm ./cmd/pillm
+make SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=10027008
+mkdir -p build/sarashina/dev/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev/target
+    Finished `release` profile [optimized] target(s) in 0.22s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -DSARA_EP0 -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev/kernel.map \
+	  build/sarashina/dev/start.o build/sarashina/dev/cache.o build/sarashina/dev/hal.o build/sarashina/dev/rans.o build/sarashina/dev/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev/kernel.elf build/sarashina/dev/boot/kernel.img
+llvm-size build/sarashina/dev/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3682304	     24	77879936	81562264	4dc8a98	build/sarashina/dev/kernel.elf
+make SARA_QPU=1 SARA_DEV=1 SARA_DEV_V1=1 SU=build/sarashina/dev-cold SU_ASSETS=build/sarashina/dev/assets sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=9961472
+mkdir -p build/sarashina/dev-cold/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features dev \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev-cold/target
+   Compiling compiler_builtins v0.1.160 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/core)
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 7.34s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -c start.S -o build/sarashina/dev-cold/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -c cache.S -o build/sarashina/dev-cold/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev-cold/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard  -c ja/sarashina/rans.S -o build/sarashina/dev-cold/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev-cold/kernel.map \
+	  build/sarashina/dev-cold/start.o build/sarashina/dev-cold/cache.o build/sarashina/dev-cold/hal.o build/sarashina/dev-cold/rans.o build/sarashina/dev-cold/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev-cold/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev-cold/kernel.elf build/sarashina/dev-cold/boot/kernel.img
+llvm-size build/sarashina/dev-cold/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3198160	     24	77055392	80253576	4c89288	build/sarashina/dev-cold/kernel.elf
+SARA_DEV_TEST=1 SARA_DEV_TEST_IMAGE="build/sarashina/dev-cold/boot/kernel.img" SARA_DEV_TEST_COLD_CHAT=1 \
+	  go test -buildvcs=false -count=1 -timeout 15m -v ./cmd/pillm -run '^TestDevQEMU$'
+=== RUN   TestDevQEMU
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=79464327
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+kernel bytes=3682356 resume=0
+kernel 2359296/3682356 64.07% elapsed=10.093s 0.234 MB/s sent=2359296 reused=0
+kernel 3682356/3682356 100.00% elapsed=16.154s 0.228 MB/s sent=3682356 reused=0
+model reused, 0 bytes sent
+waiting for checking
+waiting for packing
+source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=10403260 verify_us=822055 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=28620178
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+生成は最大24トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=10403260 verify_us=822055 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+plan only action=keep payload_usb_estimate=0 payload_usb_max=0
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+RAM unchanged, 0 bytes sent
+update_total_us=63290
+あなた > PASS cold chat opens=1 target=37cafcaa kernel=3682356 model_bytes_sent=0 packed=e6d9b407 plan=keep reload=keep CPU=日本の首都は東京です。 ids=[1791 31072 302 1077 355 278]
+PASS original virtual disk unchanged
+--- PASS: TestDevQEMU (133.77s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	134.020s

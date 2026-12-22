@@ -1,0 +1,28 @@
+=== RUN   TestDevSimFlags
+--- PASS: TestDevSimFlags (0.00s)
+=== RUN   TestDevSimSnapshotChanged
+--- PASS: TestDevSimSnapshotChanged (0.01s)
+=== RUN   TestDevSimParallelBootTimes
+INPUT 9 1791 31072 91101 278 2 8
+TOKEN 1 1791 4180e579 11410 4145284d
+TOKEN 2 31072 4194eeec 2855 414de022
+TOKEN 3 302 4199b253 42616 4146aba4
+TOKEN 4 1077 415bd121 275 414f7cd5
+TOKEN 5 355 4195b0da 317 414ed852
+TOKEN 6 278 41cd925d 297 4170aeb5
+RUN 1 B host_us=7379352 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=928047 matched_top2=12
+RUN 2 C host_us=4194801 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=937453 matched_top2=12
+RUN 3 C host_us=4089835 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=961670 matched_top2=12
+RUN 4 B host_us=6789732 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=946780 matched_top2=12
+RUN 5 B host_us=6838069 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=959661 matched_top2=12
+RUN 6 C host_us=3964326 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=949516 matched_top2=12
+MEDIAN B=6838069 C=4089835 reduction=40.19% speedup=1.672
+--- PASS: TestDevSimParallelBootTimes (151.61s)
+=== RUN   TestDevSimCorruptPackedBank
+PASS bit flip at high[61242367] rejected before ready: SARA ERROR pack-crc
+--- PASS: TestDevSimCorruptPackedBank (3.99s)
+=== RUN   TestDevSimPackedAlternate
+PASS alternate image=ea5bf29e model=c1e2d768 packed_crc=7072c0e8 日本の首都は東京です。 [INPUT 9 1791 31072 91101 278 2 8 TOKEN 1 1791 417e1d88 5896 41441905 TOKEN 2 31072 419577e9 2855 413b9aa3 TOKEN 3 302 419679e1 685 4137dbb3 TOKEN 4 1077 41600e6b 313 414b2353 TOKEN 5 355 41951245 1132 4151efad TOKEN 6 278 41d1b2a0 297 41667df0]
+--- PASS: TestDevSimPackedAlternate (29.82s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	185.843s

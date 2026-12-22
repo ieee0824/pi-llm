@@ -1,0 +1,246 @@
+=== RUN   TestDevQEMU
+QEMU icount shift=1,sleep=off
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=4972912
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+REJECT not-ready
+REJECT length
+REJECT length
+REJECT range
+REJECT range
+DEV error chunk-crc
+DEV error interrupted
+kernel bytes=64 resume=0
+REJECT not-ready
+kernel bytes=64 resume=0
+PASS corruption and timeout rejected
+DEV ok 00008000 kernel
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=kernel kernel_at=32768 model_at=0
+kernel bytes=3196736 resume=32768
+kernel 2260992/3196736 70.73% elapsed=10.104s 0.221 MB/s sent=2228224 reused=0
+kernel 3196736/3196736 100.00% elapsed=14.321s 0.221 MB/s sent=3163968 reused=0
+model reused, 0 bytes sent
+waiting for checking
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+RAM ready
+kernel bytes=3204116 resume=0
+kernel 2260992/3204116 70.57% elapsed=10.147s 0.223 MB/s sent=2260992 reused=0
+kernel 3204116/3204116 100.00% elapsed=14.379s 0.223 MB/s sent=3204116 reused=0
+DEV ok 00008000 model
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3204116 model_at=32768
+REJECT not-ready
+ERROR recovery
+[done]
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3204116 model_at=32768
+model bytes=298149068 resume=32768
+model 2293760/298149068 0.77% elapsed=10.103s 0.224 MB/s sent=2260992 reused=0
+model 4521984/298149068 1.52% elapsed=20.143s 0.223 MB/s sent=4489216 reused=0
+model 6750208/298149068 2.26% elapsed=30.212s 0.222 MB/s sent=6717440 reused=0
+model 8978432/298149068 3.01% elapsed=40.293s 0.222 MB/s sent=8945664 reused=0
+model 11206656/298149068 3.76% elapsed=50.390s 0.222 MB/s sent=11173888 reused=0
+model 13434880/298149068 4.51% elapsed=60.474s 0.222 MB/s sent=13402112 reused=0
+model 15663104/298149068 5.25% elapsed=70.554s 0.222 MB/s sent=15630336 reused=0
+model 17891328/298149068 6.00% elapsed=80.634s 0.221 MB/s sent=17858560 reused=0
+model 20119552/298149068 6.75% elapsed=90.738s 0.221 MB/s sent=20086784 reused=0
+model 22380544/298149068 7.51% elapsed=100.829s 0.222 MB/s sent=22347776 reused=0
+model 24641536/298149068 8.26% elapsed=110.934s 0.222 MB/s sent=24608768 reused=0
+model 26902528/298149068 9.02% elapsed=121.050s 0.222 MB/s sent=26869760 reused=0
+model 29163520/298149068 9.78% elapsed=131.164s 0.222 MB/s sent=29130752 reused=0
+model 31391744/298149068 10.53% elapsed=141.302s 0.222 MB/s sent=31358976 reused=0
+model 33652736/298149068 11.29% elapsed=151.429s 0.222 MB/s sent=33619968 reused=0
+model 35815424/298149068 12.01% elapsed=161.566s 0.221 MB/s sent=35782656 reused=0
+model 37847040/298149068 12.69% elapsed=171.611s 0.220 MB/s sent=37814272 reused=0
+model 39878656/298149068 13.38% elapsed=181.620s 0.219 MB/s sent=39845888 reused=0
+model 41910272/298149068 14.06% elapsed=191.621s 0.219 MB/s sent=41877504 reused=0
+model 43941888/298149068 14.74% elapsed=201.632s 0.218 MB/s sent=43909120 reused=0
+model 45973504/298149068 15.42% elapsed=211.633s 0.217 MB/s sent=45940736 reused=0
+model 48005120/298149068 16.10% elapsed=221.677s 0.216 MB/s sent=47972352 reused=0
+model 50036736/298149068 16.78% elapsed=231.714s 0.216 MB/s sent=50003968 reused=0
+model 52068352/298149068 17.46% elapsed=241.756s 0.215 MB/s sent=52035584 reused=0
+model 54099968/298149068 18.15% elapsed=251.788s 0.215 MB/s sent=54067200 reused=0
+model 56131584/298149068 18.83% elapsed=261.799s 0.214 MB/s sent=56098816 reused=0
+model 58163200/298149068 19.51% elapsed=271.854s 0.214 MB/s sent=58130432 reused=0
+model 60194816/298149068 20.19% elapsed=281.928s 0.213 MB/s sent=60162048 reused=0
+model 62226432/298149068 20.87% elapsed=291.964s 0.213 MB/s sent=62193664 reused=0
+model 64258048/298149068 21.55% elapsed=302.007s 0.213 MB/s sent=64225280 reused=0
+model 66289664/298149068 22.23% elapsed=312.051s 0.212 MB/s sent=66256896 reused=0
+model 68321280/298149068 22.92% elapsed=322.067s 0.212 MB/s sent=68288512 reused=0
+model 70385664/298149068 23.61% elapsed=332.206s 0.212 MB/s sent=70352896 reused=0
+model 72417280/298149068 24.29% elapsed=342.255s 0.211 MB/s sent=72384512 reused=0
+model 74448896/298149068 24.97% elapsed=352.323s 0.211 MB/s sent=74416128 reused=0
+model 76251136/298149068 25.57% elapsed=362.357s 0.210 MB/s sent=76218368 reused=0
+model 78479360/298149068 26.32% elapsed=372.398s 0.211 MB/s sent=78446592 reused=0
+model 80543744/298149068 27.01% elapsed=382.555s 0.210 MB/s sent=80510976 reused=0
+model 82575360/298149068 27.70% elapsed=392.586s 0.210 MB/s sent=82542592 reused=0
+model 84606976/298149068 28.38% elapsed=402.597s 0.210 MB/s sent=84574208 reused=0
+model 86638592/298149068 29.06% elapsed=412.641s 0.210 MB/s sent=86605824 reused=0
+model 88670208/298149068 29.74% elapsed=422.702s 0.210 MB/s sent=88637440 reused=0
+model 90701824/298149068 30.42% elapsed=432.745s 0.210 MB/s sent=90669056 reused=0
+model 92733440/298149068 31.10% elapsed=442.761s 0.209 MB/s sent=92700672 reused=0
+model 94765056/298149068 31.78% elapsed=452.814s 0.209 MB/s sent=94732288 reused=0
+model 96796672/298149068 32.47% elapsed=462.815s 0.209 MB/s sent=96763904 reused=0
+model 98828288/298149068 33.15% elapsed=472.828s 0.209 MB/s sent=98795520 reused=0
+model 100859904/298149068 33.83% elapsed=482.911s 0.209 MB/s sent=100827136 reused=0
+model 102891520/298149068 34.51% elapsed=492.982s 0.209 MB/s sent=102858752 reused=0
+model 104955904/298149068 35.20% elapsed=502.987s 0.209 MB/s sent=104923136 reused=0
+model 107053056/298149068 35.91% elapsed=513.001s 0.209 MB/s sent=107020288 reused=0
+model 109084672/298149068 36.59% elapsed=523.032s 0.208 MB/s sent=109051904 reused=0
+model 111181824/298149068 37.29% elapsed=533.113s 0.208 MB/s sent=111149056 reused=0
+model 113213440/298149068 37.97% elapsed=543.164s 0.208 MB/s sent=113180672 reused=0
+model 115245056/298149068 38.65% elapsed=553.228s 0.208 MB/s sent=115212288 reused=0
+model 117276672/298149068 39.33% elapsed=563.246s 0.208 MB/s sent=117243904 reused=0
+model 119341056/298149068 40.03% elapsed=573.374s 0.208 MB/s sent=119308288 reused=0
+model 121602048/298149068 40.79% elapsed=583.507s 0.208 MB/s sent=121569280 reused=0
+model 123830272/298149068 41.53% elapsed=593.579s 0.209 MB/s sent=123797504 reused=0
+model 126058496/298149068 42.28% elapsed=603.659s 0.209 MB/s sent=126025728 reused=0
+model 128286720/298149068 43.03% elapsed=613.740s 0.209 MB/s sent=128253952 reused=0
+model 130482176/298149068 43.76% elapsed=623.801s 0.209 MB/s sent=130449408 reused=0
+model 132710400/298149068 44.51% elapsed=633.884s 0.209 MB/s sent=132677632 reused=0
+model 134938624/298149068 45.26% elapsed=643.978s 0.209 MB/s sent=134905856 reused=0
+model 137166848/298149068 46.01% elapsed=654.101s 0.210 MB/s sent=137134080 reused=0
+model 139395072/298149068 46.75% elapsed=664.156s 0.210 MB/s sent=139362304 reused=0
+model 141656064/298149068 47.51% elapsed=674.234s 0.210 MB/s sent=141623296 reused=0
+model 143917056/298149068 48.27% elapsed=684.312s 0.210 MB/s sent=143884288 reused=0
+model 146145280/298149068 49.02% elapsed=694.312s 0.210 MB/s sent=146112512 reused=0
+model 148406272/298149068 49.78% elapsed=704.421s 0.211 MB/s sent=148373504 reused=0
+model 150667264/298149068 50.53% elapsed=714.536s 0.211 MB/s sent=150634496 reused=0
+model 152961024/298149068 51.30% elapsed=724.636s 0.211 MB/s sent=152928256 reused=0
+model 155222016/298149068 52.06% elapsed=734.671s 0.211 MB/s sent=155189248 reused=0
+model 157483008/298149068 52.82% elapsed=744.727s 0.211 MB/s sent=157450240 reused=0
+model 159711232/298149068 53.57% elapsed=754.743s 0.212 MB/s sent=159678464 reused=0
+model 161939456/298149068 54.31% elapsed=764.833s 0.212 MB/s sent=161906688 reused=0
+model 164167680/298149068 55.06% elapsed=774.934s 0.212 MB/s sent=164134912 reused=0
+model 166395904/298149068 55.81% elapsed=784.997s 0.212 MB/s sent=166363136 reused=0
+model 168624128/298149068 56.56% elapsed=795.082s 0.212 MB/s sent=168591360 reused=0
+model 170852352/298149068 57.30% elapsed=805.178s 0.212 MB/s sent=170819584 reused=0
+model 173080576/298149068 58.05% elapsed=815.264s 0.212 MB/s sent=173047808 reused=0
+model 175308800/298149068 58.80% elapsed=825.347s 0.212 MB/s sent=175276032 reused=0
+model 177537024/298149068 59.55% elapsed=835.354s 0.212 MB/s sent=177504256 reused=0
+model 179798016/298149068 60.30% elapsed=845.367s 0.213 MB/s sent=179765248 reused=0
+model 181993472/298149068 61.04% elapsed=855.466s 0.213 MB/s sent=181960704 reused=0
+model 184254464/298149068 61.80% elapsed=865.572s 0.213 MB/s sent=184221696 reused=0
+model 186515456/298149068 62.56% elapsed=875.663s 0.213 MB/s sent=186482688 reused=0
+model 188776448/298149068 63.32% elapsed=885.774s 0.213 MB/s sent=188743680 reused=0
+model 191037440/298149068 64.07% elapsed=895.896s 0.213 MB/s sent=191004672 reused=0
+model 193134592/298149068 64.78% elapsed=905.911s 0.213 MB/s sent=193101824 reused=0
+model 195166208/298149068 65.46% elapsed=915.918s 0.213 MB/s sent=195133440 reused=0
+model 197197824/298149068 66.14% elapsed=925.940s 0.213 MB/s sent=197165056 reused=0
+model 199229440/298149068 66.82% elapsed=935.945s 0.213 MB/s sent=199196672 reused=0
+model 201261056/298149068 67.50% elapsed=945.957s 0.213 MB/s sent=201228288 reused=0
+model 203358208/298149068 68.21% elapsed=956.025s 0.213 MB/s sent=203325440 reused=0
+model 205488128/298149068 68.92% elapsed=966.078s 0.213 MB/s sent=205455360 reused=0
+model 207618048/298149068 69.64% elapsed=976.089s 0.213 MB/s sent=207585280 reused=0
+model 209747968/298149068 70.35% elapsed=986.114s 0.213 MB/s sent=209715200 reused=0
+model 211877888/298149068 71.06% elapsed=996.148s 0.213 MB/s sent=211845120 reused=0
+model 214007808/298149068 71.78% elapsed=1006.216s 0.213 MB/s sent=213975040 reused=0
+model 216137728/298149068 72.49% elapsed=1016.378s 0.213 MB/s sent=216104960 reused=0
+model 218365952/298149068 73.24% elapsed=1026.453s 0.213 MB/s sent=218333184 reused=0
+model 220528640/298149068 73.97% elapsed=1036.580s 0.213 MB/s sent=220495872 reused=0
+model 222855168/298149068 74.75% elapsed=1046.724s 0.213 MB/s sent=222822400 reused=0
+model 225148928/298149068 75.52% elapsed=1056.854s 0.213 MB/s sent=225116160 reused=0
+model 227442688/298149068 76.28% elapsed=1066.992s 0.213 MB/s sent=227409920 reused=0
+model 229736448/298149068 77.05% elapsed=1077.128s 0.213 MB/s sent=229703680 reused=0
+model 232030208/298149068 77.82% elapsed=1087.257s 0.213 MB/s sent=231997440 reused=0
+model 234323968/298149068 78.59% elapsed=1097.370s 0.214 MB/s sent=234291200 reused=0
+model 236617728/298149068 79.36% elapsed=1107.470s 0.214 MB/s sent=236584960 reused=0
+model 238911488/298149068 80.13% elapsed=1117.596s 0.214 MB/s sent=238878720 reused=0
+model 241205248/298149068 80.90% elapsed=1127.634s 0.214 MB/s sent=241172480 reused=0
+model 243531776/298149068 81.68% elapsed=1137.676s 0.214 MB/s sent=243499008 reused=0
+model 245858304/298149068 82.46% elapsed=1147.722s 0.214 MB/s sent=245825536 reused=0
+model 248152064/298149068 83.23% elapsed=1157.817s 0.214 MB/s sent=248119296 reused=0
+model 250445824/298149068 84.00% elapsed=1167.929s 0.214 MB/s sent=250413056 reused=0
+model 252739584/298149068 84.77% elapsed=1178.043s 0.215 MB/s sent=252706816 reused=0
+model 255033344/298149068 85.54% elapsed=1188.147s 0.215 MB/s sent=255000576 reused=0
+model 257327104/298149068 86.31% elapsed=1198.259s 0.215 MB/s sent=257294336 reused=0
+model 259620864/298149068 87.08% elapsed=1208.363s 0.215 MB/s sent=259588096 reused=0
+model 261914624/298149068 87.85% elapsed=1218.458s 0.215 MB/s sent=261881856 reused=0
+model 264208384/298149068 88.62% elapsed=1228.566s 0.215 MB/s sent=264175616 reused=0
+model 266534912/298149068 89.40% elapsed=1238.568s 0.215 MB/s sent=266502144 reused=0
+model 268861440/298149068 90.18% elapsed=1248.583s 0.215 MB/s sent=268828672 reused=0
+model 271187968/298149068 90.96% elapsed=1258.625s 0.215 MB/s sent=271155200 reused=0
+model 273514496/298149068 91.74% elapsed=1268.712s 0.216 MB/s sent=273481728 reused=0
+model 275841024/298149068 92.52% elapsed=1278.845s 0.216 MB/s sent=275808256 reused=0
+model 278200320/298149068 93.31% elapsed=1288.979s 0.216 MB/s sent=278167552 reused=0
+model 280428544/298149068 94.06% elapsed=1299.066s 0.216 MB/s sent=280395776 reused=0
+model 282558464/298149068 94.77% elapsed=1309.119s 0.216 MB/s sent=282525696 reused=0
+model 284688384/298149068 95.49% elapsed=1319.178s 0.216 MB/s sent=284655616 reused=0
+model 286851072/298149068 96.21% elapsed=1329.330s 0.216 MB/s sent=286818304 reused=0
+model 288948224/298149068 96.91% elapsed=1339.362s 0.216 MB/s sent=288915456 reused=0
+model 291110912/298149068 97.64% elapsed=1349.485s 0.216 MB/s sent=291078144 reused=0
+model 293240832/298149068 98.35% elapsed=1359.504s 0.216 MB/s sent=293208064 reused=0
+model 295403520/298149068 99.08% elapsed=1369.572s 0.216 MB/s sent=295370752 reused=0
+model 297533440/298149068 99.79% elapsed=1379.662s 0.216 MB/s sent=297500672 reused=0
+model 298149068/298149068 100.00% elapsed=1382.697s 0.216 MB/s sent=298116300 reused=0
+waiting for checking
+source=ram image_crc=8c07629f model_bytes=298149068 model_crc=c1e2d768 valid=true phase=idle kernel_at=0 model_at=0
+RAM ready
+pi-llm / sarashina2.2 SFM2
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=18660639 embed=430265 cpu=33721105 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 417e1d88 5896 41441905 52669554
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=18376678 embed=146318 cpu=6238366 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 2 31072 419577e9 2855 413b9aa3 77336733
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=18372339 embed=141965 cpu=6238361 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 3 302 419679e1 685 4137dbb3 102000924
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=18376685 embed=146319 cpu=6238367 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 4 1077 41600e6b 313 414b2353 126670836
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=18376689 embed=146318 cpu=6238360 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 5 355 41951245 1132 4151efad 151342114
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=18376677 embed=146318 cpu=6238369 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 6 278 41d1b2a0 297 41667df0 176014758
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=52669554 decode_us=123345204 total_us=176014758 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2237108
+[done]
+RESULT tokens=6 first_us=52669554 decode_us=123345204 total_us=176014758 wall_first_us=14048181 wall_us=53115856 tok_s=0.04054 text="日本の首都は東京です。"
+PASS RAM handoff, resume, inference and post-inference status
+--- PASS: TestDevQEMU (1688.77s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	1689.222s

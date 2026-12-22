@@ -2,15 +2,54 @@
 // No outstanding writes to caller memory: the GPU only writes back to
 // q_result. All DMA and uniform storage stays allocated after a timeout.
 #define QV3D(off) REG(0x20c00000u + (off))
-enum { QWorkers = 8, QLimitUs = 4000000, QBatch = 16, QRows = 4096 };
+enum { QWorkers = 8, QMaxWorkers = 12, QLimitUs = 4000000, QBatch = 16, QRows = 4096 };
+#include "qinput.h"
+// Matches the Rust side's repr(C) Jobs. Borrowed only by q_submit.
+struct QJobs {
+  u32 count, bundles[QMaxWorkers];
+#ifdef SARA_INPUT_REUSE
+  u32 reuse_input;
+#endif
+};
 static const u32 QALIGN q_code[] = {
 #include "gemv.inc"
 };
-static volatile u32 QALIGN q_mail[16];
+#ifdef SARA_DIRECT
+static const u32 QALIGN q_code4[] = {
+#ifdef SARA_FOLD_TMU
+#include "gemv4fold.inc"
+#elif defined(SARA_FILL_BRANCH)
+#include "gemv4slot.inc"
+#elif defined(SARA_TMU_AHEAD)
+#include "gemv4look.inc"
+#elif defined(SARA_DUAL_Q4)
+#include "gemv4dual.inc"
+#else
+#include "gemv4.inc"
+#endif
+};
+#ifdef SARA_QUAD_Q4
+static const u32 QALIGN q_code4_quad[] = {
+#include "gemv4quad.inc"
+};
+#endif
+#ifdef SARA_PAIR_Q4
+static const u32 QALIGN q_code4_pair[] = {
+#ifdef SARA_TMU_AHEAD
+#include "gemv4lookpair.inc"
+#else
+#include "gemv4pair.inc"
+#endif
+};
+#endif
+static u32 QALIGN q_uniforms[QMaxWorkers][32];
+#else
 static u32 QALIGN q_uniforms[QWorkers][16];
+#endif
+static volatile u32 QALIGN q_mail[16];
 // The submitted ranges are initialized explicitly. Keep these half-MiB
 // scratch buffers out of the uncached pre-USB startup clear.
-#ifdef SARA_RECORD
+#if defined(SARA_RECORD) || defined(SARA_DEV)
 #define QSCRATCH __attribute__((section(".sara_work")))
 #else
 #define QSCRATCH
@@ -51,6 +90,10 @@ static void q_poll(void) {
   }
 }
 
+#ifdef SARA_STRIDE_PROBE
+static u32 q_count_request;
+static void q_count_start(void);
+#endif
 static void q_start(const u32 *code, u32 workers) {
   QV3D(0xe00) = 0;
   QV3D(0xe2c) = 0;
@@ -60,6 +103,9 @@ static void q_start(const u32 *code, u32 workers) {
   QV3D(0x43c) = BIT(0) | BIT(7) | BIT(8) | BIT(16);
   drain();
   q_previous = q_min_us = q_max_us = 0;
+#ifdef SARA_STRIDE_PROBE
+  if (q_count_request) q_count_start();
+#endif
   q_pending = workers;
   q_started = NOW;
   for (u32 i=0; i<workers; i++) {
@@ -120,6 +166,15 @@ u32 hal_q_init(void) {
   if (q_error) return q_error;
   if ((QV3D(0) & 0xffff) != 0x3356) return q_error = 11;
   clean(q_code, sizeof q_code);
+#ifdef SARA_DIRECT
+  clean(q_code4, sizeof q_code4);
+#ifdef SARA_PAIR_Q4
+  clean(q_code4_pair, sizeof q_code4_pair);
+#ifdef SARA_QUAD_Q4
+  clean(q_code4_quad, sizeof q_code4_quad);
+#endif
+#endif
+#endif
   drain();
   q_start(q_code + sizeof q_code / sizeof *q_code - 6, 1);
   if (hal_q_wait()) return q_error;
@@ -129,26 +184,62 @@ u32 hal_q_init(void) {
 
 // Submit one rectangular SFM2 frame. All dimensions are checked here as
 // well as in Rust. Scales are rounded once by the same ARM VFP routine.
-u32 hal_q_submit(const byte *codes, const float *scales, const float *x,
-                 u32 m, u32 k, u32 group, u32 n, u32 input_stride) {
+static inline u32 q_submit(const byte *codes, const float *scales, const float *x,
+                           u32 m, u32 k, u32 group, u32 n, u32 input_stride,
+                           u32 pitch, const byte *tail, u32 head_bytes,
+                           const struct QJobs *jobs) {
+#ifndef SARA_DIRECT
+  (void)tail;
+  (void)head_bytes;
+#endif
+#ifdef SARA_PITCH
+  // Only row starts of the code matrix move. The scale, input and
+  // multiply counts continue to use the number of live coefficients.
+  if (pitch < k || pitch > 4608 || pitch % 4 || m > QRows ||
+      (pitch != k && (k != 4096 || m > 1280))) return 12;
+#endif
   if (q_error) return q_error;
   if (!q_initialized || q_pending || !m || m%128 || m>QRows ||
       !k || k%32 || k>QRows || !group || group%32 || group>QRows ||
       !n || n>QBatch || input_stride<k || input_stride>4480 ||
       m*k>4096*1280 || ((u32)codes & 31) || ((u32)scales & 31)) return 12;
+#ifdef SARA_DIRECT
+  // Packed lengths are in bytes. A complete bundle is 16 rows of k/2.
+  if (tail && (head_bytes > m*k/2 || head_bytes%(8*k) ||
+               (((u32)codes | (u32)tail) & 63))) return 12;
+#endif
   const u32 stride = (k+group-1)/group;
-  for (u32 a=0; a<n; a++) {
-    for (u32 i=0;i<k;i++) q_input[a*k+i] = x[a*input_stride+i];
-  }
-  for (u32 i=0;i<QWorkers;i++) {
-    u32 row = i*(m/QWorkers);
+#ifdef SARA_PAIR_Q4
+  const u32 paired = tail && n > 1;
+#else
+  const u32 paired = 0;
+#endif
+#ifdef SARA_QUAD_Q4
+  _Static_assert(QBatch % 4 == 0, "quad scratch needs complete groups");
+  const u32 quad = paired && q_use_quad(n);
+#else
+  const u32 quad = 0;
+#endif
+#ifdef SARA_INPUT_REUSE
+  // Only the direct path has jobs. The group ends before any operation
+  // that may overwrite x or the input scratch. Always publish afterwards.
+  const int reuse_input = jobs && jobs->reuse_input;
+#else
+  const int reuse_input = 0;
+#endif
+  q_prepare_input(q_input, x, n, k, input_stride, paired, quad, reuse_input);
+  const u32 workers = jobs ? jobs->count : QWorkers;
+  if (workers < QWorkers || workers > QMaxWorkers || (!tail && jobs)) return 12;
+  u32 row = 0;
+  for (u32 i=0;i<workers;i++) {
     u32 *u = q_uniforms[i];
-    u[0] = m / QWorkers / 16;
+    u[0] = jobs ? jobs->bundles[i] : m / QWorkers / 16;
+    if (!u[0] || u[0] > (m-row)/16) return 12;
     u[1] = q_shared(q_result + row);
-    u[2] = q_shared(codes + row*k);
+    if (!tail) u[2] = q_shared(codes + row*pitch);
     u[3] = q_shared(scales + row*stride);
     u[4] = q_shared(q_input);
-    u[5] = k;
+    u[5] = pitch;
     u[6] = 4*stride;
     u[7] = n;
     u[8] = 4*k;
@@ -156,14 +247,75 @@ u32 hal_q_submit(const byte *codes, const float *scales, const float *x,
     u[10] = stride;
     u[11] = group/32;
     u[12] = (k-(stride-1)*group)/32;
-    u[13] = 16*k;
+    u[13] = 16*pitch;
     u[14] = 64*stride;
+#ifdef SARA_DIRECT
+    if (tail) {
+      // Only the worker that contains the split changes base. Workers
+      // entirely in the second span begin at their own tail address.
+      u32 step = k*8, first = row*(k/2), end = first + u[0]*step;
+      u[2] = first < head_bytes ? q_shared(codes + first) :
+                                   q_shared(tail + (first-head_bytes));
+      u[5] = 4;
+      u[13] = step;
+      u[15] = u[16] = 0;
+#ifdef SARA_PAIR_Q4
+      if (paired) {
+#ifdef SARA_QUAD_Q4
+        const u32 width = quad ? 4 : 2;
+#else
+        const u32 width = 2;
+#endif
+        u[7] = (n+width-1)/width;
+        u[8] = 4*width*k;
+        u[9] = 4*width*m;
+        u[17] = 4*m;
+      }
+#endif
+      if (first < head_bytes && head_bytes < end) {
+        u[15] = (end-head_bytes)/step;
+        u[16] = q_shared(tail) - (q_shared(codes) + head_bytes);
+      }
+    }
+#endif
+    row += 16*u[0];
   }
+  if (row != m) return 12;
   for (u32 i=0;i<m*n;i++) q_result[i] = __builtin_nanf("");
   q_publish();
-  q_start(q_code,QWorkers);
+#ifdef SARA_QUAD_Q4
+  if (quad) {
+    q_start(q_code4_quad,workers);
+    return 0;
+  }
+#endif
+#ifdef SARA_PAIR_Q4
+  q_start(paired ? q_code4_pair : tail ? q_code4 : q_code,workers);
+#elif defined(SARA_DIRECT)
+  q_start(tail ? q_code4 : q_code,workers);
+#else
+  q_start(q_code,workers);
+#endif
   return 0;
 }
+u32 hal_q_submit(const byte *codes, const float *scales, const float *x,
+                 u32 m, u32 k, u32 group, u32 n, u32 input_stride) {
+  return q_submit(codes, scales, x, m, k, group, n, input_stride, k, 0, 0, 0);
+}
+#ifdef SARA_PITCH
+u32 hal_q_submit_pitched(const byte *codes, const float *scales, const float *x,
+                         u32 m, u32 k, u32 group, u32 n, u32 input_stride, u32 pitch) {
+  return q_submit(codes, scales, x, m, k, group, n, input_stride, pitch, 0, 0, 0);
+}
+#endif
+#ifdef SARA_DIRECT
+u32 hal_q_submit_direct(const byte *head, const byte *tail, u32 head_bytes,
+                        const float *scales, const float *x, u32 m, u32 k,
+                        u32 group, u32 n, u32 input_stride, const struct QJobs *jobs) {
+  if (!head || !tail || !jobs) return 12;
+  return q_submit(head, scales, x, m, k, group, n, input_stride, k, tail, head_bytes, jobs);
+}
+#endif
 const float *hal_q_output(u32 elements) {
   if (q_error || q_pending || elements > QRows*QBatch) return 0;
   QV3D(0x020) = BIT(2);
@@ -171,3 +323,37 @@ const float *hal_q_output(u32 elements) {
   discard(q_result, elements*4);
   return q_result;
 }
+
+// Optional diagnostic. Sample one job under the same exclusive QPU
+// ownership as q_start. Leave an already active counter set alone.
+#ifdef SARA_STRIDE_PROBE
+static const u32 q_sources[] = {16,17,24,25,28,29};
+static u32 q_saved_select[6], q_saved_count[6], q_counting;
+void hal_q_count_start(void) { q_count_request=1; }
+static void q_count_start(void) {
+  if (!q_initialized || q_pending || q_error || QV3D(0x674) != 0) return;
+  for (u32 i=0;i<6;i++) {
+    q_saved_count[i] = QV3D(0x680 + i*8);
+    q_saved_select[i] = QV3D(0x684 + i*8) & 31;
+    QV3D(0x684 + i*8) = q_sources[i];
+  }
+  QV3D(0x670) = 0x3f;
+  QV3D(0x674) = BIT(31) | 0x3f;
+  drain();
+  q_counting = 1;
+}
+u32 hal_q_count_stop(u32 *counts) {
+  q_count_request=0;
+  if (!q_counting) return 0;
+  QV3D(0x674) = 0;
+  drain();
+  for (u32 i=0;i<6;i++) {
+    counts[i] = QV3D(0x680 + i*8);
+    QV3D(0x684 + i*8) = q_saved_select[i];
+    QV3D(0x680 + i*8) = q_saved_count[i];
+  }
+  drain();
+  q_counting = 0;
+  return 1;
+}
+#endif

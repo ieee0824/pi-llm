@@ -1,0 +1,9 @@
+source=ram image_crc=6e16758a model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+plan only target_image=6e16758a target_model=96b9bf49 target_layout=q4x16 resume=false
+kernel bytes=3656248 resume=0 copy_estimate=3520790 usb_estimate=135458 usb_max=3656248
+model bytes=290107570 source=ram resume=0 sd=0 usb=0
+payload_usb_estimate=135458 payload_usb_max=3656248 before_framing=true

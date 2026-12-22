@@ -1,0 +1,97 @@
+build/sarashina/zero/mix zero-pack 0x05000000
+SFM2 sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 crc32=96b9bf49 bytes=290107570 range=[0x5000000,0x164ab0b2) frames=339
+max_rss_bytes=45187072
+SARA_ASSETS="build/sarashina/zero/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/zero/target
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 1.30s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -c start.S -o build/sarashina/zero/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -c cache.S -o build/sarashina/zero/cache.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/zero/kernel.map \
+	  build/sarashina/zero/start.o build/sarashina/zero/cache.o build/sarashina/zero/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/zero/kernel.elf
+llvm-objcopy -O binary build/sarashina/zero/kernel.elf build/sarashina/zero/boot/kernel.img
+llvm-size build/sarashina/zero/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3154272	      0	70250508	73404780	460116c	build/sarashina/zero/kernel.elf
+SARA_ASSETS="build/sarashina/zero/assets" cargo test --locked --manifest-path ja/sarashina/Cargo.toml --target-dir build/sarashina/zero/target
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+     Running unittests src/lib.rs (build/sarashina/zero/target/debug/build/sarashina-zero/cf0b64153f2d863a/out/sarashina_zero-cf0b64153f2d863a)
+
+running 13 tests
+test net::tests::layout_is_complete ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test net::tests::exp_relative_error ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test net::tests::last_position_and_restart ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+build/sarashina/zero/mix zero-negative
+QEMU    0.100 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    0.101 ERROR model header
+PASS boot_missing
+QEMU    0.221 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    2.282 ERROR model crc32
+PASS boot_corrupt
+QEMU    0.146 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    2.200 CRC 96b9bf49
+QEMU    2.258 READY
+QEMU    2.259 REJECT format
+QEMU    2.259 READY
+QEMU    2.259 REJECT prompt
+QEMU    2.259 READY
+QEMU    2.259 REJECT utf8
+QEMU    2.259 READY
+QEMU    2.259 REJECT prompt
+QEMU    2.260 READY
+QEMU    2.260 REJECT context
+QEMU    2.260 READY
+QEMU    2.280 REJECT line length
+QEMU    2.280 READY
+QEMU    2.316 INPUT 9 63576 2 8
+QEMU    2.322 DONE
+QEMU    2.322 READY
+QEMU    2.323 INPUT 9 63576 2 8
+QEMU    2.323 DONE
+QEMU    2.323 READY
+QEMU    2.323 INPUT 9 63576 2 8
+QEMU    2.323 DONE
+QEMU    2.323 READY
+PASS line_endings=3
+QEMU    2.324 INPUT 9 271 271 1077 271 419 271 255 174 156 178 271 2 8
+QEMU    2.326 DONE
+QEMU    2.326 READY
+QEMU    2.326 INPUT 9 255 175 189 198 1603 1387 24 255 174 155 168 2 8
+QEMU    2.326 DONE
+QEMU    2.326 READY
+QEMU    2.327 INPUT 9 3596 259 158 206 206 2 8
+QEMU    2.327 DONE
+QEMU    2.327 READY
+QEMU    2.327 INPUT 9 372 350 421 2 8
+QEMU    2.327 DONE
+QEMU    2.327 READY
+QEMU    2.327 INPUT 9 406 598 61662 686 278 2 8
+QEMU    2.327 DONE
+QEMU    2.327 READY
+PASS invalid_requests=6 tokenizers=5
+QEMU    6.005 AUDIT 50
+QEMU    7.851 AUDIT 100
+QEMU    9.677 AUDIT 150
+QEMU   11.560 AUDIT 200
+QEMU   13.468 AUDIT 250
+QEMU   15.381 AUDIT 300
+QEMU   18.498 AUDIT 339
+QEMU   18.498 DONE
+QEMU   18.498 READY
+PASS decoded_frames=339/339
+max_rss_bytes=30785536

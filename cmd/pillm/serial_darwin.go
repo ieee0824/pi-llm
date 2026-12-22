@@ -1,18 +1,25 @@
 package main
 
 import (
-	"golang.org/x/sys/unix"
 	"io"
 	"os"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 type serial int
 
-func (fd serial) wait(event int16, timeout time.Duration) error {
+// An interrupted poll or a false readiness notification is not I/O progress.
+// Keep the original monotonic deadline through both kinds of retry.
+func (fd serial) waitUntil(event int16, deadline time.Time) error {
 	p := []unix.PollFd{{Fd: int32(fd), Events: event}}
 	for {
-		n, e := unix.Poll(p, int(timeout/time.Millisecond))
+		left := time.Until(deadline)
+		if left <= 0 {
+			return os.ErrDeadlineExceeded
+		}
+		n, e := unix.Poll(p, int((left+time.Millisecond-1)/time.Millisecond))
 		if e == unix.EINTR {
 			continue
 		}
@@ -29,8 +36,12 @@ func (fd serial) wait(event int16, timeout time.Duration) error {
 	}
 }
 func (fd serial) Read(b []byte) (int, error) {
+	if len(b) == 0 {
+		return 0, nil
+	}
+	deadline := time.Now().Add(time.Minute)
 	for {
-		if e := fd.wait(unix.POLLIN, time.Minute); e != nil {
+		if e := fd.waitUntil(unix.POLLIN, deadline); e != nil {
 			return 0, e
 		}
 		n, e := unix.Read(int(fd), b)
@@ -45,8 +56,9 @@ func (fd serial) Read(b []byte) (int, error) {
 }
 func (fd serial) Write(b []byte) (int, error) {
 	done := 0
+	deadline := time.Now().Add(5 * time.Second)
 	for done < len(b) {
-		if e := fd.wait(unix.POLLOUT, 5*time.Second); e != nil {
+		if e := fd.waitUntil(unix.POLLOUT, deadline); e != nil {
 			return done, e
 		}
 		n, e := unix.Write(int(fd), b[done:])
@@ -60,6 +72,7 @@ func (fd serial) Write(b []byte) (int, error) {
 			return done, io.ErrShortWrite
 		}
 		done += n
+		deadline = time.Now().Add(5 * time.Second)
 	}
 	return done, nil
 }

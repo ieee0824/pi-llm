@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -12,6 +13,21 @@ import (
 
 const saraReady = "Pi-LLM ready sara-v1 ready 96b9bf49"
 const saraBytes = 290107570
+
+var errSaraContext = errors.New("ERROR context")
+
+// Direct variants share a layout, but each firmware advertises the
+// particular mode it implements. All of them require the QPU self-test.
+const (
+	saraScaleModes  = "NOPQSUVWXYZ"
+	saraDirectModes = "JKLM" + saraScaleModes
+	saraGPUModes    = "BCEGHI" + saraDirectModes
+	saraModes       = "ABCDEFGHI" + saraDirectModes
+)
+
+func saraBanner(line string) bool {
+	return line == "pi-llm / sarashina2.2 290MB" || line == "pi-llm / sarashina2.2 SFM2"
+}
 
 func saraFrame(prompt string, limit int) (string, error) {
 	if limit == 0 {
@@ -33,8 +49,8 @@ func (d *device) saraWait(reply string, status io.Writer) error {
 			return nil
 		}
 		f := strings.Fields(line)
-		if len(f) != 5 || strings.Join(f[:3], " ") != "Pi-LLM ready sara-v1" {
-			return fmt.Errorf("expected Sarashina 290 MB, got %q", line)
+		if len(f) != 5 || f[0] != "Pi-LLM" || f[1] != "ready" || (f[2] != "sara-v1" && !devProtocol(f[2])) {
+			return fmt.Errorf("expected Sarashina, got %q", line)
 		}
 		value, err := strconv.ParseUint(f[4], 16, 32)
 		if err != nil {
@@ -42,7 +58,12 @@ func (d *device) saraWait(reply string, status io.Writer) error {
 		}
 		var message string
 		switch f[3] {
-		case "boot", "checking":
+		case "ready":
+			if !devProtocol(f[2]) || len(f[4]) != 8 {
+				return fmt.Errorf("unexpected model %q", line)
+			}
+			return nil
+		case "boot", "checking", "packing":
 			message = f[3]
 		case "loading":
 			message = fmt.Sprintf("SD %.1f / %.1f MB", float64(value)/1e6, float64(saraBytes)/1e6)
@@ -67,6 +88,7 @@ func (d *device) saraWait(reply string, status io.Writer) error {
 }
 
 type saraResult struct {
+	reused                                int
 	inputs, ids                           []int
 	text                                  string
 	first, decode, total, wall, firstWall uint64
@@ -82,7 +104,7 @@ func (r saraResult) rate() float64 {
 	return 1e6 * float64(len(r.ids)-1) / float64(r.decode)
 }
 
-func saraOutput(s string) (string, error) {
+func saraTextBytes(s string) (string, error) {
 	var b strings.Builder
 	for len(s) > 0 {
 		if s[0] != '\\' {
@@ -100,7 +122,7 @@ func saraOutput(s string) (string, error) {
 		b.WriteByte(byte(n))
 		s = s[4:]
 	}
-	return strings.ToValidUTF8(b.String(), "�"), nil
+	return b.String(), nil
 }
 
 func (r *saraResult) stats(line string, limit int) error {
@@ -135,8 +157,25 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 	var r saraResult
 	length, _, ok := strings.Cut(frame, " ")
 	length = strings.TrimPrefix(length, ":")
+	length, stream := strings.CutPrefix(length, "~")
+	length, reuse := strings.CutPrefix(length, "@")
+	if reuse {
+		if !stream || len(length) < 17 {
+			return r, fmt.Errorf("invalid session")
+		}
+		if key, err := strconv.ParseUint(length[:16], 16, 64); err != nil || key == 0 {
+			return r, fmt.Errorf("invalid session")
+		}
+		length = length[16:]
+	}
+	var gotPrefix bool
+	var pieces saraPieces
+	display := w
+	if trace {
+		display = io.Discard
+	}
 	var mode string
-	if len(length) >= 2 && length[0] >= 'A' && length[0] <= 'F' {
+	if len(length) >= 2 && strings.IndexByte(saraModes, length[0]) >= 0 {
 		mode, length = length[:1], length[1:]
 	}
 	limit, e := strconv.Atoi(length)
@@ -144,23 +183,24 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 		return r, fmt.Errorf("invalid request")
 	}
 	start := time.Now()
-	if _, e := io.WriteString(d, frame); e != nil {
+	if n, e := io.WriteString(d, frame); e != nil {
 		return r, e
+	} else if n != len(frame) {
+		return r, io.ErrShortWrite
 	}
 	var header, gotText, gotStats bool
 	var dataErr string
 	layers, pos := 0, 0
 	for i := 0; i < 12000; i++ {
-		raw, e := d.reader.ReadSlice('\n')
+		line, e := saraReadLine(d.reader)
 		if e != nil {
 			return r, e
 		}
-		line := strings.TrimSuffix(strings.TrimSuffix(string(raw), "\n"), "\r")
 		if trace {
 			fmt.Fprintln(w, line)
 		}
 		if !header {
-			if line != "pi-llm / sarashina2.2 290MB" {
+			if !saraBanner(line) {
 				return r, fmt.Errorf("unexpected firmware %q", line)
 			}
 			header = true
@@ -191,10 +231,26 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 				return r, fmt.Errorf("invalid chat framing")
 			}
 			if !trace {
-				fmt.Fprintf(w, "入力 %dトークンを処理中（CPU）\n", n)
+				engine := "CPU"
+				if mode != "" && strings.Contains(saraGPUModes, mode) {
+					engine = "CPU+GPU " + mode
+				}
+				fmt.Fprintf(w, "入力 %dトークンを処理中（%s）\n", n, engine)
+			}
+		case "PREFIX":
+			if !reuse || gotPrefix || len(fields) != 2 || len(r.inputs) == 0 || layers != 0 || len(r.ids) != 0 {
+				return r, fmt.Errorf("unexpected prefix")
+			}
+			n, err := strconv.Atoi(fields[1])
+			if err != nil || n < 0 || n == 1 || n >= len(r.inputs) {
+				return r, fmt.Errorf("invalid prefix length")
+			}
+			r.reused, pos, gotPrefix = n, n, true
+			if !trace && n > 0 {
+				fmt.Fprintf(w, "冒頭の%dトークンを再利用します。\n", n)
 			}
 		case "LAYER":
-			if len(fields) != 3 || pos >= len(r.inputs)+len(r.ids) || len(r.ids) >= limit || gotText {
+			if reuse != gotPrefix || len(fields) != 3 || pos >= len(r.inputs)+len(r.ids) || len(r.ids) >= limit || gotText {
 				return r, fmt.Errorf("incomplete progress")
 			}
 			to, e1 := strconv.Atoi(fields[1])
@@ -206,22 +262,38 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 				return r, fmt.Errorf("unexpected layer %q", line)
 			}
 			layers = l
-			if !trace && len(r.ids) == 0 {
+			if !trace && !stream && len(r.ids) == 0 {
 				fmt.Fprintf(w, "  入力 %d〜%d / %dトークン   %d/24層\n", pos+1, to, len(r.inputs), l)
 			}
 			if l == 24 {
 				pos = to
+				// Time to first output grows with the input. For long
+				// prompts, show completed prefill batches while waiting.
+				// Never interleave status lines with streamed answer pieces.
+				if !trace && stream && len(r.ids) == 0 && to < len(r.inputs) {
+					fmt.Fprintf(w, "  入力 %d/%dトークンを処理しました。\n", to, len(r.inputs))
+				}
 			}
 		case "PROFILE":
 			if mode == "" || len(r.profiles) != len(r.ids) || layers != 24 || gotText {
 				return r, fmt.Errorf("unexpected profile %q", line)
 			}
-			profile, err := parseSaraProfile(fields, mode, len(r.ids)+1, len(r.inputs))
+			profile, err := parseSaraProfileAt(fields, mode, len(r.ids)+1, len(r.inputs), r.reused)
 			if err != nil {
 				return r, err
 			}
 			r.profiles = append(r.profiles, profile)
+		case "PIECE":
+			if !stream || gotText {
+				return r, fmt.Errorf("unexpected piece")
+			}
+			if e := pieces.accept(display, fields, r.ids); e != nil {
+				return r, e
+			}
 		case "TOKEN":
+			if stream && pieces.count != len(r.ids) {
+				return r, fmt.Errorf("missing previous token piece")
+			}
 			if mode != "" && len(r.profiles) != len(r.ids)+1 {
 				return r, fmt.Errorf("missing timing profile for %s", mode)
 			}
@@ -248,17 +320,23 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 			}
 			r.total = us
 			r.ids = append(r.ids, id)
-			if !trace {
+			if !trace && !stream {
 				fmt.Fprintf(w, "[%d/%d] %.2f s\n", num, limit, float64(us)/1e6)
 			}
 		case "TEXT":
 			if gotText || len(r.ids) == 0 || !strings.HasPrefix(line, "TEXT ") {
 				return r, fmt.Errorf("bad output")
 			}
-			r.text, e = saraOutput(strings.TrimPrefix(line, "TEXT "))
+			raw, e := saraTextBytes(strings.TrimPrefix(line, "TEXT "))
 			if e != nil {
 				return r, e
 			}
+			if stream {
+				if e := pieces.verify(display, len(r.ids), raw); e != nil {
+					return r, e
+				}
+			}
+			r.text = strings.ToValidUTF8(raw, "�")
 			gotText = true
 		case "STATS":
 			if gotStats || !gotText {
@@ -270,6 +348,11 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 			gotStats = true
 		case "[done]":
 			r.wall = uint64(time.Since(start).Microseconds())
+			// Only a complete, otherwise empty context rejection is safe
+			// to recover from. Never retry a lost or partial command.
+			if i == 2 && line == "[done]" && dataErr == errSaraContext.Error() {
+				return r, errSaraContext
+			}
 			if dataErr != "" {
 				return r, fmt.Errorf("%s", dataErr)
 			}
@@ -283,7 +366,10 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 			if trace {
 				fmt.Fprintf(w, "RESULT tokens=%d first_us=%d decode_us=%d total_us=%d wall_first_us=%d wall_us=%d tok_s=%s text=%q\n", len(r.ids), r.first, r.decode, r.total, r.firstWall, r.wall, speed, r.text)
 			} else {
-				fmt.Fprintf(w, "%s\nfirst %.3f s   decode %s tok/s   total %.3f s\n", r.text, float64(r.first)/1e6, speed, float64(r.total)/1e6)
+				if !stream {
+					fmt.Fprint(w, saraTerminal(r.text))
+				}
+				fmt.Fprintf(w, "\nfirst %.3f s   decode %s tok/s   total %.3f s\n", float64(r.first)/1e6, speed, float64(r.total)/1e6)
 			}
 			return r, nil
 		default:

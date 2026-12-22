@@ -1,0 +1,30 @@
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 1.78s
+     Running unittests src/lib.rs (build/dev-usb/verify/test/release/build/sarashina-zero/c7a4e79a1f080c6a/out/sarashina_zero-c7a4e79a1f080c6a)
+
+running 17 tests
+test matmul::tests::exact_product_and_tail ... ok
+test net::tests::layout_is_complete ... ok
+PASS 8/10/12 jobs, 32 row sizes, 265 frames x 16 batch sizes each
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test net::tests::exp_relative_error ... ok
+test sfm::pack::worker_partitions ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+PASS 65280 finite BF16 patterns, signed infinity and NaN class, lut=true
+test sfm::scales::tests::all_bfloat_values ... ok
+test net::tests::last_position_and_restart ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+PASS 3965952 real scale bits across 265 packed frames
+PASS 102400 rows, 131072000 values, 180224 scales, 153900 index bytes
+test sfm::embed_index::tests::all_embedding_rows ... ok
+339/339 original tile CRCs; 265 packed, 24 pitches; low=310373568 high=61242368 crc=e6d9b407
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.54s
+

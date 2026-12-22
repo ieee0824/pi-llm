@@ -1,0 +1,33 @@
+pi-llm / sarashina2.2 SFM2
+CHECK frame=26 n=3 m=384 k=1280 g=768 gpu_us=2367
+CHECK frame=27 n=1 m=384 k=1280 g=1280 gpu_us=836
+CHECK frame=28 n=3 m=384 k=1280 g=64 gpu_us=2707
+CHECK frame=31 n=1 m=384 k=1280 g=384 gpu_us=846
+CHECK frame=33 n=3 m=384 k=1280 g=128 gpu_us=2474
+CHECK frame=35 n=1 m=384 k=4096 g=320 gpu_us=22768
+CHECK frame=36 n=3 m=384 k=384 g=320 gpu_us=313
+CHECK frame=39 n=1 m=384 k=1280 g=512 gpu_us=829
+CHECK frame=40 n=3 m=384 k=1280 g=32 gpu_us=2241
+CHECK frame=45 n=1 m=384 k=1280 g=320 gpu_us=843
+CHECK frame=47 n=3 m=384 k=4096 g=512 gpu_us=68563
+CHECK frame=48 n=1 m=384 k=384 g=512 gpu_us=111
+CHECK frame=50 n=3 m=384 k=1280 g=256 gpu_us=2395
+CHECK frame=59 n=1 m=384 k=4096 g=768 gpu_us=22716
+CHECK frame=60 n=3 m=384 k=384 g=768 gpu_us=308
+CHECK frame=83 n=1 m=384 k=4096 g=4096 gpu_us=22721
+CHECK frame=84 n=3 m=384 k=384 g=384 gpu_us=304
+CHECK frame=143 n=1 m=384 k=4096 g=384 gpu_us=22529
+CHECK frame=144 n=3 m=384 k=384 g=384 gpu_us=304
+CHECK frame=155 n=1 m=384 k=4096 g=128 gpu_us=22972
+CHECK frame=156 n=3 m=384 k=384 g=128 gpu_us=315
+CHECK frame=179 n=1 m=384 k=4096 g=256 gpu_us=22742
+CHECK frame=180 n=3 m=384 k=384 g=256 gpu_us=313
+CHECK frame=311 n=1 m=384 k=4096 g=32 gpu_us=23637
+CHECK frame=312 n=3 m=384 k=384 g=32 gpu_us=388
+CHECK frame=26 n=3 m=384 k=1280 g=768 gpu_us=2414
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=880
+CHECK frame=26 n=3 m=384 k=1280 g=768 gpu_us=2432
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=952
+CHECK frame=338 n=3 m=4096 k=1280 g=768 gpu_us=24783
+PASS cases=30 values=34944 max_norm_e9=1581 v3d=300000000 pitch_cases=8 pitch_values=3840
+[done]

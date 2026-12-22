@@ -30,7 +30,7 @@ func TestSaraMeasuredProfile(t *testing.T) {
 	if e != nil || r.text != "猫" || len(r.profiles) != 1 || tx.String() != "!:C1 猫\n" {
 		t.Fatal(e, r, tx.String())
 	}
-	for _, mode := range []string{"A", "B", "C", "D", "E", "F"} {
+	for _, mode := range []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"} {
 		valid := base
 		switch mode {
 		case "B":
@@ -67,5 +67,37 @@ func TestSaraDeviceCheck(t *testing.T) {
 		if (e == nil) != tc.ok || (tc.audit && tx.String() != ":R\n") || (!tc.audit && tx.String() != ":T\n") {
 			t.Fatal(e, tc, tx.String())
 		}
+	}
+}
+
+func TestGateOverlapAccounting(t *testing.T) {
+	const base = "PROFILE Y 1 frames=265 unpack=1000 embed=30 cpu=0 prep=50 wait=466 collect=50 gpu_lo=1000 gpu_hi=1500 overlap_lo=10 overlap_hi=90 calls=265 ahead=264 v3d=300000000 gate=200"
+	const active = " gate_async=190 gate_lo=100 gate_hi=185 gate_jobs=24"
+	const off = " gate_async=0 gate_lo=0 gate_hi=0 gate_jobs=0"
+	for _, tc := range []struct {
+		extra string
+		ok    bool
+	}{
+		{"", true}, {active, true}, {off, false},
+		{" gate_jobs=24", false},
+		{strings.Replace(active, "190", "201", 1), false},
+		{strings.Replace(active, "185", "191", 1), false},
+		{strings.Replace(active, "100", "186", 1), false},
+		{strings.Replace(active, "=24", "=25", 1), false},
+	} {
+		if _, err := parseSaraProfile(strings.Fields(base+tc.extra), "Y", 1, 7); (err == nil) != tc.ok {
+			t.Fatal(tc, err)
+		}
+	}
+	other := strings.Replace(base, "PROFILE Y", "PROFILE I", 1)
+	if _, err := parseSaraProfile(strings.Fields(other+off), "I", 1, 7); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseSaraProfile(strings.Fields(other+active), "I", 1, 7); err == nil {
+		t.Fatal("unexpected work in an earlier mode")
+	}
+	inputs := strings.NewReplacer("=265", "=505", "=264", "=503", "jobs=24", "jobs=48").Replace(base + active)
+	if _, err := parseSaraProfileAt(strings.Fields(inputs), "Y", 1, 38, 12); err != nil {
+		t.Fatal(err)
 	}
 }

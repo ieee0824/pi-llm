@@ -1,0 +1,39 @@
+=== RUN   TestDevQEMU
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=81388189
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+REJECT not-ready
+REJECT length
+REJECT length
+REJECT range
+REJECT range
+DEV error chunk-crc
+DEV error interrupted
+kernel bytes=64 resume=0
+REJECT not-ready
+kernel bytes=64 resume=0
+PASS corruption and timeout rejected
+DEV ok 00008000 kernel
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=kernel kernel_at=32768 model_at=0
+kernel bytes=3196736 resume=32768
+kernel 2785280/3196736 87.13% elapsed=10.081s 0.273 MB/s sent=2752512 reused=0
+kernel 3196736/3196736 100.00% elapsed=11.625s 0.272 MB/s sent=3163968 reused=0
+model reused, 0 bytes sent
+waiting for checking
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+RAM ready
+kernel bytes=3204116 resume=0
+kernel 2752512/3204116 85.91% elapsed=10.081s 0.273 MB/s sent=2752512 reused=0
+kernel 3204116/3204116 100.00% elapsed=11.782s 0.272 MB/s sent=3204116 reused=0
+DEV ok 00008000 model
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3204116 model_at=32768
+REJECT not-ready
+ERROR recovery
+[done]
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3204116 model_at=32768
+model bytes=298149068 resume=32768
+    dev_qemu_test.go:220: model at 109019136: DEV error interrupted, cannot confirm resume point: device replied "Pi-LLM ready sara-dev1 recovery 00000000"
+--- FAIL: TestDevQEMU (507.93s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	508.193s
+FAIL

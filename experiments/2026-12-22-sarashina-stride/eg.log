@@ -1,0 +1,150 @@
+TRIAL 0 E "春になると桜の花が"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2379 4287 99643 306 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE E 1 frames=265 unpack=18865003 embed=408014 cpu=0 prep=291808 wait=14660091 collect=144784 gpu_lo=18023607 gpu_hi=18069249 overlap_lo=3363296 overlap_hi=3408932 calls=265 ahead=264 v3d=300000000
+TOKEN 1 2379 4169baad 10763 414915f3 34389406
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE E 2 frames=265 unpack=18130167 embed=145344 cpu=0 prep=204476 wait=1560252 collect=25645 gpu_lo=2851631 gpu_hi=2912433 overlap_lo=1291240 overlap_hi=1352038 calls=265 ahead=264 v3d=300000000
+TOKEN 2 4287 419f8935 16315 41576fd0 54386588
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE E 3 frames=265 unpack=18121768 embed=134303 cpu=0 prep=204459 wait=1563081 collect=25660 gpu_lo=2855035 gpu_hi=2916231 overlap_lo=1291811 overlap_hi=1353005 calls=265 ahead=264 v3d=300000000
+TOKEN 3 99643 41a2b6c2 96684 4180d393 74380247
+TEXT 春になると桜の花
+STATS tokens=3 eos=0 first_us=34389406 decode_us=39990841 total_us=74380247 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=45464 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=34389406 decode_us=39990841 total_us=74380247 wall_first_us=34389552 wall_us=74385254 tok_s=0.05001 text="春になると桜の花"
+TRIAL 0 G "春になると桜の花が"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2379 4287 99643 306 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE G 1 frames=265 unpack=19048546 embed=408037 cpu=0 prep=291679 wait=2378166 collect=144767 gpu_lo=5889595 gpu_hi=5932154 overlap_lo=3511218 overlap_hi=3553767 calls=265 ahead=264 v3d=300000000
+TOKEN 1 2379 4169baad 10763 414915f3 22290866
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE G 2 frames=265 unpack=18183107 embed=145321 cpu=0 prep=204457 wait=8450 collect=25530 gpu_lo=1068872 gpu_hi=1133326 overlap_lo=1060293 overlap_hi=1124747 calls=265 ahead=264 v3d=300000000
+TOKEN 2 4287 419f8935 16315 41576fd0 40789068
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE G 3 frames=265 unpack=18171992 embed=134322 cpu=0 prep=204442 wait=8361 collect=25547 gpu_lo=1069617 gpu_hi=1134321 overlap_lo=1061113 overlap_hi=1125817 calls=265 ahead=264 v3d=300000000
+TOKEN 3 99643 41a2b6c2 96684 4180d393 59278123
+TEXT 春になると桜の花
+STATS tokens=3 eos=0 first_us=22290866 decode_us=36987257 total_us=59278123 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=22290866 decode_us=36987257 total_us=59278123 wall_first_us=22291145 wall_us=59283359 tok_s=0.05407 text="春になると桜の花"
+TRIAL 0 G "京都の有名なお寺は"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 27562 8279 18838 302 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE G 1 frames=265 unpack=19182741 embed=542591 cpu=0 prep=291805 wait=2377930 collect=144784 gpu_lo=5885593 gpu_hi=5928356 overlap_lo=3507451 overlap_hi=3550202 calls=265 ahead=264 v3d=300000000
+TOKEN 1 27562 419df6d5 3098 4182d4d9 22424969
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE G 2 frames=265 unpack=18170481 embed=131514 cpu=0 prep=204431 wait=8331 collect=25540 gpu_lo=1070005 gpu_hi=1134419 overlap_lo=1061553 overlap_hi=1125966 calls=265 ahead=264 v3d=300000000
+TOKEN 2 8279 41ae786b 7394 416de19e 40910370
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE G 3 frames=265 unpack=18172130 embed=133655 cpu=0 prep=204477 wait=8334 collect=25524 gpu_lo=1068984 gpu_hi=1133717 overlap_lo=1060518 overlap_hi=1125251 calls=265 ahead=264 v3d=300000000
+TOKEN 3 18838 41969494 20504 4158daa7 59399533
+TEXT 京都の有名なお寺
+STATS tokens=3 eos=0 first_us=22424969 decode_us=36974564 total_us=59399533 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47615 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=22424969 decode_us=36974564 total_us=59399533 wall_first_us=22425232 wall_us=59404795 tok_s=0.05409 text="京都の有名なお寺"
+TRIAL 0 E "京都の有名なお寺は"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 27562 8279 18838 302 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE E 1 frames=265 unpack=18998334 embed=542593 cpu=0 prep=291802 wait=14652198 collect=144795 gpu_lo=18014153 gpu_hi=18059839 overlap_lo=3361746 overlap_hi=3407417 calls=265 ahead=264 v3d=300000000
+TOKEN 1 27562 419df6d5 3098 4182d4d9 34514855
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE E 2 frames=265 unpack=18117413 embed=131515 cpu=0 prep=204504 wait=1560804 collect=25653 gpu_lo=2853340 gpu_hi=2914157 overlap_lo=1292400 overlap_hi=1353213 calls=265 ahead=264 v3d=300000000
+TOKEN 2 8279 41ae786b 7394 416de19e 54499902
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE E 3 frames=265 unpack=18118825 embed=133623 cpu=0 prep=204472 wait=1559482 collect=25658 gpu_lo=2851772 gpu_hi=2912651 overlap_lo=1292163 overlap_hi=1353037 calls=265 ahead=264 v3d=300000000
+TOKEN 3 18838 41969494 20504 4158daa7 74487082
+TEXT 京都の有名なお寺
+STATS tokens=3 eos=0 first_us=34514855 decode_us=39972227 total_us=74487082 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=48154 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=34514855 decode_us=39972227 total_us=74487082 wall_first_us=34515146 wall_us=74492271 tok_s=0.05003 text="京都の有名なお寺"
+TRIAL 0 E "富士山があるのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 16628 36145 2 8
+LAYER 5 6
+LAYER 5 12
+LAYER 5 18
+LAYER 5 24
+PROFILE E 1 frames=265 unpack=18741357 embed=408464 cpu=0 prep=261107 wait=10173955 collect=104521 gpu_lo=12984811 gpu_hi=13029975 overlap_lo=2810685 overlap_hi=2855836 calls=265 ahead=264 v3d=300000000
+TOKEN 1 16628 419aaabe 11282 4145f247 29580387
+LAYER 6 6
+LAYER 6 12
+LAYER 6 18
+LAYER 6 24
+PROFILE E 2 frames=265 unpack=18118431 embed=132359 cpu=0 prep=204487 wait=1562030 collect=25662 gpu_lo=2856625 gpu_hi=2917184 overlap_lo=1294441 overlap_hi=1354997 calls=265 ahead=264 v3d=300000000
+TOKEN 2 36145 418ed7b5 302 4158a778 49563648
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE E 3 frames=265 unpack=18117169 embed=130962 cpu=0 prep=204461 wait=1563313 collect=25641 gpu_lo=2855553 gpu_hi=2916370 overlap_lo=1292100 overlap_hi=1352912 calls=265 ahead=264 v3d=300000000
+TOKEN 3 275 416fd4f5 826 414e1074 69548920
+TEXT 富士山があるのは、
+STATS tokens=3 eos=0 first_us=29580387 decode_us=39968533 total_us=69548920 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=48154 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=29580387 decode_us=39968533 total_us=69548920 wall_first_us=29580627 wall_us=69554128 tok_s=0.05004 text="富士山があるのは、"
+TRIAL 0 G "富士山があるのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 16628 36145 2 8
+LAYER 5 6
+LAYER 5 12
+LAYER 5 18
+LAYER 5 24
+PROFILE G 1 frames=265 unpack=18923839 embed=408505 cpu=0 prep=261147 wait=1383045 collect=104514 gpu_lo=4338247 gpu_hi=4380415 overlap_lo=2955031 overlap_hi=2997188 calls=265 ahead=264 v3d=300000000
+TOKEN 1 16628 419aaabe 11282 4145f247 20972253
+LAYER 6 6
+LAYER 6 12
+LAYER 6 18
+LAYER 6 24
+PROFILE G 2 frames=265 unpack=18171894 embed=132317 cpu=0 prep=204471 wait=8380 collect=25535 gpu_lo=1067503 gpu_hi=1132307 overlap_lo=1059000 overlap_hi=1123804 calls=265 ahead=264 v3d=300000000
+TOKEN 2 36145 418ed7b5 302 4158a778 39455077
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE G 3 frames=265 unpack=18169993 embed=130980 cpu=0 prep=204449 wait=8358 collect=25529 gpu_lo=1069008 gpu_hi=1133762 overlap_lo=1060510 overlap_hi=1125264 calls=265 ahead=264 v3d=300000000
+TOKEN 3 275 416fd4f5 826 414e1074 57938016
+TEXT 富士山があるのは、
+STATS tokens=3 eos=0 first_us=20972253 decode_us=36965763 total_us=57938016 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47615 flags=0 sd_mode=0 load_us=3795151
+[done]
+RESULT tokens=3 first_us=20972253 decode_us=36965763 total_us=57938016 wall_first_us=20972547 wall_us=57943280 tok_s=0.05410 text="富士山があるのは、"

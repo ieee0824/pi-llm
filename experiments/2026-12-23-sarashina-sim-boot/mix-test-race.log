@@ -1,0 +1,54 @@
+=== RUN   TestANS
+--- PASS: TestANS (0.07s)
+=== RUN   TestBlocks
+--- PASS: TestBlocks (0.01s)
+=== RUN   TestStats
+--- PASS: TestStats (0.00s)
+=== RUN   TestGEMMTiles
+--- PASS: TestGEMMTiles (0.00s)
+=== RUN   TestIsolationAndCausality
+--- PASS: TestIsolationAndCausality (0.00s)
+=== RUN   TestSegmentTail
+--- PASS: TestSegmentTail (0.00s)
+=== RUN   TestUnigram
+--- PASS: TestUnigram (0.00s)
+=== RUN   TestDigestAfterHeader
+--- PASS: TestDigestAfterHeader (0.00s)
+=== RUN   TestWholeQuestions
+--- PASS: TestWholeQuestions (0.00s)
+=== RUN   TestAttentionMath
+--- PASS: TestAttentionMath (0.00s)
+=== RUN   TestBudget
+--- PASS: TestBudget (0.00s)
+=== RUN   TestStrips
+--- PASS: TestStrips (0.05s)
+=== RUN   TestKL
+--- PASS: TestKL (0.00s)
+=== RUN   TestPaired
+--- PASS: TestPaired (0.00s)
+=== RUN   TestHeadTangent
+--- PASS: TestHeadTangent (0.00s)
+=== RUN   TestUnigramSpaceAndBytes
+--- PASS: TestUnigramSpaceAndBytes (0.00s)
+=== RUN   TestCacheBindsData
+--- PASS: TestCacheBindsData (0.00s)
+=== RUN   TestBatchedKVBoundaries
+--- PASS: TestBatchedKVBoundaries (0.00s)
+=== RUN   TestPackCodes
+--- PASS: TestPackCodes (0.00s)
+=== RUN   TestPackBanks
+--- PASS: TestPackBanks (0.00s)
+=== RUN   TestPackBankPlacement
+--- PASS: TestPackBankPlacement (0.00s)
+=== RUN   TestPack16
+--- PASS: TestPack16 (0.01s)
+=== RUN   TestScaleBits
+--- PASS: TestScaleBits (0.00s)
+=== RUN   TestDevManifest
+--- PASS: TestDevManifest (0.07s)
+=== RUN   TestDevMidpoint
+--- PASS: TestDevMidpoint (0.04s)
+=== RUN   TestDevANSSeek
+--- PASS: TestDevANSSeek (0.00s)
+PASS
+ok  	fmatrix/cmd/mix	1.788s

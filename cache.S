@@ -3,6 +3,12 @@
 .section .bss
 .balign 16384
 table:
+#ifdef SARA_PREPACK
+    @ The HAL writes at most 60 XN descriptors after it has checked
+    @ the actual ARM allocation returned by VideoCore.
+    .global sara_upper_descriptors
+    .set sara_upper_descriptors,table + (384 * 4)
+#endif
     .space 16384
 .text
 .balign 32

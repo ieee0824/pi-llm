@@ -1,0 +1,98 @@
+mkdir -p build/sarashina/usb/boot
+SARA_ASSETS="build/sarashina/zero/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features usb \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/usb/target
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+warning: field `decoded` is never read
+  --> src/sfm.rs:16:9
+   |
+ 8 | pub struct Frame {
+   |            ----- field in this struct
+...
+16 |     pub decoded: u32,
+   |         ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `audit` is never used
+   --> src/sfm.rs:480:12
+    |
+401 | impl Decoder {
+    | ------------ method in this implementation
+...
+480 |     pub fn audit(&mut self, file: &[u8], f: &Frame) -> bool {
+    |            ^^^^^
+
+warning: `sarashina-zero` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 1.02s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA  -c start.S -o build/sarashina/usb/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA  -c cache.S -o build/sarashina/usb/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard  -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/usb/hal.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/usb/kernel.map \
+	  build/sarashina/usb/start.o build/sarashina/usb/cache.o build/sarashina/usb/hal.o  build/sarashina/usb/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/usb/kernel.elf
+llvm-objcopy -O binary build/sarashina/usb/kernel.elf build/sarashina/usb/boot/kernel.img
+llvm-size build/sarashina/usb/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3171824	     52	70254892	73426768	4606750	build/sarashina/usb/kernel.elf
+grep ' build/boot/' SHA256SUMS | shasum -a 256 -c -
+build/boot/LICENCE.broadcom: OK
+build/boot/bootcode.bin: OK
+build/boot/fixup.dat: OK
+build/boot/start.elf: OK
+cp build/boot/bootcode.bin build/boot/start.elf build/boot/fixup.dat build/boot/LICENCE.broadcom build/sarashina/usb/boot/
+cp build/sarashina/0.5b/LICENSE build/sarashina/usb/boot/LICENSE.sarashina
+(cat config.txt; echo 'initial_turbo=0') > build/sarashina/usb/boot/config.txt
+cp build/sarashina/mixed/iso-direct-vocab.sfm build/sarashina/usb/boot/model.sfm
+cmp build/sarashina/mixed/iso-direct-vocab.sfm build/sarashina/usb/boot/model.sfm
+SARA_SD_TEST=1 go test -buildvcs=false -count=1 -v -timeout 25m ./cmd/pillm -run '^TestSaraSD$'
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=93190061
+Pi-LLM ready sara-v1 ready 96b9bf49
+pi-llm / sarashina2.2 290MB
+ERROR context
+[done]
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+TOKEN 1 1791 4180e579 11410 4145284d 26623567
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+TOKEN 2 31072 4194eeec 2855 414de022 39309751
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+TOKEN 3 302 4199b253 42616 4146aba4 53455978
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+TOKEN 4 1077 415bd121 275 414f7cd5 68863205
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+TOKEN 5 355 4195b0da 317 414ed852 84203938
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+TOKEN 6 278 41cd925d 297 4170aeb5 99606078
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=26623567 decode_us=72982511 total_us=99606078 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=1 load_us=93190061
+[done]
+Pi-LLM ready sara-v1 ready 96b9bf49
+--- PASS: TestSaraSD (193.90s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	194.159s

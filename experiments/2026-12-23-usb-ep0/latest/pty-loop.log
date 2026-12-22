@@ -1,0 +1,39 @@
+=== RUN   TestDevPTYQEMU
+    dev_pty_darwin_test.go:175: PASS handoff=0 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=1 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=2 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=3 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=4 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=5 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=6 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=7 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=8 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=9 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=10 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=11 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=12 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=13 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=14 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=15 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:191: PASS incomplete build retained the running firmware
+    dev_pty_darwin_test.go:175: PASS handoff=16 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=17 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=18 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=19 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=20 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=21 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=22 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=23 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=24 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=25 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=26 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=27 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=28 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=29 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=30 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=31 image=fa9eeeea weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:198: PASS handoff=32 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:118: PASS Darwin PTY opens=1 status=128 initial=fa9eeeea updated=37cafcaa weights=96b9bf49 bytes_sent=0 plan=keep reload=keep CPU=日本の首都は東京です。
+--- PASS: TestDevPTYQEMU (102.26s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	102.724s

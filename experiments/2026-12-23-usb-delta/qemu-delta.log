@@ -1,0 +1,245 @@
+=== RUN   TestDevQEMU
+QEMU icount shift=1,sleep=off
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=33902439
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+sd_delta=true
+mode=J gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=28027775 verify_us=2778747 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+ERROR wrong-layout
+[done]
+pi-llm / sarashina2.2 SFM2
+ERROR qpu-test-required
+[done]
+pi-llm / sarashina2.2 SFM2
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+PASS accelerated and row-padded CRC audit, no unverified GPU execution
+REJECT not-ready
+REJECT length
+REJECT length
+REJECT table
+REJECT range
+REJECT range
+REJECT sd-model
+PASS each wrong table CRC leaves the offset unchanged
+REJECT range
+REJECT range
+DEV error chunk-crc
+DEV error interrupted
+kernel bytes=64 resume=0
+REJECT not-ready
+kernel bytes=64 resume=0
+PASS corruption and timeout rejected
+DEV ok 00008000 kernel
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=kernel kernel_at=32768 model_at=0
+sd_delta=true
+kernel bytes=3236704 resume=32768
+kernel 3236704/3236704 100.00% elapsed=0.465s 0.213 MB/s sent=99190 reused=3104746
+model reused, 0 bytes sent
+waiting for packing
+source=ram image_crc=58e36ae8 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+sd_delta=true
+mode=J gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2778704 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+PASS verifier checked original packed weights without converting again
+DEV ok 00000040 model
+REJECT sd-model
+REJECT seed-range
+REJECT seed-range
+REJECT seed-range
+REJECT seed-range
+REJECT seed-range
+REJECT seed-crc
+PASS out-of-range SD reads rejected, bad CRC cannot advance or infer
+DEV ok 00000007 model
+REJECT not-ready
+source=ram image_crc=58e36ae8 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=64 model_at=7
+sd_delta=true
+kernel bytes=3236704 resume=0
+kernel 3236704/3236704 100.00% elapsed=0.579s 0.228 MB/s sent=131958 reused=3104746
+waiting for loading
+waiting for checking
+SD model verified, 0 bytes sent, elapsed=78.323s
+waiting for checking
+waiting for packing
+source=ram image_crc=58e36ae8 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+sd_delta=true
+mode=J gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=27496603 verify_us=2778704 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+PASS five tables reused and damaged model restored from virtual SD
+kernel bytes=3211700 resume=0
+kernel 2228224/3211700 69.38% elapsed=10.125s 0.220 MB/s sent=2228224 reused=0
+kernel 3211700/3211700 100.00% elapsed=14.530s 0.221 MB/s sent=3211700 reused=0
+REJECT seed-range
+PASS first 32 KiB reused from SD, rewind refused
+source=ram image_crc=58e36ae8 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3211700 model_at=32768
+sd_delta=true
+REJECT not-ready
+ERROR recovery
+[done]
+source=ram image_crc=58e36ae8 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3211700 model_at=32768
+sd_delta=true
+delta frames=229/339 spans=51 reads=115 sd=176852959 usb=121296109
+model bytes=298149068 resume=32768
+model 10925974/298149068 3.66% elapsed=10.086s 0.162 MB/s sent=1638400 reused=9254806
+model 14951705/298149068 5.01% elapsed=20.116s 0.187 MB/s sent=3758943 reused=11159994
+model 20755122/298149068 6.96% elapsed=30.220s 0.190 MB/s sent=5748843 reused=14973511
+model 26371960/298149068 8.85% elapsed=40.283s 0.195 MB/s sent=7863773 reused=18475419
+model 28600184/298149068 9.59% elapsed=50.358s 0.200 MB/s sent=10091997 reused=18475419
+model 32355239/298149068 10.85% elapsed=60.426s 0.202 MB/s sent=12218133 reused=20104338
+model 48036786/298149068 16.11% elapsed=70.563s 0.192 MB/s sent=13532602 reused=34471416
+model 50297778/298149068 16.87% elapsed=80.699s 0.196 MB/s sent=15793594 reused=34471416
+model 64317597/298149068 21.57% elapsed=90.803s 0.190 MB/s sent=17230501 reused=47054328
+model 78876465/298149068 26.46% elapsed=100.900s 0.185 MB/s sent=18672293 reused=60171404
+model 86870699/298149068 29.14% elapsed=111.028s 0.184 MB/s sent=20473717 reused=66364214
+model 95059682/298149068 31.88% elapsed=121.403s 0.184 MB/s sent=22371244 reused=72655670
+model 97621018/298149068 32.74% elapsed=131.471s 0.187 MB/s sent=24566700 reused=73021550
+model 99849242/298149068 33.49% elapsed=141.522s 0.189 MB/s sent=26794924 reused=73021550
+model 102110234/298149068 34.25% elapsed=151.668s 0.192 MB/s sent=29055916 reused=73021550
+model 107052248/298149068 35.91% elapsed=161.733s 0.192 MB/s sent=31112082 reused=75907398
+model 109378776/298149068 36.69% elapsed=171.741s 0.195 MB/s sent=33438610 reused=75907398
+model 112071818/298149068 37.59% elapsed=181.789s 0.197 MB/s sent=35733629 reused=76305421
+model 114707002/298149068 38.47% elapsed=191.889s 0.198 MB/s sent=37974394 reused=76699840
+model 121143847/298149068 40.63% elapsed=201.899s 0.197 MB/s sent=39802949 reused=81308130
+model 124468832/298149068 41.75% elapsed=212.030s 0.198 MB/s sent=41940851 reused=82495213
+model 126729824/298149068 42.51% elapsed=222.145s 0.199 MB/s sent=44201843 reused=82495213
+model 128925280/298149068 43.24% elapsed=232.189s 0.200 MB/s sent=46397299 reused=82495213
+model 135492264/298149068 45.44% elapsed=242.781s 0.200 MB/s sent=48435685 reused=87023811
+model 138964308/298149068 46.61% elapsed=252.906s 0.200 MB/s sent=50598373 reused=88333167
+model 144765616/298149068 48.55% elapsed=262.945s 0.200 MB/s sent=52529963 reused=92202885
+model 146993840/298149068 49.30% elapsed=273.091s 0.201 MB/s sent=54758187 reused=92202885
+model 150118716/298149068 50.35% elapsed=283.098s 0.201 MB/s sent=56814957 reused=93270991
+model 152686551/298149068 51.21% elapsed=293.155s 0.201 MB/s sent=58987737 reused=93666046
+model 157098418/298149068 52.69% elapsed=303.192s 0.201 MB/s sent=61090501 reused=95975149
+model 161560139/298149068 54.19% elapsed=313.230s 0.202 MB/s sent=63178583 reused=98348788
+model 163296843/298149068 54.77% elapsed=323.362s 0.201 MB/s sent=64915287 reused=98348788
+model 165033547/298149068 55.35% elapsed=333.429s 0.200 MB/s sent=66651991 reused=98348788
+model 170912412/298149068 57.32% elapsed=343.508s 0.200 MB/s sent=68621984 reused=102257660
+model 175298740/298149068 58.80% elapsed=353.512s 0.200 MB/s sent=70700264 reused=104565708
+model 177708512/298149068 59.60% elapsed=363.575s 0.200 MB/s sent=72757614 reused=104918130
+model 180099354/298149068 60.41% elapsed=373.576s 0.200 MB/s sent=74755123 reused=105311463
+model 187277138/298149068 62.81% elapsed=383.627s 0.200 MB/s sent=76609032 reused=110635338
+model 197003260/298149068 66.08% elapsed=393.720s 0.199 MB/s sent=78223508 reused=118746984
+model 199313124/298149068 66.85% elapsed=403.727s 0.199 MB/s sent=80204539 reused=119075817
+model 206218730/298149068 69.17% elapsed=413.802s 0.198 MB/s sent=81940520 reused=124245442
+model 209401430/298149068 70.23% elapsed=423.936s 0.198 MB/s sent=83955247 reused=125413415
+model 211433046/298149068 70.92% elapsed=434.008s 0.198 MB/s sent=85986863 reused=125413415
+model 217357346/298149068 72.90% elapsed=444.018s 0.198 MB/s sent=87810156 reused=129514422
+model 219585570/298149068 73.65% elapsed=454.131s 0.198 MB/s sent=90038380 reused=129514422
+model 221781026/298149068 74.39% elapsed=464.257s 0.199 MB/s sent=92233836 reused=129514422
+model 223943714/298149068 75.11% elapsed=474.318s 0.199 MB/s sent=94396524 reused=129514422
+model 226442884/298149068 75.95% elapsed=484.388s 0.199 MB/s sent=96549707 reused=129860409
+model 237061535/298149068 79.51% elapsed=494.404s 0.199 MB/s sent=98139573 reused=138889194
+model 243529552/298149068 81.68% elapsed=504.535s 0.198 MB/s sent=100084138 reused=143412646
+model 248208318/298149068 83.25% elapsed=514.555s 0.198 MB/s sent=102088303 reused=146087247
+model 250403774/298149068 83.99% elapsed=524.693s 0.199 MB/s sent=104283759 reused=146087247
+model 253211791/298149068 84.93% elapsed=534.825s 0.199 MB/s sent=106457135 reused=146721888
+model 259890589/298149068 87.17% elapsed=544.965s 0.199 MB/s sent=108388105 reused=151469716
+model 270651739/298149068 90.78% elapsed=555.038s 0.198 MB/s sent=110029886 reused=160589085
+model 273382849/298149068 91.69% elapsed=565.185s 0.199 MB/s sent=112363983 reused=160986098
+model 288039826/298149068 96.61% elapsed=575.186s 0.198 MB/s sent=113697082 reused=174309976
+model 291229711/298149068 97.68% elapsed=585.325s 0.198 MB/s sent=115833222 reused=175363721
+model 293425167/298149068 98.42% elapsed=595.433s 0.198 MB/s sent=118028678 reused=175363721
+model 295620623/298149068 99.15% elapsed=605.465s 0.199 MB/s sent=120224134 reused=175363721
+model 298149068/298149068 100.00% elapsed=610.852s 0.199 MB/s sent=121296109 reused=176820191
+waiting for checking
+source=ram image_crc=460d970d model_bytes=298149068 model_crc=c1e2d768 valid=true phase=idle kernel_at=0 model_at=0
+sd_delta=true
+mode=H gpu_checked=false arm_mib=448 layout=sfm2
+RAM ready
+PASS resumed SD/USB delta, 121296109 literal bytes, no second raw model in RAM
+pi-llm / sarashina2.2 SFM2
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=18658569 embed=430246 cpu=33657561 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 417e1d88 5896 41441905 52596243
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=18374627 embed=146311 cpu=6228486 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 2 31072 419577e9 2855 413b9aa3 77250363
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=18370278 embed=141971 cpu=6228491 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 3 302 419679e1 685 4137dbb3 101901502
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=18374620 embed=146311 cpu=6228491 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 4 1077 41600e6b 313 414b2353 126558343
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=18374626 embed=146311 cpu=6228483 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 5 355 41951245 1132 4151efad 151216543
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=18374624 embed=146311 cpu=6228478 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 6 278 41d1b2a0 297 41667df0 175876104
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=52596243 decode_us=123279861 total_us=175876104 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2237109
+[done]
+RESULT tokens=6 first_us=52596243 decode_us=123279861 total_us=175876104 wall_first_us=15576181 wall_us=58586635 tok_s=0.04056 text="日本の首都は東京です。"
+PASS RAM handoff, resume, inference and post-inference status
+--- PASS: TestDevQEMU (1013.47s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	1013.719s

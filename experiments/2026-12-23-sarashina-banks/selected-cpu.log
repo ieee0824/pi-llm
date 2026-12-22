@@ -1,0 +1,43 @@
+TRIAL 0 F "日本の首都はどこですか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=1435933 embed=4578 cpu=48582410 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 1 1791 4180e579 11410 4145284d 50618309
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=1423687 embed=1204 cpu=8459886 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 2 31072 4194eeec 2855 414de022 60600182
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=1422603 embed=206 cpu=8460035 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 3 302 4199b253 42616 4146aba4 70582495
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=1423515 embed=1128 cpu=8459947 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 4 1077 415bd121 275 414f7cd5 80566971
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=1423055 embed=589 cpu=8459784 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 5 355 4195b0da 317 414ed852 90552170
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=1422926 embed=465 cpu=8459880 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 6 278 41cd925d 297 4170aeb5 100538668
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=50618309 decode_us=49920359 total_us=100538668 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=42774 flags=0 sd_mode=0 load_us=2118056
+[done]
+RESULT tokens=6 first_us=50618309 decode_us=49920359 total_us=100538668 wall_first_us=50618475 wall_us=100543440 tok_s=0.10016 text="日本の首都は東京です。"

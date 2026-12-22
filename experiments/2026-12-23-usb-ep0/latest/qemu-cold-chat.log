@@ -1,0 +1,51 @@
+=== RUN   TestDevQEMU
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=81430691
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+kernel bytes=3682356 resume=0
+kernel 2981888/3682356 80.98% elapsed=10.110s 0.295 MB/s sent=2981888 reused=0
+kernel 3682356/3682356 100.00% elapsed=12.428s 0.296 MB/s sent=3682356 reused=0
+model reused, 0 bytes sent
+waiting for checking
+waiting for packing
+source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=10509958 verify_us=891884 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=24905803
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+生成は最大24トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=10509958 verify_us=891884 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+plan only action=keep payload_usb_estimate=0 payload_usb_max=0
+あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+RAM unchanged, 0 bytes sent
+update_total_us=65598
+あなた > PASS cold chat opens=1 target=37cafcaa kernel=3682356 model_bytes_sent=0 packed=e6d9b407 plan=keep reload=keep CPU=日本の首都は東京です。 ids=[1791 31072 302 1077 355 278]
+PASS original virtual disk unchanged
+--- PASS: TestDevQEMU (132.81s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	133.230s

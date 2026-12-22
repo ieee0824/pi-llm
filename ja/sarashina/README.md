@@ -2,13 +2,15 @@
 
 学習済み Instruct v0.1 の層別4bit量子化版 `iso-direct-vocab` をPi Zero Wで動かす。[従来のCPU版](../../experiments/2026-12-22-sarashina-usb.md)と[CPU・GPU比較版](../../experiments/2026-12-22-sarashina-qpu.md)は同じ290,107,570バイトの重みを使う。[最初のQEMU版の照合ログ](../../experiments/2026-12-22-sarashina-zero.md)も参照。
 
+[USBからRAMのファームウェアとモデルを更新する](DEVELOPMENT.md)。SDの原本を残したまま、対応する別の量子化モデルと推論コードを試せる。開発用のSDが入っている場合は `make sarashina-dev-chat` でビルドとRAM更新の後に1行ずつ質問できる。ビルド済みの場合は `./build/pillm dev chat --keep-open --ram`。Macだけでビルドから試す場合は `make sarashina-dev-sim`、ビルド済みなら `./build/pillm dev sim --prepack --reuse --length 6`。`--prepack` を外すと起動時の重みの並べ替えも仮想ARMで実行する。どちらも対話中に `/status`、`/plan`、`/reload` が使える。同じRAM版が動作中なら再起動を省く。質問の末尾だけを変えて試すときは `./build/pillm dev chat --keep-open --ram --reuse` を使うと、直前の入力の先頭からトークンが一致する部分を再計算せずに済む。毎回、質問は全文を入力する。
+
 ## 290 MBにした方法
 
 元はSB Intuitionsの [Sarashina2.2-0.5B-Instruct-v0.1](https://huggingface.co/sbintuitions/sarashina2.2-0.5b-instruct-v0.1)。Transformer本体の約5.31億に、入力と出力の語彙表を加えると[793,048,320パラメータ](../../experiments/2026-12-22-sarashina-fmatrix.md)。層数・語彙・パラメータ数を変えず、再学習もしていない。
 
 1. 行列の重みをBF16から、倍率と−7〜7の整数で表す4ビット量子化に変えた。正規化の係数はBF16のまま。ここで丸め誤差が生じる。
 2. 同じ倍率を使う範囲を、行列ごと、語彙表では4,096行ごとに選んだ。元の出力確率が変わりやすい部分に細かく倍率を割り当てる。[使った設定](../../experiments/2026-12-22-sarashina-mixed/results/plans/iso-direct-vocab.json)は最小32個、−1はタイル内の1行。
-3. 整数コードと倍率の元になる最大値の上下バイトを別々にrANSで可逆圧縮する。モデルファイルは1,586,121,792 Bから290,107,570 Bになった。Piは圧縮したままRAMに読み込み、演算に使うタイルだけ順次復号する。
+3. 整数コードと倍率の元になる最大値の上下バイトを別々にrANSで可逆圧縮する。モデルファイルは1,586,121,792 Bから290,107,570 Bになった。従来版は圧縮したままRAMに読み込み、演算に使うタイルだけ順次復号する。開発版はメモリに収まる場合、起動後に[GPU用の4ビット配置](../../experiments/2026-12-23-sarashina-q4-gpu.md)をRAMに一度だけ作る。SD上の形式と重みの値は変わらない。
 
 [Macでの別評価100問](../../experiments/2026-12-22-sarashina-mixed.md#確認結果)では、参照文の続きを1トークンずつ当てる正解率がBF16で51.83%、倍率を一律512個で共有すると47.79%、今回の配分では51.35%だった。元モデルと同じ第一候補を選んだ割合は73.20%。PiでのCPU・GPU比較は、同じ量子化モデルでの計算方法の違いを調べている。
 

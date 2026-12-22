@@ -1,0 +1,81 @@
+/Library/Developer/CommandLineTools/usr/bin/make SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=9846784
+mkdir -p build/sarashina/dev/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev/target
+    Finished `release` profile [optimized] target(s) in 3.19s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -DSARA_EP0 -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev/kernel.map \
+	  build/sarashina/dev/start.o build/sarashina/dev/cache.o build/sarashina/dev/hal.o build/sarashina/dev/rans.o build/sarashina/dev/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev/kernel.elf build/sarashina/dev/boot/kernel.img
+llvm-size build/sarashina/dev/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3682304	     24	77879936	81562264	4dc8a98	build/sarashina/dev/kernel.elf
+/Library/Developer/CommandLineTools/usr/bin/make SARA_QPU=1 SARA_DEV=1 SARA_EP0=0 SU=build/sarashina/dev-pty SU_ASSETS=build/sarashina/dev/assets sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=10043392
+mkdir -p build/sarashina/dev-pty/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev-pty/target
+    Finished `release` profile [optimized] target(s) in 0.07s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev-pty/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev-pty/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev-pty/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev-pty/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev-pty/kernel.map \
+	  build/sarashina/dev-pty/start.o build/sarashina/dev-pty/cache.o build/sarashina/dev-pty/hal.o build/sarashina/dev-pty/rans.o build/sarashina/dev-pty/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev-pty/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev-pty/kernel.elf build/sarashina/dev-pty/boot/kernel.img
+llvm-size build/sarashina/dev-pty/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3681728	     24	77879872	81561624	4dc8818	build/sarashina/dev-pty/kernel.elf
+SARA_DEV_TEST_PTY=1 SARA_DEV_TEST_PTY_LOOPS=1 SARA_DEV_SIM_PREVIOUS=build/sarashina/dev-pty/boot/kernel.img \
+	  go test -race -buildvcs=false -count=1 -timeout 15m -v ./cmd/pillm -run '^TestDevPTYQEMU$'
+=== RUN   TestDevPTYQEMU
+    dev_pty_darwin_test.go:175: PASS handoff=0 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=1 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=2 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=3 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=4 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=5 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=6 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=7 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=8 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=9 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=10 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=11 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=12 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=13 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=14 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=15 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:191: PASS incomplete build retained the running firmware
+    dev_pty_darwin_test.go:175: PASS handoff=16 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=17 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=18 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=19 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=20 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=21 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=22 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=23 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=24 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=25 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=26 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=27 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=28 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=29 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=30 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:175: PASS handoff=31 image=18a8f4e6 weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:198: PASS handoff=32 image=37cafcaa weights=96b9bf49 sent_model=0 same_build=keep crc=e6d9b407
+    dev_pty_darwin_test.go:118: PASS Darwin PTY opens=1 status=128 initial=18a8f4e6 updated=37cafcaa weights=96b9bf49 bytes_sent=0 plan=keep reload=keep CPU=日本の首都は東京です。
+--- PASS: TestDevPTYQEMU (114.64s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	116.098s
+ea705a1b2b759242df1c2513b3d6a626d87e371672609f82b09500db92ef5b6a  build/sarashina/dev-pty/boot/kernel.img
+3931fd0cf83fc1def3d53e09a044d7a97d93e72100a7f12ba345ef3392ae9718  build/sarashina/dev/boot/kernel.img

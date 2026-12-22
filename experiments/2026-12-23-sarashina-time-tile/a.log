@@ -1,0 +1,344 @@
+TRIAL 0 Y "白い湯気が立つのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 7064 4182 8211 14301 753 2 8
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=54146 embed=4462 cpu=0 prep=100272 wait=839964 collect=93460 gpu_lo=888613 gpu_hi=890207 overlap_lo=48497 overlap_hi=50041 calls=265 ahead=264 v3d=300000000 attention=69488
+TOKEN 1 7064 418b2b0c 313 416c6573 1523492
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=56303 embed=682 cpu=0 prep=16922 wait=214553 collect=14767 gpu_lo=257066 gpu_hi=270840 overlap_lo=42405 overlap_hi=56062 calls=265 ahead=264 v3d=300000000 attention=15308
+TOKEN 2 4182 41c83dc5 19026 416d2713 1894259
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 3 frames=265 unpack=56156 embed=561 cpu=0 prep=16940 wait=214629 collect=14766 gpu_lo=257135 gpu_hi=270904 overlap_lo=42386 overlap_hi=56040 calls=265 ahead=264 v3d=300000000 attention=16656
+TOKEN 3 8211 41a3916d 1940 41973be2 2266335
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 4 frames=265 unpack=55959 embed=393 cpu=0 prep=16940 wait=214748 collect=14771 gpu_lo=257049 gpu_hi=271006 overlap_lo=42181 overlap_hi=56019 calls=265 ahead=264 v3d=300000000 attention=18007
+TOKEN 4 14301 41a6d5cc 40947 416cd991 2639696
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 5 frames=265 unpack=56530 embed=957 cpu=0 prep=16946 wait=214538 collect=14774 gpu_lo=256864 gpu_hi=270805 overlap_lo=42185 overlap_hi=56018 calls=265 ahead=264 v3d=300000000 attention=19333
+TOKEN 5 753 419f939e 45462 415ce3dc 3014734
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 6 frames=265 unpack=55961 embed=339 cpu=0 prep=16940 wait=214649 collect=14775 gpu_lo=257217 gpu_hi=270968 overlap_lo=42432 overlap_hi=56074 calls=265 ahead=264 v3d=300000000 attention=20675
+TOKEN 6 275 41ac0ca1 599 416324df 3390667
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 7 frames=265 unpack=56082 embed=457 cpu=0 prep=16949 wait=214760 collect=14771 gpu_lo=257318 gpu_hi=271091 overlap_lo=42408 overlap_hi=56070 calls=265 ahead=264 v3d=300000000 attention=22023
+TOKEN 7 14782 41482e5e 2950 41460b9b 3768172
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 8 frames=265 unpack=56589 embed=1005 cpu=0 prep=16955 wait=214752 collect=14767 gpu_lo=257261 gpu_hi=271035 overlap_lo=42376 overlap_hi=56031 calls=265 ahead=264 v3d=300000000 attention=23385
+TOKEN 8 306 416ca697 320 41672c5d 4147554
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 9 frames=265 unpack=55982 embed=400 cpu=0 prep=16959 wait=214930 collect=14766 gpu_lo=257440 gpu_hi=271214 overlap_lo=42390 overlap_hi=56049 calls=265 ahead=264 v3d=300000000 attention=24724
+TOKEN 9 46965 4165866e 31934 4145593e 4527863
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 10 frames=265 unpack=56060 embed=496 cpu=0 prep=16967 wait=214742 collect=14772 gpu_lo=257222 gpu_hi=271008 overlap_lo=42356 overlap_hi=56016 calls=265 ahead=264 v3d=300000000 attention=26067
+TOKEN 10 732 41885ed7 400 4167f8ca 4909385
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 11 frames=265 unpack=56690 embed=1019 cpu=0 prep=16949 wait=214661 collect=14774 gpu_lo=257038 gpu_hi=271009 overlap_lo=42258 overlap_hi=56104 calls=265 ahead=264 v3d=300000000 attention=27427
+TOKEN 11 2505 416738db 11168 4165a0b2 5292800
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 12 frames=265 unpack=56440 embed=835 cpu=0 prep=16971 wait=214820 collect=14764 gpu_lo=257346 gpu_hi=271117 overlap_lo=42389 overlap_hi=56050 calls=265 ahead=264 v3d=300000000 attention=28771
+TOKEN 12 56009 417e92ad 69645 416c7e45 5677497
+TEXT 白い湯気が立つのは、お湯が沸騰している状態を示しています
+STATS tokens=12 eos=0 first_us=1523492 decode_us=4154005 total_us=5677497 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=49768 flags=0 sd_mode=0 load_us=2120015
+[done]
+RESULT tokens=12 first_us=1523492 decode_us=4154005 total_us=5677497 wall_first_us=1523943 wall_us=5683328 tok_s=2.64805 text="白い湯気が立つのは、お湯が沸騰している状態を示しています"
+TRIAL 0 Y "遊園地でいちばん高い観覧車に乗ると、遠くの町まで見渡せました。窓の向こうには、"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 43733 311 25024 2501 82752 20186 317 275 17061 291 970 587 1345 7090 3080 621 278 6186 83476 302 275 2 8
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 1 frames=505 unpack=101495 embed=13924 cpu=0 prep=308009 wait=2487716 collect=277804 gpu_lo=2574780 gpu_hi=2576403 overlap_lo=86733 overlap_hi=88265 calls=505 ahead=503 v3d=300000000 attention=442502
+TOKEN 1 43733 418c08e4 82752 4169a29b 4699723
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 2 frames=265 unpack=56165 embed=497 cpu=0 prep=16961 wait=214727 collect=14754 gpu_lo=257100 gpu_hi=271080 overlap_lo=42258 overlap_hi=56115 calls=265 ahead=264 v3d=300000000 attention=36870
+TOKEN 2 311 4191f55c 291 4173aef5 5092131
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE Y 3 frames=265 unpack=56249 embed=705 cpu=0 prep=16950 wait=214609 collect=14769 gpu_lo=257084 gpu_hi=270836 overlap_lo=42357 overlap_hi=56005 calls=265 ahead=264 v3d=300000000 attention=38226
+TOKEN 3 25024 419c1ac1 82684 41850873 5485887
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE Y 4 frames=265 unpack=55682 embed=205 cpu=0 prep=16967 wait=214713 collect=14768 gpu_lo=256922 gpu_hi=270884 overlap_lo=42096 overlap_hi=55952 calls=265 ahead=264 v3d=300000000 attention=39601
+TOKEN 4 2501 41c2d9f7 710 417545f2 5880573
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 5 frames=265 unpack=56029 embed=591 cpu=0 prep=16972 wait=214855 collect=14757 gpu_lo=256989 gpu_hi=270950 overlap_lo=42014 overlap_hi=55853 calls=265 ahead=264 v3d=300000000 attention=40982
+TOKEN 5 82752 41a9a66b 86588 41656e58 6277042
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 6 frames=265 unpack=55716 embed=204 cpu=0 prep=16975 wait=214540 collect=14767 gpu_lo=256940 gpu_hi=270714 overlap_lo=42297 overlap_hi=55955 calls=265 ahead=264 v3d=300000000 attention=42325
+TOKEN 6 20186 418449a2 362 417142f0 6674330
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 7 frames=265 unpack=56182 embed=781 cpu=0 prep=16972 wait=214887 collect=14761 gpu_lo=257201 gpu_hi=270961 overlap_lo=42209 overlap_hi=55858 calls=265 ahead=264 v3d=300000000 attention=43695
+TOKEN 7 317 41a9b564 22660 417371a0 7073744
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 8 frames=265 unpack=56517 embed=1067 cpu=0 prep=16980 wait=214847 collect=14767 gpu_lo=257177 gpu_hi=270957 overlap_lo=42214 overlap_hi=55888 calls=265 ahead=264 v3d=300000000 attention=45080
+TOKEN 8 275 41ba5182 599 4186972a 7474824
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 9 frames=265 unpack=55882 embed=456 cpu=0 prep=16959 wait=214991 collect=14780 gpu_lo=257329 gpu_hi=271105 overlap_lo=42216 overlap_hi=55884 calls=265 ahead=264 v3d=300000000 attention=46448
+TOKEN 9 17061 418ff871 8648 414ef59e 7876819
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 10 frames=265 unpack=56007 embed=505 cpu=0 prep=16963 wait=214801 collect=14769 gpu_lo=257231 gpu_hi=271013 overlap_lo=42303 overlap_hi=55973 calls=265 ahead=264 v3d=300000000 attention=47784
+TOKEN 10 291 4197447f 28944 417856db 8280096
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 11 frames=265 unpack=55895 embed=461 cpu=0 prep=16947 wait=215014 collect=14772 gpu_lo=257211 gpu_hi=271164 overlap_lo=42066 overlap_hi=55909 calls=265 ahead=264 v3d=300000000 attention=49142
+TOKEN 11 970 4198a272 8888 4172b881 8684855
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 12 frames=265 unpack=56366 embed=897 cpu=0 prep=16968 wait=214901 collect=14757 gpu_lo=257258 gpu_hi=271031 overlap_lo=42256 overlap_hi=55912 calls=265 ahead=264 v3d=300000000 attention=50477
+TOKEN 12 587 41a36598 5968 4173e889 9091259
+TEXT 遊園地でいちばん高い観覧車に乗ると、遠くの町まで
+STATS tokens=12 eos=0 first_us=4699723 decode_us=4391536 total_us=9091259 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=50843 flags=0 sd_mode=0 load_us=2120015
+[done]
+RESULT tokens=12 first_us=4699723 decode_us=4391536 total_us=9091259 wall_first_us=4700307 wall_us=9097173 tok_s=2.50482 text="遊園地でいちばん高い観覧車に乗ると、遠くの町まで"
+TRIAL 0 Y "市の図書館に、小説と歴史の本をそれぞれ二冊ずつ借りたいと申し出ました。図書館の人は、今日から三週間借りられると教えてくれました。返すときに気をつけることは何ですか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5625 9565 320 275 6204 317 4457 16144 52034 1463 7599 11102 68978 317 42147 621 278 9565 19954 275 18921 1169 4786 71894 317 74687 278 17569 3473 73892 749 28707 278 2 8
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 36 6
+LAYER 36 12
+LAYER 36 18
+LAYER 36 24
+PROFILE Y 1 frames=745 unpack=146218 embed=21472 cpu=0 prep=462121 wait=3708079 collect=417150 gpu_lo=3830100 gpu_hi=3834452 overlap_lo=121480 overlap_hi=125697 calls=745 ahead=742 v3d=300000000 attention=933536
+TOKEN 1 9565 4186d6b0 5625 41726310 7288684
+LAYER 37 6
+LAYER 37 12
+LAYER 37 18
+LAYER 37 24
+PROFILE Y 2 frames=265 unpack=56353 embed=951 cpu=0 prep=16976 wait=214831 collect=14767 gpu_lo=256978 gpu_hi=270917 overlap_lo=42010 overlap_hi=55844 calls=265 ahead=264 v3d=300000000 attention=53124
+TOKEN 2 311 41743a89 467 41721651 7697677
+LAYER 38 6
+LAYER 38 12
+LAYER 38 18
+LAYER 38 24
+PROFILE Y 3 frames=265 unpack=56160 embed=705 cpu=0 prep=16976 wait=214735 collect=14769 gpu_lo=257090 gpu_hi=270865 overlap_lo=42248 overlap_hi=55910 calls=265 ahead=264 v3d=300000000 attention=54471
+TOKEN 3 6204 41841bb6 686 41741cae 8107715
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+PROFILE Y 4 frames=265 unpack=56357 embed=911 cpu=0 prep=16999 wait=214746 collect=14774 gpu_lo=257110 gpu_hi=270864 overlap_lo=42241 overlap_hi=55890 calls=265 ahead=264 v3d=300000000 attention=55829
+TOKEN 4 317 4191a211 345 416e3a40 8519321
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+PROFILE Y 5 frames=265 unpack=56564 embed=1069 cpu=0 prep=17000 wait=215034 collect=14762 gpu_lo=257482 gpu_hi=271237 overlap_lo=42302 overlap_hi=55942 calls=265 ahead=264 v3d=300000000 attention=57171
+TOKEN 5 4457 419313b8 13310 41426595 8932800
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+PROFILE Y 6 frames=265 unpack=56147 embed=733 cpu=0 prep=17005 wait=214759 collect=14771 gpu_lo=256901 gpu_hi=270861 overlap_lo=42022 overlap_hi=55872 calls=265 ahead=264 v3d=300000000 attention=58525
+TOKEN 6 16144 41996864 291 4192e484 9347005
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+PROFILE Y 7 frames=265 unpack=55588 embed=205 cpu=0 prep=16994 wait=215044 collect=14766 gpu_lo=257322 gpu_hi=271099 overlap_lo=42165 overlap_hi=55836 calls=265 ahead=264 v3d=300000000 attention=59867
+TOKEN 7 52034 4188efc4 4524 416e9c48 9762209
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+PROFILE Y 8 frames=265 unpack=55731 embed=331 cpu=0 prep=17004 wait=214908 collect=14769 gpu_lo=257223 gpu_hi=270991 overlap_lo=42177 overlap_hi=55835 calls=265 ahead=264 v3d=300000000 attention=61220
+TOKEN 8 1463 41a3645c 2566 4152fda7 10178773
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+PROFILE Y 9 frames=265 unpack=56096 embed=714 cpu=0 prep=17003 wait=214854 collect=14762 gpu_lo=257149 gpu_hi=270907 overlap_lo=42182 overlap_hi=55823 calls=265 ahead=264 v3d=300000000 attention=62579
+TOKEN 9 7599 41a5e7a6 11102 41726a36 10597036
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+PROFILE Y 10 frames=265 unpack=56484 embed=1087 cpu=0 prep=17011 wait=214651 collect=14775 gpu_lo=256945 gpu_hi=270723 overlap_lo=42170 overlap_hi=55835 calls=265 ahead=264 v3d=300000000 attention=63922
+TOKEN 10 11102 41b2b82c 17312 417833e0 11016781
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+PROFILE Y 11 frames=265 unpack=56455 embed=1023 cpu=0 prep=16999 wait=214842 collect=14761 gpu_lo=256990 gpu_hi=270953 overlap_lo=42023 overlap_hi=55880 calls=265 ahead=264 v3d=300000000 attention=65259
+TOKEN 11 35558 41835daf 17312 41750a47 11438073
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+PROFILE Y 12 frames=265 unpack=56012 embed=555 cpu=0 prep=17015 wait=215079 collect=14765 gpu_lo=257433 gpu_hi=271198 overlap_lo=42247 overlap_hi=55904 calls=265 ahead=264 v3d=300000000 attention=66622
+TOKEN 12 1970 419022b1 12957 41728800 11860495
+TEXT 図書館で小説と歴史の本をそれぞれ二冊ずつ借りる場合
+STATS tokens=12 eos=0 first_us=7288684 decode_us=4571811 total_us=11860495 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=51382 flags=0 sd_mode=0 load_us=2120015
+[done]
+RESULT tokens=12 first_us=7288684 decode_us=4571811 total_us=11860495 wall_first_us=7289456 wall_us=11866553 tok_s=2.40605 text="図書館で小説と歴史の本をそれぞれ二冊ずつ借りる場合"
+TRIAL 0 Y "通学路の桜が咲き始めたころ、学校の理科室で小さな鉢に種をまきました。窓の近くに置いた鉢は朝の光を浴びて、三日目に緑の芽を出しました。もう一つの鉢は暗い戸棚に入れていたので、同じ日に芽が出ても色がずいぶん違いました。二つの鉢に毎朝同じ量の水をやりました。この違いを確かめるために、次は何を調べればよいでしょうか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 16964 5000 291 98383 1201 8686 12127 275 16288 29381 40021 3551 16363 320 47048 1894 5007 278 6186 48929 63591 16363 302 14349 1627 43952 573 275 58865 8331 23877 12090 315 45360 278 40605 16363 302 18769 4662 8539 10540 10627 275 1616 2050 12090 11090 343 18341 26145 84668 278 22108 16363 320 31737 1616 27013 18927 46710 278 444 5978 85877 2079 275 8598 5974 10225 69879 1903 278 2 8
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+LAYER 64 6
+LAYER 64 12
+LAYER 64 18
+LAYER 64 24
+LAYER 76 6
+LAYER 76 12
+LAYER 76 18
+LAYER 76 24
+PROFILE Y 1 frames=1225 unpack=246976 embed=45806 cpu=0 prep=984724 wait=7850162 collect=877914 gpu_lo=8053908 gpu_hi=8054112 overlap_lo=202863 overlap_hi=202863 calls=1225 ahead=1220 v3d=300000000 attention=4003041
+TOKEN 1 22108 4174e444 444 414e34dd 17370767
+LAYER 77 6
+LAYER 77 12
+LAYER 77 18
+LAYER 77 24
+PROFILE Y 2 frames=265 unpack=56298 embed=894 cpu=0 prep=17076 wait=214600 collect=14765 gpu_lo=256713 gpu_hi=270698 overlap_lo=42022 overlap_hi=55884 calls=265 ahead=264 v3d=300000000 attention=107126
+TOKEN 2 16363 41aac14a 49100 4166e9c8 17833654
+LAYER 78 6
+LAYER 78 12
+LAYER 78 18
+LAYER 78 24
+PROFILE Y 3 frames=265 unpack=56151 embed=833 cpu=0 prep=17095 wait=214960 collect=14769 gpu_lo=256985 gpu_hi=270945 overlap_lo=41912 overlap_hi=55763 calls=265 ahead=264 v3d=300000000 attention=108486
+TOKEN 3 320 418cf457 6128 4180833d 18298090
+LAYER 79 6
+LAYER 79 12
+LAYER 79 18
+LAYER 79 24
+PROFILE Y 4 frames=265 unpack=55572 embed=264 cpu=0 prep=17088 wait=214785 collect=14776 gpu_lo=257037 gpu_hi=270782 overlap_lo=42144 overlap_hi=55779 calls=265 ahead=264 v3d=300000000 attention=109857
+TOKEN 4 31737 4177d382 1616 416ae1cc 18763107
+LAYER 80 6
+LAYER 80 12
+LAYER 80 18
+LAYER 80 24
+PROFILE Y 5 frames=265 unpack=56092 embed=721 cpu=0 prep=17107 wait=214737 collect=14767 gpu_lo=257017 gpu_hi=270800 overlap_lo=42135 overlap_hi=55809 calls=265 ahead=264 v3d=300000000 attention=111224
+TOKEN 5 1616 418b6bb9 25084 413cf6c9 19229948
+LAYER 81 6
+LAYER 81 12
+LAYER 81 18
+LAYER 81 24
+PROFILE Y 6 frames=265 unpack=55527 embed=268 cpu=0 prep=17074 wait=214978 collect=14764 gpu_lo=256967 gpu_hi=270936 overlap_lo=41864 overlap_hi=55714 calls=265 ahead=264 v3d=300000000 attention=112563
+TOKEN 6 27013 41a2e22d 28335 41775aaa 19697799
+LAYER 82 6
+LAYER 82 12
+LAYER 82 18
+LAYER 82 24
+PROFILE Y 7 frames=265 unpack=55860 embed=506 cpu=0 prep=17080 wait=214648 collect=14767 gpu_lo=256939 gpu_hi=270714 overlap_lo=42146 overlap_hi=55815 calls=265 ahead=264 v3d=300000000 attention=113950
+TOKEN 7 18927 4195a231 698 41839339 20167089
+LAYER 83 6
+LAYER 83 12
+LAYER 83 18
+LAYER 83 24
+PROFILE Y 8 frames=265 unpack=56348 embed=1057 cpu=0 prep=17093 wait=214926 collect=14762 gpu_lo=257119 gpu_hi=270901 overlap_lo=42084 overlap_hi=55754 calls=265 ahead=264 v3d=300000000 attention=115336
+TOKEN 8 7869 4178ba4e 780 4171315f 20638501
+LAYER 84 6
+LAYER 84 12
+LAYER 84 18
+LAYER 84 24
+PROFILE Y 9 frames=265 unpack=56281 embed=960 cpu=0 prep=17106 wait=214683 collect=14782 gpu_lo=256929 gpu_hi=270710 overlap_lo=42098 overlap_hi=55767 calls=265 ahead=264 v3d=300000000 attention=116673
+TOKEN 9 14021 417e2ea8 1159 417c23a0 21110945
+LAYER 85 6
+LAYER 85 12
+LAYER 85 18
+LAYER 85 24
+PROFILE Y 10 frames=265 unpack=55849 embed=506 cpu=0 prep=17093 wait=214689 collect=14751 gpu_lo=256710 gpu_hi=270685 overlap_lo=41918 overlap_hi=55781 calls=265 ahead=264 v3d=300000000 attention=118035
+TOKEN 10 275 419a9d47 12090 417c26ba 21584295
+LAYER 86 6
+LAYER 86 12
+LAYER 86 18
+LAYER 86 24
+PROFILE Y 11 frames=265 unpack=55722 embed=454 cpu=0 prep=17086 wait=214675 collect=14773 gpu_lo=256863 gpu_hi=270621 overlap_lo=42076 overlap_hi=55729 calls=265 ahead=264 v3d=300000000 attention=119339
+TOKEN 11 12090 4173a1a4 23877 415fb758 22058823
+LAYER 87 6
+LAYER 87 12
+LAYER 87 18
+LAYER 87 24
+PROFILE Y 12 frames=265 unpack=56091 embed=784 cpu=0 prep=17102 wait=214826 collect=14788 gpu_lo=256883 gpu_hi=270836 overlap_lo=41930 overlap_hi=55769 calls=265 ahead=264 v3d=300000000 attention=120666
+TOKEN 12 13378 41858098 6128 4174acb5 22535286
+TEXT 二つの鉢に毎朝同じ量の水をやったにもかかわらず、芽の色
+STATS tokens=12 eos=0 first_us=17370767 decode_us=5164519 total_us=22535286 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=50843 flags=0 sd_mode=0 load_us=2120015
+[done]
+RESULT tokens=12 first_us=17370767 decode_us=5164519 total_us=22535286 wall_first_us=17371864 wall_us=22541460 tok_s=2.12992 text="二つの鉢に毎朝同じ量の水をやったにもかかわらず、芽の色"

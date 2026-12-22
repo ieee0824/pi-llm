@@ -1,0 +1,41 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests src/lib.rs (build/dev-usb/input-reuse/test/release/build/sarashina-zero/7a479f23166df2ca/out/sarashina_zero-7a479f23166df2ca)
+
+running 34 tests
+test collect::tests::finite_and_ordered ... ok
+test collect::tests::all_model_projections ... ok
+test collect::tests::require_full_row_stripes ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test net::tests::input_tile_plan ... ok
+test net::tests::exp_relative_error ... ok
+test net::tests::layout_is_complete ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test net::tests::last_position_and_restart ... ok
+test prefix::tests::prefix_protocol ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test net::tests::every_history_element_round_trips ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::cache::tests::both_banks_preserve_embedding_row ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test sfm::pack::worker_partitions ... ok
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+test sfm::embed_index::tests::all_embedding_rows ... ok
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.16s
+

@@ -1,0 +1,25 @@
+source=ram image_crc=7fc1026c model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+plan only target_image=f4ce983b target_model=96b9bf49 target_layout=q4x16 resume=false
+kernel bytes=3663404 resume=0 copy_estimate=3104746 usb_estimate=558658 usb_max=3663404
+model bytes=290107570 source=ram resume=0 sd=0 usb=0
+payload_usb_estimate=558658 payload_usb_max=3663404 before_framing=true
+source=ram image_crc=7fc1026c model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+delta frames=229/339 spans=51 reads=115 sd=176852959 usb=121296109
+plan only target_image=dab70f19 target_model=c1e2d768 target_layout=q4bits resume=false
+kernel bytes=3661892 resume=0 copy_estimate=3104746 usb_estimate=557146 usb_max=3661892
+model bytes=298149068 source=sd+usb resume=0 sd=176852959 usb=121296109
+payload_usb_estimate=121853255 payload_usb_max=124958001 before_framing=true
+source=ram image_crc=7fc1026c model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+plan only target_image=dab70f19 target_model=c1e2d768 target_layout=q4bits resume=false
+kernel bytes=3661892 resume=0 copy_estimate=0 usb_estimate=3661892 usb_max=3661892
+model bytes=298149068 source=usb resume=0 sd=0 usb=298149068
+payload_usb_estimate=301810960 payload_usb_max=301810960 before_framing=true

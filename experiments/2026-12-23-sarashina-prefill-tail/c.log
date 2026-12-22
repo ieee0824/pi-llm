@@ -1,0 +1,330 @@
+TRIAL 0 Y "桃の花"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 9295 10891 2 8
+LAYER 5 6
+LAYER 5 12
+LAYER 5 18
+LAYER 5 24
+PROFILE Y 1 frames=265 unpack=58642 embed=3636 cpu=0 prep=65875 wait=824660 collect=59490 gpu_lo=878510 gpu_hi=880270 overlap_lo=53623 overlap_hi=55326 calls=265 ahead=264 v3d=300000000 attention=29387 gate=125332
+TOKEN 1 9295 416bc76f 313 414edf87 1212110
+LAYER 6 6
+LAYER 6 12
+LAYER 6 18
+LAYER 6 24
+PROFILE Y 2 frames=265 unpack=56694 embed=1070 cpu=0 prep=17342 wait=214550 collect=14737 gpu_lo=256948 gpu_hi=270936 overlap_lo=42195 overlap_hi=56047 calls=265 ahead=264 v3d=300000000 attention=8606 gate=24982
+TOKEN 2 10891 418f56bd 291 4169c5cd 1564922
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE Y 3 frames=265 unpack=56451 embed=844 cpu=0 prep=17359 wait=214906 collect=14730 gpu_lo=257456 gpu_hi=271262 overlap_lo=42349 overlap_hi=56026 calls=265 ahead=264 v3d=300000000 attention=9958 gate=24978
+TOKEN 3 302 41856c5e 275 415f2348 1919153
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 4 frames=265 unpack=56706 embed=1134 cpu=0 prep=17302 wait=214475 collect=14751 gpu_lo=256765 gpu_hi=270745 overlap_lo=42133 overlap_hi=55981 calls=265 ahead=264 v3d=300000000 attention=8558 gate=24985
+TOKEN 4 275 415d714c 2379 41485981 2271826
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 5 frames=265 unpack=55961 embed=455 cpu=0 prep=17349 wait=214709 collect=14730 gpu_lo=256973 gpu_hi=270939 overlap_lo=42077 overlap_hi=55894 calls=265 ahead=264 v3d=300000000 attention=9875 gate=24984
+TOKEN 5 2379 414ec032 102155 414ae32f 2625261
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 6 frames=265 unpack=56600 embed=958 cpu=0 prep=17364 wait=214638 collect=14736 gpu_lo=257210 gpu_hi=271002 overlap_lo=42374 overlap_hi=56039 calls=265 ahead=264 v3d=300000000 attention=11207 gate=24987
+TOKEN 6 20636 41507dde 4287 4141deb3 2980618
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 7 frames=265 unpack=56487 embed=907 cpu=0 prep=17359 wait=214800 collect=14730 gpu_lo=257356 gpu_hi=271153 overlap_lo=42353 overlap_hi=56011 calls=265 ahead=264 v3d=300000000 attention=12565 gate=24986
+TOKEN 7 320 4162781a 57721 415eaa58 3337417
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 8 frames=265 unpack=55975 embed=264 cpu=0 prep=17324 wait=214877 collect=14736 gpu_lo=257322 gpu_hi=271278 overlap_lo=42283 overlap_hi=56117 calls=265 ahead=264 v3d=300000000 attention=11136 gate=24986
+TOKEN 8 11464 4133963d 4105 412bf367 3692293
+TEXT 桃の花は、春の季節に美しく
+STATS tokens=8 eos=0 first_us=1212110 decode_us=2480183 total_us=3692293 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=50306 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=1212110 decode_us=2480183 total_us=3692293 wall_first_us=1212571 wall_us=3698074 tok_s=2.82237 text="桃の花は、春の季節に美しく"
+TRIAL 0 Y "夏の海は"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 7783 1642 302 2 8
+LAYER 6 6
+LAYER 6 12
+LAYER 6 18
+LAYER 6 24
+PROFILE Y 1 frames=265 unpack=59360 embed=4312 cpu=0 prep=75066 wait=825045 collect=70637 gpu_lo=878975 gpu_hi=880698 overlap_lo=53696 overlap_hi=55373 calls=265 ahead=264 v3d=300000000 attention=37355 gate=150647
+TOKEN 1 7783 4198b7b4 28628 41440b5d 1274001
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE Y 2 frames=265 unpack=56337 embed=628 cpu=0 prep=17363 wait=214522 collect=14735 gpu_lo=257227 gpu_hi=271003 overlap_lo=42499 overlap_hi=56135 calls=265 ahead=264 v3d=300000000 attention=9950 gate=24985
+TOKEN 2 1642 4195913c 15461 4189bf71 1627768
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 3 frames=265 unpack=56499 embed=896 cpu=0 prep=17297 wait=214764 collect=14730 gpu_lo=257318 gpu_hi=271076 overlap_lo=42390 overlap_hi=56019 calls=265 ahead=264 v3d=300000000 attention=8561 gate=24981
+TOKEN 3 302 419df93e 275 414fb96c 1980453
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 4 frames=265 unpack=56765 embed=1130 cpu=0 prep=17364 wait=214582 collect=14739 gpu_lo=257006 gpu_hi=270969 overlap_lo=42226 overlap_hi=56063 calls=265 ahead=264 v3d=300000000 attention=9874 gate=24983
+TOKEN 4 275 419cae84 10232 4114204a 2334615
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 5 frames=265 unpack=56055 embed=455 cpu=0 prep=17361 wait=214596 collect=14743 gpu_lo=257199 gpu_hi=270954 overlap_lo=42389 overlap_hi=56021 calls=265 ahead=264 v3d=300000000 attention=11205 gate=24987
+TOKEN 5 7783 412a3d60 11530 41275f97 2689427
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 6 frames=265 unpack=56234 embed=627 cpu=0 prep=17362 wait=214727 collect=14732 gpu_lo=257287 gpu_hi=271079 overlap_lo=42368 overlap_hi=56021 calls=265 ahead=264 v3d=300000000 attention=12560 gate=24986
+TOKEN 6 29142 41321054 11530 41320350 3045887
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 7 frames=265 unpack=56239 embed=551 cpu=0 prep=17314 wait=214720 collect=14742 gpu_lo=257140 gpu_hi=271090 overlap_lo=42247 overlap_hi=56086 calls=265 ahead=264 v3d=300000000 attention=11132 gate=24985
+TOKEN 7 317 416cf1d9 345 416837e0 3400854
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 8 frames=265 unpack=56676 embed=1072 cpu=0 prep=17373 wait=214723 collect=14745 gpu_lo=257328 gpu_hi=271085 overlap_lo=42391 overlap_hi=56028 calls=265 ahead=264 v3d=300000000 attention=12475 gate=24984
+TOKEN 8 3556 413e4422 27240 413748aa 3757709
+TEXT 夏の海は、夏の日差しと強い
+STATS tokens=8 eos=0 first_us=1274001 decode_us=2483708 total_us=3757709 run_arm=1000000000 end_arm=1000000000 idle_arm=700002000 boost_error=0 temp_mc=50843 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=1274001 decode_us=2483708 total_us=3757709 wall_first_us=1274392 wall_us=3763856 tok_s=2.81837 text="夏の海は、夏の日差しと強い"
+TRIAL 0 Y "小川に架かる橋の下"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 22640 320 29868 34449 3307 11942 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 1 frames=265 unpack=54323 embed=4639 cpu=0 prep=125630 wait=1262880 collect=104256 gpu_lo=1313139 gpu_hi=1313188 overlap_lo=49994 overlap_hi=49994 calls=265 ahead=264 v3d=300000000 attention=63787 gate=226554
+TOKEN 1 22640 414d0e61 313 4130928a 1915132
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 2 frames=265 unpack=55804 embed=202 cpu=0 prep=17368 wait=214731 collect=14742 gpu_lo=257312 gpu_hi=271084 overlap_lo=42390 overlap_hi=56022 calls=265 ahead=264 v3d=300000000 attention=11204 gate=24981
+TOKEN 2 320 41795aa3 291 4144a14d 2269884
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 3 frames=265 unpack=55893 embed=263 cpu=0 prep=17369 wait=214583 collect=14741 gpu_lo=257207 gpu_hi=270978 overlap_lo=42416 overlap_hi=56055 calls=265 ahead=264 v3d=300000000 attention=12570 gate=24980
+TOKEN 3 29868 41b3d23d 75976 418eefa9 2625892
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 4 frames=265 unpack=56493 embed=893 cpu=0 prep=17353 wait=214596 collect=14740 gpu_lo=257139 gpu_hi=270918 overlap_lo=42357 overlap_hi=56013 calls=265 ahead=264 v3d=300000000 attention=11133 gate=24985
+TOKEN 4 34449 41a5a4d8 16239 4177acf3 2981037
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 5 frames=265 unpack=55878 embed=273 cpu=0 prep=17359 wait=214512 collect=14743 gpu_lo=257098 gpu_hi=270882 overlap_lo=42383 overlap_hi=56023 calls=265 ahead=264 v3d=300000000 attention=12480 gate=24987
+TOKEN 5 3307 41a27865 69777 41850a55 3336839
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 6 frames=265 unpack=56607 embed=959 cpu=0 prep=17391 wait=214577 collect=14740 gpu_lo=257190 gpu_hi=270974 overlap_lo=42402 overlap_hi=56045 calls=265 ahead=264 v3d=300000000 attention=13821 gate=24982
+TOKEN 6 11942 419f6b45 291 418deb77 3694788
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 7 frames=265 unpack=56240 embed=558 cpu=0 prep=17389 wait=214556 collect=14746 gpu_lo=257177 gpu_hi=270979 overlap_lo=42406 overlap_hi=56083 calls=265 ahead=264 v3d=300000000 attention=15183 gate=24987
+TOKEN 7 275 41843103 302 415a76df 4053729
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 8 frames=265 unpack=56116 embed=454 cpu=0 prep=17349 wait=214603 collect=14734 gpu_lo=257175 gpu_hi=270973 overlap_lo=42413 overlap_hi=56069 calls=265 ahead=264 v3d=300000000 attention=13751 gate=24984
+TOKEN 8 35493 411cd7f5 4105 4119f7d5 4411112
+TEXT 小川に架かる橋の下、水面
+STATS tokens=8 eos=0 first_us=1915132 decode_us=2495980 total_us=4411112 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=51382 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=1915132 decode_us=2495980 total_us=4411112 wall_first_us=1915572 wall_us=4416920 tok_s=2.80451 text="小川に架かる橋の下、水面"
+TRIAL 0 Y "校庭の隅に大きな木が立っていた"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3891 41526 22127 26518 825 306 85171 2 8
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 1 frames=265 unpack=55396 embed=5661 cpu=0 prep=135123 wait=1262976 collect=115807 gpu_lo=1313296 gpu_hi=1313340 overlap_lo=50038 overlap_hi=50038 calls=265 ahead=264 v3d=300000000 attention=74210 gate=251882
+TOKEN 1 501 416bede1 3891 4152a45e 1980428
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 2 frames=265 unpack=56229 embed=591 cpu=0 prep=17380 wait=214665 collect=14735 gpu_lo=257234 gpu_hi=271045 overlap_lo=42374 overlap_hi=56043 calls=265 ahead=264 v3d=300000000 attention=12574 gate=24984
+TOKEN 2 825 4184ca1a 1714 415ae5f6 2336857
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 3 frames=265 unpack=56508 embed=837 cpu=0 prep=17339 wait=214612 collect=14740 gpu_lo=257197 gpu_hi=270998 overlap_lo=42399 overlap_hi=56081 calls=265 ahead=264 v3d=300000000 attention=11133 gate=24983
+TOKEN 3 302 418fe41f 306 41713549 2692043
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 4 frames=265 unpack=56817 embed=1130 cpu=0 prep=17369 wait=214687 collect=14733 gpu_lo=257352 gpu_hi=271137 overlap_lo=42451 overlap_hi=56104 calls=265 ahead=264 v3d=300000000 attention=12476 gate=24982
+TOKEN 4 275 4132c4ef 313 41172f14 3048971
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 5 frames=265 unpack=56123 embed=455 cpu=0 prep=17370 wait=214617 collect=14727 gpu_lo=257242 gpu_hi=271027 overlap_lo=42436 overlap_hi=56096 calls=265 ahead=264 v3d=300000000 attention=13813 gate=24986
+TOKEN 5 3891 4147d96b 4502 412c95ec 3406481
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 6 frames=265 unpack=56107 embed=464 cpu=0 prep=17375 wait=214616 collect=14746 gpu_lo=257030 gpu_hi=270998 overlap_lo=42215 overlap_hi=56055 calls=265 ahead=264 v3d=300000000 attention=15183 gate=24981
+TOKEN 6 41526 41b336fe 8235 41912412 3765336
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 7 frames=265 unpack=56169 embed=554 cpu=0 prep=17343 wait=214553 collect=14747 gpu_lo=257099 gpu_hi=270856 overlap_lo=42372 overlap_hi=56000 calls=265 ahead=264 v3d=300000000 attention=13764 gate=24984
+TOKEN 7 22127 4180d517 3506 41280ceb 4122720
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 8 frames=265 unpack=56687 embed=1064 cpu=0 prep=17369 wait=214416 collect=14733 gpu_lo=257006 gpu_hi=270769 overlap_lo=42387 overlap_hi=56033 calls=265 ahead=264 v3d=300000000 attention=15110 gate=24983
+TOKEN 8 311 4169b6f9 320 4160f014 4481886
+TEXT その木は、校庭の隅で
+STATS tokens=8 eos=0 first_us=1980428 decode_us=2501458 total_us=4481886 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=51920 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=1980428 decode_us=2501458 total_us=4481886 wall_first_us=1980844 wall_us=4487662 tok_s=2.79837 text="その木は、校庭の隅で"
+TRIAL 0 Y "遠くの山に雲がかかると、もうすぐ雨が降ると"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 17061 22752 320 5086 18525 317 275 16490 71303 317 2 8
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 1 frames=265 unpack=57408 embed=8124 cpu=0 prep=179565 wait=1685375 collect=151668 gpu_lo=1735227 gpu_hi=1735284 overlap_lo=49591 overlap_hi=49591 calls=265 ahead=264 v3d=299999000 attention=108116 gate=327794
+TOKEN 1 17061 41865d56 313 415138b2 2617218
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 2 frames=265 unpack=56126 embed=506 cpu=0 prep=17370 wait=214641 collect=14735 gpu_lo=257222 gpu_hi=271016 overlap_lo=42373 overlap_hi=56041 calls=265 ahead=264 v3d=299999000 attention=13832 gate=24984
+TOKEN 2 291 419b4137 22752 41978cba 2974799
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 3 frames=265 unpack=56079 embed=461 cpu=0 prep=17383 wait=214671 collect=14740 gpu_lo=257245 gpu_hi=271018 overlap_lo=42379 overlap_hi=56022 calls=265 ahead=264 v3d=299999000 attention=15183 gate=24978
+TOKEN 3 52940 416de984 12987 416d7926 3333687
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 4 frames=265 unpack=56579 embed=882 cpu=0 prep=17330 wait=214692 collect=14738 gpu_lo=257123 gpu_hi=271083 overlap_lo=42269 overlap_hi=56108 calls=265 ahead=264 v3d=299999000 attention=13757 gate=24989
+TOKEN 4 320 4188f998 306 4178eff1 3691636
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 5 frames=265 unpack=55938 embed=264 cpu=0 prep=17354 wait=214663 collect=14732 gpu_lo=257285 gpu_hi=271072 overlap_lo=42441 overlap_hi=56100 calls=265 ahead=264 v3d=299999000 attention=15098 gate=24986
+TOKEN 5 5086 419d4d29 27590 4178c797 4050282
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 6 frames=265 unpack=56651 embed=1018 cpu=0 prep=17374 wait=214638 collect=14731 gpu_lo=257196 gpu_hi=271010 overlap_lo=42354 overlap_hi=56037 calls=265 ahead=264 v3d=299999000 attention=16443 gate=24984
+TOKEN 6 18525 419d85ce 306 4185c49e 4410952
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 7 frames=265 unpack=56569 embed=936 cpu=0 prep=17408 wait=214555 collect=14744 gpu_lo=256968 gpu_hi=270941 overlap_lo=42196 overlap_hi=56027 calls=265 ahead=264 v3d=299999000 attention=17805 gate=24982
+TOKEN 7 317 419a290b 2295 4156d0a3 4772835
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 8 frames=265 unpack=56707 embed=1073 cpu=0 prep=17328 wait=214761 collect=14748 gpu_lo=257302 gpu_hi=271084 overlap_lo=42376 overlap_hi=56030 calls=265 ahead=264 v3d=299999000 attention=16384 gate=24982
+TOKEN 8 275 41b18ef7 71303 417fb45e 5133584
+TEXT 遠くの山々に雲がかかると、
+STATS tokens=8 eos=0 first_us=2617218 decode_us=2516366 total_us=5133584 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=52996 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=2617218 decode_us=2516366 total_us=5133584 wall_first_us=2617717 wall_us=5139370 tok_s=2.78179 text="遠くの山々に雲がかかると、"
+TRIAL 0 Y "砂浜で拾った貝殻を耳に当てると海の音が聞こえるのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 54135 311 73569 76424 315 24400 55564 317 15461 68714 7403 2 8
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 1 frames=265 unpack=57553 embed=8595 cpu=0 prep=189257 wait=1685598 collect=163016 gpu_lo=1735131 gpu_hi=1735175 overlap_lo=49246 overlap_hi=49246 calls=265 ahead=264 v3d=300000000 attention=120909 gate=353112
+TOKEN 1 54135 416a0fa3 5896 4154ea4b 2685867
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 2 frames=265 unpack=56296 embed=614 cpu=0 prep=17380 wait=214493 collect=14742 gpu_lo=257122 gpu_hi=270925 overlap_lo=42424 overlap_hi=56101 calls=265 ahead=264 v3d=300000000 attention=15170 gate=24989
+TOKEN 2 311 419b360e 60275 4138e400 3044799
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 3 frames=265 unpack=56345 embed=703 cpu=0 prep=17388 wait=214570 collect=14723 gpu_lo=257158 gpu_hi=270968 overlap_lo=42379 overlap_hi=56055 calls=265 ahead=264 v3d=300000000 attention=13751 gate=24986
+TOKEN 3 73569 41846b73 76424 415cde72 3402427
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 4 frames=265 unpack=55883 embed=271 cpu=0 prep=17359 wait=214773 collect=14741 gpu_lo=257138 gpu_hi=271101 overlap_lo=42187 overlap_hi=56028 calls=265 ahead=264 v3d=300000000 attention=15107 gate=24979
+TOKEN 4 76424 41a80cc6 51094 415e7942 3761113
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 5 frames=265 unpack=56344 embed=660 cpu=0 prep=17379 wait=214660 collect=14737 gpu_lo=257297 gpu_hi=271090 overlap_lo=42433 overlap_hi=56087 calls=265 ahead=264 v3d=300000000 attention=16452 gate=24986
+TOKEN 5 315 4199572d 306 4170beec 4121524
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 6 frames=265 unpack=56604 embed=950 cpu=0 prep=17400 wait=214565 collect=14742 gpu_lo=257168 gpu_hi=270961 overlap_lo=42390 overlap_hi=56056 calls=265 ahead=264 v3d=300000000 attention=17808 gate=24988
+TOKEN 6 24400 41a0259c 4721 416dadbe 4483458
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 7 frames=265 unpack=55760 embed=206 cpu=0 prep=17340 wait=214622 collect=14740 gpu_lo=257115 gpu_hi=270884 overlap_lo=42323 overlap_hi=55965 calls=265 ahead=264 v3d=300000000 attention=16382 gate=24979
+TOKEN 7 55564 4195e44f 60768 4173bfa4 4843136
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 8 frames=265 unpack=56549 embed=882 cpu=0 prep=17365 wait=214765 collect=14740 gpu_lo=257372 gpu_hi=271160 overlap_lo=42411 overlap_hi=56074 calls=265 ahead=264 v3d=300000000 attention=17730 gate=24987
+TOKEN 8 317 41a8e197 1789 41837b07 5205142
+TEXT 砂浜で拾った貝殻を耳に当てると
+STATS tokens=8 eos=0 first_us=2685867 decode_us=2519275 total_us=5205142 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=52458 flags=0 sd_mode=0 load_us=2120677
+[done]
+RESULT tokens=8 first_us=2685867 decode_us=2519275 total_us=5205142 wall_first_us=2686356 wall_us=5210942 tok_s=2.77858 text="砂浜で拾った貝殻を耳に当てると"

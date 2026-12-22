@@ -1,0 +1,43 @@
+TRIAL 0 H "日本の首都はどこですか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE H 1 frames=265 unpack=16927566 embed=351677 cpu=0 prep=361106 wait=2533320 collect=147551 gpu_lo=5977240 gpu_hi=6015081 overlap_lo=3443768 overlap_hi=3481593 calls=265 ahead=264 v3d=300000000
+TOKEN 1 1791 417e0f62 5896 41440e60 20397592
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE H 2 frames=265 unpack=16036942 embed=126423 cpu=0 prep=272887 wait=8333 collect=25854 gpu_lo=1106120 gpu_hi=1162756 overlap_lo=1097689 overlap_hi=1154325 calls=265 ahead=264 v3d=300000000
+TOKEN 2 31072 419589cc 2855 413bacc4 36818361
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE H 3 frames=265 unpack=16024295 embed=113751 cpu=0 prep=272908 wait=8449 collect=25859 gpu_lo=1102866 gpu_hi=1160022 overlap_lo=1094305 overlap_hi=1151461 calls=265 ahead=264 v3d=300000000
+TOKEN 3 302 41967fc3 685 4137d298 53228614
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE H 4 frames=265 unpack=16036419 embed=126464 cpu=0 prep=272888 wait=8456 collect=25852 gpu_lo=1102329 gpu_hi=1159386 overlap_lo=1093778 overlap_hi=1150835 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1077 416018b3 313 414b27fb 69653039
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE H 5 frames=265 unpack=16037041 embed=126467 cpu=0 prep=272926 wait=8448 collect=25859 gpu_lo=1103012 gpu_hi=1159973 overlap_lo=1094460 overlap_hi=1151421 calls=265 ahead=264 v3d=300000000
+TOKEN 5 355 41951219 1132 4151da61 86080148
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE H 6 frames=265 unpack=16036678 embed=126463 cpu=0 prep=272922 wait=8275 collect=25862 gpu_lo=1102384 gpu_hi=1159562 overlap_lo=1094014 overlap_hi=1151191 calls=265 ahead=264 v3d=300000000
+TOKEN 6 278 41d1bab6 297 416659df 102508737
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=20397592 decode_us=82111145 total_us=102508737 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=3899864
+[done]
+RESULT tokens=6 first_us=20397592 decode_us=82111145 total_us=102508737 wall_first_us=20397971 wall_us=102513476 tok_s=0.06089 text="日本の首都は東京です。"

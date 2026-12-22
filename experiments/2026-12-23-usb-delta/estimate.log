@@ -1,0 +1,10 @@
+=== RUN   TestDevDeltaPlan
+--- PASS: TestDevDeltaPlan (0.00s)
+=== RUN   TestDevDeltaModels
+RESTORED iso-direct-vocab bytes=290107570 matched_frames=339 matching=290107570 retained=290107570 ranges=1 usb=0 reduction=100.000% check_ms=342 sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306
+RESTORED small-direct-vocab bytes=298149068 matched_frames=229 matching=176855525 retained=176852959 ranges=51 usb=121296109 reduction=59.317% check_ms=283 sha256=e8601805f18efa2f53228e7f38d33826546aa62406e0f46d40bcbf853c7bd653
+RESTORED context-direct-vocab bytes=299979436 matched_frames=211 matching=150525411 retained=150522845 ranges=50 usb=149456591 reduction=50.178% check_ms=301 sha256=208d2ce78e8ce9766d5fe1ed0e6ebf1f63caf05ffdc899556bcdb06ee2fa639d
+RESTORED block-vocab bytes=299978718 matched_frames=133 matching=103020582 retained=102941036 ranges=31 usb=197037682 reduction=34.316% check_ms=265 sha256=7b08d141eecc2f48de30dbf0a76bb78b6183794b51a294663fde68924b1e9854
+--- PASS: TestDevDeltaModels (2.12s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	2.627s

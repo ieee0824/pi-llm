@@ -1,0 +1,15 @@
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+PASS boot_missing
+PASS boot_corrupt
+PASS line_endings=3
+PASS invalid_requests=6 tokenizers=5
+PASS decoded_frames=339/339
+--- PASS: TestSaraSD (169.56s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	169.981s
+--- PASS: TestSaraSD (247.80s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	248.061s
+--- PASS: TestSaraSD (109.28s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	109.559s

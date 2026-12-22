@@ -1,0 +1,7 @@
+bash experiments/2026-12-22-sarashina-mixed/build.sh "../fmatrix" zero
+ok  	fmatrix/cmd/mix	0.506s
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+prepack direct=false possible=true packed=265 unchanged=74 codes=661913600 scales=7931904 spill=80077824 low_end=310378304 high_bytes=59807104 crc=f68d9245
+prepack direct=true possible=true packed=265 unchanged=74 codes=661913600 scales=7931904 spill=81508352 low_end=310373568 high_bytes=61242368 crc=e6d9b407
+SFM2 sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 crc32=96b9bf49 bytes=290107570 range=[0x5000000,0x164ab0b2) frames=339
+max_rss_bytes=37994496

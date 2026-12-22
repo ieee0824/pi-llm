@@ -68,7 +68,7 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
-		if f[2] == "sara-v1" {
+		if f[2] == "sara-v1" || devProtocol(f[2]) {
 			return "sara", nil
 		}
 		if f[2] == "prompt-v2" && f[3] == "pixel-w2" {
@@ -231,8 +231,8 @@ func usb(a []string) error {
 			length = n
 			a = a[1:]
 		case "--sara-mode":
-			if len(a) == 0 || saraMode != "" || len(a[0]) != 1 || !strings.Contains("ABCDEF", a[0]) {
-				return fmt.Errorf("--sara-mode requires A, B, C, D, E or F")
+			if len(a) == 0 || saraMode != "" || len(a[0]) != 1 || !strings.Contains(saraModes, a[0]) {
+				return fmt.Errorf("--sara-mode requires one mode A through N")
 			}
 			saraMode, a = a[0], a[1:]
 		case "--ask", "--port":
@@ -288,17 +288,7 @@ func usb(a []string) error {
 	} else if mode == "" {
 		mode = "r"
 	}
-	if port == "" {
-		data, e := exec.Command("/usr/sbin/ioreg", "-a", "-l", "-r", "-n", "Pi-LLM").Output()
-		if e != nil {
-			return e
-		}
-		port, e = portFrom(data)
-		if e != nil {
-			return e
-		}
-	}
-	return withPort(port, func(rw io.ReadWriter) error {
+	return withPiPort(port, func(rw io.ReadWriter) error {
 		d := device{rw, bufio.NewReaderSize(rw, 16384)}
 		if mode == "check" {
 			return checkStories(&d, "build")
@@ -345,6 +335,20 @@ func usb(a []string) error {
 		}
 		return d.stream(req, os.Stdout)
 	})
+}
+
+func withPiPort(port string, fn func(io.ReadWriter) error) error {
+	if port == "" {
+		data, err := exec.Command("/usr/sbin/ioreg", "-a", "-l", "-r", "-n", "Pi-LLM").Output()
+		if err != nil {
+			return err
+		}
+		port, err = portFrom(data)
+		if err != nil {
+			return err
+		}
+	}
+	return withPort(port, fn)
 }
 
 func (d *device) upload(path, recall, ready string) error {

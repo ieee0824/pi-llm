@@ -1,0 +1,6 @@
+=== RUN   TestSimBankDeterminism
+workers=1 low=4d3abb9303e8c12561d592e4ede3aa76ef7a7ae3b2ccb16835e5e04cce025c18 high=caefceb330d32b78783d14649a69b039833683608abe41c3e835d58623e5861a crc=e6d9b407
+workers=4 low=4d3abb9303e8c12561d592e4ede3aa76ef7a7ae3b2ccb16835e5e04cce025c18 high=caefceb330d32b78783d14649a69b039833683608abe41c3e835d58623e5861a crc=e6d9b407
+--- PASS: TestSimBankDeterminism (32.84s)
+PASS
+ok  	fmatrix/cmd/mix	34.333s
