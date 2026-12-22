@@ -1,0 +1,478 @@
+TRIAL 0 Y "博物館の大きな扉を開けると"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 11860 22286 90944 3123 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE Y 1 frames=265 unpack=53282 embed=3719 cpu=0 prep=91127 wait=840390 collect=82324 gpu_lo=888993 gpu_hi=890575 overlap_lo=48421 overlap_hi=49957 calls=265 ahead=264 v3d=300000000 gate=173151
+TOKEN 1 11860 4170457a 1714 4133e2ea 1360457
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 2 frames=265 unpack=56040 embed=447 cpu=0 prep=17226 wait=214803 collect=14814 gpu_lo=257350 gpu_hi=271115 overlap_lo=42402 overlap_hi=56070 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 2 22286 419a52c8 38536 41756b5b 1718182
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 3 frames=265 unpack=56586 embed=995 cpu=0 prep=17263 wait=214889 collect=14819 gpu_lo=257448 gpu_hi=271229 overlap_lo=42416 overlap_hi=56087 calls=265 ahead=264 v3d=300000000 gate=24611
+TOKEN 3 90944 41910e7d 14344 418e9971 2077880
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 4 frames=265 unpack=55736 embed=208 cpu=0 prep=17238 wait=214768 collect=14830 gpu_lo=257296 gpu_hi=271043 overlap_lo=42358 overlap_hi=56010 calls=265 ahead=264 v3d=300000000 gate=24625
+TOKEN 4 577 418967b7 3123 41762cda 2437943
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 5 frames=265 unpack=55960 embed=340 cpu=0 prep=17212 wait=214542 collect=14825 gpu_lo=257144 gpu_hi=270905 overlap_lo=42470 overlap_hi=56113 calls=265 ahead=264 v3d=300000000 gate=24614
+TOKEN 5 7582 419161d8 2413 416a50d7 2799354
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 6 frames=265 unpack=56635 embed=1019 cpu=0 prep=17254 wait=214879 collect=14821 gpu_lo=257454 gpu_hi=271233 overlap_lo=42440 overlap_hi=56098 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 6 275 41ade842 599 41575e7d 3163100
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 7 frames=265 unpack=56020 embed=458 cpu=0 prep=17305 wait=214722 collect=14820 gpu_lo=257297 gpu_hi=271069 overlap_lo=42400 overlap_hi=56047 calls=265 ahead=264 v3d=300000000 gate=24614
+TOKEN 7 5986 413d142b 20313 4139aef3 3527471
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 8 frames=265 unpack=55892 embed=336 cpu=0 prep=17265 wait=214773 collect=14812 gpu_lo=257145 gpu_hi=271074 overlap_lo=42223 overlap_hi=56040 calls=265 ahead=264 v3d=300000000 gate=24613
+TOKEN 8 4457 4121e7ec 501 411c8b53 3893075
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 9 frames=265 unpack=56314 embed=735 cpu=0 prep=17256 wait=214619 collect=14806 gpu_lo=257158 gpu_hi=270931 overlap_lo=42409 overlap_hi=56067 calls=265 ahead=264 v3d=300000000 gate=24608
+TOKEN 9 317 4177201b 345 41531a0a 4260279
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 10 frames=265 unpack=56676 embed=1070 cpu=0 prep=17262 wait=214603 collect=14804 gpu_lo=257154 gpu_hi=270939 overlap_lo=42401 overlap_hi=56076 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 10 3374 4142fa25 17065 41341831 4629203
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 11 frames=265 unpack=56709 embed=1141 cpu=0 prep=17282 wait=214724 collect=14799 gpu_lo=257257 gpu_hi=271045 overlap_lo=42390 overlap_hi=56049 calls=265 ahead=264 v3d=300000000 gate=24616
+TOKEN 11 291 4160ed03 43027 41485c12 4999638
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 12 frames=265 unpack=56110 embed=463 cpu=0 prep=17276 wait=214659 collect=14810 gpu_lo=257288 gpu_hi=271065 overlap_lo=42473 overlap_hi=56140 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 12 57834 4120f420 10183 4119a82f 5370807
+TEXT 博物館の大きな扉を開けた瞬間、あなたは歴史と文化の深み
+STATS tokens=12 eos=0 first_us=1360457 decode_us=4010350 total_us=5370807 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=52996 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=1360457 decode_us=4010350 total_us=5370807 wall_first_us=1361082 wall_us=5376694 tok_s=2.74290 text="博物館の大きな扉を開けた瞬間、あなたは歴史と文化の深み"
+TRIAL 0 Y "昨日買ったばかりのノートに、最初に書いたのは"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5347 9773 19402 5591 320 275 6817 9837 753 2 8
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=55715 embed=6350 cpu=0 prep=154932 wait=1263487 collect=140704 gpu_lo=1313472 gpu_hi=1313526 overlap_lo=49766 overlap_hi=49766 calls=265 ahead=264 v3d=300000000 gate=297557
+TOKEN 1 5347 417cee36 313 41611a65 2146034
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=55979 embed=394 cpu=0 prep=17227 wait=214790 collect=14832 gpu_lo=257369 gpu_hi=271127 overlap_lo=42434 overlap_hi=56081 calls=265 ahead=264 v3d=300000000 gate=24616
+TOKEN 2 9773 4192fef2 13705 418118ba 2510383
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=56645 embed=956 cpu=0 prep=17230 wait=214778 collect=14814 gpu_lo=257423 gpu_hi=271208 overlap_lo=42483 overlap_hi=56161 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 3 19402 41afdfb5 3645 419483d9 2876719
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=56469 embed=785 cpu=0 prep=17254 wait=215109 collect=14815 gpu_lo=257549 gpu_hi=271518 overlap_lo=42297 overlap_hi=56152 calls=265 ahead=264 v3d=300000000 gate=24618
+TOKEN 4 5591 41a62e1a 1446 417f01f2 3244572
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=56246 embed=627 cpu=0 prep=17247 wait=214838 collect=14817 gpu_lo=257223 gpu_hi=271220 overlap_lo=42244 overlap_hi=56122 calls=265 ahead=264 v3d=300000000 gate=24615
+TOKEN 5 320 4196c6ca 60181 414cbfad 3613316
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=55881 embed=264 cpu=0 prep=17246 wait=214814 collect=14807 gpu_lo=257404 gpu_hi=271175 overlap_lo=42457 overlap_hi=56104 calls=265 ahead=264 v3d=300000000 gate=24625
+TOKEN 6 6817 41921331 275 4186fa8d 3983028
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=55879 embed=276 cpu=0 prep=17256 wait=214645 collect=14816 gpu_lo=257223 gpu_hi=270992 overlap_lo=42424 overlap_hi=56080 calls=265 ahead=264 v3d=300000000 gate=24612
+TOKEN 7 9837 41a9049a 32667 417cbcff 4353894
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=56574 embed=962 cpu=0 prep=17267 wait=214663 collect=14823 gpu_lo=257246 gpu_hi=271014 overlap_lo=42427 overlap_hi=56079 calls=265 ahead=264 v3d=300000000 gate=24628
+TOKEN 8 753 41900b08 291 4163eb15 4726842
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 9 frames=265 unpack=55958 embed=340 cpu=0 prep=17251 wait=214635 collect=14811 gpu_lo=257212 gpu_hi=270976 overlap_lo=42437 overlap_hi=56103 calls=265 ahead=264 v3d=300000000 gate=24612
+TOKEN 9 275 419376c6 599 414841f9 5100439
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 10 frames=265 unpack=56091 embed=456 cpu=0 prep=17257 wait=214774 collect=14826 gpu_lo=257333 gpu_hi=271125 overlap_lo=42413 overlap_hi=56095 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 10 2297 414787fc 5942 413d322d 5475669
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 11 frames=265 unpack=56399 embed=835 cpu=0 prep=17273 wait=214607 collect=14800 gpu_lo=257136 gpu_hi=270927 overlap_lo=42381 overlap_hi=56057 calls=265 ahead=264 v3d=300000000 gate=24617
+TOKEN 11 1446 41391050 3068 41331a78 5852421
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 12 frames=265 unpack=56241 embed=650 cpu=0 prep=17301 wait=214622 collect=14808 gpu_lo=257201 gpu_hi=271012 overlap_lo=42401 overlap_hi=56091 calls=265 ahead=264 v3d=300000000 gate=24618
+TOKEN 12 6151 413cca16 69127 412fc1e1 6230441
+TEXT 昨日買ったばかりのノートに最初に書いたのは、あなたの新しい一日
+STATS tokens=12 eos=0 first_us=2146034 decode_us=4084407 total_us=6230441 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=53533 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=2146034 decode_us=4084407 total_us=6230441 wall_first_us=2146931 wall_us=6236321 tok_s=2.69317 text="昨日買ったばかりのノートに最初に書いたのは、あなたの新しい一日"
+TRIAL 0 Y "船で小さな島に渡ったとき、乗り場の近くで"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3606 311 3551 1598 320 76200 2761 275 56392 66067 2 8
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 1 frames=265 unpack=63299 embed=8185 cpu=0 prep=172534 wait=1932083 collect=152559 gpu_lo=1987894 gpu_hi=1987935 overlap_lo=55588 overlap_hi=55588 calls=265 ahead=264 v3d=300000000 gate=322405
+TOKEN 1 3606 4164d29d 3551 41603e29 2903298
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 2 frames=265 unpack=56232 embed=650 cpu=0 prep=17269 wait=214701 collect=14814 gpu_lo=257243 gpu_hi=271034 overlap_lo=42379 overlap_hi=56055 calls=265 ahead=264 v3d=300000000 gate=24615
+TOKEN 2 311 4194a87a 14343 4145f628 3269230
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 3 frames=265 unpack=56370 embed=705 cpu=0 prep=17284 wait=214725 collect=14805 gpu_lo=257350 gpu_hi=271143 overlap_lo=42467 overlap_hi=56145 calls=265 ahead=264 v3d=300000000 gate=24613
+TOKEN 3 3551 41a6ed93 1598 417eed2e 3636644
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 4 frames=265 unpack=56757 embed=1207 cpu=0 prep=17255 wait=214831 collect=14818 gpu_lo=257340 gpu_hi=271114 overlap_lo=42365 overlap_hi=56019 calls=265 ahead=264 v3d=300000000 gate=24622
+TOKEN 4 1598 41b894b5 19072 418b685c 4005873
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 5 frames=265 unpack=56784 embed=1142 cpu=0 prep=17266 wait=214829 collect=14823 gpu_lo=257248 gpu_hi=271206 overlap_lo=42271 overlap_hi=56116 calls=265 ahead=264 v3d=300000000 gate=24624
+TOKEN 5 320 4190275f 74780 415f71c6 4376480
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 6 frames=265 unpack=55931 embed=264 cpu=0 prep=17235 wait=214703 collect=14815 gpu_lo=257301 gpu_hi=271088 overlap_lo=42476 overlap_hi=56152 calls=265 ahead=264 v3d=300000000 gate=24612
+TOKEN 6 76200 4187d4db 74077 416659c7 4747479
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 7 frames=265 unpack=56286 embed=658 cpu=0 prep=17258 wait=214717 collect=14822 gpu_lo=257326 gpu_hi=271063 overlap_lo=42462 overlap_hi=56102 calls=265 ahead=264 v3d=300000000 gate=24609
+TOKEN 7 2761 419e7d87 1970 418cb8d5 5120217
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 8 frames=265 unpack=56409 embed=837 cpu=0 prep=17253 wait=214829 collect=14822 gpu_lo=257332 gpu_hi=271119 overlap_lo=42356 overlap_hi=56038 calls=265 ahead=264 v3d=300000000 gate=24605
+TOKEN 8 275 41c09798 599 418125bd 5494487
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 9 frames=265 unpack=56060 embed=455 cpu=0 prep=17256 wait=214865 collect=14816 gpu_lo=257388 gpu_hi=271182 overlap_lo=42417 overlap_hi=56088 calls=265 ahead=264 v3d=300000000 gate=24626
+TOKEN 9 56392 419b403a 7593 414bcc53 5869855
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 10 frames=265 unpack=56201 embed=662 cpu=0 prep=17255 wait=214838 collect=14807 gpu_lo=257351 gpu_hi=271126 overlap_lo=42371 overlap_hi=56027 calls=265 ahead=264 v3d=300000000 gate=24618
+TOKEN 10 66067 41967db3 48929 418f07fc 6246624
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 11 frames=265 unpack=55972 embed=387 cpu=0 prep=17238 wait=214718 collect=14812 gpu_lo=257259 gpu_hi=271014 overlap_lo=42410 overlap_hi=56055 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 11 302 416ca95c 74474 413b37eb 6624353
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 12 frames=265 unpack=56650 embed=1130 cpu=0 prep=17264 wait=214860 collect=14812 gpu_lo=257352 gpu_hi=271117 overlap_lo=42349 overlap_hi=56002 calls=265 ahead=264 v3d=300000000 gate=24621
+TOKEN 12 275 4169a24b 13803 415e6b81 7004324
+TEXT 船で小さな島に渡ったとき、乗り場の近くでは、
+STATS tokens=12 eos=0 first_us=2903298 decode_us=4101026 total_us=7004324 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=54072 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=2903298 decode_us=4101026 total_us=7004324 wall_first_us=2903876 wall_us=7010150 tok_s=2.68226 text="船で小さな島に渡ったとき、乗り場の近くでは、"
+TRIAL 0 Y "郵便局へ行くには、駅前の信号を右に曲がってから"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 20696 20384 471 275 53984 11479 315 43163 67882 362 2 8
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 1 frames=265 unpack=62532 embed=7554 cpu=0 prep=172560 wait=1933115 collect=152540 gpu_lo=1988770 gpu_hi=1988815 overlap_lo=55446 overlap_hi=55446 calls=265 ahead=264 v3d=300000000 gate=322434
+TOKEN 1 20696 418b0ae1 313 4143ba2c 2903625
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 2 frames=265 unpack=56250 embed=674 cpu=0 prep=17240 wait=214974 collect=14809 gpu_lo=257305 gpu_hi=271267 overlap_lo=42211 overlap_hi=56047 calls=265 ahead=264 v3d=300000000 gate=24616
+TOKEN 2 20384 4183a793 4716 417550c1 3269752
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 3 frames=265 unpack=55803 embed=208 cpu=0 prep=17239 wait=215034 collect=14795 gpu_lo=257377 gpu_hi=271335 overlap_lo=42234 overlap_hi=56068 calls=265 ahead=264 v3d=300000000 gate=24621
+TOKEN 3 471 4197a5ad 8664 418701a5 3636843
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 4 frames=265 unpack=56299 embed=712 cpu=0 prep=17256 wait=214855 collect=14803 gpu_lo=257380 gpu_hi=271161 overlap_lo=42406 overlap_hi=56065 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 4 275 41d3b98a 599 417a1bd4 4005599
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 5 frames=265 unpack=56013 embed=457 cpu=0 prep=17250 wait=214583 collect=14819 gpu_lo=256902 gpu_hi=270873 overlap_lo=42189 overlap_hi=56047 calls=265 ahead=264 v3d=300000000 gate=24617
+TOKEN 5 1795 418bdad9 53984 418b6b83 4375195
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 6 frames=265 unpack=56025 embed=469 cpu=0 prep=17255 wait=214764 collect=14806 gpu_lo=257267 gpu_hi=271047 overlap_lo=42385 overlap_hi=56047 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 6 10695 4186af27 53984 416d7776 4746344
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 7 frames=265 unpack=56208 embed=610 cpu=0 prep=17287 wait=214702 collect=14821 gpu_lo=257292 gpu_hi=271063 overlap_lo=42421 overlap_hi=56082 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 7 311 4163bdbc 1374 41586cbf 5119025
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 8 frames=265 unpack=56274 embed=705 cpu=0 prep=17247 wait=214721 collect=14813 gpu_lo=257263 gpu_hi=271039 overlap_lo=42410 overlap_hi=56067 calls=265 ahead=264 v3d=300000000 gate=24625
+TOKEN 8 11479 4164f64a 26205 41381a80 5493077
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 9 frames=265 unpack=56265 embed=616 cpu=0 prep=17261 wait=214726 collect=14807 gpu_lo=257320 gpu_hi=271102 overlap_lo=42464 overlap_hi=56137 calls=265 ahead=264 v3d=300000000 gate=24629
+TOKEN 9 315 416747a0 30734 4138b37d 5868459
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 10 frames=265 unpack=56537 embed=944 cpu=0 prep=17277 wait=214888 collect=14823 gpu_lo=257431 gpu_hi=271206 overlap_lo=42398 overlap_hi=56057 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 10 43163 41637dc3 23213 415f04f5 6245681
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 11 frames=265 unpack=56469 embed=828 cpu=0 prep=17258 wait=214833 collect=14811 gpu_lo=257419 gpu_hi=271208 overlap_lo=42458 overlap_hi=56141 calls=265 ahead=264 v3d=300000000 gate=24622
+TOKEN 11 67882 41ac3d0d 92431 4192478f 6624063
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 12 frames=265 unpack=56369 embed=783 cpu=0 prep=17264 wait=214995 collect=14806 gpu_lo=257504 gpu_hi=271299 overlap_lo=42384 overlap_hi=56061 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 12 1051 418ea709 7571 4144b0c3 7003860
+TEXT 郵便局へ行くには、まず駅前で信号を右に曲がってください
+STATS tokens=12 eos=0 first_us=2903625 decode_us=4100235 total_us=7003860 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=54072 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=2903625 decode_us=4100235 total_us=7003860 wall_first_us=2904352 wall_us=7009709 tok_s=2.68277 text="郵便局へ行くには、まず駅前で信号を右に曲がってください"
+TRIAL 0 Y "池の水面に映る雲を写真に撮ろうとしたら、"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5343 291 35493 73912 5086 315 46621 42649 28975 2422 275 2 8
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 1 frames=265 unpack=64343 embed=9624 cpu=0 prep=182157 wait=1932748 collect=163992 gpu_lo=1988176 gpu_hi=1988220 overlap_lo=55189 overlap_hi=55189 calls=265 ahead=264 v3d=300000000 gate=347197
+TOKEN 1 5343 416bfb33 35493 414e4535 2980253
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 2 frames=265 unpack=56608 embed=1078 cpu=0 prep=17300 wait=214696 collect=14813 gpu_lo=257046 gpu_hi=271018 overlap_lo=42162 overlap_hi=56020 calls=265 ahead=264 v3d=300000000 gate=24623
+TOKEN 2 291 41a2e735 19535 4157b658 3347896
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 3 frames=265 unpack=56085 embed=462 cpu=0 prep=17253 wait=214882 collect=14805 gpu_lo=257434 gpu_hi=271228 overlap_lo=42415 overlap_hi=56104 calls=265 ahead=264 v3d=300000000 gate=24622
+TOKEN 3 35493 41c1c907 31694 4168a261 3716501
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 4 frames=265 unpack=56195 embed=512 cpu=0 prep=17251 wait=214828 collect=14822 gpu_lo=257447 gpu_hi=271222 overlap_lo=42480 overlap_hi=56148 calls=265 ahead=264 v3d=300000000 gate=24624
+TOKEN 4 73912 41ad8109 320 41867dfb 4086484
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 5 frames=265 unpack=56175 embed=664 cpu=0 prep=17252 wait=214839 collect=14807 gpu_lo=257327 gpu_hi=271063 overlap_lo=42357 overlap_hi=55995 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 5 5086 41b000f5 27590 418bbdd9 4457824
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 6 frames=265 unpack=56545 embed=1020 cpu=0 prep=17274 wait=214809 collect=14804 gpu_lo=257335 gpu_hi=271105 overlap_lo=42381 overlap_hi=56027 calls=265 ahead=264 v3d=300000000 gate=24621
+TOKEN 6 315 418a76c4 302 41872fda 4830903
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 7 frames=265 unpack=56516 embed=948 cpu=0 prep=17301 wait=214928 collect=14818 gpu_lo=257511 gpu_hi=271280 overlap_lo=42410 overlap_hi=56051 calls=265 ahead=264 v3d=300000000 gate=24634
+TOKEN 7 46621 419654d4 1521 416490a8 5205428
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 8 frames=265 unpack=56525 embed=952 cpu=0 prep=17294 wait=215050 collect=14817 gpu_lo=257587 gpu_hi=271395 overlap_lo=42382 overlap_hi=56069 calls=265 ahead=264 v3d=300000000 gate=24626
+TOKEN 8 37714 418376e4 42649 417ef3c6 5581446
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 9 frames=265 unpack=55976 embed=328 cpu=0 prep=17275 wait=214738 collect=14811 gpu_lo=257327 gpu_hi=271107 overlap_lo=42434 overlap_hi=56102 calls=265 ahead=264 v3d=300000000 gate=24624
+TOKEN 9 8664 418a08c6 753 4183d56d 5957901
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 10 frames=265 unpack=56288 embed=673 cpu=0 prep=17243 wait=214845 collect=14806 gpu_lo=257238 gpu_hi=271184 overlap_lo=42273 overlap_hi=56104 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 10 275 41d5bd85 13803 417eb496 6336108
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 11 frames=265 unpack=55977 embed=458 cpu=0 prep=17250 wait=214998 collect=14818 gpu_lo=257474 gpu_hi=271262 overlap_lo=42349 overlap_hi=56023 calls=265 ahead=264 v3d=300000000 gate=24615
+TOKEN 11 13803 419463a5 14171 4186a527 6715580
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 12 frames=265 unpack=56457 embed=835 cpu=0 prep=17274 wait=214799 collect=14796 gpu_lo=257136 gpu_hi=271114 overlap_lo=42207 overlap_hi=56066 calls=265 ahead=264 v3d=300000000 gate=24621
+TOKEN 12 1346 417c48e6 6285 4173e716 7096590
+TEXT 池の水面に映る雲を写真に撮るためには、いくつかのポイント
+STATS tokens=12 eos=0 first_us=2980253 decode_us=4116337 total_us=7096590 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=55148 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=2980253 decode_us=4116337 total_us=7096590 wall_first_us=2980804 wall_us=7102454 tok_s=2.67228 text="池の水面に映る雲を写真に撮るためには、いくつかのポイント"
+TRIAL 0 Y "冷蔵庫に豆腐と卵とねぎが残っています。今夜のおかずを一品考えてください。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 11207 320 13704 317 6729 317 27763 306 48865 278 29011 66053 315 23129 6166 1051 278 2 8
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 1 frames=505 unpack=98458 embed=11629 cpu=0 prep=255918 wait=2061649 collect=232976 gpu_lo=2145788 gpu_hi=2149680 overlap_lo=83716 overlap_hi=87517 calls=505 ahead=503 v3d=300000000 gate=495599
+TOKEN 1 11207 4181e828 13704 415da0b1 3631994
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 2 frames=265 unpack=56208 embed=613 cpu=0 prep=17245 wait=214770 collect=14787 gpu_lo=257102 gpu_hi=271067 overlap_lo=42198 overlap_hi=56049 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 2 1374 41751aa7 320 416e2d36 4007312
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 3 frames=265 unpack=56811 embed=1142 cpu=0 prep=17288 wait=214641 collect=14814 gpu_lo=257289 gpu_hi=271059 overlap_lo=42486 overlap_hi=56136 calls=265 ahead=264 v3d=300000000 gate=24616
+TOKEN 3 13704 418308e0 6906 416dfc4f 4384565
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 4 frames=265 unpack=56261 embed=673 cpu=0 prep=17256 wait=214811 collect=14821 gpu_lo=257339 gpu_hi=271119 overlap_lo=42401 overlap_hi=56060 calls=265 ahead=264 v3d=300000000 gate=24620
+TOKEN 4 317 41900301 275 4188c612 4762719
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 5 frames=265 unpack=56664 embed=1068 cpu=0 prep=17292 wait=214846 collect=14803 gpu_lo=257427 gpu_hi=271193 overlap_lo=42433 overlap_hi=56087 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 5 6729 4187a92b 27763 416c2fa0 5142707
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 6 frames=265 unpack=56322 embed=728 cpu=0 prep=17258 wait=214562 collect=14826 gpu_lo=257126 gpu_hi=270891 overlap_lo=42408 overlap_hi=56067 calls=265 ahead=264 v3d=300000000 gate=24611
+TOKEN 6 275 41943736 317 4182fcf4 5523360
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE Y 7 frames=265 unpack=55959 embed=457 cpu=0 prep=17272 wait=214808 collect=14813 gpu_lo=257306 gpu_hi=271085 overlap_lo=42345 overlap_hi=56010 calls=265 ahead=264 v3d=300000000 gate=24616
+TOKEN 7 27763 41a31ab7 18194 41964c02 5905320
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE Y 8 frames=265 unpack=55940 embed=385 cpu=0 prep=17257 wait=214958 collect=14820 gpu_lo=257464 gpu_hi=271240 overlap_lo=42373 overlap_hi=56038 calls=265 ahead=264 v3d=300000000 gate=24619
+TOKEN 8 2161 41816580 3894 417fcf55 6288763
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 9 frames=265 unpack=55853 embed=340 cpu=0 prep=17259 wait=214790 collect=14808 gpu_lo=257247 gpu_hi=271017 overlap_lo=42327 overlap_hi=55986 calls=265 ahead=264 v3d=300000000 gate=24628
+TOKEN 9 275 41516c54 14971 413fe615 6673287
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 10 frames=265 unpack=55945 embed=456 cpu=0 prep=17296 wait=214937 collect=14818 gpu_lo=257236 gpu_hi=271206 overlap_lo=42126 overlap_hi=55974 calls=265 ahead=264 v3d=300000000 gate=24618
+TOKEN 10 14971 41473c2d 23129 41321ac2 7059457
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 11 frames=265 unpack=56269 embed=836 cpu=0 prep=17290 wait=214723 collect=14809 gpu_lo=257105 gpu_hi=270877 overlap_lo=42240 overlap_hi=55895 calls=265 ahead=264 v3d=300000000 gate=24631
+TOKEN 11 320 4165cbef 291 415e08e8 7447123
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 12 frames=265 unpack=55733 embed=264 cpu=0 prep=17265 wait=214951 collect=14822 gpu_lo=257190 gpu_hi=271174 overlap_lo=42093 overlap_hi=55965 calls=265 ahead=264 v3d=300000000 gate=24613
+TOKEN 12 23129 416aa653 313 412da93e 7835832
+TEXT 冷蔵庫にある豆腐と卵、ねぎを使って、夕食に一品
+STATS tokens=12 eos=0 first_us=3631994 decode_us=4203838 total_us=7835832 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=54610 flags=0 sd_mode=0 load_us=2120215
+[done]
+RESULT tokens=12 first_us=3631994 decode_us=4203838 total_us=7835832 wall_first_us=3632523 wall_us=7852052 tok_s=2.61666 text="冷蔵庫にある豆腐と卵、ねぎを使って、夕食に一品"

@@ -1,0 +1,41 @@
+make SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+SFM2 verified cached index sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 frames=339
+max_rss_bytes=9961472
+mkdir -p build/sarashina/dev/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev/target
+    Finished `release` profile [optimized] target(s) in 0.14s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -DSARA_EP0 -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev/kernel.map \
+	  build/sarashina/dev/start.o build/sarashina/dev/cache.o build/sarashina/dev/hal.o build/sarashina/dev/rans.o build/sarashina/dev/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev/kernel.elf build/sarashina/dev/boot/kernel.img
+llvm-size build/sarashina/dev/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3682304	     24	77879936	81562264	4dc8a98	build/sarashina/dev/kernel.elf
+SARA_SIM_BOOT_TEST=1 go test -buildvcs=false -count=1 -timeout 30m -v ./cmd/pillm -run '^TestDevSim(TotalBootTimes|CorruptPackedBank)$'
+=== RUN   TestDevSimTotalBootTimes
+INPUT 9 1791 31072 91101 278 2 8
+TOKEN 1 1791 4180e579 11410 4145284d
+TOKEN 2 31072 4194eeec 2855 414de022
+TOKEN 3 302 4199b253 42616 4146aba4
+TOKEN 4 1077 415bd121 275 414f7cd5
+TOKEN 5 355 4195b0da 317 414ed852
+TOKEN 6 278 41cd925d 297 4170aeb5
+RUN 1 A host_us=12006973 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=10196420 arm_verify_us=813471 matched_top2=12
+RUN 2 C host_us=3524726 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=810854 matched_top2=12
+RUN 3 C host_us=3461690 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=807985 matched_top2=12
+RUN 4 A host_us=11675917 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=9872696 arm_verify_us=823162 matched_top2=12
+RUN 5 A host_us=11914803 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=10122882 arm_verify_us=813196 matched_top2=12
+RUN 6 C host_us=3504456 image=37cafcaa model=96b9bf49 layout=q4x16 packed_crc=e6d9b407 arm_pack_us=0 arm_verify_us=817893 matched_top2=12
+MEDIAN A=11914803 C=3504456 reduction=70.59% speedup=3.400
+--- PASS: TestDevSimTotalBootTimes (144.72s)
+=== RUN   TestDevSimCorruptPackedBank
+PASS bit flip at high[61242367] rejected before ready: SARA ERROR pack-crc
+--- PASS: TestDevSimCorruptPackedBank (3.60s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	148.737s

@@ -1,0 +1,133 @@
+=== RUN   TestDevQEMU
+SARA SD 1
+SARA MODEL ready crc=c1e2d768 load_us=92182121
+source=sd image_crc=00000000 model_bytes=298149068 model_crc=c1e2d768 valid=true phase=idle kernel_at=0 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+mode=S gpu_checked=false arm_mib=448 layout=q4bits
+pack_us=10027276 verify_us=736930 low_bytes=310371584 high_bytes=62142464 packed_crc=7072c0e8
+pi-llm / sarashina2.2 SFM2
+ERROR wrong-layout
+[done]
+pi-llm / sarashina2.2 SFM2
+ERROR qpu-test-required
+[done]
+pi-llm / sarashina2.2 SFM2
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+PASS accelerated and row-padded CRC audit, no unverified GPU execution
+REJECT not-ready
+REJECT length
+REJECT length
+REJECT table
+REJECT range
+REJECT range
+REJECT sd-model
+PASS each wrong table CRC leaves the offset unchanged
+REJECT range
+REJECT range
+DEV error chunk-crc
+DEV error interrupted
+DEV error interrupted
+Pi-LLM ready sara-dev6 ready c1e2d768
+DEV info sd 00000000 11c564cc c1e2d768 1 kernel 0037e044 dab70f19 00000000 00000000
+CONTROL delayed raw bytes produced two unsolicited replies
+DEV error interrupted
+REJECT not-ready
+DEV error encoding
+DEV error encoding
+DEV error encoding
+PASS delayed quoted suffix ignored, invalid encodings refused, offset=0
+kernel bytes=64 resume=0
+REJECT not-ready
+kernel bytes=64 resume=0
+PASS corruption and timeout rejected
+DEV ok 00008000 kernel
+source=sd image_crc=00000000 model_bytes=298149068 model_crc=c1e2d768 valid=true phase=kernel kernel_at=32768 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3661892 resume=32768
+kernel retry=1 at=32768 reason="DEV error chunk-crc"
+kernel bytes=3661892 resume=32768
+kernel 3661892/3661892 100.00% elapsed=2.324s 0.226 MB/s sent=524378 reused=3104746
+model reused, 0 bytes sent
+waiting for packing
+source=ram image_crc=dab70f19 model_bytes=298149068 model_crc=c1e2d768 valid=true phase=idle kernel_at=0 model_at=0
+quoted=true
+stream=true
+sd_delta=true
+mode=S gpu_checked=false arm_mib=448 layout=q4bits
+pack_us=0 verify_us=715116 low_bytes=310371584 high_bytes=62142464 packed_crc=7072c0e8
+RAM ready
+PASS one quoted-block CRC error retried at the guest-confirmed offset
+PASS verifier checked original packed weights without converting again
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=929850 embed=1601 cpu=7919995 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 1 1791 417e1d88 5896 41441905 9219639
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=916763 embed=318 cpu=1545222 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 2 31072 419577e9 2855 413b9aa3 11744873
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=906913 embed=52 cpu=1516682 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 3 302 419679e1 685 4137dbb3 14231786
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=900793 embed=293 cpu=1512492 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 4 1077 41600e6b 313 414b2353 16708463
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=936542 embed=161 cpu=1575336 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 5 355 41951245 1132 4151efad 19290416
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=920507 embed=121 cpu=1545861 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295
+TOKEN 6 278 41d1b2a0 297 41667df0 21823799
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=9219639 decode_us=12604160 total_us=21823799 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=715553
+[done]
+RESULT tokens=6 first_us=9219639 decode_us=12604160 total_us=21823799 wall_first_us=9220989 wall_us=21825713 tok_s=0.39669 text="日本の首都は東京です。"
+PASS streamed CPU output matched all six IDs and the final text exactly once
+PASS RAM handoff, resume, inference and post-inference status
+--- PASS: TestDevQEMU (167.01s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	167.235s

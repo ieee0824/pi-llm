@@ -1,0 +1,12 @@
+wire_mode=Y build_labels=AC
+build=A first_collect_us=2354944 rest_collect_us=648311
+build=C first_collect_us=2355846 rest_collect_us=650016
+measured_clock_tolerance_ppm=10
+pair=1 first_reduction=-0.1084% decode_reduction=-0.4946%
+pair=2 first_reduction=-0.3637% decode_reduction=-0.8613%
+pair=3 first_reduction=-1.2248% decode_reduction=-2.1600%
+pair=4 first_reduction=-3.1920% decode_reduction=-3.7126%
+matched_pairs=4 matched_tokens=48 matched_top2_id_score=96
+build=A first_us=43732929 continuation_us=17501560 total_us=61234489 continuation_tok_s=2.514062
+build=C first_us=44753643 continuation_us=17834124 total_us=62587767 continuation_tok_s=2.467180
+first_reduction=-2.3340% continuation_reduction=-1.9002% overall_reduction=-2.2100%

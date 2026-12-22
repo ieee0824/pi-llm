@@ -1,0 +1,7 @@
+A n=12 first_us=92114783 decode_us=74585456 total_us=166700239 tokens=192 wall_first_us=92121961 wall_us=166771312 tps=2.41334 min=0 max=0
+A first mean_ms n=12 unpack=129.6838 prep=430.4420 wait=3717.6188 collect=382.2577 gpu_lo=3828.5104 gpu_hi=3829.3746 overlap_lo=110.4696 overlap_hi=111.2259 gate=0.0000 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=0.0000
+A rest mean_ms n=180 unpack=56.4080 prep=17.0252 wait=214.6506 collect=14.7713 gpu_lo=257.2440 gpu_hi=271.0993 overlap_lo=42.4748 overlap_hi=56.2179 gate=0.0000 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=0.0000
+B n=12 first_us=78519848 decode_us=66542968 total_us=145062816 tokens=192 wall_first_us=78527262 wall_us=145136590 tps=2.70502 min=6.47215 max=17.86967
+B first mean_ms n=12 unpack=74.1860 prep=434.0746 wait=3705.6672 collect=379.9388 gpu_lo=3761.9118 gpu_hi=3762.0248 overlap_lo=55.6379 overlap_hi=55.6379 gate=832.0596 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=848.1169
+B rest mean_ms n=180 unpack=31.1461 prep=17.4599 wait=233.4565 collect=14.6693 gpu_lo=259.0822 gpu_hi=264.8367 overlap_lo=25.3767 overlap_hi=31.0406 gate=24.9364 gate_async=0.0000 gate_lo=0.0000 gate_hi=0.0000 attention=31.7283
+A->B reduction first_us=14.7587% decode_us=10.7829% total_us=12.9798% wall_first_us=14.7573% wall_us=12.9727%

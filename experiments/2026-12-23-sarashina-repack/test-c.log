@@ -1,0 +1,43 @@
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 1.86s
+     Running unittests src/lib.rs (build/dev-usb/repack/test/release/build/sarashina-zero/f4a62dc44fdeca91/out/sarashina_zero-f4a62dc44fdeca91)
+
+running 28 tests
+test collect::tests::all_model_projections ... ok
+test collect::tests::finite_and_ordered ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test collect::tests::require_full_row_stripes ... ok
+test net::tests::exp_relative_error ... ok
+test net::tests::last_position_and_restart ... ok
+test net::tests::layout_is_complete ... ok
+critical=false slots=19 bytes=5324800 capacity=5324800 frames=[33, 131, 170, 177, 197, 213, 218, 221, 225, 237, 249, 261, 266, 283, 285, 311, 314, 315, 317]
+critical=true slots=20 bytes=5288960 capacity=5324800 frames=[26, 33, 170, 177, 197, 213, 218, 221, 225, 237, 249, 261, 266, 273, 283, 285, 297, 311, 314, 315]
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test prefix::tests::prefix_protocol ... ok
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+PASS 8/10/12 jobs, 32 row sizes, 265 frames x 16 batch sizes each
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::pack::worker_partitions ... ok
+PASS 65280 finite BF16 patterns, signed infinity and NaN class, lut=true
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+PASS 3965952 real scale bits across 265 packed frames
+PASS 102400 rows, 131072000 values, 180224 scales, 153900 index bytes
+test sfm::embed_index::tests::all_embedding_rows ... ok
+339/339 original tile CRCs; 265 packed, 24 pitches; low=310373568 high=61242368 crc=e6d9b407
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.25s
+

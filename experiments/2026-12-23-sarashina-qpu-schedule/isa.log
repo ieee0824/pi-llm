@@ -1,0 +1,206 @@
+=== RUN   TestQPU4
+=== RUN   TestQPU4/gemv4
+=== RUN   TestQPU4/gemv4/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4dual
+=== RUN   TestQPU4/gemv4dual/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4dual/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4dual/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4dual/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4dual/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4dual/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4pair
+=== RUN   TestQPU4/gemv4pair/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4pair/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4pair/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4pair/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4pair/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4pair/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n2_cut32
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n3_cut48
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n4_cut0
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n5_cut16
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n6_cut32
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n7_cut48
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n8_cut0
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n9_cut16
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n10_cut32
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n11_cut48
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n12_cut0
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n13_cut16
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n14_cut32
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n15_cut48
+=== RUN   TestQPU4/gemv4pair/48x160_g64_n16_cut0
+=== RUN   TestQPU4/gemv4look
+=== RUN   TestQPU4/gemv4look/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4look/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4look/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4look/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4look/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4look/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4lookpair
+=== RUN   TestQPU4/gemv4lookpair/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4lookpair/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4lookpair/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4lookpair/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n2_cut32
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n3_cut48
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n4_cut0
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n5_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n6_cut32
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n7_cut48
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n8_cut0
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n9_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n10_cut32
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n11_cut48
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n12_cut0
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n13_cut16
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n14_cut32
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n15_cut48
+=== RUN   TestQPU4/gemv4lookpair/48x160_g64_n16_cut0
+=== RUN   TestQPU4/gemv4quad
+=== RUN   TestQPU4/gemv4quad/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4quad/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4quad/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4quad/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4quad/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4quad/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n2_cut32
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n3_cut48
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n4_cut0
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n5_cut16
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n6_cut32
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n7_cut48
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n8_cut0
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n9_cut16
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n10_cut32
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n11_cut48
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n12_cut0
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n13_cut16
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n14_cut32
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n15_cut48
+=== RUN   TestQPU4/gemv4quad/48x160_g64_n16_cut0
+=== RUN   TestQPU4/gemv4slot
+=== RUN   TestQPU4/gemv4slot/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4slot/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4slot/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4slot/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4slot/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4slot/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4fold
+=== RUN   TestQPU4/gemv4fold/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4fold/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4fold/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4fold/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4fold/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4fold/48x4096_g320_n1_cut16
+--- PASS: TestQPU4 (1.50s)
+    --- PASS: TestQPU4/gemv4 (0.17s)
+        --- PASS: TestQPU4/gemv4/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4/48x4096_g512_n1_cut48 (0.03s)
+        --- PASS: TestQPU4/gemv4/32x1280_g32_n16_cut16 (0.09s)
+        --- PASS: TestQPU4/gemv4/48x4096_g320_n1_cut16 (0.03s)
+    --- PASS: TestQPU4/gemv4dual (0.16s)
+        --- PASS: TestQPU4/gemv4dual/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4dual/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4dual/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4dual/48x4096_g512_n1_cut48 (0.02s)
+        --- PASS: TestQPU4/gemv4dual/32x1280_g32_n16_cut16 (0.09s)
+        --- PASS: TestQPU4/gemv4dual/48x4096_g320_n1_cut16 (0.02s)
+    --- PASS: TestQPU4/gemv4pair (0.23s)
+        --- PASS: TestQPU4/gemv4pair/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4pair/48x4096_g512_n1_cut48 (0.03s)
+        --- PASS: TestQPU4/gemv4pair/32x1280_g32_n16_cut16 (0.06s)
+        --- PASS: TestQPU4/gemv4pair/48x4096_g320_n1_cut16 (0.04s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n2_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n3_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n4_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n5_cut16 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n6_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n7_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n8_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n9_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n10_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n11_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n12_cut0 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n13_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n14_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n15_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4pair/48x160_g64_n16_cut0 (0.01s)
+    --- PASS: TestQPU4/gemv4look (0.16s)
+        --- PASS: TestQPU4/gemv4look/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4look/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4look/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4look/48x4096_g512_n1_cut48 (0.03s)
+        --- PASS: TestQPU4/gemv4look/32x1280_g32_n16_cut16 (0.08s)
+        --- PASS: TestQPU4/gemv4look/48x4096_g320_n1_cut16 (0.02s)
+    --- PASS: TestQPU4/gemv4lookpair (0.23s)
+        --- PASS: TestQPU4/gemv4lookpair/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4lookpair/48x4096_g512_n1_cut48 (0.03s)
+        --- PASS: TestQPU4/gemv4lookpair/32x1280_g32_n16_cut16 (0.05s)
+        --- PASS: TestQPU4/gemv4lookpair/48x4096_g320_n1_cut16 (0.03s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n2_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n3_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n4_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n5_cut16 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n6_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n7_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n8_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n9_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n10_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n11_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n12_cut0 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n13_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n14_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n15_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4lookpair/48x160_g64_n16_cut0 (0.01s)
+    --- PASS: TestQPU4/gemv4quad (0.24s)
+        --- PASS: TestQPU4/gemv4quad/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x384_g512_n3_cut16 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4quad/48x4096_g512_n1_cut48 (0.05s)
+        --- PASS: TestQPU4/gemv4quad/32x1280_g32_n16_cut16 (0.04s)
+        --- PASS: TestQPU4/gemv4quad/48x4096_g320_n1_cut16 (0.05s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n2_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n3_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n4_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n5_cut16 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n6_cut32 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n7_cut48 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n8_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n9_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n10_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n11_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n12_cut0 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n13_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n14_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n15_cut48 (0.01s)
+        --- PASS: TestQPU4/gemv4quad/48x160_g64_n16_cut0 (0.01s)
+    --- PASS: TestQPU4/gemv4slot (0.15s)
+        --- PASS: TestQPU4/gemv4slot/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4slot/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4slot/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4slot/48x4096_g512_n1_cut48 (0.02s)
+        --- PASS: TestQPU4/gemv4slot/32x1280_g32_n16_cut16 (0.08s)
+        --- PASS: TestQPU4/gemv4slot/48x4096_g320_n1_cut16 (0.02s)
+    --- PASS: TestQPU4/gemv4fold (0.15s)
+        --- PASS: TestQPU4/gemv4fold/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4fold/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4fold/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4fold/48x4096_g512_n1_cut48 (0.02s)
+        --- PASS: TestQPU4/gemv4fold/32x1280_g32_n16_cut16 (0.08s)
+        --- PASS: TestQPU4/gemv4fold/48x4096_g320_n1_cut16 (0.02s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	1.936s

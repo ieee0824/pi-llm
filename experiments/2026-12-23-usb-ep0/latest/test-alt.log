@@ -1,0 +1,49 @@
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 3.74s
+     Running unittests src/lib.rs (build/dev-usb/latest/test/release/build/sarashina-zero/970c1819e87863f3/out/sarashina_zero-970c1819e87863f3)
+
+running 33 tests
+test collect::tests::require_full_row_stripes ... ok
+test collect::tests::all_model_projections ... ok
+test collect::tests::finite_and_ordered ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test net::tests::exp_relative_error ... ok
+test net::tests::layout_is_complete ... ok
+test prefix::tests::prefix_protocol ... ok
+test net::tests::last_position_and_restart ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test net::tests::every_history_element_round_trips ... ok
+critical=false slots=12 bytes=5324800 capacity=5324800 frames=[105, 213, 225, 249, 261, 283, 285, 295, 297, 311, 314, 315]
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+critical=true slots=12 bytes=5324800 capacity=5324800 frames=[105, 213, 225, 249, 261, 283, 285, 295, 297, 311, 314, 315]
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+additional slots=29 bytes=5322752 frames=[32, 33, 43, 137, 146, 153, 155, 158, 161, 165, 170, 173, 177, 185, 197, 201, 218, 221, 227, 235, 237, 239, 251, 254, 257, 263, 266, 317, 318]
+PASS 8/10/12 jobs, 32 row sizes, 265 frames x 16 batch sizes each
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::cache::tests::both_banks_preserve_embedding_row ... ok
+test sfm::pack::worker_partitions ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+PASS 65280 finite BF16 patterns, signed infinity and NaN class, lut=true
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+PASS 5409664 real scale bits across 265 packed frames
+PASS 102400 rows, 131072000 values, 196608 scales, 153900 index bytes
+test sfm::embed_index::tests::all_embedding_rows ... ok
+339/339 original tile CRCs; 265 packed, 24 pitches; low=310371584 high=62142464 crc=7072c0e8
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.41s
+

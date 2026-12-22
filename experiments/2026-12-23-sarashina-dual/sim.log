@@ -1,0 +1,32 @@
+=== RUN   TestQPU4
+=== RUN   TestQPU4/gemv4
+=== RUN   TestQPU4/gemv4/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4/48x4096_g320_n1_cut16
+=== RUN   TestQPU4/gemv4dual
+=== RUN   TestQPU4/gemv4dual/48x32_g32_n1_cut0
+=== RUN   TestQPU4/gemv4dual/48x384_g512_n3_cut16
+=== RUN   TestQPU4/gemv4dual/48x1280_g768_n3_cut32
+=== RUN   TestQPU4/gemv4dual/48x4096_g512_n1_cut48
+=== RUN   TestQPU4/gemv4dual/32x1280_g32_n16_cut16
+=== RUN   TestQPU4/gemv4dual/48x4096_g320_n1_cut16
+--- PASS: TestQPU4 (0.24s)
+    --- PASS: TestQPU4/gemv4 (0.12s)
+        --- PASS: TestQPU4/gemv4/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4/48x384_g512_n3_cut16 (0.01s)
+        --- PASS: TestQPU4/gemv4/48x1280_g768_n3_cut32 (0.02s)
+        --- PASS: TestQPU4/gemv4/48x4096_g512_n1_cut48 (0.02s)
+        --- PASS: TestQPU4/gemv4/32x1280_g32_n16_cut16 (0.06s)
+        --- PASS: TestQPU4/gemv4/48x4096_g320_n1_cut16 (0.02s)
+    --- PASS: TestQPU4/gemv4dual (0.11s)
+        --- PASS: TestQPU4/gemv4dual/48x32_g32_n1_cut0 (0.00s)
+        --- PASS: TestQPU4/gemv4dual/48x384_g512_n3_cut16 (0.00s)
+        --- PASS: TestQPU4/gemv4dual/48x1280_g768_n3_cut32 (0.01s)
+        --- PASS: TestQPU4/gemv4dual/48x4096_g512_n1_cut48 (0.02s)
+        --- PASS: TestQPU4/gemv4dual/32x1280_g32_n16_cut16 (0.06s)
+        --- PASS: TestQPU4/gemv4dual/48x4096_g320_n1_cut16 (0.02s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	0.714s

@@ -1,0 +1,165 @@
+TRIAL 0 I "水を加熱すると何に"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 18927 82054 317 1536 320 2 8
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE I 1 frames=265 unpack=2755145 embed=353328 cpu=0 prep=306702 wait=4569337 collect=164083 gpu_lo=6198382 gpu_hi=6206509 overlap_lo=1628853 overlap_hi=1636942 calls=265 ahead=264 v3d=300000000
+TOKEN 1 18927 4197464f 698 417671bf 8290581
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE I 2 frames=265 unpack=2326379 embed=114869 cpu=0 prep=204178 wait=358212 collect=25548 gpu_lo=966997 gpu_hi=999560 overlap_lo=608672 overlap_hi=641218 calls=265 ahead=264 v3d=300000000
+TOKEN 2 82054 41b4e84f 16102 419754aa 11283882
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE I 3 frames=265 unpack=2324015 embed=112126 cpu=0 prep=204186 wait=358533 collect=25539 gpu_lo=966639 gpu_hi=999121 overlap_lo=607973 overlap_hi=640430 calls=265 ahead=264 v3d=300000000
+TOKEN 3 317 41b6c4e6 9626 415c6db9 14277193
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE I 4 frames=265 unpack=2336999 embed=126531 cpu=0 prep=204183 wait=358137 collect=25556 gpu_lo=966450 gpu_hi=998920 overlap_lo=608176 overlap_hi=640628 calls=265 ahead=264 v3d=300000000
+TOKEN 4 275 41890c9d 599 414f9960 17285121
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE I 5 frames=265 unpack=2337812 embed=126536 cpu=0 prep=204207 wait=358082 collect=25539 gpu_lo=966133 gpu_hi=998744 overlap_lo=607929 overlap_hi=640523 calls=265 ahead=264 v3d=300000000
+TOKEN 5 46965 414ac22f 21690 414993d5 20295843
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE I 6 frames=265 unpack=2324201 embed=113147 cpu=0 prep=204200 wait=358112 collect=25547 gpu_lo=966803 gpu_hi=999355 overlap_lo=608553 overlap_hi=641084 calls=265 ahead=264 v3d=300000000
+TOKEN 6 625 41739e8f 431 415ace3a 23295075
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE I 7 frames=265 unpack=2337736 embed=126529 cpu=0 prep=204218 wait=358638 collect=25551 gpu_lo=967923 gpu_hi=999657 overlap_lo=609176 overlap_hi=640890 calls=265 ahead=264 v3d=300000000
+TOKEN 7 278 41d53eee 321 41624ae6 26310366
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE I 8 frames=265 unpack=2337468 embed=126505 cpu=0 prep=204203 wait=357843 collect=25539 gpu_lo=966048 gpu_hi=998538 overlap_lo=608103 overlap_hi=640571 calls=265 ahead=264 v3d=300000000
+TOKEN 8 46965 419d4756 975 4161bb7b 29326650
+TEXT 水を加熱すると、沸騰します。沸騰
+STATS tokens=8 eos=0 first_us=8290581 decode_us=21036069 total_us=29326650 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44388 flags=0 sd_mode=0 load_us=32342002
+[done]
+RESULT tokens=8 first_us=8290581 decode_us=21036069 total_us=29326650 wall_first_us=8291022 wall_us=29332284 tok_s=0.33276 text="水を加熱すると、沸騰します。沸騰"
+TRIAL 0 I "雪が降ると町の屋根は"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 98690 317 8888 8010 302 2 8
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE I 1 frames=265 unpack=2872287 embed=470422 cpu=0 prep=306690 wait=4565588 collect=164062 gpu_lo=6193178 gpu_hi=6201253 overlap_lo=1627430 overlap_hi=1635469 calls=265 ahead=264 v3d=300000000
+TOKEN 1 98690 41816ad8 40820 417486e5 8404043
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE I 2 frames=265 unpack=2322723 embed=111566 cpu=0 prep=204199 wait=358843 collect=25544 gpu_lo=965140 gpu_hi=998488 overlap_lo=606168 overlap_hi=639492 calls=265 ahead=264 v3d=300000000
+TOKEN 2 317 41a777c9 9626 414bd7f3 11394342
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE I 3 frames=265 unpack=2337505 embed=126549 cpu=0 prep=204207 wait=358010 collect=25546 gpu_lo=965812 gpu_hi=998405 overlap_lo=607654 overlap_hi=640230 calls=265 ahead=264 v3d=300000000
+TOKEN 3 275 4199436d 8888 41832f6c 14400651
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE I 4 frames=265 unpack=2337665 embed=126527 cpu=0 prep=204200 wait=358522 collect=25541 gpu_lo=966368 gpu_hi=998942 overlap_lo=607731 overlap_hi=640284 calls=265 ahead=264 v3d=300000000
+TOKEN 4 8888 4184b159 970 41619158 17409656
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE I 5 frames=265 unpack=2326836 embed=115947 cpu=0 prep=204218 wait=358058 collect=25546 gpu_lo=968368 gpu_hi=1000095 overlap_lo=610178 overlap_hi=641885 calls=265 ahead=264 v3d=300000000
+TOKEN 5 8010 4175dd32 87845 41674dfc 20409415
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE I 6 frames=265 unpack=2327716 embed=116566 cpu=0 prep=204195 wait=358283 collect=25547 gpu_lo=965946 gpu_hi=998490 overlap_lo=607540 overlap_hi=640059 calls=265 ahead=264 v3d=300000000
+TOKEN 6 302 418b4d5b 35924 4181b05e 23412351
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE I 7 frames=265 unpack=2337705 embed=126539 cpu=0 prep=204221 wait=357894 collect=25543 gpu_lo=967251 gpu_hi=999620 overlap_lo=609217 overlap_hi=641572 calls=265 ahead=264 v3d=300000000
+TOKEN 7 3275 413e897f 13277 4135458e 26426931
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE I 8 frames=265 unpack=2337340 embed=126552 cpu=0 prep=204227 wait=358368 collect=25540 gpu_lo=966599 gpu_hi=999117 overlap_lo=608089 overlap_hi=640584 calls=265 ahead=264 v3d=300000000
+TOKEN 8 36062 416ea11f 82834 4161c538 29443667
+TEXT 雪が降ると、町の屋根は雪下ろし
+STATS tokens=8 eos=0 first_us=8404043 decode_us=21039624 total_us=29443667 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44925 flags=0 sd_mode=0 load_us=32342002
+[done]
+RESULT tokens=8 first_us=8404043 decode_us=21039624 total_us=29443667 wall_first_us=8404510 wall_us=29449312 tok_s=0.33271 text="雪が降ると、町の屋根は雪下ろし"
+TRIAL 0 I "日本の通貨の名前は"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 12857 44219 2 8
+LAYER 6 6
+LAYER 6 12
+LAYER 6 18
+LAYER 6 24
+PROFILE I 1 frames=265 unpack=2725926 embed=355064 cpu=0 prep=276223 wait=3257655 collect=123966 gpu_lo=4707852 gpu_hi=4720556 overlap_lo=1450041 overlap_hi=1462713 calls=265 ahead=264 v3d=300000000
+TOKEN 1 1791 41833941 4876 414752eb 6746852
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE I 2 frames=265 unpack=2338339 embed=126553 cpu=0 prep=204177 wait=358184 collect=25542 gpu_lo=967608 gpu_hi=1000031 overlap_lo=609307 overlap_hi=641710 calls=265 ahead=264 v3d=300000000
+TOKEN 2 12857 41b851be 7477 41818828 9748031
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE I 3 frames=265 unpack=2326638 embed=115210 cpu=0 prep=204191 wait=358339 collect=25536 gpu_lo=965814 gpu_hi=999167 overlap_lo=607341 overlap_hi=640678 calls=265 ahead=264 v3d=300000000
+TOKEN 3 44219 41a11e90 302 4169a93b 12739673
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE I 4 frames=265 unpack=2324785 embed=113455 cpu=0 prep=204189 wait=358191 collect=25544 gpu_lo=966437 gpu_hi=998898 overlap_lo=608133 overlap_hi=640570 calls=265 ahead=264 v3d=300000000
+TOKEN 4 313 418e8764 27945 416535bc 15731349
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE I 5 frames=265 unpack=2337634 embed=126526 cpu=0 prep=204202 wait=357871 collect=25542 gpu_lo=967102 gpu_hi=998846 overlap_lo=609101 overlap_hi=640830 calls=265 ahead=264 v3d=300000000
+TOKEN 5 514 419430db 41818 41796496 18737641
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE I 6 frames=265 unpack=2337775 embed=126512 cpu=0 prep=204193 wait=357529 collect=25543 gpu_lo=963806 gpu_hi=997942 overlap_lo=606155 overlap_hi=640275 calls=265 ahead=264 v3d=300000000
+TOKEN 6 321 419fc0af 316 4196c770 21745743
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE I 7 frames=265 unpack=2337691 embed=126486 cpu=0 prep=204197 wait=357857 collect=25550 gpu_lo=965649 gpu_hi=998359 overlap_lo=607644 overlap_hi=640333 calls=265 ahead=264 v3d=300000000
+TOKEN 7 514 418c570b 18353 4186fc5f 24756163
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE I 8 frames=265 unpack=2337298 embed=126538 cpu=0 prep=204201 wait=358219 collect=25549 gpu_lo=966030 gpu_hi=998530 overlap_lo=607688 overlap_hi=640165 calls=265 ahead=264 v3d=300000000
+TOKEN 8 327 41488ff6 2154 4137713d 27768562
+TEXT 日本の通貨の名前は「円（円）
+STATS tokens=8 eos=0 first_us=6746852 decode_us=21021710 total_us=27768562 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44925 flags=0 sd_mode=0 load_us=32342002
+[done]
+RESULT tokens=8 first_us=6746852 decode_us=21021710 total_us=27768562 wall_first_us=6747359 wall_us=27774178 tok_s=0.33299 text="日本の通貨の名前は「円（円）"

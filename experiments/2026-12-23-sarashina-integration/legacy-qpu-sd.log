@@ -1,0 +1,42 @@
+make SARA_QPU=1 SARA_RECORD=1 sarashina-usb
+mkdir -p build/sarashina/qpu-sd/boot
+SARA_ASSETS="build/sarashina/zero/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features record \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/qpu-sd/target
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 1.62s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA  -c start.S -o build/sarashina/qpu-sd/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA  -c cache.S -o build/sarashina/qpu-sd/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_RECORD -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/qpu-sd/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard  -c ja/sarashina/rans.S -o build/sarashina/qpu-sd/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/qpu-sd/kernel.map \
+	  build/sarashina/qpu-sd/start.o build/sarashina/qpu-sd/cache.o build/sarashina/qpu-sd/hal.o build/sarashina/qpu-sd/rans.o build/sarashina/qpu-sd/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/qpu-sd/kernel.elf
+llvm-objcopy -O binary build/sarashina/qpu-sd/kernel.elf build/sarashina/qpu-sd/boot/kernel.img
+llvm-size build/sarashina/qpu-sd/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3205540	     24	77022608	80228172	4c82f4c	build/sarashina/qpu-sd/kernel.elf
+grep ' build/boot/' SHA256SUMS | shasum -a 256 -c -
+build/boot/LICENCE.broadcom: OK
+build/boot/bootcode.bin: OK
+build/boot/fixup.dat: OK
+build/boot/start.elf: OK
+cp build/boot/bootcode.bin build/boot/start.elf build/boot/fixup.dat build/boot/LICENCE.broadcom build/sarashina/qpu-sd/boot/
+cp build/sarashina/0.5b/LICENSE build/sarashina/qpu-sd/boot/LICENSE.sarashina
+(cat config.txt; echo 'initial_turbo=0') > build/sarashina/qpu-sd/boot/config.txt
+cp build/sarashina/mixed/iso-direct-vocab.sfm build/sarashina/qpu-sd/boot/model.sfm
+cmp build/sarashina/mixed/iso-direct-vocab.sfm build/sarashina/qpu-sd/boot/model.sfm
+SARA_SD_TEST=1 SARA_QPU_TEST=1 SARA_RECORD_TEST=1 go test -buildvcs=false -count=1 -v -timeout 25m ./cmd/pillm -run '^TestSaraSD$'
+=== RUN   TestSaraSD
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA SD FAIL fat 00000000
+SARA ERROR fat
+SARA SD 1
+Pi-LLM ready sara-v1 loading 00000000
+SARA MODEL ready crc=96b9bf49 load_us=109558571
+SARA REC start 3
+SARA REC failed qpu-init
+Pi-LLM ready sara-v1 ready 96b9bf49
+--- PASS: TestSaraSD (139.07s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	139.399s

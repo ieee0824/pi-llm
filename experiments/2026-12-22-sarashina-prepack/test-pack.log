@@ -1,0 +1,21 @@
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 1.50s
+     Running unittests src/lib.rs (build/sarashina/dev/target/release/build/sarashina-zero/dbf069dfcd67bb8d/out/sarashina_zero-dbf069dfcd67bb8d)
+
+running 12 tests
+test matmul::tests::exact_product_and_tail ... ok
+test net::tests::layout_is_complete ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test net::tests::exp_relative_error ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test net::tests::last_position_and_restart ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+339/339 original tile CRCs; 265 packed, 24 pitches; low=310378304 high=59807104 crc=f68d9245
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.87s
+

@@ -1,0 +1,132 @@
+=== RUN   TestDevSimReloadQEMU
+    dev_sim_test.go:189: QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+        QEMU ready  image=fa9eeeea model=96b9bf49 layout=q4x16
+        Macで配置済み  ARMで照合完了  crc=e6d9b407
+        入力受付まで 3.619 秒（Mac上の実時間）
+        1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+        生成は最大6トークン。/length 48 で長さを変更、/quit で終了できます。
+        /status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+        あなた > source=ram image_crc=fa9eeeea model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=761124 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        あなた > source=ram image_crc=fa9eeeea model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        plan only action=keep payload_usb_estimate=0 payload_usb_max=0
+        あなた > 入力 7トークンを処理中（CPU）
+        日本の首都は東京です。
+        first 8.231 s   decode 0.51118 tok/s   total 18.012 s
+        あなた > source=ram image_crc=fa9eeeea model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        plan only target_image=37cafcaa target_model=96b9bf49 target_layout=q4x16 resume=false
+        kernel bytes=3682356 resume=0 copy_estimate=3520790 usb_estimate=161566 usb_max=3682356
+        model bytes=290107570 source=ram resume=0 sd=0 usb=0
+        payload_usb_estimate=161566 payload_usb_max=3682356 before_framing=true
+        あなた > source=ram image_crc=fa9eeeea model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        kernel bytes=3682356 resume=0
+        kernel 3682356/3682356 100.00% elapsed=0.712s 0.227 MB/s sent=161566 reused=3520790
+        model reused, 0 bytes sent
+        waiting for packing
+        source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=877193 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        RAM ready
+        QEMU ready  image=37cafcaa model=96b9bf49 layout=q4x16
+        あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=877193 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        あなた > 入力 7トークンを処理中（CPU）
+        日本の首都は東京です。
+        first 8.040 s   decode 0.54088 tok/s   total 17.284 s
+        あなた > ビルドを確認できないため、現在のQEMUを使い続けます。wrong model length: need 298149068 bytes
+        あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=877193 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        あなた > 入力 7トークンを処理中（CPU）
+        冒頭の6トークンを再利用します。
+        日本の首都は東京です。
+        first 1.826 s   decode 0.53704 tok/s   total 11.137 s
+        あなた > 重みか配置が変わったため、新しいQEMUで検査してから切り替えます。
+        QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+        起動に失敗したため、元のQEMUで続けます。sim-pack (make sarashina-dev): fork/exec build/sarashina/zero/mix: no such file or directory
+        あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=877193 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        あなた > 入力 7トークンを処理中（CPU）
+        冒頭の6トークンを再利用します。
+        日本の首都は東京です。
+        first 1.847 s   decode 0.52026 tok/s   total 11.457 s
+        あなた > plan only action=restart-qemu image=ea5bf29e model=c1e2d768 layout=q4bits
+        あなた > 重みか配置が変わったため、新しいQEMUで検査してから切り替えます。
+        QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+        QEMU ready  image=ea5bf29e model=c1e2d768 layout=q4bits
+        Macで配置済み  ARMで照合完了  crc=7072c0e8
+        モデルの切り替えに 4.116 秒（Mac上の実時間）
+        あなた > source=ram image_crc=ea5bf29e model_bytes=298149068 model_crc=c1e2d768 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4bits
+        pack_us=0 verify_us=962332 low_bytes=310371584 high_bytes=62142464 packed_crc=7072c0e8
+        あなた > 入力 7トークンを処理中（CPU）
+        日本の首都は東京です。
+        first 9.253 s   decode 0.45912 tok/s   total 20.143 s
+        あなた > 重みか配置が変わったため、新しいQEMUで検査してから切り替えます。
+        QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+        QEMU ready  image=37cafcaa model=96b9bf49 layout=q4x16
+        Macで配置済み  ARMで照合完了  crc=e6d9b407
+        モデルの切り替えに 4.107 秒（Mac上の実時間）
+        あなた > source=ram image_crc=37cafcaa model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+        prefix_cache=true
+        extra_tables=true
+        quoted=true
+        stream=true
+        sd_delta=true
+        mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+        pack_us=0 verify_us=961228 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+        あなた > 入力 7トークンを処理中（CPU）
+        日本の首都は東京です。
+        first 9.261 s   decode 0.46988 tok/s   total 19.902 s
+        あなた > 
+--- PASS: TestDevSimReloadQEMU (111.98s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	112.248s

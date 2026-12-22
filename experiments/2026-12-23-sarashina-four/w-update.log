@@ -1,0 +1,19 @@
+source=ram image_crc=6e16758a model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3656772 resume=0
+kernel 3656772/3656772 100.00% elapsed=0.279s 0.488 MB/s sent=135982 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=71d5ee12 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=W gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2109295 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=3176408

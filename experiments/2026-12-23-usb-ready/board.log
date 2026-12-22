@@ -1,0 +1,376 @@
+=== RUN   TestDevReadyBoard
+COLUMNS trial condition interval_us update_us activation_us pings verify_us
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.295s 0.495 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107370 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 1 A 500000 3182080 2865961 6 2107370
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.297s 0.492 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107885 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 2 B 100000 2928766 2603257 23 2107885
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.297s 0.492 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108035 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 3 C 50000 2926282 2599863 44 2108035
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.296s 0.494 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108135 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 4 B 100000 2926636 2602694 23 2108135
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.295s 0.496 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107810 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 5 C 50000 2929578 2607479 44 2107810
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.294s 0.497 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107740 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 6 A 500000 3193005 2867545 6 2107740
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.297s 0.492 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108089 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 7 C 50000 2931191 2605005 44 2108089
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.297s 0.493 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107935 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 8 A 500000 3191993 2865583 6 2107935
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.298s 0.491 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108188 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 9 B 100000 2935300 2610017 23 2108188
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.296s 0.494 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108580 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 10 C 50000 2929047 2604811 44 2108580
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.296s 0.494 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2108204 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 11 B 100000 2934056 2609305 23 2108204
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=3666992 resume=0
+kernel 3666992/3666992 100.00% elapsed=0.295s 0.495 MB/s sent=146202 reused=3520790
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=279ff63b model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=2107729 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+MEASURE 12 A 500000 3186728 2862328 6 2107729
+pi-llm / sarashina2.2 SFM2
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+pi-llm / sarashina2.2 SFM2
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2365
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=826
+CHECK frame=31 n=3 m=384 k=1280 g=384 gpu_us=2430
+CHECK frame=33 n=1 m=384 k=1280 g=128 gpu_us=818
+CHECK frame=35 n=3 m=384 k=4096 g=384 gpu_us=68891
+CHECK frame=36 n=1 m=384 k=384 g=384 gpu_us=104
+CHECK frame=39 n=3 m=384 k=1280 g=512 gpu_us=2424
+CHECK frame=40 n=1 m=384 k=1280 g=32 gpu_us=810
+CHECK frame=43 n=3 m=384 k=1280 g=768 gpu_us=2423
+CHECK frame=45 n=1 m=384 k=1280 g=320 gpu_us=818
+CHECK frame=47 n=3 m=384 k=4096 g=768 gpu_us=68267
+CHECK frame=48 n=1 m=384 k=384 g=768 gpu_us=106
+CHECK frame=71 n=3 m=384 k=4096 g=4096 gpu_us=68641
+CHECK frame=72 n=1 m=384 k=384 g=384 gpu_us=104
+CHECK frame=89 n=3 m=384 k=1280 g=256 gpu_us=2320
+CHECK frame=131 n=1 m=384 k=4096 g=512 gpu_us=22524
+CHECK frame=132 n=3 m=384 k=384 g=512 gpu_us=296
+CHECK frame=155 n=1 m=384 k=4096 g=320 gpu_us=22759
+CHECK frame=156 n=3 m=384 k=384 g=320 gpu_us=297
+CHECK frame=215 n=1 m=384 k=4096 g=256 gpu_us=22871
+CHECK frame=216 n=3 m=384 k=384 g=256 gpu_us=299
+CHECK frame=311 n=1 m=384 k=4096 g=32 gpu_us=23630
+CHECK frame=312 n=3 m=384 k=384 g=32 gpu_us=369
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2357
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=891
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2336
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=910
+CHECK frame=338 n=3 m=4096 k=1280 g=768 gpu_us=24714
+Q4CHECK 16 265
+Q4CHECK 32 265
+Q4CHECK 48 265
+Q4CHECK 64 265
+Q4CHECK 80 265
+Q4CHECK 96 265
+Q4CHECK 112 265
+Q4CHECK 128 265
+Q4CHECK 144 265
+Q4CHECK 160 265
+Q4CHECK 176 265
+Q4CHECK 192 265
+Q4CHECK 208 265
+Q4CHECK 224 265
+Q4CHECK 240 265
+Q4CHECK 256 265
+Q4CHECK 265 265
+PASS cases=28 values=33408 max_norm_e9=1581 v3d=300000000 pitch_cases=7 pitch_values=4992 direct_cases=265 direct_values=732928
+[done]
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE Y 1 frames=265 unpack=54350 embed=4591 cpu=0 prep=90512 wait=840721 collect=82275 gpu_lo=889464 gpu_hi=891048 overlap_lo=48592 overlap_hi=50133 calls=265 ahead=264 v3d=300000000
+TOKEN 1 1791 4180edfb 11410 41453e6c 1446393
+PIECE 1 1791 e697a5e69cace381ae
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 2 frames=265 unpack=57065 embed=1203 cpu=0 prep=16918 wait=214777 collect=14764 gpu_lo=257523 gpu_hi=271332 overlap_lo=42610 overlap_hi=56317 calls=265 ahead=264 v3d=300000000
+TOKEN 2 31072 4194dfc0 2855 414dd52e 1816931
+PIECE 2 31072 e9a696e983bd
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 3 frames=265 unpack=55970 embed=205 cpu=0 prep=16928 wait=214711 collect=14767 gpu_lo=257364 gpu_hi=271178 overlap_lo=42555 overlap_hi=56260 calls=265 ahead=264 v3d=300000000
+TOKEN 3 302 4199b71a 42616 4146a1ac 2187601
+PIECE 3 302 e381af
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 4 frames=265 unpack=57018 embed=1132 cpu=0 prep=16943 wait=214700 collect=14772 gpu_lo=257257 gpu_hi=271261 overlap_lo=42437 overlap_hi=56325 calls=265 ahead=264 v3d=300000000
+TOKEN 4 1077 415be804 275 414f7706 2560637
+PIECE 4 1077 e69db1e4baac
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 5 frames=265 unpack=56445 embed=592 cpu=0 prep=16963 wait=214534 collect=14759 gpu_lo=257072 gpu_hi=271068 overlap_lo=42431 overlap_hi=56312 calls=265 ahead=264 v3d=300000000
+TOKEN 5 355 4195b1b3 317 414ec751 2934301
+PIECE 5 355 e381a7e38199
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 6 frames=265 unpack=56316 embed=466 cpu=0 prep=16942 wait=214513 collect=14759 gpu_lo=257089 gpu_hi=271059 overlap_lo=42440 overlap_hi=56308 calls=265 ahead=264 v3d=300000000
+TOKEN 6 278 41cd8745 297 4170b4be 3309128
+PIECE 6 278 e38082
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=1446393 decode_us=1862735 total_us=3309128 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=2116545
+[done]
+RESULT tokens=6 first_us=1446393 decode_us=1862735 total_us=3309128 wall_first_us=1446849 wall_us=3315020 tok_s=2.68423 text="日本の首都は東京です。"
+--- PASS: TestDevReadyBoard (54.85s)
+PASS

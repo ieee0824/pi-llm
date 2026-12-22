@@ -1,0 +1,43 @@
+=== RUN   TestDevQEMU
+SARA SD 1
+SARA MODEL ready crc=96b9bf49 load_us=82999495
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+REJECT not-ready
+REJECT length
+REJECT length
+REJECT range
+REJECT range
+DEV error chunk-crc
+DEV error interrupted
+kernel bytes=64 resume=0
+REJECT not-ready
+kernel bytes=64 resume=0
+PASS corruption and timeout rejected
+DEV ok 00008000 kernel
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=kernel kernel_at=32768 model_at=0
+kernel bytes=3196736 resume=32768
+kernel 2719744/3196736 85.08% elapsed=10.077s 0.267 MB/s
+kernel 3196736/3196736 100.00% elapsed=11.882s 0.266 MB/s
+model reused, 0 bytes sent
+waiting for checking
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+RAM ready
+kernel bytes=3196736 resume=0
+kernel 2686976/3196736 84.05% elapsed=10.079s 0.267 MB/s
+kernel 3196736/3196736 100.00% elapsed=11.930s 0.268 MB/s
+DEV ok 00008000 model
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3196736 model_at=32768
+REJECT not-ready
+ERROR recovery
+[done]
+source=ram image_crc=9b233847 model_bytes=290107570 model_crc=96b9bf49 valid=false phase=model kernel_at=3196736 model_at=32768
+model bytes=298149068 resume=32768
+model 2818048/298149068 0.95% elapsed=10.098s 0.276 MB/s
+model 54788096/298149068 18.38% elapsed=201.155s 0.272 MB/s
+model 107839488/298149068 36.17% elapsed=402.263s 0.268 MB/s
+model 161677312/298149068 54.23% elapsed=603.632s 0.268 MB/s
+    dev_qemu_test.go:173: model at 216596480: device replied "DEV error interrupted"
+--- FAIL: TestDevQEMU (926.64s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	927.121s
+FAIL

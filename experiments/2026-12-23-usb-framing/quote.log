@@ -1,0 +1,9 @@
+=== RUN   TestDevQuote
+--- PASS: TestDevQuote (0.00s)
+=== RUN   TestDevQuoteModels
+file=build/sarashina/mixed/iso-direct-vocab.sfm body=290107570 quoted=293509239 overhead=1.17255%
+file=build/sarashina/mixed/small-direct-vocab.sfm body=298149068 quoted=301645367 overhead=1.17267%
+file=build/dev-usb/framing/quoted.img body=3657580 quoted=3675413 overhead=0.48756%
+--- PASS: TestDevQuoteModels (2.15s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	2.596s

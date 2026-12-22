@@ -1,0 +1,86 @@
+TRIAL 0 P "船が港を出ると、"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3606 306 7040 20858 3123 275 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE P 1 frames=265 unpack=138691 embed=4492 cpu=0 prep=121264 wait=2034379 collect=184168 gpu_lo=2158587 gpu_hi=2169154 overlap_lo=124018 overlap_hi=134547 calls=265 ahead=264 v3d=300000000
+TOKEN 1 3606 4175f523 48495 412b112e 3039346
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE P 2 frames=265 unpack=129127 embed=652 cpu=0 prep=16922 wait=328536 collect=25490 gpu_lo=391982 gpu_hi=457509 overlap_lo=63387 overlap_hi=128760 calls=265 ahead=264 v3d=300000000
+TOKEN 2 306 41a0b1d4 12264 4164c2b9 3620296
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE P 3 frames=265 unpack=128818 embed=401 cpu=0 prep=16899 wait=328004 collect=25471 gpu_lo=390356 gpu_hi=456897 overlap_lo=62322 overlap_hi=128715 calls=265 ahead=264 v3d=300000000
+TOKEN 3 7040 41b04351 37148 414bc9a2 4202431
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE P 4 frames=265 unpack=128780 embed=266 cpu=0 prep=16892 wait=329070 collect=25498 gpu_lo=392513 gpu_hi=458063 overlap_lo=63401 overlap_hi=128814 calls=265 ahead=264 v3d=300000000
+TOKEN 4 20858 419ac73e 77813 418aebac 4787613
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE P 5 frames=265 unpack=129190 embed=780 cpu=0 prep=16894 wait=327677 collect=25489 gpu_lo=391072 gpu_hi=456564 overlap_lo=63357 overlap_hi=128706 calls=265 ahead=264 v3d=300000000
+TOKEN 5 3123 419ec6b0 23889 415db579 5373912
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE P 6 frames=265 unpack=128869 embed=467 cpu=0 prep=16938 wait=328598 collect=25479 gpu_lo=392004 gpu_hi=457501 overlap_lo=63359 overlap_hi=128699 calls=265 ahead=264 v3d=300000000
+TOKEN 6 275 41a5e09c 599 4149b1f1 5962822
+TEXT 船が港を出ると、
+STATS tokens=6 eos=0 first_us=3039346 decode_us=2923476 total_us=5962822 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=48692 flags=0 sd_mode=0 load_us=38139290
+[done]
+RESULT tokens=6 first_us=3039346 decode_us=2923476 total_us=5962822 wall_first_us=3039779 wall_us=5968580 tok_s=1.71029 text="船が港を出ると、"
+TRIAL 0 P "鉛筆と消しゴムが"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 36595 317 59330 306 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE P 1 frames=265 unpack=137360 embed=3768 cpu=0 prep=93674 wait=1625386 collect=144067 gpu_lo=1741333 gpu_hi=1759512 overlap_lo=115801 overlap_hi=133936 calls=265 ahead=264 v3d=300000000
+TOKEN 1 36595 4197f5a1 34623 4178a6b1 2426014
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE P 2 frames=265 unpack=128815 embed=388 cpu=0 prep=16899 wait=328170 collect=25490 gpu_lo=391569 gpu_hi=457066 overlap_lo=63348 overlap_hi=128704 calls=265 ahead=264 v3d=300000000
+TOKEN 2 317 41a5bcaa 302 4177c989 3002163
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE P 3 frames=265 unpack=129519 embed=1075 cpu=0 prep=16926 wait=328897 collect=25471 gpu_lo=392344 gpu_hi=457851 overlap_lo=63386 overlap_hi=128751 calls=265 ahead=264 v3d=300000000
+TOKEN 3 59330 41ae34f5 34623 416bf1d8 3581883
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE P 4 frames=265 unpack=128783 embed=327 cpu=0 prep=16893 wait=329096 collect=25484 gpu_lo=392520 gpu_hi=458016 overlap_lo=63388 overlap_hi=128740 calls=265 ahead=264 v3d=300000000
+TOKEN 4 302 41a1eae9 275 418a23fa 4163000
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE P 5 frames=265 unpack=129548 embed=1131 cpu=0 prep=16905 wait=327938 collect=25493 gpu_lo=391349 gpu_hi=456867 overlap_lo=63349 overlap_hi=128717 calls=265 ahead=264 v3d=300000000
+TOKEN 5 275 41911eb0 9756 415c83a1 4745787
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE P 6 frames=265 unpack=128931 embed=456 cpu=0 prep=16891 wait=329048 collect=25480 gpu_lo=392447 gpu_hi=458000 overlap_lo=63370 overlap_hi=128781 calls=265 ahead=264 v3d=300000000
+TOKEN 6 9756 416e5899 4524 4161dd08 5331108
+TEXT 鉛筆と消しゴムは、どちらも
+STATS tokens=6 eos=0 first_us=2426014 decode_us=2905094 total_us=5331108 run_arm=999998000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=49230 flags=0 sd_mode=0 load_us=38139290
+[done]
+RESULT tokens=6 first_us=2426014 decode_us=2905094 total_us=5331108 wall_first_us=2426450 wall_us=5337189 tok_s=1.72111 text="鉛筆と消しゴムは、どちらも"

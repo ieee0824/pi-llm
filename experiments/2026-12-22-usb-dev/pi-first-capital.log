@@ -1,0 +1,19 @@
+TRIAL 0 E "日本の首都はどこですか。"
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE E 1 frames=265 unpack=18857508 embed=404856 cpu=0 prep=291336 wait=14651619 collect=164604 gpu_lo=18018024 gpu_hi=18063107 overlap_lo=3366266 overlap_hi=3411332 calls=265 ahead=264 v3d=299999000
+TOKEN 1 1791 4180edfb 11410 41453e6c 34390121
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE E 2 frames=265 unpack=18126901 embed=145282 cpu=0 prep=204114 wait=1562279 collect=31954 gpu_lo=2853345 gpu_hi=2913906 overlap_lo=1290972 overlap_hi=1351527 calls=265 ahead=264 v3d=299999000
+TOKEN 2 31072 4194dfc0 2855 414dd52e 54391598
+TEXT 日本の首都
+STATS tokens=2 eos=0 first_us=34390121 decode_us=20001477 total_us=54391598 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=40622 flags=0 sd_mode=1 load_us=68506289
+[done]
+RESULT tokens=2 first_us=34390121 decode_us=20001477 total_us=54391598 wall_first_us=34390528 wall_us=54397041 tok_s=0.05000 text="日本の首都"

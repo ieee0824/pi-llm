@@ -1,0 +1,13 @@
+=== RUN   TestDevSimProcessExit
+=== RUN   TestDevSimProcessExit/snapshot
+    dev_sim_exit_test.go:89: PASS terminated: child stopped, output reached EOF, no snapshots left
+=== RUN   TestDevSimProcessExit/prompt
+    dev_sim_exit_test.go:89: PASS interrupt: child stopped, output reached EOF, no snapshots left
+=== RUN   TestDevSimProcessExit/generating
+    dev_sim_exit_test.go:89: PASS interrupt: child stopped, output reached EOF, no snapshots left
+--- PASS: TestDevSimProcessExit (8.76s)
+    --- PASS: TestDevSimProcessExit/snapshot (0.91s)
+    --- PASS: TestDevSimProcessExit/prompt (3.84s)
+    --- PASS: TestDevSimProcessExit/generating (4.01s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	9.256s

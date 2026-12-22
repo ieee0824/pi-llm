@@ -1,0 +1,129 @@
+TRIAL 0 Y "日本の首都はどこですか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE Y 1 frames=265 unpack=32283 embed=4579 cpu=0 prep=91452 wait=860718 collect=81792 gpu_lo=889013 gpu_hi=889060 overlap_lo=28066 overlap_hi=28066 calls=265 ahead=264 v3d=300000000 attention=46989 gate=175912
+TOKEN 1 1791 4180edfb 11410 41453e6c 1353405
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 2 frames=265 unpack=31801 embed=1204 cpu=0 prep=17406 wait=233523 collect=14679 gpu_lo=259416 gpu_hi=265017 overlap_lo=25643 overlap_hi=31149 calls=265 ahead=264 v3d=300000000 attention=8709 gate=24937
+TOKEN 2 31072 4194dfc0 2855 414dd52e 1700713
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 3 frames=265 unpack=30813 embed=205 cpu=0 prep=17408 wait=233250 collect=14658 gpu_lo=258969 gpu_hi=264743 overlap_lo=25494 overlap_hi=31170 calls=265 ahead=264 v3d=300000000 attention=10017 gate=24940
+TOKEN 3 302 4199b71a 42616 4146a1ac 2048075
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 4 frames=265 unpack=31716 embed=1133 cpu=0 prep=17402 wait=233425 collect=14677 gpu_lo=259177 gpu_hi=264937 overlap_lo=25478 overlap_hi=31150 calls=265 ahead=264 v3d=300000000 attention=11365 gate=24935
+TOKEN 4 1077 415be804 275 414f7706 2397873
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 5 frames=265 unpack=31230 embed=590 cpu=0 prep=17413 wait=233377 collect=14667 gpu_lo=259160 gpu_hi=264926 overlap_lo=25537 overlap_hi=31223 calls=265 ahead=264 v3d=300000000 attention=12716 gate=24938
+TOKEN 5 355 4195b1b3 317 414ec751 2748539
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 6 frames=265 unpack=31034 embed=465 cpu=0 prep=17409 wait=233285 collect=14680 gpu_lo=258998 gpu_hi=264770 overlap_lo=25449 overlap_hi=31130 calls=265 ahead=264 v3d=300000000 attention=11315 gate=24937
+TOKEN 6 278 41cd8745 297 4170b4be 3097447
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=1353405 decode_us=1744042 total_us=3097447 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=49230 flags=0 sd_mode=0 load_us=1725031
+[done]
+RESULT tokens=6 first_us=1353405 decode_us=1744042 total_us=3097447 wall_first_us=1353901 wall_us=3103309 tok_s=2.86690 text="日本の首都は東京です。"
+TRIAL 0 Y "雪が降る季節といえば何ですか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 98690 6026 5482 1536 3341 278 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 1 frames=265 unpack=33146 embed=5364 cpu=0 prep=125933 wait=1283269 collect=104176 gpu_lo=1311683 gpu_hi=1311725 overlap_lo=28151 overlap_hi=28151 calls=265 ahead=264 v3d=300000000 attention=64391 gate=226537
+TOKEN 1 98690 415c24e1 3275 415970c1 1916449
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 2 frames=265 unpack=30878 embed=330 cpu=0 prep=17407 wait=233594 collect=14664 gpu_lo=259276 gpu_hi=265061 overlap_lo=25426 overlap_hi=31112 calls=265 ahead=264 v3d=300000000 attention=11360 gate=24934
+TOKEN 2 6026 41a01e5d 22577 4174ff92 2265536
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 3 frames=265 unpack=31392 embed=788 cpu=0 prep=17397 wait=233451 collect=14661 gpu_lo=259161 gpu_hi=264943 overlap_lo=25479 overlap_hi=31164 calls=265 ahead=264 v3d=300000000 attention=12714 gate=24934
+TOKEN 3 302 4196affe 5482 41961b35 2616362
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 4 frames=265 unpack=31622 embed=1127 cpu=0 prep=17411 wait=233254 collect=14672 gpu_lo=258886 gpu_hi=264659 overlap_lo=25388 overlap_hi=31070 calls=265 ahead=264 v3d=300000000 attention=11321 gate=24941
+TOKEN 4 275 4145e13d 1875 413629e7 2965857
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 5 frames=265 unpack=31010 embed=456 cpu=0 prep=17393 wait=233633 collect=14668 gpu_lo=259312 gpu_hi=265091 overlap_lo=25443 overlap_hi=31131 calls=265 ahead=264 v3d=300000000 attention=12677 gate=24937
+TOKEN 5 13277 41281df4 3850 4126ee02 3316453
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 6 frames=265 unpack=31552 embed=947 cpu=0 prep=17412 wait=233545 collect=14681 gpu_lo=259295 gpu_hi=265082 overlap_lo=25486 overlap_hi=31184 calls=265 ahead=264 v3d=300000000 attention=14015 gate=24935
+TOKEN 6 277 4146cb1a 3850 4141bdc2 3668893
+TEXT 雪が降る季節は、一般的に1
+STATS tokens=6 eos=0 first_us=1916449 decode_us=1752444 total_us=3668893 run_arm=999998000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=50843 flags=0 sd_mode=0 load_us=1725031
+[done]
+RESULT tokens=6 first_us=1916449 decode_us=1752444 total_us=3668893 wall_first_us=1917012 wall_us=3674701 tok_s=2.85316 text="雪が降る季節は、一般的に1"
+TRIAL 0 Y "富士山はどこの国にありますか。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 16628 302 93497 320 29032 278 2 8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 1 frames=265 unpack=33050 embed=5329 cpu=0 prep=125923 wait=1283442 collect=104187 gpu_lo=1311796 gpu_hi=1311833 overlap_lo=28078 overlap_hi=28078 calls=265 ahead=264 v3d=300000000 attention=64375 gate=226555
+TOKEN 1 16628 419d4749 1791 416196b5 1916463
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 2 frames=265 unpack=31004 embed=443 cpu=0 prep=17385 wait=233319 collect=14670 gpu_lo=259045 gpu_hi=264813 overlap_lo=25481 overlap_hi=31156 calls=265 ahead=264 v3d=300000000 attention=11368 gate=24932
+TOKEN 2 302 419cd3c2 42616 41807899 2265437
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 3 frames=265 unpack=31700 embed=1128 cpu=0 prep=17413 wait=233421 collect=14663 gpu_lo=259115 gpu_hi=264906 overlap_lo=25441 overlap_hi=31137 calls=265 ahead=264 v3d=300000000 attention=12718 gate=24939
+TOKEN 3 275 41555f66 16628 4135976b 2616556
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 4 frames=265 unpack=31104 embed=456 cpu=0 prep=17399 wait=233364 collect=14675 gpu_lo=259116 gpu_hi=264909 overlap_lo=25523 overlap_hi=31211 calls=265 ahead=264 v3d=300000000 attention=11322 gate=24939
+TOKEN 4 21568 41312431 16628 4129cea6 2965623
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 5 frames=265 unpack=30731 embed=208 cpu=0 prep=17412 wait=233216 collect=14668 gpu_lo=258881 gpu_hi=264642 overlap_lo=25424 overlap_hi=31094 calls=265 ahead=264 v3d=300000000 attention=12674 gate=24934
+TOKEN 5 317 416f870c 10387 414bc0f8 3315536
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 6 frames=265 unpack=31636 embed=1071 cpu=0 prep=17408 wait=233601 collect=14671 gpu_lo=259311 gpu_hi=265086 overlap_lo=25453 overlap_hi=31136 calls=265 ahead=264 v3d=300000000 attention=14012 gate=24940
+TOKEN 6 11282 4181f175 16628 41566750 3668092
+TEXT 富士山は、山梨県と静岡県
+STATS tokens=6 eos=0 first_us=1916463 decode_us=1751629 total_us=3668092 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=51382 flags=0 sd_mode=0 load_us=1725031
+[done]
+RESULT tokens=6 first_us=1916463 decode_us=1751629 total_us=3668092 wall_first_us=1917042 wall_us=3673906 tok_s=2.85449 text="富士山は、山梨県と静岡県"

@@ -1,0 +1,27 @@
+make: Nothing to be done for `cli'.
+make SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+build/sarashina/zero/mix dev-pack "build/sarashina/mixed/iso-direct-vocab.sfm"
+prepack direct=false possible=true packed=265 unchanged=74 codes=661913600 scales=7931904 spill=80077824 low_end=310378304 high_bytes=59807104 crc=f68d9245 min_bits=0
+prepack direct=true possible=true packed=265 unchanged=74 codes=661913600 scales=7931904 spill=81508352 low_end=310373568 high_bytes=61242368 crc=e6d9b407 min_bits=0
+prepack direct=true possible=true packed=265 unchanged=74 codes=661913600 scales=5948928 spill=79631360 low_end=310362304 high_bytes=59376640 crc=4f0df4be min_bits=4
+SFM2 sha256=a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306 crc32=96b9bf49 bytes=290107570 range=[0x5000000,0x164ab0b2) frames=339
+max_rss_bytes=43565056
+mkdir -p build/sarashina/dev/boot
+SARA_ASSETS="build/sarashina/dev/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked --features scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path ja/sarashina/Cargo.toml --release --target-dir build/sarashina/dev/target
+   Compiling sarashina-zero v0.1.0 (ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 2.44s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c start.S -o build/sarashina/dev/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARASHINA -DSARA_DEV -DSARA_PREPACK -DSARA_DIRECT -c cache.S -o build/sarashina/dev/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_QPU -DSARA_DEV -DSARA_PITCH -DSARA_PREPACK -DSARA_TMU_AHEAD -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_DUAL_Q4 -DSARA_PAIR_Q4 -DSARA_DIRECT -DSARA_EP0 -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c ja/sarashina/hal.c -o build/sarashina/dev/hal.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DSARA_EAGER -DSARA_PREPACK -DSARA_SCALE_WORDS -DSARA_PACK_LANES -DSARA_UNPACK4 -DSARA_UNPACK_PLD -DSARA_COLLECT_WORDS -DSARA_CRC_ARM=2 -c ja/sarashina/rans.S -o build/sarashina/dev/rans.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/sarashina/dev/kernel.map \
+	  build/sarashina/dev/start.o build/sarashina/dev/cache.o build/sarashina/dev/hal.o build/sarashina/dev/rans.o build/sarashina/dev/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/sarashina/dev/kernel.elf
+llvm-objcopy -O binary build/sarashina/dev/kernel.elf build/sarashina/dev/boot/kernel.img
+llvm-size build/sarashina/dev/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+3682304	     24	77879936	81562264	4dc8a98	build/sarashina/dev/kernel.elf
+PASS default 290107570 B and kernel restored byte for byte
+3931fd0cf83fc1def3d53e09a044d7a97d93e72100a7f12ba345ef3392ae9718  build/sarashina/dev/boot/kernel.img
+a90703bfdb67aa5abd88c9e0cab3beb405bcbc897110a9ba4580aa2d4fdc9306  build/sarashina/dev/boot/model.sfm

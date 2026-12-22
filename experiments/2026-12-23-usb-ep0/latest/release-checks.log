@@ -1,0 +1,133 @@
+go version go1.27.5 darwin/arm64
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+QEMU emulator version 11.1.2
+Copyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers
+--- Go (same CGO switch as the CLI) ---
+CGO_ENABLED=0 go test -buildvcs=false ./...
+?   	github.com/ieee0824/pi-llm/build/sarashina/qpu	[no test files]
+?   	github.com/ieee0824/pi-llm/build/yamanote-names	[no test files]
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	2.084s
+ok  	github.com/ieee0824/pi-llm/cmd/wmcompress	(cached)
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-fmatrix-review	(cached)
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-hundred-pi	[no test files]
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-qpu	(cached)
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-qpu/branches	[no test files]
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-qpu/journal	[no test files]
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-qpu/tiles	[no test files]
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-rans	[no test files]
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-stride	[no test files]
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-stride/pairs	(cached)
+?   	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-usb	[no test files]
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-usb-reload	(cached)
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	(cached)
+ok  	github.com/ieee0824/pi-llm/internal/prepare	(cached)
+ok  	github.com/ieee0824/pi-llm/internal/replay	(cached)
+ok  	github.com/ieee0824/pi-llm/internal/saralog	(cached)
+ok  	github.com/ieee0824/pi-llm/internal/train	5.874s
+--- Go vet ---
+--- ARM USB control requests and QPU input replay ---
+SARA_EP0_TEST=1 LD_LLD="/opt/homebrew/opt/lld@20/bin/ld.lld" go test -buildvcs=false -count=1 -v ./cmd/pillm -run '^TestDevEP0QEMU$'
+=== RUN   TestDevEP0QEMU
+=== RUN   TestDevEP0QEMU/before
+before ARM EP0 0=64 1=0 2=0 16=0 255=0
+before errors=0
+before END EP0
+=== RUN   TestDevEP0QEMU/retry
+retry ARM EP0 0=64 1=64 2=64 16=64 255=64
+retry FIFO 4845 4845 4845 4845
+retry errors=0
+retry END EP0
+--- PASS: TestDevEP0QEMU (1.93s)
+    --- PASS: TestDevEP0QEMU/before (0.39s)
+    --- PASS: TestDevEP0QEMU/retry (1.54s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	2.212s
+SARA_INPUT_TEST=1 LD_LLD="/opt/homebrew/opt/lld@20/bin/ld.lld" go test -buildvcs=false -count=1 -v ./cmd/pillm -run '^TestDevInputQEMU$'
+=== RUN   TestDevInputQEMU
+inputs 00000001 0005e100 00047900 00031100 00000000
+inputs 00000002 000b4500 0008ed00 00061d00 00000000
+inputs 00000003 00160d00 0011d500 000c3500 00000000
+inputs 00000004 00160d00 0011d500 000c3500 00000000
+inputs 00000005 0020d500 001abd00 00124d00 00000000
+inputs 00000006 0020d500 001abd00 00124d00 00000000
+inputs 00000007 002b9d00 0023a500 00186500 00000000
+inputs 00000008 002b9d00 0023a500 00186500 00000000
+inputs 00000009 00412d00 00357500 00249500 00000000
+inputs 0000000a 00412d00 00357500 00249500 00000000
+inputs 0000000b 00412d00 00357500 00249500 00000000
+inputs 0000000c 00412d00 00357500 00249500 00000000
+inputs 0000000d 0056bd00 00474500 0030c500 00000000
+inputs 0000000e 0056bd00 00474500 0030c500 00000000
+inputs 0000000f 0056bd00 00474500 0030c500 00000000
+inputs 00000010 0056bd00 00474500 0030c500 00000000
+inputs END
+batch,padded,baseline_words,within_matrix_words,within_group_words,error_count
+1,1,385280,293120,200960,0
+2,2,738560,584960,400640,0
+3,4,1445120,1168640,800000,0
+4,4,1445120,1168640,800000,0
+5,6,2151680,1752320,1199360,0
+6,6,2151680,1752320,1199360,0
+7,8,2858240,2336000,1598720,0
+8,8,2858240,2336000,1598720,0
+9,12,4271360,3503360,2397440,0
+10,12,4271360,3503360,2397440,0
+11,12,4271360,3503360,2397440,0
+12,12,4271360,3503360,2397440,0
+13,16,5684480,4670720,3196160,0
+14,16,5684480,4670720,3196160,0
+15,16,5684480,4670720,3196160,0
+16,16,5684480,4670720,3196160,0
+--- PASS: TestDevInputQEMU (1.78s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	2.048s
+--- Rust formatting and full 290 MB model ---
+features=scale-words,gate-4,attn-4,prefix-cache,pack-lanes,unpack-4,collect-words,scale-cache,scale-banks,sd-8,verify-arm,verify-pld
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests src/lib.rs (build/dev-usb/latest/test/release/build/sarashina-zero/d8af9681b36c0b03/out/sarashina_zero-d8af9681b36c0b03)
+
+running 33 tests
+test collect::tests::all_model_projections ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test collect::tests::require_full_row_stripes ... ok
+test collect::tests::finite_and_ordered ... ok
+test net::tests::layout_is_complete ... ok
+test net::tests::exp_relative_error ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test prefix::tests::prefix_protocol ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test net::tests::every_history_element_round_trips ... ok
+test net::tests::last_position_and_restart ... ok
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::cache::tests::both_banks_preserve_embedding_row ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::pack::worker_partitions ... ok
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test sfm::tests::crc ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+test sfm::embed_index::tests::all_embedding_rows ... ok
+test sfm::pack::tests::original_archive_all_banks ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.22s
+
+--- Artifacts and deployed build directory ---
+build/dev-usb/latest/y.img: OK
+build/dev-usb/latest/alt.img: OK
+build/dev-usb/sd-v1.img: OK
+build/dev-usb/repack/a.img: OK
+build/sarashina/mixed/iso-direct-vocab.sfm: OK
+build/sarashina/mixed/small-direct-vocab.sfm: OK
+PASS default firmware and model unchanged
