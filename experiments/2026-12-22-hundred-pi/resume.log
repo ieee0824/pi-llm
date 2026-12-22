@@ -1,0 +1,14 @@
+=== RUN   TestWM4OfflineSD
+    wm4_sd_test.go:129: WM4 SD armed
+    wm4_sd_test.go:129: wm4 id=2 logits=1836362576
+    wm4_sd_test.go:129: wm4 id=1 logits=1836362576
+    wm4_sd_test.go:129: wm4 id=4 logits=1222073096
+    wm4_sd_test.go:129: wm4 id=1 logits=4039466783
+    wm4_sd_test.go:129: wm4 id=3 logits=1222073096
+    wm4_sd_test.go:129: wm4 id=2 logits=4039466783
+    wm4_sd_test.go:129: WM4 SD verified
+    wm4_sd_test.go:135: WM4 SD not armed
+    wm4_sd_test.go:142: WM4 SD not armed
+--- PASS: TestWM4OfflineSD (43.61s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	44.006s

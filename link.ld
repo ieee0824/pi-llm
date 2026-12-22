@@ -4,6 +4,7 @@ SECTIONS {
     .text : { KEEP(*(.text.boot)) *(.text*) }
     .rodata : { *(.rodata*) }
     .data : { *(.data*) }
+    .wm4_bank : { *(.wm4_bank) }
     .bss (NOLOAD) : {
         . = ALIGN(4);
         __bss_start = .;
@@ -11,8 +12,12 @@ SECTIONS {
         . = ALIGN(4);
         __bss_end = .;
     }
-    ASSERT(__bss_end < (DEFINED(hundred_image) ? 0x7f00000 :
+    /* The USB build initializes the large workspace after enumeration starts. */
+    .sara_work (NOLOAD) : { *(.sara_work) }
+    __runtime_end = .;
+    ASSERT(__runtime_end < (DEFINED(__model_start) ? (__model_start - 0x100000) :
+           (DEFINED(hundred_image) ? 0x7f00000 :
            (DEFINED(pixel_w2_image) ? 0x2000000 :
-           (DEFINED(large_image) ? 0x1000000 : 0x400000))), "kernel exceeds identity-mapped RAM")
+           (DEFINED(large_image) ? 0x1000000 : 0x400000)))), "kernel exceeds identity-mapped RAM")
     /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) }
 }

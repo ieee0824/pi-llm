@@ -67,7 +67,9 @@ typedef struct {
 } Model;
 #endif
 #endif
-#if PIXEL_QPU
+#if defined(WM4_HOST) || defined(WM4)
+static Model weights;
+#elif PIXEL_QPU
 extern Model weights;
 #else
 extern const Model weights;
@@ -214,6 +216,9 @@ static void run_layers(int token_id, int pos) {
     for (int i = 0; i < D; i++)
       x[i] += y[i];
     norm(w->ff[l]);
+#ifdef WM4_HOST
+    observe(l, 0, y);
+#endif
 #if PIXEL_QPU
     if (!(qactive & QGate) || !qrun(QRows+l*QFF,QFF,y,a,b))
 #endif
@@ -223,6 +228,9 @@ static void run_layers(int token_id, int pos) {
     }
     for (int i = 0; i < F; i++)
       a[i] *= b[i] / (1 + exponential(-a[i]));
+#ifdef WM4_HOST
+    observe(l, 1, a);
+#endif
     project(D, F, y, w->down[l], a);
     for (int i = 0; i < D; i++)
       x[i] += y[i];
@@ -296,7 +304,7 @@ static void forward(int token_id, int pos) {
 }
 #endif
 
-#ifndef HOST_SCORE
+#if !defined(HOST_SCORE) || defined(WM4_HOST)
 #ifdef PIXEL_A
 // On the wire and in the piece table, IDs 0..2 are reserved. The model
 // itself has no BOS/EOS. Generate whole characters for the USB terminal.
@@ -385,6 +393,9 @@ static int sample(void) {
 static unsigned seed = 42;
 #ifdef HUNDRED
 static unsigned generated;
+#ifdef WM4_COMPARE
+static unsigned wm4_variant, wm4_logits;
+#endif
 #ifdef FIXED_BENCH
 #define MIN_GENERATION 16
 #else
@@ -398,6 +409,17 @@ static int sample(void) {
   norm(weights.final);
   project(V, D, logits, weights.embed, y);
 #ifdef WHITEMATTER
+#ifdef WM4_COMPARE
+  if (wm4_variant) {
+    // Logit fingerprint before sampling, including every vocabulary entry.
+    for (int i = 0; i < V; i++) {
+      unsigned bits;
+      __builtin_memcpy(&bits, &logits[i], sizeof bits);
+      wm4_logits = (wm4_logits ^ bits) * 16777619u;
+    }
+    logits[2] = -1e9f;
+  }
+#endif
   logits[0] = logits[1] = -1e9f;
 #ifdef HUNDRED
   logits[3] = -1e9f; // unrepresentable character
@@ -431,7 +453,9 @@ static int sample(void) {
   return 2;
 }
 #endif
+#endif
 
+#ifndef HOST_SCORE
 #ifdef TEN
 extern void cache_on(void);
 static void decimal(unsigned value) {
@@ -452,8 +476,20 @@ static void decimal(unsigned value) {
 #elif PIXEL_BOOST
 #error "PIXEL_BOOST requires PIXEL_CLOCKS"
 #endif
+#ifdef WM4_COMPARE
+#include "ja/hundred/compare.h"
+#endif
 static void story(const int *prefix, int length) {
   sent = produced = 0;
+#ifdef WM4_COMPARE
+  wm4_variant = prefix == custom ? wm4_custom : 0;
+  wm4_logits = 2166136261u;
+  seed = 42;
+  if (!wm4_select(wm4_variant)) {
+    print("pi-llm / invalid WM4 model\n[done]\n");
+    return;
+  }
+#endif
 #if PIXEL_BOOST
   boost_begin();
 #endif
@@ -566,6 +602,9 @@ static void story(const int *prefix, int length) {
     // A short USB demo, finishing at a sentence boundary when possible.
 #ifdef FIXED_BENCH
     if (generated >= MIN_GENERATION)
+#elif defined(WM4_COMPARE)
+    if (wm4_variant ? generated >= 16 :
+        (generated >= 32 || (generated >= MIN_GENERATION && token_id == PERIOD_ID)))
 #else
     if (generated >= 32 || (generated >= MIN_GENERATION && token_id == PERIOD_ID))
 #endif
@@ -578,6 +617,14 @@ static void story(const int *prefix, int length) {
   print(" us=");
   decimal(elapsed);
   print("]");
+#ifdef WM4_COMPARE
+  boost_end();
+  if (wm4_variant) {
+    print("\nwm4 id="); decimal(wm4_variant);
+    print(" logits="); decimal(wm4_logits);
+    show_clocks();
+  }
+#endif
 #endif
   print("\n[done]\n");
 finish:
@@ -587,8 +634,32 @@ finish:
   return;
 }
 
+#ifdef WM4_SD
+#include "ja/hundred/offline.h"
+#endif
 void generate(void) {
   init();
+#ifdef WM4
+  usb_prepare();
+  cache_on();
+#ifdef WM4_SD
+  offline_status = offline_run();
+  // Only start the CDC link after all requests and card transactions.
+  // A second boot of a used card goes directly to normal USB service.
+  if (offline_status) {
+    for (u32 t = NOW; NOW - t < 1000000u;)
+      offline_light();
+  }
+#endif
+  usb_init();
+  // Stay available for SET_ADDRESS / SET_CONFIGURATION during retries.
+  // A missing USB controller (including QEMU) still permits UART boot.
+  while (usb_powered && !configured &&
+         (usb_attempts < 5 || NOW - usb_started < 4500000u)) {
+    usb_poll();
+    usb_recover();
+  }
+#else
   usb_init();
 #ifdef TEN
   // Service EP0 continuously during enumeration before the first long matmul.
@@ -609,9 +680,24 @@ void generate(void) {
   }
 #endif
 #endif
-  story(prompt, sizeof prompt / sizeof *prompt);
+#endif
+#if defined(WM4) && !defined(WM4_COMPARE)
+  extern const unsigned char wm4_start[], wm4_end[];
+  if (!wm4_bind(&weights, wm4_start, wm4_end)) {
+    print("pi-llm / invalid WM4 model\n[done]\n");
+    for (;;)
+      usb_poll();
+  }
+#endif
+#ifdef WM4_SD
+  if (!offline_status)
+#endif
+    story(prompt, sizeof prompt / sizeof *prompt);
   for (;;) {
     usb_poll();
+#ifdef WM4
+    usb_recover();
+#endif
 #if PIXEL_QPU
     if (command == 'U') {
       command = 0;

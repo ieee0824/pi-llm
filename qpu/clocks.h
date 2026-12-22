@@ -1,7 +1,9 @@
 // Pi Zero W diagnostics. Only PIXEL_BOOST may issue an ARM rate request.
 // Never write voltages, override thermal protection or clear sticky flags.
-#if !PIXEL_QPU
-#error "PIXEL_CLOCKS requires PIXEL_QPU"
+#if defined(WM4_COMPARE) || defined(SARASHINA_USB)
+#include "mailbox.h"
+#elif !PIXEL_QPU
+#error "PIXEL_CLOCKS requires PIXEL_QPU or WM4_COMPARE"
 #endif
 static volatile u32 QALIGN clock_messages[1 + PIXEL_BOOST][16];
 static u32 clock_timeout;

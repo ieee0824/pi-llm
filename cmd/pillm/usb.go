@@ -68,6 +68,9 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
+		if f[2] == "sara-v1" {
+			return "sara", nil
+		}
 		if f[2] == "prompt-v2" && f[3] == "pixel-w2" {
 			return "pixel-a", nil // same prompt encoder, different RAM layout
 		}
@@ -114,6 +117,13 @@ func (d *device) commandLength(mode, ask string, args []string, length int) (str
 		if (ask != "") != (model == "kin") {
 			return "", fmt.Errorf("モデルと入力形式が異なります。4K版は --ask を使用してください")
 		}
+		if model == "sara" {
+			frame, err := saraFrame(args[0], length)
+			if err != nil {
+				return "", err
+			}
+			return frame, d.saraWait(ready, os.Stderr)
+		}
 		if length != 0 && (model != "pixel-a" || !slices.Contains(strings.Fields(ready), "len1024")) {
 			return "", fmt.Errorf("--length requires Pixel A firmware with len1024")
 		}
@@ -134,6 +144,10 @@ func (d *device) commandLength(mode, ask string, args []string, length int) (str
 
 // Forward the payload as it arrives, including a marker split across reads.
 func (d *device) stream(mode string, dst io.Writer) error {
+	if strings.HasPrefix(mode, ":") && strings.Contains(mode, " ") {
+		_, err := d.saraGenerate(mode, dst, false)
+		return err
+	}
 	if mode == "!" {
 		reply, e := d.exchange(mode)
 		if e != nil {
@@ -179,6 +193,7 @@ func (d *device) stream(mode string, dst io.Writer) error {
 func usb(a []string) error {
 	var port, ask, mode, modelPath, recall string
 	var cpu bool
+	var saraMode string
 	var length int
 	var args []string
 	for len(a) > 0 {
@@ -215,6 +230,11 @@ func usb(a []string) error {
 			}
 			length = n
 			a = a[1:]
+		case "--sara-mode":
+			if len(a) == 0 || saraMode != "" || len(a[0]) != 1 || !strings.Contains("ABCDEF", a[0]) {
+				return fmt.Errorf("--sara-mode requires A, B, C, D, E or F")
+			}
+			saraMode, a = a[0], a[1:]
 		case "--ask", "--port":
 			if len(a) == 0 || a[0] == "" {
 				return fmt.Errorf("%s requires a value", k)
@@ -225,11 +245,16 @@ func usb(a []string) error {
 				port = a[0]
 			}
 			a = a[1:]
-		case "--check", "--ping", "--bench", "--replay", "--arm-bench", "--kin-bench":
+		case "--sara-bench", "--sara-check", "--sara-audit", "--sara-compare":
 			if mode != "" {
 				return fmt.Errorf("conflicting commands")
 			}
-			mode = map[string]string{"--check": "check", "--ping": "!", "--bench": "B", "--replay": "?", "--arm-bench": "arm-bench", "--kin-bench": "kin-bench"}[k]
+			mode = strings.TrimPrefix(k, "--")
+		case "--check", "--ping", "--bench", "--replay", "--arm-bench", "--kin-bench", "--wm4-bench":
+			if mode != "" {
+				return fmt.Errorf("conflicting commands")
+			}
+			mode = map[string]string{"--check": "check", "--ping": "!", "--bench": "B", "--replay": "?", "--arm-bench": "arm-bench", "--kin-bench": "kin-bench", "--wm4-bench": "wm4-bench"}[k]
 		default:
 			if strings.HasPrefix(k, "--") {
 				return fmt.Errorf("invalid option %s", k)
@@ -239,6 +264,9 @@ func usb(a []string) error {
 	}
 	if recall != "" && mode != "load" {
 		return fmt.Errorf("usb --recall-weights requires --load-model")
+	}
+	if saraMode != "" && (cpu || mode != "" || ask != "" || len(args) != 1) {
+		return fmt.Errorf("--sara-mode requires one prompt and no other mode")
 	}
 	if cpu && (mode != "" || ask != "" || len(args) != 1) {
 		return fmt.Errorf("--cpu requires a prompt")
@@ -280,6 +308,15 @@ func usb(a []string) error {
 		}
 		if mode == "kin-bench" {
 			return kinBench(&d)
+		}
+		if mode == "wm4-bench" {
+			return wm4Bench(&d)
+		}
+		if mode == "sara-bench" {
+			return saraBench(&d, os.Stdout)
+		}
+		if strings.HasPrefix(mode, "sara-") || saraMode != "" {
+			return d.saraExperiment(mode, saraMode, args, length, os.Stdout)
 		}
 		if mode == "qpu" || mode == "load" || cpu {
 			ready, e := d.exchange("!")

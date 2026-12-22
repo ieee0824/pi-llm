@@ -26,11 +26,20 @@ enum { V = 576, CHANNELS = 2 };
 enum { V = 256 };
 #endif
 #endif
+#ifdef WM4
+typedef struct {
+  const float *scale;
+  const unsigned char *step, *mask, *values;
+  unsigned parents, rowwise;
+} WM4Matrix;
+#define MATRIX(rows, cols) WM4Matrix
+#else
 #define MATRIX(rows, cols)                                                     \
   struct {                                                                     \
     signed char data[rows][cols];                                              \
     float scale[rows];                                                         \
   }
+#endif
 #ifdef WHITEMATTER
 typedef struct {
   float pre[D], router[CHANNELS][L][3][D], bias[CHANNELS][L], post[D];
@@ -55,20 +64,19 @@ typedef struct {
   float kn[CHANNELS][H], boundary[2][CHANNELS][K];
 #endif
 } Model;
-#ifdef WHITEMATTER
+#if defined(WM4)
+_Static_assert(F >= D && D % 32 == 0 && F % 32 == 0, "WM4 groups");
+#elif defined(WHITEMATTER)
 _Static_assert(sizeof(Model) == WM_BYTES, "WhiteMatter model layout mismatch");
 #else
 _Static_assert(sizeof(Model) == 1048064, "model layout mismatch");
 
 #endif
-#ifdef ARM_FAST
+#if defined(ARM_FAST) && !defined(WM4)
 #include "dual.h"
 #endif
-static void project8(int rows, int cols, float *dst,
-                     const signed char w[][cols], const float *scales,
-                     const float *src) {
+static float activate8(int cols, signed char *input, const float *src) {
   // Quantize activations once per matrix. 4352 * 127^2 fits int32.
-  _Alignas(4) signed char input[F];
   float peak = 1e-9f;
   for (int i = 0; i < cols; i++) {
     float v = __builtin_fabsf(src[i]);
@@ -78,9 +86,19 @@ static void project8(int rows, int cols, float *dst,
   float inv = 127 / peak;
   for (int i = 0; i < cols; i++)
     input[i] = (int)(src[i] * inv + (src[i] < 0 ? -.5f : .5f));
+  return peak / 127;
+}
+#ifdef WM4
+#include "hundred/wm4.h"
+#else
+static void project8(int rows, int cols, float *dst,
+                     const signed char w[][cols], const float *scales,
+                     const float *src) {
+  _Alignas(4) signed char input[F];
+  float step = activate8(cols, input, src);
 #ifdef ARM_FAST
   if (use_dual) {
-    packed_rows(rows, cols, dst, w, scales, input, peak / 127);
+    packed_rows(rows, cols, dst, w, scales, input, step);
     return;
   }
 #endif
@@ -88,8 +106,9 @@ static void project8(int rows, int cols, float *dst,
     int acc = 0;
     for (int i = 0; i < cols; i++)
       acc += w[r][i] * input[i];
-    dst[r] = acc * (peak / 127) * scales[r];
+    dst[r] = acc * step * scales[r];
   }
 }
 #define project(r, c, dst, w, src) project8(r, c, dst, (w).data, (w).scale, src)
 #define EMBEDDING(t, i) (w->embed.data[t][i] * w->embed.scale[t])
+#endif

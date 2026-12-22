@@ -1,0 +1,14 @@
+Text and fingerprint vs QEMU 16/16
+run_arm n=16 min=999998000 max=1000106000
+end_arm n=16 min=999998000 max=1000000000
+arm n=16 min=700000000 max=700002000
+temp_mc n=16 min=25558 max=35242
+throttled n=16 min=0 max=0
+timeout n=16 min=0 max=0
+boost_error n=16 min=0 max=0
+Q4 generation_s=[11.772790 11.807715 11.774518 11.801995] median=11.788256 tok/s=1.3573 median_request_s=17.573193
+Q4-row generation_s=[4.899088 4.931636 4.899227 4.926715] median=4.912971 tok/s=3.2567 median_request_s=7.018445
+W50 generation_s=[20.921437 20.953681 20.922719 20.948101] median=20.935410 tok/s=0.7643 median_request_s=31.808115
+W50-fm generation_s=[8.818534 8.850718 8.818482 8.844141] median=8.831338 tok/s=1.8117 median_request_s=13.284606
+Q4 -> Q4-row text=4/4 fingerprints=4/4 faster=4/4 speedup=2.3994 ratios=[2.4031 2.3943 2.4033 2.3955] median_ratio=2.3993
+W50 -> W50-fm text=4/4 fingerprints=4/4 faster=4/4 speedup=2.3706 ratios=[2.3724 2.3675 2.3726 2.3686] median_ratio=2.3705

@@ -1,6 +1,6 @@
 // BCM2835 only. Exclusive use of the V3D scheduler. All DMA buffers occupy
 // complete 32-byte ARM1176 cache lines and stay allocated after a timeout.
-#define QALIGN __attribute__((aligned(64)))
+#include "mailbox.h"
 enum {
   QWorkers = 8,
   QRows = V - 256,
@@ -21,19 +21,6 @@ static u32 QALIGN uniforms[QWorkers][QStride];
 static volatile u32 QALIGN mail[16];
 static u32 qmask, qactive, qerror, qcalls, qtime, qtest[2][2], qdiff[2];
 
-static inline u32 bus(const volatile void *p) { return (u32)p | 0xc0000000u; }
-static inline void drain(void) {
-  __asm__ volatile("mcr p15,0,%0,c7,c10,4" ::"r"(0) : "memory");
-}
-static void clean(const volatile void *p, u32 size) {
-  for (u32 k = 0; k < size; k += 32)
-    __asm__ volatile("mcr p15,0,%0,c7,c10,1" ::"r"((u32)p + k) : "memory");
-}
-static void discard(const volatile void *p, u32 size) {
-  for (u32 k = 0; k < size; k += 32)
-    __asm__ volatile("mcr p15,0,%0,c7,c6,1" ::"r"((u32)p + k) : "memory");
-  drain();
-}
 static int qfail(u32 error) {
   qerror = error;
   qmask = qactive = 0;

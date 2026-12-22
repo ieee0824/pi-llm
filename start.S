@@ -2,7 +2,9 @@
 .global _start
 _start:
     cpsid if
-#ifdef HUNDRED
+#ifdef SARASHINA
+    ldr sp, =__model_start
+#elif defined(HUNDRED)
     ldr sp, =0x08000000
 #else
     ldr sp, =0x8000
@@ -26,12 +28,34 @@ _start:
     bl generate
 2:  b 2b
 
-#if PIXEL_QPU
+#ifndef SARASHINA
+#ifdef WM4
+    @ Keep code, device descriptors and mailbox data ahead of model bytes.
+.section .wm4_bank,"a"
+#elif PIXEL_QPU
 .section .data
 #else
 .section .rodata
 #endif
 .balign 4
+#ifdef WM4
+.global wm4_start, wm4_end
+wm4_start:
+.incbin WM4_FILE
+wm4_end:
+#ifdef WM4_COMPARE
+.global wm4_q4, wm4_q4_end, wm4_ffn, wm4_ffn_end, wm4_w50, wm4_w50_end
+wm4_q4:
+.incbin "build/hundred-compression/Q4.wm4"
+wm4_q4_end:
+wm4_ffn:
+.incbin "build/hundred-compression/W50.ffn"
+wm4_ffn_end:
+wm4_w50:
+.incbin "build/hundred-compression/W50-fm.wm4"
+wm4_w50_end:
+#endif
+#else
 .global weights
 weights:
 #ifdef PIXEL_A
@@ -50,4 +74,6 @@ weights:
 .incbin "ja/weights.bin"
 #else
 .incbin "build/stories260K.bin", 28
+#endif
+#endif
 #endif

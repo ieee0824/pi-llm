@@ -1,0 +1,70 @@
+running 8 tests
+test net::tests::layout_is_complete ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test net::tests::exp_relative_error ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+test net::tests::last_position_and_restart ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+QEMU    0.245 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    0.245 ERROR model header
+PASS boot_missing
+QEMU    0.465 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    4.035 ERROR model crc32
+PASS boot_corrupt
+QEMU    0.416 SARA ZERO model=290107570 base=05000000 bss_end=0460b00c ctx=1024 batch=16
+QEMU    3.585 CRC 96b9bf49
+QEMU    3.659 READY
+QEMU    3.659 REJECT format
+QEMU    3.659 READY
+QEMU    3.659 REJECT prompt
+QEMU    3.659 READY
+QEMU    3.660 REJECT utf8
+QEMU    3.660 READY
+QEMU    3.660 REJECT prompt
+QEMU    3.660 READY
+QEMU    3.661 REJECT context
+QEMU    3.661 READY
+QEMU    3.677 REJECT line length
+QEMU    3.677 READY
+QEMU    3.711 INPUT 9 63576 2 8
+QEMU    3.711 DONE
+QEMU    3.711 READY
+QEMU    3.712 INPUT 9 63576 2 8
+QEMU    3.712 DONE
+QEMU    3.712 READY
+QEMU    3.712 INPUT 9 63576 2 8
+QEMU    3.712 DONE
+QEMU    3.712 READY
+PASS line_endings=3
+QEMU    3.713 INPUT 9 271 271 1077 271 419 271 255 174 156 178 271 2 8
+QEMU    3.713 DONE
+QEMU    3.713 READY
+QEMU    3.713 INPUT 9 255 175 189 198 1603 1387 24 255 174 155 168 2 8
+QEMU    3.713 DONE
+QEMU    3.713 READY
+QEMU    3.713 INPUT 9 3596 259 158 206 206 2 8
+QEMU    3.713 DONE
+QEMU    3.713 READY
+QEMU    3.713 INPUT 9 372 350 421 2 8
+QEMU    3.714 DONE
+QEMU    3.714 READY
+QEMU    3.714 INPUT 9 406 598 61662 686 278 2 8
+QEMU    3.714 DONE
+QEMU    3.714 READY
+PASS invalid_requests=6 tokenizers=5
+QEMU    9.452 AUDIT 50
+QEMU   12.764 AUDIT 100
+QEMU   16.378 AUDIT 150
+QEMU   20.416 AUDIT 200
+QEMU   23.959 AUDIT 250
+QEMU   27.570 AUDIT 300
+QEMU   33.163 AUDIT 339
+QEMU   33.163 DONE
+QEMU   33.163 READY
+PASS decoded_frames=339/339
+max_rss_bytes=28016640

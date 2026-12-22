@@ -1,0 +1,25 @@
+=== RUN   TestWM4OfflineSD
+    wm4_sd_test.go:121: WM4 SD armed
+    wm4_sd_test.go:121: wm4 id=1 logits=2006144471
+    wm4_sd_test.go:121: wm4 id=2 logits=2006144471
+    wm4_sd_test.go:121: wm4 id=4 logits=2099902941
+    wm4_sd_test.go:121: wm4 id=3 logits=2099902941
+    wm4_sd_test.go:121: wm4 id=2 logits=3465951509
+    wm4_sd_test.go:121: wm4 id=3 logits=1434165037
+    wm4_sd_test.go:121: wm4 id=1 logits=3465951509
+    wm4_sd_test.go:121: wm4 id=4 logits=1434165037
+    wm4_sd_test.go:121: wm4 id=3 logits=3668421904
+    wm4_sd_test.go:121: wm4 id=4 logits=3668421904
+    wm4_sd_test.go:121: wm4 id=2 logits=1836362576
+    wm4_sd_test.go:121: wm4 id=1 logits=1836362576
+    wm4_sd_test.go:121: wm4 id=4 logits=1222073096
+    wm4_sd_test.go:121: wm4 id=1 logits=4039466783
+    wm4_sd_test.go:121: wm4 id=3 logits=1222073096
+    wm4_sd_test.go:121: wm4 id=2 logits=4039466783
+    wm4_sd_test.go:121: WM4 SD verified
+    wm4_sd_test.go:127: WM4 SD not armed
+    wm4_sd_test.go:138: WM4 SD not armed
+    wm4_sd_test.go:146: WM4 SD unavailable
+--- PASS: TestWM4OfflineSD (109.59s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	110.007s

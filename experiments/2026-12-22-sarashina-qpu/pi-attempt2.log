@@ -1,0 +1,100 @@
+SLOT 0 usb_stage=3 powered=1 power_tries=1 attempts=5 start_us=79572295
+pi-llm / sarashina2.2 290MB
+AUDIT 16 339
+AUDIT 32 339
+AUDIT 48 339
+AUDIT 64 339
+AUDIT 80 339
+AUDIT 96 339
+AUDIT 112 339
+AUDIT 128 339
+AUDIT 144 339
+AUDIT 160 339
+AUDIT 176 339
+AUDIT 192 339
+AUDIT 208 339
+AUDIT 224 339
+AUDIT 240 339
+AUDIT 256 339
+AUDIT 272 339
+AUDIT 288 339
+AUDIT 304 339
+AUDIT 320 339
+AUDIT 336 339
+AUDIT 339 339
+[done]
+SLOT 1 usb_stage=3 powered=1 power_tries=1 attempts=5 start_us=117112873
+pi-llm / sarashina2.2 290MB
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2387
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=954
+CHECK frame=31 n=3 m=384 k=1280 g=384 gpu_us=2372
+CHECK frame=33 n=1 m=384 k=1280 g=128 gpu_us=844
+CHECK frame=35 n=3 m=384 k=4096 g=384 gpu_us=68529
+CHECK frame=36 n=1 m=384 k=384 g=384 gpu_us=110
+CHECK frame=39 n=3 m=384 k=1280 g=512 gpu_us=2324
+CHECK frame=40 n=1 m=384 k=1280 g=32 gpu_us=826
+CHECK frame=43 n=3 m=384 k=1280 g=768 gpu_us=2437
+CHECK frame=45 n=1 m=384 k=1280 g=320 gpu_us=806
+CHECK frame=47 n=3 m=384 k=4096 g=768 gpu_us=68464
+CHECK frame=48 n=1 m=384 k=384 g=768 gpu_us=114
+CHECK frame=71 n=3 m=384 k=4096 g=4096 gpu_us=68429
+CHECK frame=72 n=1 m=384 k=384 g=384 gpu_us=111
+CHECK frame=89 n=3 m=384 k=1280 g=256 gpu_us=2358
+CHECK frame=131 n=1 m=384 k=4096 g=512 gpu_us=22873
+CHECK frame=132 n=3 m=384 k=384 g=512 gpu_us=306
+CHECK frame=155 n=1 m=384 k=4096 g=320 gpu_us=22975
+CHECK frame=156 n=3 m=384 k=384 g=320 gpu_us=308
+CHECK frame=215 n=1 m=384 k=4096 g=256 gpu_us=22985
+CHECK frame=216 n=3 m=384 k=384 g=256 gpu_us=309
+CHECK frame=311 n=1 m=384 k=4096 g=32 gpu_us=24474
+CHECK frame=312 n=3 m=384 k=384 g=32 gpu_us=385
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2379
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=973
+CHECK frame=26 n=3 m=384 k=1280 g=1280 gpu_us=2353
+CHECK frame=28 n=1 m=384 k=1280 g=64 gpu_us=1007
+CHECK frame=338 n=3 m=4096 k=1280 g=768 gpu_us=24493
+PASS cases=28 values=33408 max_norm_e9=1581 v3d=299999000
+[done]
+SLOT 2 usb_stage=3 powered=1 power_tries=1 attempts=5 start_us=120972629
+TRIAL 1 A "日本の首都はどこですか。"
+pi-llm / sarashina2.2 290MB
+INPUT 9 1791 31072 91101 278 2 8
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE A 1 frames=265 unpack=21785824 embed=475664 cpu=71753551 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 1 1791 4180e579 11410 4145284d 94159286
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE A 2 frames=265 unpack=21484349 embed=175920 cpu=12280026 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 2 31072 4194eeec 2855 414de022 128026224
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE A 3 frames=265 unpack=21461309 embed=152337 cpu=12280022 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 3 302 4199b253 42616 4146aba4 161872189
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE A 4 frames=265 unpack=21485056 embed=175903 cpu=12280505 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 4 1077 415bd121 275 414f7cd5 195744431
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE A 5 frames=265 unpack=21484912 embed=175940 cpu=12280774 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 5 355 4195b0da 317 414ed852 229618797
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE A 6 frames=265 unpack=21484807 embed=175913 cpu=12280990 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=300000000
+TOKEN 6 278 41cd925d 297 4170aeb5 263495311
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=94159286 decode_us=169336025 total_us=263495311 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=46002 flags=0 sd_mode=1 load_us=69690770
+[done]

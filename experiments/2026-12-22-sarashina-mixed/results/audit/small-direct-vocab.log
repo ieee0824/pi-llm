@@ -1,0 +1,18 @@
+questions=100 excluded_duplicates=0 repeated_answers=0 inputs=14550 targets=7904 longest=702 fallback_bytes_in_inputs=856
+batch 1/15 targets_done=386
+batch 2/15 targets_done=1077
+batch 3/15 targets_done=1507
+batch 4/15 targets_done=1857
+batch 5/15 targets_done=2472
+batch 6/15 targets_done=3104
+batch 7/15 targets_done=3723
+batch 8/15 targets_done=4196
+batch 9/15 targets_done=4780
+batch 10/15 targets_done=5409
+batch 11/15 targets_done=6003
+batch 12/15 targets_done=6578
+batch 13/15 targets_done=7194
+batch 14/15 targets_done=7763
+batch 15/15 targets_done=7904
+name=small-direct-vocab kv=bf16 fp32_nll=2.956118459 bf16_nll=2.956079793 delta=-0.000038666 delta95lo=-0.000437784 delta95hi=+0.000337926 kl=0.409524554 correct=4042 agree=5866
+max_rss_bytes=5651496960

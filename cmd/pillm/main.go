@@ -17,6 +17,11 @@ func run(a []string) error {
 	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
 		fmt.Println(`pillm usb [--port DEVICE] [--check | --ping | --replay | --bench | --arm-bench | --kin-bench | --qpu | --load-model MODEL_PREFIX [--recall-weights FILE] | [--cpu] [--length 1..1024] PROMPT]
 pillm usb 本:持ち主:太郎 太郎:親:結衣 結衣:場所:玄関 --ask 本:持ち主:親:場所
+pillm usb --wm4-bench
+pillm usb --sara-bench
+pillm usb --sara-check | --sara-audit | --sara-compare
+pillm usb --sara-mode A|B|C|D|E|F [--length COUNT] PROMPT
+pillm wm4-read [--partial] WM4PI.LOG
 pillm phrase PROMPT | --check
 pillm demo kin|mix4 FACT... --ask QUERY [--seed 41|42|43]
 pillm demo swaps NAME=COLOR... [--swap A,B ...] --ask NAME [--seed 41|42|43]
@@ -114,6 +119,18 @@ pillm test-kin`)
 	}
 	if len(a) == 1 && a[0] == "test-kin" {
 		return testKin()
+	}
+	if len(a) == 1 && a[0] == "wm4-fixture" {
+		return wm4Fixture()
+	}
+	if len(a) == 2 && a[0] == "wm4-read" {
+		return wm4Read(a[1], os.Stdout, false)
+	}
+	if len(a) == 3 && a[0] == "wm4-read" && a[1] == "--partial" {
+		return wm4Read(a[2], os.Stdout, true)
+	}
+	if len(a) == 2 && a[0] == "wm4-verify" {
+		return verifyWM4Image(a[1])
 	}
 	if len(a) == 1 && a[0] == "qemu" {
 		return checkImage("build/boot/kernel.img", "Once upon a time there was a little girl named Lily.")

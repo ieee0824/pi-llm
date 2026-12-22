@@ -95,6 +95,12 @@ build/pillm usb --kin-bench
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
+## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
+
+[290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。
+
+同じ重みで[復号とGPU積和の時間を個別に測る実験](experiments/2026-12-22-sarashina-qpu.md)には `make cli sarashina-qpu` を使う。比較版で起動後、`./build/pillm usb --sara-compare` が復号・GPU検査と日本語3問×6条件を順に実行する。USBが認識されない場合の単体測定には専用の `make sarashina-qpu-sd` と事前に用意した結果ファイルが必要。どちらもモデルをUSB経由で転送しない。
+
 ## 日本語 WhiteMatter 45M 版
 
 [チャネル統合版の使い方、精度と速度の比較](ja/merged/README.md)。`make test-merged` で `build/merged/kernel.img` を作成し、起動後は `build/pillm usb --ping` で `ja-wm45 stats-v1` を確認できる。
@@ -102,6 +108,30 @@ build/pillm usb --kin-bench
 ## 日本語 WhiteMatter 100M 版
 
 [青空文庫版の使い方、教材と再学習手順](ja/hundred/README.md)。`make test-hundred` で `build/hundred/kernel.img` を作成して検証する。起動後は `build/pillm usb --ping` で `ja-wm100 stats-v1` を確認し、`build/pillm usb "吾輩は猫である。"` で続きを生成できる。
+
+### 4ビットの重みを展開せずに計算する
+
+100MのINT8から量子化し、似た行の積を共有する。`Q4-row` は4ビット化した後の値を保持する。モデル単体は20,661,196バイト。`W50-fm` はFFNの半分をゼロにした別の比較条件。変換・照合・Mac上での生成にはGoとclangを使い、Pi用の起動テストにはLLVMとQEMUも必要。
+
+```sh
+make wm4-tools
+tool=build/hundred-compression/wmcompress
+"$tool" pack Q4-row
+"$tool" sample Q4-row 'ある日、黒猫は'
+make test-wm4
+"$tool" check-boot Q4-row
+```
+
+単体版は `build/hundred-compression/Q4-row/hundred/kernel.img`。USBの入力方法は従来の100Mと共通。次のコマンドでは比較用に4方式をまとめる。どのビルドコマンドも実物のSDには書き込まない。
+
+```sh
+"$tool" pack W50-fm
+make test-wm4-compare
+```
+
+比較版 `build/hundred-compression/compare/hundred/kernel.img` は通常入力にQ4-rowを使う。`build/pillm usb --ping` に `wm4-v1` が含まれるときだけ `build/pillm usb --wm4-bench` で4入力×4方式の計測を行える。USBを使わない一度限りの計測には別の `make test-wm4-offline` を使う。手順とファイルの扱いは[実機の記録](experiments/2026-12-22-hundred-pi.md)を参照。
+
+[量子化と枝刈りの20条件](experiments/2026-12-22-hundred-compression.md)・[FMatrixと群単位の差分](experiments/2026-12-22-hundred-fmatrix.md)・[行単位の差分](experiments/2026-12-22-hundred-rowpatch.md)
 
 ## 日本語 WhiteMatter 10M 版
 
