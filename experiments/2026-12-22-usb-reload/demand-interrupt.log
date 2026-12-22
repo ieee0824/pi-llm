@@ -1,0 +1,18 @@
+=== RUN   TestW2BoostInterrupt
+    pixel_boost_darwin_test.go:54: cpu=false
+        pi-llm / qpu
+        mask=3 error=0 stage=3 ident=38024022 srqcs=526336 fault=0 retries=0 index=0 last_mask=3 calls=164 us=38134
+        head rejected=0 cpu_us=89480 qpu_us=10063 max_error_e6=9
+        gate rejected=0 cpu_us=13936 qpu_us=1280 max_error_e6=4
+        clocks hi=0 lo=195406950 cycles=1399727 probe_us=2000 arm=700000000 core=250000000 v3d=250000000 sdram=0 temp_mc=37394 throttled=0 timeout=0 boost_error=0 up_us=4381 down_us=4157 run_arm=1000000000 run_core=400000000 run_v3d=300000000 end_arm=1000000000 end_core=400000000 end_v3d=300000000
+        [done]
+    pixel_boost_darwin_test.go:54: cpu=true
+        pi-llm / qpu
+        mask=3 error=0 stage=3 ident=38024022 srqcs=526336 fault=0 retries=0 index=0 last_mask=0 calls=0 us=0
+        head rejected=0 cpu_us=89480 qpu_us=10063 max_error_e6=9
+        gate rejected=0 cpu_us=13936 qpu_us=1280 max_error_e6=4
+        clocks hi=0 lo=197174522 cycles=1399895 probe_us=2000 arm=700000000 core=250000000 v3d=250000000 sdram=0 temp_mc=37932 throttled=0 timeout=0 boost_error=0 up_us=4372 down_us=4161 run_arm=1000000000 run_core=400000000 run_v3d=300000000 end_arm=1000000000 end_core=400000000 end_v3d=300000000
+        [done]
+--- PASS: TestW2BoostInterrupt (3.21s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	3.623s
