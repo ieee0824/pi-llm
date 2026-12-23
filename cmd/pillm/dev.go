@@ -705,12 +705,16 @@ func devCommand(args []string, w io.Writer) error {
 			return fmt.Errorf("%s", usage)
 		}
 	}
-	open := func(fn func(*device) error) error {
+	var open devAccess = func(fn func(*device) error) error {
 		return withPiPort(port, func(rw io.ReadWriter) error {
 			return fn(&device{rw, bufio.NewReaderSize(rw, 16384)})
 		})
 	}
 	if len(args) > 0 && (args[0] == "chat" || args[0] == "ask") {
+		// Only automatic discovery can check the USB identity on each open.
+		if port == "" && args[0] == "chat" && slices.Contains(args[1:], "--keep-open") {
+			open = reconnectChat(open, w)
+		}
 		return devTalk(args, os.Stdin, w, open)
 	}
 	if len(args) == 2 && args[0] == "rans" && slices.Contains([]string{"audit", "0", "1", "2", "3"}, args[1]) {

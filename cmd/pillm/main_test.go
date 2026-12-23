@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -71,8 +72,15 @@ func TestPort(t *testing.T) {
 	if e != nil || p != "/dev/cu.usbmodem1" {
 		t.Fatal(p, e)
 	}
-	if _, e = portFrom([]byte(strings.ReplaceAll(xml, "PILLM1", "PILLM2"))); e == nil {
+	if _, e = portFrom([]byte(strings.ReplaceAll(xml, "PILLM1", "PILLM2"))); !errors.Is(e, errPiAbsent) {
 		t.Fatal("wrong device")
+	}
+	if _, err := portFrom(nil); !errors.Is(err, errPiAbsent) {
+		t.Fatal("empty USB inventory", err)
+	}
+	two := strings.Replace(xml, "</dict></array>", "</dict><dict><key>IOCalloutDevice</key><string>/dev/cu.usbmodem2</string></dict></array>", 1)
+	if _, err := portFrom([]byte(two)); err == nil || errors.Is(err, errPiAbsent) || !strings.Contains(err.Error(), "--port") {
+		t.Fatal("ambiguous ports must not be retried", err)
 	}
 }
 func TestPhrase(t *testing.T) {

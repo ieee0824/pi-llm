@@ -8,6 +8,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
 
 const chatUsage = "usage: pillm dev chat [--keep-open] [--ram [--delta]] [--reuse] [--length 1..1020]"
@@ -106,25 +108,39 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 			return err
 		}
 	}
+	// Keep buffered input and /length across connections, but never carry
+	// a device reader or a prefix-cache session across a disconnect.
+	chat := chatInput{limit: opts.limit}
 	run := func(access devAccess) error {
 		var session string
 		if opts.reuse {
 			session = chatSession()
 		}
 		ask := func(frame string) error {
-			return access(func(d *device) error { return d.devAskSession(w, frame, session) })
+			err := access(func(d *device) error { return d.devAskSession(w, frame, session) })
+			if opts.keepOpen && chatLinkLost(err) {
+				return chatInterrupted{err}
+			}
+			return err
 		}
 		var update func(string) error
 		if opts.ram {
 			update = func(action string) error { return devUpdateCommand(access, opts.updateArgs(action), w) }
-			if err := access(initial); err != nil {
-				return err
+			if initial != nil {
+				if err := access(initial); err != nil {
+					return err
+				}
+				initial = nil
+			} else {
+				fmt.Fprintln(w, "RAMは自動更新していません。/status で状態を確認し、必要なら /reload で手元のビルドを反映してください。")
 			}
+		} else if chat.scanner != nil {
+			fmt.Fprintln(w, "Piの電源が切れた場合はSD版に戻ります。RAM版を使うには /quit の後、--ram を付けて起動してください。")
 		}
 		if args[0] == "ask" {
 			return ask(frame)
 		}
-		return devChatLoop(in, w, opts.limit, ask, update)
+		return chat.loop(in, w, ask, update)
 	}
 	// In particular, don't close and re-open immediately between an
 	// ask --ram update and its single prompt. DTR changes reset the receiver.
@@ -134,19 +150,79 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 	return run(open)
 }
 
+// A prompt may already have reached the Pi. Only resume reading the next
+// line. An interrupted RAM update must still abort the whole session.
+type chatInterrupted struct{ error }
+
+func (e chatInterrupted) Unwrap() error { return e.error }
+
+func chatLinkLost(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, syscall.ENXIO) || errors.Is(err, syscall.ENODEV) ||
+		errors.Is(err, syscall.EIO) || errors.Is(err, syscall.EPIPE)
+}
+
+func reconnectChat(open devAccess, w io.Writer) devAccess {
+	return func(run func(*device) error) error {
+		var deadline time.Time
+		for {
+			opened := false
+			err := open(func(d *device) error {
+				opened = true
+				if !deadline.IsZero() {
+					fmt.Fprintln(w, "Pi-LLMのUSBポートを開きました。")
+				}
+				return run(d)
+			})
+			if opened {
+				var interrupted chatInterrupted
+				if !errors.As(err, &interrupted) {
+					return err
+				}
+				fmt.Fprintln(w, "\nUSB接続が切れました。直前の質問は再送しません。必要なら接続後に再入力してください。")
+				deadline = time.Time{}
+			} else if !errors.Is(err, errPiAbsent) && !errors.Is(err, syscall.ENOENT) && !chatLinkLost(err) {
+				return err
+			}
+			if deadline.IsZero() {
+				fmt.Fprintln(w, "Pi-LLMのUSB接続を最大30秒待ちます。Ctrl+C で終了できます。")
+				deadline = time.Now().Add(30 * time.Second)
+			}
+			left := time.Until(deadline)
+			if left <= 0 {
+				return fmt.Errorf("%w。USBの接続待ちがタイムアウトしました。Piの電源を切り、別のUSBポートで再接続してください", err)
+			}
+			time.Sleep(min(time.Second, left))
+		}
+	}
+}
+
 // The Pi receives independent prompts, even when sharing a serial link.
 func devChat(r io.Reader, w io.Writer, limit int, ask func(string) error) error {
 	return devChatLoop(r, w, limit, ask, nil)
 }
 
 func devChatLoop(r io.Reader, w io.Writer, limit int, ask func(string) error, update func(string) error) error {
-	in := bufio.NewScanner(r)
-	in.Buffer(make([]byte, 4096), 1<<20)
-	fmt.Fprintln(w, "1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。")
-	fmt.Fprintf(w, "生成は最大%dトークン。/length 48 で長さを変更、/quit で終了できます。\n", limit)
-	if update != nil {
-		fmt.Fprintln(w, "/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。")
+	chat := chatInput{limit: limit}
+	return chat.loop(r, w, ask, update)
+}
+
+type chatInput struct {
+	scanner *bufio.Scanner
+	limit   int
+}
+
+func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, update func(string) error) error {
+	if c.scanner == nil {
+		c.scanner = bufio.NewScanner(r)
+		c.scanner.Buffer(make([]byte, 4096), 1<<20)
+		fmt.Fprintln(w, "1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。")
+		fmt.Fprintf(w, "生成は最大%dトークン。/length 48 で長さを変更、/quit で終了できます。\n", c.limit)
+		if update != nil {
+			fmt.Fprintln(w, "/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。")
+		}
 	}
+	in := c.scanner
 	for {
 		fmt.Fprint(w, "あなた > ")
 		if !in.Scan() {
@@ -190,11 +266,11 @@ func devChatLoop(r io.Reader, w io.Writer, limit int, ask func(string) error, up
 				fmt.Fprintln(w, "/length の後に1〜1020の整数を指定してください。")
 				continue
 			}
-			limit = n
-			fmt.Fprintf(w, "最大%dトークンに変更しました。\n", limit)
+			c.limit = n
+			fmt.Fprintf(w, "最大%dトークンに変更しました。\n", c.limit)
 			continue
 		}
-		frame, err := saraFrame(prompt, limit)
+		frame, err := saraFrame(prompt, c.limit)
 		if err != nil {
 			fmt.Fprintln(w, "入力は4,096バイト以内のUTF-8で、記号「▁」を含めずに書いてください。")
 			continue

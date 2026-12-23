@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"github.com/ieee0824/pi-llm/internal/prepare"
 	"hash/crc32"
@@ -21,6 +22,8 @@ type node struct {
 	Text     string `xml:",chardata"`
 	Children []node `xml:",any"`
 }
+
+var errPiAbsent = errors.New("Pi-LLMのUSBシリアルポートが見つかりません。Piの「USB」端子とデータケーブルを確認してください")
 
 func portFrom(data []byte) (string, error) {
 	var root node
@@ -56,7 +59,10 @@ func portFrom(data []byte) (string, error) {
 			return p, nil
 		}
 	}
-	return "", fmt.Errorf("Pi-LLMを特定できません。USB接続を確認するか --port /dev/cu.usbmodem… を指定してください")
+	if len(ports) == 0 {
+		return "", errPiAbsent
+	}
+	return "", fmt.Errorf("Pi-LLMの候補が%d件あります。--port /dev/cu.usbmodem… で1台を指定してください", len(ports))
 }
 
 func modelFor(ready string) (string, error) {
