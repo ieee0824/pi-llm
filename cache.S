@@ -20,7 +20,10 @@ cache_on:
 1:  str r1, [r0, r2, lsl #2]
     add r1, r1, #0x100000
     add r2, r2, #1
-#ifdef SARASHINA
+#ifdef SARA_KV_EVAL
+    @ QEMU only: allow the 120 MiB BF16 reference above the model.
+    cmp r2, #432
+#elif defined(SARASHINA)
     cmp r2, #384
 #elif defined(HUNDRED)
     cmp r2, #128

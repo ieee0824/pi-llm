@@ -5,6 +5,7 @@ rev=b52ba87bd58a292bbc0e4b27ebf63a4f06c95a77
 dest="$PWD/build/sarashina/mixed"
 if [[ "${2:-}" == "zero" ]]; then dest="$PWD/build/sarashina/zero"; fi
 if [[ "${2:-}" == "ttd" ]]; then dest="$PWD/build/sarashina/ttd"; fi
+if [[ "${2:-}" == "kv2048" ]]; then dest="$PWD/build/sarashina/kv2048"; fi
 export GOCACHE="${GOCACHE:-$PWD/build/gocache}"
 if [[ -z "${SDKROOT:-}" && -d /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk ]]; then
     export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
@@ -23,6 +24,8 @@ if [[ "${2:-}" == "zero" ]]; then
   cp "$PWD"/ja/sarashina/host/*.go "$work/cmd/mix/"
 elif [[ "${2:-}" == "ttd" ]]; then
   cp "$PWD"/experiments/2026-12-22-sarashina-ttd/src/*.go "$work/cmd/mix/"
+elif [[ "${2:-}" == "kv2048" ]]; then
+  cp "$PWD"/ja/sarashina/host/*.go "$PWD"/experiments/2026-12-23-sarashina-kv2048/src/*.go "$work/cmd/mix/"
 fi
 cd "$work"
 go test -buildvcs=false -tags=sarafm ./cmd/mix
