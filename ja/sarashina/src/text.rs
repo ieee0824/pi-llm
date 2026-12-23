@@ -146,8 +146,12 @@ mod tests {
             assert_eq!(out, s.as_bytes());
         }
         assert_eq!(tok.encode("▁", &mut ids), Err("prompt"));
+        // U+10FFFF falls back to four byte IDs. A chat turn reserves
+        // three more IDs. Exercise both sides of the configured limit.
+        let prefix = "\u{10ffff}".repeat((CTX - 3) / 4);
+        assert_eq!(tok.encode(&prefix, &mut ids), Ok(prefix.len() + 3));
         assert_eq!(
-            tok.encode(&"\u{10ffff}".repeat(256), &mut ids),
+            tok.encode(&(prefix + "\u{10ffff}"), &mut ids),
             Err("context")
         );
     }

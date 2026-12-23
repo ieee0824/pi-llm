@@ -94,9 +94,16 @@ struct Cache {
     values: History,
 }
 
+#[cfg(all(feature = "kv-eval", not(feature = "usb")))]
+#[path = "kv_eval.rs"]
+pub(crate) mod kv_eval;
+
 pub struct Network {
     pub proj: Projector,
+    #[cfg(any(not(feature = "kv-eval"), feature = "usb"))]
     cache: [Cache; LAYERS],
+    #[cfg(all(feature = "kv-eval", not(feature = "usb")))]
+    cache: [kv_eval::Layer; LAYERS],
     x: [f32; BATCH * D],
     z: [f32; BATCH * D],
     q: [f32; BATCH * D],
@@ -500,6 +507,9 @@ impl Network {
         }
         #[cfg(all(target_os = "none", feature = "attn-clock"))]
         let start = crate::accel::tick();
+        #[cfg(all(feature = "kv-eval", not(feature = "usb")))]
+        self.cache[layer].attention(used, q, k, v, z);
+        #[cfg(any(not(feature = "kv-eval"), feature = "usb"))]
         for i in 0..n {
             let r = i * D..(i + 1) * D;
             let s = i * KV..(i + 1) * KV;

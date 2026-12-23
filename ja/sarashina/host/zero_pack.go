@@ -91,8 +91,12 @@ func zeroTokenizer(dir string, idx *bytes.Buffer, v textModel) {
 }
 
 func zeroRope(dir string, w *weights) {
+	zeroRopeTable(dir, w, zeroContext)
+}
+
+func zeroRopeTable(dir string, w *weights, positions int) {
 	var raw []byte
-	for pos := range zeroContext {
+	for pos := range positions {
 		for j := range w.Head / 2 {
 			sn, cs := math.Sincos(float64(pos) * math.Pow(w.Theta, -float64(j)/float64(w.Head/2)))
 			raw = le.AppendUint32(raw, math.Float32bits(float32(sn)))

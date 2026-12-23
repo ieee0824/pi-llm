@@ -23,7 +23,7 @@ mod uart;
 
 #[cfg(all(target_os = "none", feature = "usb"))]
 mod card;
-#[cfg(all(target_os = "none", not(feature = "usb")))]
+#[cfg(all(target_os = "none", not(any(feature = "usb", feature = "kv-eval"))))]
 mod console;
 #[cfg(any(test, all(target_os = "none", feature = "usb")))]
 mod sd_extent;
@@ -60,6 +60,8 @@ pub extern "C" fn generate() -> ! {
     uart::init();
     #[cfg(feature = "usb")]
     usb::run();
-    #[cfg(not(feature = "usb"))]
+    #[cfg(all(not(feature = "usb"), feature = "kv-eval"))]
+    net::kv_eval::run();
+    #[cfg(not(any(feature = "usb", feature = "kv-eval")))]
     console::run()
 }
