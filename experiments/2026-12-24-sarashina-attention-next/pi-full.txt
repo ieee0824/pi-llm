@@ -1,0 +1,50 @@
+Arm_Hz=999998000..1000002000 idle_Hz=700000000..700000000 temp_mC=47615..55148
+kind=fv mode=full board=true image=9adee530
+shortA     n=  14 reused=   0 generated=8 first_ms=  2790.226 decode_ms=  2593.190 wall_ms=  5389.349
+shortB     n=  14 reused=   0 generated=8 first_ms=  2778.928 decode_ms=  2547.201 wall_ms=  5331.998
+grow511A   n= 511 reused=   0 generated=1 first_ms=139516.882 decode_ms=     0.000 wall_ms=139524.639
+grow1023A  n=1023 reused= 509 generated=1 first_ms=238258.253 decode_ms=     0.000 wall_ms=238268.551
+grow1535A  n=1535 reused=1021 generated=1 first_ms=335133.375 decode_ms=     0.000 wall_ms=335146.266
+grow2040A  n=2040 reused=1533 generated=8 first_ms=424512.331 decode_ms= 16080.742 wall_ms=440607.420
+staged A first_ms=1137420.841
+grow511B   n= 511 reused=   0 generated=1 first_ms=121689.348 decode_ms=     0.000 wall_ms=121697.307
+grow1023B  n=1023 reused= 509 generated=1 first_ms=187529.225 decode_ms=     0.000 wall_ms=187539.295
+grow1535B  n=1535 reused=1021 generated=1 first_ms=249420.202 decode_ms=     0.000 wall_ms=249432.791
+grow2040B  n=2040 reused=1533 generated=8 first_ms=306381.301 decode_ms= 10695.758 wall_ms=317092.141
+staged B first_ms=865020.076
+pair1A     n=2040 reused=2039 generated=8 first_ms=  2376.031 decode_ms= 16081.133 wall_ms= 18474.503
+pair1B     n=2040 reused=2039 generated=8 first_ms=  1606.538 decode_ms= 10695.211 wall_ms= 12319.483
+pair2B     n=2040 reused=2039 generated=8 first_ms=  1606.819 decode_ms= 10695.044 wall_ms= 12320.109
+pair2A     n=2040 reused=2039 generated=8 first_ms=  2376.383 decode_ms= 16079.937 wall_ms= 18473.654
+pair3A     n=2040 reused=2039 generated=8 first_ms=  2375.782 decode_ms= 16080.564 wall_ms= 18473.704
+pair3B     n=2040 reused=2039 generated=8 first_ms=  1606.640 decode_ms= 10694.960 wall_ms= 12319.031
+pair4B     n=2040 reused=2039 generated=8 first_ms=  1607.079 decode_ms= 10695.776 wall_ms= 12320.343
+pair4A     n=2040 reused=2039 generated=8 first_ms=  2376.041 decode_ms= 16081.087 wall_ms= 18475.298
+pair5A     n=2040 reused=2039 generated=8 first_ms=  2375.826 decode_ms= 16080.618 wall_ms= 18474.614
+pair5B     n=2040 reused=2039 generated=8 first_ms=  1606.640 decode_ms= 10695.127 wall_ms= 12319.230
+pair6B     n=2040 reused=2039 generated=8 first_ms=  1606.562 decode_ms= 10695.804 wall_ms= 12320.058
+pair6A     n=2040 reused=2039 generated=8 first_ms=  2375.826 decode_ms= 16080.767 wall_ms= 18474.065
+limitA     n=2047 reused=2038 generated=1 first_ms=  9085.399 decode_ms=     0.000 wall_ms=  9103.059
+limitB     n=2047 reused=2046 generated=1 first_ms=  1616.508 decode_ms=     0.000 wall_ms=  1635.147
+returnB    n=  14 reused=   0 generated=8 first_ms=  2779.511 decode_ms=  2548.125 wall_ms=  5333.491
+route=A first_ms=2375.928 continuation=7 ms_per_tok=2297.242 range=2297.134..2297.305 tok_s=0.43530 reduction=0.00% wins=0/6 attention_ms=1959.343 unpack_ms=30.817 cpu_ms=0.000 wait_ms=233.544
+route=B first_ms=1606.640 continuation=7 ms_per_tok=1527.881 range=1527.851..1527.972 tok_s=0.65450 reduction=33.49% wins=6/6 attention_ms=1189.766 unpack_ms=30.978 cpu_ms=0.000 wait_ms=233.542
+paired A->B time_reduction_pct=33.490 range=33.487..33.492 wins=6/6
+Arm_Hz=999998000..1000002000 idle_Hz=700000000..700000000 temp_mC=52996..58376
+kind=pi mode=full-live board=true image=1295e414
+shortL     n=  14 reused=   0 generated=8 first_ms=  2458.401 decode_ms=  2377.506 wall_ms=  4841.856
+grow511L   n= 511 reused=   0 generated=1 first_ms=110635.180 decode_ms=     0.000 wall_ms=110643.339
+grow1023L  n=1023 reused= 509 generated=1 first_ms=177408.871 decode_ms=     0.000 wall_ms=177419.343
+grow1535L  n=1535 reused=1021 generated=1 first_ms=240335.870 decode_ms=     0.000 wall_ms=240349.870
+grow2040L  n=2040 reused=1533 generated=8 first_ms=298409.986 decode_ms= 10539.816 wall_ms=308965.098
+staged L first_ms=826789.907
+pair1L     n=2040 reused=2039 generated=8 first_ms=  1583.853 decode_ms= 10539.896 wall_ms= 12141.515
+pair2L     n=2040 reused=2039 generated=8 first_ms=  1584.581 decode_ms= 10538.985 wall_ms= 12141.164
+pair3L     n=2040 reused=2039 generated=8 first_ms=  1584.181 decode_ms= 10538.815 wall_ms= 12140.550
+pair4L     n=2040 reused=2039 generated=8 first_ms=  1584.142 decode_ms= 10539.622 wall_ms= 12141.460
+pair5L     n=2040 reused=2039 generated=8 first_ms=  1584.166 decode_ms= 10539.433 wall_ms= 12141.594
+pair6L     n=2040 reused=2039 generated=8 first_ms=  1584.101 decode_ms= 10539.642 wall_ms= 12141.954
+limitL     n=2047 reused=2038 generated=1 first_ms=  6368.259 decode_ms=     0.000 wall_ms=  6386.206
+returnL    n=  14 reused=   0 generated=8 first_ms=  2459.332 decode_ms=  2378.485 wall_ms=  4843.852
+route=L first_ms=1584.154 continuation=7 ms_per_tok=1505.647 range=1505.545..1505.699 tok_s=0.66417 reduction=0.00% wins=0/6 attention_ms=1192.039 unpack_ms=30.522 cpu_ms=0.000 wait_ms=209.150
+shipping image matches all staged, short, boundary and continuation requests

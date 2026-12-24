@@ -332,6 +332,18 @@ func testKVFastSequence(t *testing.T, d *device, mode, engine string, processCPU
 		last = r.inputs
 		return prefixTrial{saraResult: r, scores: scores}
 	}
+	if strings.HasPrefix(mode, "gate-") || mode == "input-check" || mode == "short-check" || mode == "short-live" {
+		runIndependentStudy(t, d, mode, ask, func() {
+			session, last = chatSession(), nil
+		})
+		return
+	}
+	if mode == "full" || mode == "full-smoke" || mode == "full-live" {
+		runAttentionStudy(t, d, engine, mode, ask, func() {
+			session, last = chatSession(), nil
+		})
+		return
+	}
 	if mode == "triple" || mode == "triple-smoke" {
 		tripleKVSequence(t, d, ask, mode == "triple-smoke")
 		return

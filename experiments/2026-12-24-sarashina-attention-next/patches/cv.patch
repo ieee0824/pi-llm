@@ -1,0 +1,1237 @@
+--- accel.rs
++++ accel.rs
+@@ -243,0 +244,4 @@
++    decode_time(t, embedding);
++}
++
++pub(crate) fn decode_time(t: u32, embedding: bool) {
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -7,0 +8,2 @@
++#[path = "kv_old.rs"]
++mod old;
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -14,29 +14,3 @@
+-// put() rounds each component to BF16 before choosing the largest magnitude.
+-// There are 128 normalized significands. Keep BOTH FP32 rounding points:
+-// divide the peak by the limit first, then multiply by each signed code.
+-const fn products<const C: usize>() -> [[u32; C]; 128] {
+-    let limit = C / 2 - 1;
+-    let mut rows = [[0; C]; 128];
+-    let mut i = 0;
+-    while i < 128 {
+-        let peak = f32::from_bits(0x3f800000 | (i as u32) << 16);
+-        let scale = peak / limit as f32;
+-        let mut j = 0;
+-        while j < C {
+-            let product = ((j as i32 - limit as i32) as f32 * scale).to_bits();
+-            rows[i][j] = if product == 0 {
+-                0
+-            } else {
+-                // Nonzero magnitudes lie between 1/127 and 128/63.
+-                // Bias the exponent into 128..136, then rotate the new
+-                // tag to bit 31 and the original sign to bit 0.
+-                let exp = (product >> 23) & 255;
+-                assert!(exp >= 120 && exp <= 128);
+-                product.wrapping_add(8 << 23).rotate_left(1)
+-            };
+-            j += 1;
+-        }
+-        i += 1;
+-    }
+-    rows
+-}
++#[cfg_attr(feature = "kv-vfp", path = "kv_vfp.rs")]
++#[cfg_attr(not(feature = "kv-vfp"), path = "kv_scalar.rs")]
++mod kernel;
+@@ -44,101 +17,0 @@
+-static K_PRODUCTS: [[u32; 256]; 128] = products();
+-static V_PRODUCTS: [[u32; 128]; 128] = products();
+-
+-struct Products<const C: usize> {
+-    row: &'static [u32; C],
+-    bias: u32,
+-}
+-
+-impl<const C: usize> Products<C> {
+-    #[inline(always)]
+-    fn for_scale(rows: &'static [[u32; C]; 128], scale: f32) -> Option<Self> {
+-        let limit = C / 2 - 1;
+-        let bits = scale.to_bits();
+-        let peak = (scale * limit as f32).to_bits().wrapping_add(0x8000);
+-        let exp = peak >> 23;
+-        // A change of exponent is exact for normal, finite products.
+-        // At least |1*scale| must be normal. Keep one exponent in reserve
+-        // at the upper end, including the unused all-ones code.
+-        if bits < 1 << 23 || !(1..=253).contains(&exp) {
+-            return None;
+-        }
+-        let row = &rows[((peak >> 16) & 127) as usize];
+-        let bias = (exp << 23).wrapping_sub(135 << 23);
+-        // The source of truth is the actual stored scale. This entry
+-        // represents +1. Fall back even on a one-bit discrepancy.
+-        (row[limit + 1].rotate_right(1).wrapping_add(bias) == bits).then_some(Self { row, bias })
+-    }
+-
+-    #[inline(always)]
+-    fn value(&self, code: usize) -> f32 {
+-        // A nonzero value has its top bit set, so the arithmetic
+-        // right shift selects either the entire exponent bias or zero.
+-        let word = self.row[code];
+-        #[cfg(target_arch = "arm")]
+-        {
+-            let adjusted: u32;
+-            // SAFETY: integer registers only, no flags or memory access.
+-            // Explicit instructions keep LLVM from inserting a condition.
+-            unsafe {
+-                core::arch::asm!(
+-                    "and {out}, {bias}, {src}, asr #31",
+-                    "add {out}, {out}, {src}, ror #1",
+-                    out = out(reg) adjusted, bias = in(reg) self.bias, src = in(reg) word,
+-                    options(pure, nomem, nostack, preserves_flags),
+-                );
+-            }
+-            f32::from_bits(adjusted)
+-        }
+-        #[cfg(not(target_arch = "arm"))]
+-        {
+-            let mask = ((word as i32) >> 31) as u32;
+-            f32::from_bits(word.rotate_right(1).wrapping_add(self.bias & mask))
+-        }
+-    }
+-}
+-
+-#[cold]
+-#[inline(never)]
+-fn unusual(src: &[u8], bits: usize, emit: &mut impl FnMut(usize, f32)) {
+-    let mut v = [0.; HEAD];
+-    get(src, bits, &mut v);
+-    for (i, x) in v.into_iter().enumerate() {
+-        emit(i, x)
+-    }
+-}
+-
+-#[inline(always)]
+-fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
+-    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
+-        return unusual(src, 8, &mut emit);
+-    };
+-    for (j, &code) in src[4..].iter().enumerate() {
+-        emit(j, lut.value(code as usize));
+-    }
+-}
+-
+-#[inline(always)]
+-fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+-    // A V row is 74 bytes. Every other scale is only two-byte aligned.
+-    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
+-        return unusual(src, 7, &mut emit);
+-    };
+-
+-    for (j, b) in src[4..].as_chunks::<7>().0.iter().enumerate() {
+-        // Read two overlapping words, never a byte past the row. Eight
+-        // 7-bit codes are contained in exactly these seven bytes.
+-        let lo = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+-        let hi = u32::from_le_bytes([b[3], b[4], b[5], b[6]]);
+-        for i in 0..8 {
+-            let c = if i < 4 {
+-                lo >> (i * 7)
+-            } else {
+-                hi >> (4 + (i - 4) * 7)
+-            };
+-            emit(8 * j + i, lut.value((c & 127) as usize));
+-        }
+-    }
+-}
+-
+@@ -151,2 +23,0 @@
+-    #[cfg(feature = "kv-vfp")]
+-    use self::vfp::{keys, values};
+@@ -154 +25 @@
+-        keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        kernel::keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -156 +27 @@
+-        values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        kernel::values(src.as_slice().try_into().unwrap(), out);
+@@ -215,0 +87,9 @@
++// Flip the magnitude bits of a negative float, so signed integer max
++// gives the FP32 maximum. The transform is its own inverse.
++#[inline(always)]
++fn ordered(bits: i32) -> i32 {
++    bits ^ ((bits >> 31) & 0x7fff_ffff)
++}
++
++// Independent Horner chains. Sum in the original order with f64, round
++// the denominator once, and retain the final FP32 divisions.
+@@ -216,0 +97,53 @@
++fn softmax(live: &mut [f32]) {
++    const W: usize = 8;
++    let high = live
++        .iter()
++        .map(|v| ordered(v.to_bits() as i32))
++        .max()
++        .unwrap();
++    let mut peak = f32::from_bits(ordered(high) as u32);
++    if !peak.is_finite() {
++        peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
++    }
++    let mut den = 0f64;
++    let (blocks, tail) = live.as_chunks_mut::<W>();
++    for block in blocks {
++        let (mut scales, mut r) = ([0f32; W], [0f32; W]);
++        for i in 0..W {
++            let x = block[i] - peak;
++            // x is nonpositive: no upper clamp and both signs of zero
++            // round to the same exponent. Preserve exp's NaN handling.
++            if x >= -80.0 {
++                let n = (x * core::f32::consts::LOG2_E - 0.5) as i32;
++                r[i] = (x - n as f32 * 0.6933594) + n as f32 * 0.00021219444;
++                scales[i] = f32::from_bits(((127 + n) as u32) << 23);
++            } else if x.is_nan() {
++                (scales[i], r[i]) = exp_parts(x);
++            }
++        }
++        // Only for |r| < 0.35 and this non-fused FP32 polynomial:
++        // its final bits agree with division by 5040 (see range.txt
++        // in experiments/2026-12-24-competitive-softmax).
++        let mut p = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
++        for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1., 1.] {
++            for i in 0..W {
++                p[i] = c + r[i] * p[i];
++            }
++        }
++        for i in 0..W {
++            block[i] = scales[i] * p[i];
++        }
++        for &v in block.iter() {
++            den += f64::from(v);
++        }
++    }
++    for z in tail {
++        *z = exp(*z - peak);
++        den += f64::from(*z);
++    }
++    for z in live {
++        *z /= den as f32;
++    }
++}
++
++#[inline(never)]
+@@ -251,2 +183,0 @@
+-    #[cfg(not(feature = "kv-vfp"))]
+-    let mut row = [0.; HEAD];
+@@ -262,20 +193 @@
+-        #[cfg(feature = "kv-vfp")]
+-        vfp::score(used, col, q, keys_live, scores);
+-        #[cfg(not(feature = "kv-vfp"))]
+-        if CAP == 1 {
+-            let pair = &q[col..col + PAIR];
+-            for (t, key) in keys_live.iter().enumerate() {
+-                let (mut a, mut b) = (0., 0.);
+-                keys(key, |j, x| {
+-                    a = mac(a, pair[j], x);
+-                    b = mac(b, pair[HEAD + j], x);
+-                });
+-                scores[0][0][t] = a * 0.1118034;
+-                scores[0][1][t] = b * 0.1118034;
+-            }
+-        } else {
+-            for (t, key) in keys_live.iter().enumerate() {
+-                keys(key, |j, x| row[j] = x);
+-                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
+-            }
+-        }
++        kernel::score(used, col, q, keys_live, scores);
+@@ -286,10 +198 @@
+-                let live = &mut head[..=used + i];
+-                let peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+-                let mut den = 0f64;
+-                for z in live.iter_mut() {
+-                    *z = exp(*z - peak);
+-                    den += f64::from(*z);
+-                }
+-                for z in live {
+-                    *z /= den as f32;
+-                }
++                softmax(&mut head[..=used + i]);
+@@ -301,18 +204 @@
+-        #[cfg(feature = "kv-vfp")]
+-        vfp::weighted(used, col, out, vals_live, scores);
+-        #[cfg(not(feature = "kv-vfp"))]
+-        if CAP == 1 {
+-            let pair = &mut out[col..col + PAIR];
+-            for (t, val) in vals_live.iter().enumerate() {
+-                let (a, b) = (scores[0][0][t], scores[0][1][t]);
+-                values(val, |j, x| {
+-                    pair[j] = mac(pair[j], a, x);
+-                    pair[HEAD + j] = mac(pair[HEAD + j], b, x);
+-                });
+-            }
+-        } else {
+-            for (t, val) in vals_live.iter().enumerate() {
+-                values(val, |j, x| row[j] = x);
+-                value_batch(t, col, t.saturating_sub(used), out, &row, scores);
+-            }
+-        }
++        kernel::weighted(used, col, out, vals_live, scores);
+@@ -385,3 +271,64 @@
+-#[cfg(feature = "kv-vfp")]
+-#[path = "kv_vfp.rs"]
+-mod vfp;
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn check(input: &[f32]) {
++        let mut reference = input.to_vec();
++        let peak = reference.iter().copied().fold(f32::NEG_INFINITY, f32::max);
++        let mut sum = 0f64;
++        for v in &mut reference {
++            *v = exp(*v - peak);
++            sum += f64::from(*v);
++        }
++        let mut out = input.to_vec();
++        softmax(&mut out);
++        for (i, (want, got)) in reference.into_iter().zip(out).enumerate() {
++            assert_eq!(
++                (want / sum as f32).to_bits(),
++                got.to_bits(),
++                "len={}, pos={i}",
++                input.len()
++            );
++        }
++    }
++
++    #[test]
++    fn softmax_matches_scalar_exp_through_tail_and_cutoff() {
++        let base = [
++            0.,
++            -0.,
++            -0.3465736,
++            -0.34657356,
++            -f32::MIN_POSITIVE,
++            -79.99999,
++            -80.,
++            -80.00001,
++            -90.,
++            -1.,
++            -16.,
++            -f32::MAX,
++            0.,
++            -0.1,
++            -0.3,
++            -0.2,
++            -0.4,
++        ];
++        for n in 1..=base.len() {
++            check(&base[..n]);
++        }
++        let mut state = 0x8b91_27feu32;
++        for n in [3, 4, 7, 8, 9, 15, 16, 17, 63, 129, 511, 2047, 2048] {
++            let mut values: Vec<f32> = (0..n)
++                .map(|_| {
++                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
++                    (state as i32 as f32) * 4.1e-8
++                })
++                .collect();
++            check(&values);
++            values.iter_mut().for_each(|v| *v = -v.abs());
++            check(&values);
++            values.fill(-0.125);
++            check(&values);
++        }
++    }
++}
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,84 +33,0 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
+-#[inline(always)]
+-fn raw<const W: usize, const M: usize>(src: &[u8; W], out: &mut [f32; HEAD]) {
+-    if M == 0 {
+-        get(src, if W == KEY { 8 } else { 7 }, out);
+-    } else if M == 1 {
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
+-    } else {
+-        fast::read::<W>(src, out);
+-    }
+-}
+-
+-#[inline(never)]
+-fn read_all<const W: usize, const M: usize>(rows: &[[u8; W]], end: usize) -> u32 {
+-    let mut x = [0.; HEAD];
+-    let start = stamp();
+-    for group in rows.chunks_exact(CTX) {
+-        for src in &group[..end] {
+-            raw::<W, M>(src, &mut x);
+-            core::hint::black_box(&x);
+-        }
+-    }
+-    stamp().wrapping_sub(start)
+-}
+-
+-fn reads<const W: usize>(rows: &[[u8; W]], out: &mut impl Write) -> Result<(), &'static str> {
+-    // Compare *all* decoded bytes as floats out of band, independently of
+-    // both the timer and attention. Includes odd alignment and the last row.
+-    let (mut a, mut b, mut c) = ([0.; HEAD], [0.; HEAD], [0.; HEAD]);
+-    for (i, row) in rows.iter().enumerate() {
+-        if i % 128 == 0 {
+-            poll()?;
+-        }
+-        get(row, if W == KEY { 8 } else { 7 }, &mut a);
+-        raw::<W, 1>(row, &mut b);
+-        raw::<W, 2>(row, &mut c);
+-        for j in 0..HEAD {
+-            if a[j].to_bits() != b[j].to_bits() || a[j].to_bits() != c[j].to_bits() {
+-                return Err("unpack");
+-            }
+-        }
+-    }
+-    let end = CTX - 1;
+-    for rep in 0..6 {
+-        for step in 0..3 {
+-            poll()?;
+-            let mode = (step + rep) % 3;
+-            let us = match mode {
+-                0 => read_all::<W, 0>(rows, end),
+-                1 => read_all::<W, 1>(rows, end),
+-                _ => read_all::<W, 2>(rows, end),
+-            };
+-            write!(
+-                out,
+-                "KVREAD width={W} end={end} rep={rep} mode={mode} us={us}\r\n"
+-            )
+-            .map_err(|_| "output")?;
+-        }
+-    }
+-    Ok(())
+-}
+-
+@@ -155,6 +71 @@
+-        0 => Layer {
+-            data: Some(&mut cache.0),
+-            k: 8,
+-            v: 7,
+-        }
+-        .compute(used, q, k, v, z, &mut trace),
++        0 => old::dispatch(cache, used, q, k, v, z, &mut trace),
+@@ -163 +74 @@
+-    };
++    }
+@@ -188,12 +99,15 @@
+-    let (ends, timed): (&[usize], bool) = match which {
+-        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
+-        b"stages" => (&[2047], true),
+-        _ => return Err("benchmark"),
+-    };
+-    // Reserved input for the locked pair. Initialize rows before the
+-    // standalone decoder test and before every independent layer shape.
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
+-    seed(&mut net.cache[0], history)?;
+-    let (k, v) = net.cache[0].0.split_at(KEY * GROUPS * CTX);
+-    reads(k.as_chunks::<KEY>().0, out)?;
+-    reads(v.as_chunks::<VALUE>().0, out)?;
++    let (ends, cases, reps, history, seed_q, timed): (&[usize], &[usize], usize, u32, u32, bool) =
++        match which {
++            b"smoke" => (&[39], &[0, 1], 1, 0x82de71a9, 0x19ce034b, true),
++            b"dev" => (&[1537], &[0, 1], 4, 0x82de71a9, 0x19ce034b, true),
++            b"confirm" => (
++                &[16, 131, 2047, 2048],
++                &[0, 1],
++                6,
++                0xb31489c5,
++                0x6af208d1,
++                false,
++            ),
++            b"breakdown" => (&[2047], &[0, 1], 6, 0xb31489c5, 0x6af208d1, true),
++            _ => return Err("benchmark"),
++        };
+@@ -203,3 +117,8 @@
+-            for rep in 0..6 {
+-                for step in 0..2 {
+-                    let case = (step + rep) % 2;
++            for rep in 0..reps {
++                for step in 0..cases.len() {
++                    let idx = if rep % 2 == 0 {
++                        step
++                    } else {
++                        cases.len() - 1 - step
++                    };
++                    let case = cases[idx];
+@@ -214,3 +133 @@
+-                    if !timed {
+-                        trial::<0>(net, out, p)?
+-                    } else {
++                    if timed {
+@@ -217,0 +135,2 @@
++                    } else {
++                        trial::<0>(net, out, p)?
+--- /dev/null
++++ kv_scalar.rs
+@@ -0,0 +1,221 @@
++//! Scalar VFP for the simulator. Share the two queries or the two
++//! accumulators across eight history rows. Only rows through 'used'
++//! are visible to every query. Keep the causal tail on the reference loop.
++use super::*;
++const W: usize = 8;
++
++// put() rounds each component to BF16 before choosing the largest magnitude.
++// There are 128 normalized significands. Keep BOTH FP32 rounding points:
++// divide the peak by the limit first, then multiply by each signed code.
++const fn products<const C: usize>() -> [[u32; C]; 128] {
++    let limit = C / 2 - 1;
++    let mut rows = [[0; C]; 128];
++    let mut i = 0;
++    while i < 128 {
++        let peak = f32::from_bits(0x3f800000 | (i as u32) << 16);
++        let scale = peak / limit as f32;
++        let mut j = 0;
++        while j < C {
++            let product = ((j as i32 - limit as i32) as f32 * scale).to_bits();
++            rows[i][j] = if product == 0 {
++                0
++            } else {
++                // Nonzero magnitudes lie between 1/127 and 128/63.
++                // Bias the exponent into 128..136, then rotate the new
++                // tag to bit 31 and the original sign to bit 0.
++                let exp = (product >> 23) & 255;
++                assert!(exp >= 120 && exp <= 128);
++                product.wrapping_add(8 << 23).rotate_left(1)
++            };
++            j += 1;
++        }
++        i += 1;
++    }
++    rows
++}
++
++static K_PRODUCTS: [[u32; 256]; 128] = products();
++static V_PRODUCTS: [[u32; 128]; 128] = products();
++
++struct Products<const C: usize> {
++    row: &'static [u32; C],
++    bias: u32,
++}
++
++impl<const C: usize> Products<C> {
++    #[inline(always)]
++    fn for_scale(rows: &'static [[u32; C]; 128], scale: f32) -> Option<Self> {
++        let limit = C / 2 - 1;
++        let bits = scale.to_bits();
++        let peak = (scale * limit as f32).to_bits().wrapping_add(0x8000);
++        let exp = peak >> 23;
++        // A change of exponent is exact for normal, finite products.
++        // At least |1*scale| must be normal. Keep one exponent in reserve
++        // at the upper end, including the unused all-ones code.
++        if bits < 1 << 23 || !(1..=253).contains(&exp) {
++            return None;
++        }
++        let row = &rows[((peak >> 16) & 127) as usize];
++        let bias = (exp << 23).wrapping_sub(135 << 23);
++        // The source of truth is the actual stored scale. This entry
++        // represents +1. Fall back even on a one-bit discrepancy.
++        (row[limit + 1].rotate_right(1).wrapping_add(bias) == bits).then_some(Self { row, bias })
++    }
++
++    #[inline(always)]
++    fn value(&self, code: usize) -> f32 {
++        // A nonzero value has its top bit set, so the arithmetic
++        // right shift selects either the entire exponent bias or zero.
++        let word = self.row[code];
++        #[cfg(target_arch = "arm")]
++        {
++            let adjusted: u32;
++            // SAFETY: integer registers only, no flags or memory access.
++            // Explicit instructions keep LLVM from inserting a condition.
++            unsafe {
++                core::arch::asm!(
++                    "and {out}, {bias}, {src}, asr #31",
++                    "add {out}, {out}, {src}, ror #1",
++                    out = out(reg) adjusted, bias = in(reg) self.bias, src = in(reg) word,
++                    options(pure, nomem, nostack, preserves_flags),
++                );
++            }
++            f32::from_bits(adjusted)
++        }
++        #[cfg(not(target_arch = "arm"))]
++        {
++            let mask = ((word as i32) >> 31) as u32;
++            f32::from_bits(word.rotate_right(1).wrapping_add(self.bias & mask))
++        }
++    }
++}
++
++#[cold]
++#[inline(never)]
++fn unusual(src: &[u8], bits: usize, emit: &mut impl FnMut(usize, f32)) {
++    let mut v = [0.; HEAD];
++    get(src, bits, &mut v);
++    for (i, x) in v.into_iter().enumerate() {
++        emit(i, x)
++    }
++}
++
++#[inline(always)]
++pub(super) fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
++        return unusual(src, 8, &mut emit);
++    };
++    for (j, codes) in src[4..].as_chunks::<4>().0.iter().enumerate() {
++        let k = codes.map(|code| lut.value(code as usize));
++        for i in 0..4 {
++            emit(4 * j + i, k[i]);
++        }
++    }
++}
++
++#[inline(always)]
++pub(super) fn values(src: &[u8; VALUE], row: &mut Vector) {
++    // A V row is 74 bytes. Every other scale is only two-byte aligned.
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
++        return get(src, 7, row);
++    };
++
++    for (j, b) in src[4..].as_chunks::<7>().0.iter().enumerate() {
++        // Read two overlapping words, never a byte past the row. Eight
++        // 7-bit codes are contained in exactly these seven bytes.
++        let lo = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
++        let hi = u32::from_le_bytes([b[3], b[4], b[5], b[6]]);
++        for i in 0..8 {
++            let c = if i < 4 {
++                lo >> (i * 7)
++            } else {
++                hi >> (4 + (i - 4) * 7)
++            };
++            row[8 * j + i] = lut.value((c & 127) as usize);
++        }
++    }
++}
++
++#[inline(never)]
++pub(super) fn score(used: usize, col: usize, q: &[f32], live: &[[u8; KEY]], scores: &mut [Scores]) {
++    // Fuse decoding with both dot products for a single query.
++    if scores.len() == 1 {
++        let pair: &[f32; PAIR] = q[col..col + PAIR].try_into().unwrap();
++        for (t, key) in live.iter().enumerate() {
++            let (mut a, mut b) = (0., 0.);
++            keys(key, |j, x| {
++                a = mac(a, pair[j], x);
++                b = mac(b, pair[j + HEAD], x);
++            });
++            scores[0][0][t] = a * 0.1118034;
++            scores[0][1][t] = b * 0.1118034;
++        }
++        return;
++    }
++    let mut rows = [[0.; HEAD]; W];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(W) {
++        for (row, key) in rows.iter_mut().zip(block) {
++            keys(key, |j, x| row[j] = x);
++        }
++        for (pair, s) in q[col..].chunks(D).zip(scores.iter_mut()) {
++            let pair: &[f32; PAIR] = pair[..PAIR].try_into().unwrap();
++            let mut aa = [0.; W];
++            let mut bb = [0.; W];
++            for j in 0..HEAD {
++                let (a, b) = (pair[j], pair[j + HEAD]);
++                for r in 0..W {
++                    aa[r] = mac(aa[r], a, rows[r][j]);
++                    bb[r] = mac(bb[r], b, rows[r][j]);
++                }
++            }
++            for r in 0..W {
++                s[0][t + r] = aa[r] * 0.1118034;
++                s[1][t + r] = bb[r] * 0.1118034;
++            }
++        }
++        t += W;
++    }
++    for (i, key) in live.iter().enumerate().skip(t) {
++        keys(key, |j, x| rows[0][j] = x);
++        score_batch(i, col, i.saturating_sub(used), q, &rows[0], scores);
++    }
++}
++
++#[inline(never)]
++pub(super) fn weighted(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut rows = [[0.; HEAD]; W];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(W) {
++        for (row, val) in rows.iter_mut().zip(block) {
++            values(val, row);
++        }
++        for (pair, s) in out[col..].chunks_mut(D).zip(scores) {
++            let (aa, bb) = pair[..PAIR].split_at_mut(HEAD);
++            let l: &[f32; W] = s[0][t..t + W].try_into().unwrap();
++            let r: &[f32; W] = s[1][t..t + W].try_into().unwrap();
++            for j in 0..HEAD {
++                let (mut a, mut b) = (aa[j], bb[j]);
++                for k in 0..W {
++                    a = mac(a, l[k], rows[k][j]);
++                    b = mac(b, r[k], rows[k][j]);
++                }
++                aa[j] = a;
++                bb[j] = b;
++            }
++        }
++        t += W;
++    }
++    for (i, val) in live.iter().enumerate().skip(t) {
++        values(val, &mut rows[0]);
++        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    }
++}
+--- kv_vfp.rs
++++ kv_vfp.rs
+@@ -8 +8,2 @@
+-type Tile = [Vector; 4];
++const ROWS: usize = 16;
++type Tile = [Vector; ROWS];
+@@ -11,46 +12,8 @@
+-impl<const C: usize> Products<C> {
+-    #[inline(always)]
+-    fn four(&self, packed: u32) -> [f32; 4] {
+-        #[cfg(target_arch = "arm")]
+-        {
+-            const {
+-                assert!(C == 128 || C == 256);
+-            }
+-            let (a, b, c, d): (u32, u32, u32, u32);
+-            // SAFETY: address offsets are multiples of 4 below C * 4. Read
+-            // four entries before consuming any, so register dependencies
+-            // do not immediately follow an LDR. No FP or flag changes.
+-            unsafe {
+-                core::arch::asm!(
+-                    "mov {tmp}, #{mask4}",
+-                    "and {a}, {q}, #{mask}",
+-                    "and {b}, {tmp}, {q}, lsr #{bshift}",
+-                    "and {c}, {tmp}, {q}, lsr #{cshift}",
+-                    "and {d}, {tmp}, {q}, lsr #{dshift}",
+-                    "ldr {a}, [{base}, {a}, lsl #2]",
+-                    "ldr {b}, [{base}, {b}]",
+-                    "ldr {c}, [{base}, {c}]",
+-                    "ldr {d}, [{base}, {d}]",
+-                    "and {tmp}, {bias}, {a}, asr #31",
+-                    "add {a}, {tmp}, {a}, ror #1",
+-                    "and {tmp}, {bias}, {b}, asr #31",
+-                    "add {b}, {tmp}, {b}, ror #1",
+-                    "and {tmp}, {bias}, {c}, asr #31",
+-                    "add {c}, {tmp}, {c}, ror #1",
+-                    "and {tmp}, {bias}, {d}, asr #31",
+-                    "add {d}, {tmp}, {d}, ror #1",
+-                    a=out(reg) a, b=out(reg) b, c=out(reg) c,d=out(reg) d,tmp=out(reg) _,
+-                    q=in(reg) packed, base=in(reg) self.row.as_ptr(), bias=in(reg) self.bias,
+-                    mask=const C-1, mask4=const (C-1)*4,
+-                    bshift=const C.trailing_zeros()-2,
+-                    cshift=const C.trailing_zeros()*2-2,
+-                    dshift=const C.trailing_zeros()*3-2,
+-                    options(pure, readonly, nostack, preserves_flags),
+-                );
+-            }
+-            [a, b, c, d].map(f32::from_bits)
+-        }
+-        #[cfg(not(target_arch = "arm"))]
+-        core::array::from_fn(|i| {
+-            self.value((packed >> (i as u32 * C.trailing_zeros())) as usize & (C - 1))
+-        })
++// One 1 KiB table for both offset-binary formats. Keep the original
++// FP32 multiply by the scale stored in each row.
++static SIGNED: [f32; 256] = {
++    let mut table = [0.; 256];
++    let mut i = 0;
++    while i < 256 {
++        table[i] = (i as i32 - 127) as f32;
++        i += 1;
+@@ -57,0 +21,2 @@
++    table
++};
+@@ -59,8 +23,0 @@
+-    #[inline(always)]
+-    fn emit(&self, word: u32, at: usize, emit: &mut impl FnMut(usize, f32)) {
+-        for (i, x) in self.four(word).into_iter().enumerate() {
+-            emit(at + i, x)
+-        }
+-    }
+-}
+-
+@@ -70,8 +27,5 @@
+-    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
+-        return unusual(src, 8, &mut emit);
+-    };
+-    // SAFETY: every bit pattern is a valid u32. Use only a completely
+-    // aligned payload, otherwise continue with the byte fallback.
+-    if let ([], words, []) = unsafe { src[4..].align_to::<u32>() } {
+-        for (j, &w) in words.iter().enumerate() {
+-            lut.emit(u32::from_le(w), j * 4, &mut emit);
++    for (g, p) in src[4..].as_chunks::<16>().0.iter().enumerate() {
++        let integers = p.map(|x| SIGNED[x as usize]);
++        let scaled = integers.map(|x| x * scale);
++        for j in 0..16 {
++            emit(16 * g + j, scaled[j]);
+@@ -79 +32,0 @@
+-        return;
+@@ -81 +33,0 @@
+-    super::keys(src, emit);
+@@ -85,2 +37 @@
+-pub(super) fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+-    // A V row is 74 bytes. Every other scale is only two-byte aligned.
++pub(super) fn values(src: &[u8; VALUE], out: &mut Vector) {
+@@ -88,6 +39,3 @@
+-    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
+-        return unusual(src, 7, &mut emit);
+-    };
+-
+-    // SAFETY: all u16 are valid, with at most two-byte alignment. Seven
+-    // halfwords contain exactly sixteen codes. No final-row padding needed.
++    // SAFETY: every bit pattern is a valid u16. Handle an odd address
++    // without assuming the device cache is aligned. Seven little-endian
++    // halfwords contain exactly four groups of four 7-bit codes.
+@@ -95,7 +43,18 @@
+-        for (j, p) in words.as_chunks::<7>().0.iter().enumerate() {
+-            let [a, b, c, d, e, f, g] = p.map(|x| u32::from(u16::from_le(x)));
+-            let i = j * 16;
+-            lut.emit(a | (b << 16), i, &mut emit);
+-            lut.emit((b >> 12) | (c << 4) | (d << 20), i + 4, &mut emit);
+-            lut.emit((d >> 8) | (e << 8) | (f << 24), i + 8, &mut emit);
+-            lut.emit((f >> 4) | (g << 12), i + 12, &mut emit);
++        for (p, q) in words
++            .as_chunks::<7>()
++            .0
++            .iter()
++            .zip(out.as_chunks_mut::<16>().0)
++        {
++            let [a, b, c, d, e, f, g] = p.map(|v| u32::from(u16::from_le(v)));
++            let values = [
++                a | (b << 16),
++                (b >> 12) | (c << 4) | (d << 20),
++                (d >> 8) | (e << 8) | (f << 24),
++                (f >> 4) | (g << 12),
++            ];
++            for (word, slot) in values.into_iter().zip(q.as_chunks_mut::<4>().0) {
++                for i in 0..4 {
++                    slot[i] = SIGNED[64 + ((word >> (7 * i)) & 127) as usize] * scale;
++                }
++            }
+@@ -103 +62,2 @@
+-        return;
++    } else {
++        get(src, 7, out);
+@@ -105 +64,0 @@
+-    super::values(src, emit);
+@@ -107 +65,0 @@
+-
+@@ -187,6 +145,8 @@
+-    assert!(t <= CTX - 4 && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D);
+-    // SAFETY: within a query read four live probabilities per head 8192
+-    // bytes apart. Both 80-column outputs use 10 groups of eight floats.
+-    // The value cursor advances 3x320 then returns by 928 for each group,
+-    // a net 32 bytes. It returns to row zero after 10 groups. No Rust
+-    // executes until FPSCR is restored. start.S sets STRIDE=0, LEN=0.
++    assert!(
++        t <= CTX - ROWS && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D
++    );
++    // SAFETY: t..t+ROWS is live for both heads. Their score arrays are
++    // 8192 bytes apart. Each group of four rows advances w by 16 B and
++    // v by 4*320 B. Rewind both, then advance v by eight columns. After
++    // ten column groups, advance w and both outputs to the next query.
++    // No Rust or callbacks run with the non-default FPSCR.
+@@ -199,4 +158,0 @@
+-            "vldmia {w},{{s0-s3}}",
+-            "add {w},{w},#8192",
+-            "vldmia {w},{{s4-s7}}",
+-            "add {w},{w},#8192",
+@@ -207,0 +164,4 @@
++            ".rept {groups}",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
+@@ -221 +181 @@
+-            "sub {v},{v},#928",
++            "add {v},{v},#320",
+@@ -223,0 +184,4 @@
++            ".endr",
++            "sub {v},{v},#{bytes}",
++            "add {v},{v},#32",
++            "sub {w},{w},#{weights}",
+@@ -228,0 +193 @@
++            "add {w},{w},#16384",
+@@ -233 +198,2 @@
+-            saved=out(reg) _, j=out(reg) _, b=out(reg) _,
++            groups=const ROWS/4, bytes=const ROWS*HEAD*4, weights=const ROWS*4,
++            saved=out(reg) _, j=out(reg) _, b=out(reg) _, c=out(reg) _,
+@@ -262 +228 @@
+-    let mut rows = [[0.; HEAD]; 4];
++    let mut rows = [[0.; HEAD]; ROWS];
+@@ -264 +230 @@
+-    for block in live[..=used].chunks_exact(4) {
++    for block in live[..=used].chunks_exact(ROWS) {
+@@ -266 +232 @@
+-            values(src, |j, x| row[j] = x);
++            values(src, row);
+@@ -269 +235 @@
+-        t += 4;
++        t += ROWS;
+@@ -272 +238 @@
+-        values(src, |j, x| rows[0][j] = x);
++        values(src, &mut rows[0]);
+--- matmul.rs
++++ matmul.rs
+@@ -10,0 +11,4 @@
++#[cfg(all(feature = "kv-fast", any(test, target_os = "none")))]
++#[path = "q4_cpu.rs"]
++mod q4_cpu;
++
+@@ -189,0 +194,8 @@
++            #[cfg(all(target_os = "none", feature = "kv-fast"))]
++            if WIDE
++                && q4_cpu::supported(f, k, &self.fixed)
++                && crate::sfm::pack::packed_frame(file, f)
++            {
++                self.q4_frame(file, f, k, &inv[..n], y);
++                continue;
++            }
+--- prepack.rs
++++ prepack.rs
+@@ -653,0 +654,10 @@
++}
++
++// F can also run on a plain SFM2 file, including after a failed prepack.
++// Only use the q4x16 kernel for verified, transformed projection frames.
++#[cfg(all(feature = "kv-fast", target_os = "none"))]
++pub(crate) fn packed_frame(file: &[u8], f: &Frame) -> bool {
++    file.len() == LOW_CAP
++        && MODEL_LEN != LOW_CAP
++        && unsafe { HIGH }.is_some()
++        && PLAN.slots[frame_index(f)].head != 0
+--- /dev/null
++++ q4_cpu.S
+@@ -0,0 +1,104 @@
++.syntax unified
++.arm
++.text
++
++@ Same q4x16 word as the QPU: columns 0..3 in the low nibbles,
++@ columns 4..7 in the high nibbles. The next word of this row is 64 B later.
++@ r0=first word of row group, r1=fixed inputs, r2=number of inputs.
++
++@ Four inputs per load. On the Pi the LDM version wins. The QEMU
++@ build uses two aligned doublewords. Both consume exactly 16 bytes.
++.macro q4_load
++.if q4_double
++    ldrd r4,r5,[r1],#8
++    ldrd r6,r7,[r1],#8
++.else
++    ldmia r1!,{r4-r7}
++.endif
++.endm
++
++.balign 128
++.global sara_q4_one
++.type sara_q4_one,%function
++sara_q4_one:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++1:
++    ldr r8,[r0],#64
++    q4_load
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r6,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r6,r9
++    mov r9,r8,lsr #28
++    smlal r10,r11,r7,r9
++    subs r2,r2,#8
++    bne 1b
++    mov r0,r10
++    mov r1,r11
++    pop {r4-r11,pc}
++.size sara_q4_one,.-sara_q4_one
++
++@ Interleaved inputs, r3 points to [i64; 2]. Retain two independent
++@ sums so the second query can use each nibble before it is discarded.
++.balign 256
++.global sara_q4_two
++.type sara_q4_two,%function
++sara_q4_two:
++    push {r3-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r12,#0
++    mov lr,#0
++    mov r3,#15
++1:
++    ldr r8,[r0],#64
++    q4_load
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #28
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    subs r2,r2,#8
++    bne 1b
++    ldr r3,[sp]
++    stmia r3,{r10-r12,lr}
++    pop {r3-r11,pc}
++.size sara_q4_two,.-sara_q4_two
++
++.purgem q4_load
+--- /dev/null
++++ q4_cpu.rs
+@@ -0,0 +1,188 @@
++//! CPU mode F only, over the same verified q4x16 bundles as the QPU.
++//! Each row has eight coefficients per 32-bit word. Factor -8 out of
++//! the inner loop: sum((c-8)*x) = sum(c*x) - 8*sum(x). Both integer
++//! terms fit in i64 (at most 4096 * 15 * 2^29). Round *after* subtraction.
++use super::*;
++
++#[cfg(all(target_os = "none", feature = "kv-vfp"))]
++core::arch::global_asm!(".set q4_double, 0", include_str!("q4_cpu.S"), options(raw));
++#[cfg(all(target_os = "none", not(feature = "kv-vfp")))]
++core::arch::global_asm!(".set q4_double, 1", include_str!("q4_cpu.S"), options(raw));
++
++#[repr(C, align(8))]
++#[derive(Clone, Copy)]
++struct Pair([i32; 2]);
++
++#[cfg(target_os = "none")]
++extern "C" {
++    fn sara_q4_one(code: *const u8, x: *const i32, n: usize) -> i64;
++    fn sara_q4_two(code: *const u8, x: *const Pair, n: usize, sums: *mut i64);
++}
++
++const GROUPS: usize = 4096 / 32;
++pub(super) fn supported(f: &Frame, k: usize, fixed: &[i32]) -> bool {
++    f.k > 0
++        && f.k <= 4096
++        && f.k % 8 == 0
++        && f.m % 16 == 0
++        && f.group() >= 32
++        && f.group() % 8 == 0
++        && f.stride() <= GROUPS
++        && f.col % 2 == 0
++        && k % 2 == 0
++        && fixed.as_ptr() as usize % 8 == 0
++}
++
++// Pair adjacent queries so each coefficient is extracted once for both.
++// A final unpaired input always uses the original contiguous row.
++fn prepare(
++    f: &Frame,
++    k: usize,
++    fixed: &[i32],
++    n: usize,
++    pairs: &mut [Pair],
++    offsets: &mut [[i64; GROUPS]; BATCH],
++) {
++    for (i, offset) in offsets[..n].iter_mut().enumerate() {
++        let start = i * k + f.col;
++        let x = &fixed[start..start + f.k];
++        for (dest, group) in offset.iter_mut().zip(x.chunks(f.group())) {
++            *dest = group.iter().map(|&v| i64::from(v)).sum::<i64>() * 8;
++        }
++        if i % 2 == 1 {
++            let prev = &fixed[start - k..start - k + f.k];
++            let pos = i / 2 * f.k;
++            for j in 0..f.k {
++                pairs[pos + j] = Pair([prev[j], x[j]]);
++            }
++        }
++    }
++}
++
++#[cfg(target_os = "none")]
++impl Projector {
++    // Called only after supported() and packed_frame() have succeeded.
++    pub(super) fn q4_frame(
++        &mut self,
++        file: &[u8],
++        f: &Frame,
++        k: usize,
++        inv: &[f32],
++        y: &mut [f32],
++    ) {
++        use crate::{accel, sfm::pack};
++        let tick = accel::tick();
++        pack::load_scales(&mut self.dec, file, f);
++        let ([here, tail, _], _) = pack::direct_parts(file, f);
++        accel::decode_time(tick, false);
++
++        let tick = accel::tick();
++        let n = inv.len();
++        let m = y.len() / n;
++        let mut offsets = [[0i64; GROUPS]; BATCH];
++        // Codes are never expanded on this path. Pair has no padding,
++        // accepts every bit pattern, and align_to skips any leading bytes.
++        let pairs = unsafe { self.dec.codes.align_to_mut::<Pair>().1 };
++        prepare(f, k, &self.fixed, n, pairs, &mut offsets);
++        let pairs = unsafe { self.dec.codes.align_to::<Pair>().1 };
++        let stride = f.stride();
++        let group = f.group();
++        let mut row = 0;
++        for part in [here, tail] {
++            // A split between memory banks always falls between bundles.
++            assert!(part.len() % (8 * f.k) == 0 && part.as_ptr() as usize % 4 == 0);
++            for bundle in part.chunks_exact(8 * f.k) {
++                crate::service();
++                for lane in 0..16 {
++                    let mut accum = [0.; BATCH];
++                    for j in 0..stride {
++                        let col = j * group;
++                        let count = group.min(f.k - col);
++                        let code = bundle[8 * col + 4 * lane..].as_ptr();
++                        let scale = self.dec.scale(row * stride + j);
++                        // SAFETY: every group contains at least eight and
++                        // a multiple of eight inputs. For each eight the
++                        // asm reads one aligned word at a 64-byte stride
++                        // within this bundle. Slices check both inputs and
++                        // the 8-byte alignment holds even at the last group.
++                        for p in 0..n / 2 {
++                            let start = p * f.k + col;
++                            let x = &pairs[start..start + count];
++                            let mut sums = [0i64; 2];
++                            unsafe { sara_q4_two(code, x.as_ptr(), count, sums.as_mut_ptr()) };
++                            for (l, sum) in sums.into_iter().enumerate() {
++                                let i = 2 * p + l;
++                                accum[i] += (sum - offsets[i][j]) as f32 * scale;
++                            }
++                        }
++                        if n % 2 == 1 {
++                            let i = n - 1;
++                            let start = i * k + f.col + col;
++                            let x = &self.fixed[start..start + count];
++                            let sum = unsafe { sara_q4_one(code, x.as_ptr(), count) };
++                            accum[i] += (sum - offsets[i][j]) as f32 * scale;
++                        }
++                    }
++                    for i in 0..n {
++                        y[i * m + f.row + row] += accum[i] * inv[i];
++                    }
++                    row += 1;
++                }
++            }
++        }
++        assert_eq!(row, f.m);
++        accel::cpu_time(tick);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::{EMB_FRAMES, FRAMES};
++
++    #[test]
++    fn direct_dot_shapes_and_corrections() {
++        let mut inputs = vec![0; F * BATCH + 2];
++        let (_, fixed, _) = unsafe { inputs.align_to_mut::<Pair>() };
++        let fixed = unsafe { fixed.align_to_mut::<i32>().1 };
++        for (j, v) in fixed.iter_mut().enumerate() {
++            *v = match j % 7 {
++                0 => (1 << 29) - 1,
++                1 => 1 - (1 << 29),
++                2 => 0,
++                _ => (j as i32 * 2947) - (1 << 27),
++            }
++        }
++        let mut pairs = vec![Pair([0; 2]); BATCH / 2 * 4096];
++        for f in FRAMES[EMB_FRAMES..].iter().filter(|f| f.g != 0) {
++            let width = (f.col + f.k).max(D);
++            assert!(supported(f, width, fixed));
++            assert!(!supported(f, width, &fixed[1..]));
++            assert!(!supported(f, width + 1, fixed));
++            for n in [1, 2, 3, BATCH - 1, BATCH] {
++                let mut offsets = [[0; GROUPS]; BATCH];
++                prepare(f, width, fixed, n, &mut pairs[..n / 2 * f.k], &mut offsets);
++                for i in 0..n {
++                    let start = i * width + f.col;
++                    let row = &fixed[start..start + f.k];
++                    for (g, chunk) in row.chunks(f.group()).enumerate() {
++                        let mut expected = 0i64;
++                        let mut actual = 0i64;
++                        for (j, &x) in chunk.iter().enumerate() {
++                            let c = ((i + g + j) % 16) as i64;
++                            let prepared = if i < n / 2 * 2 {
++                                pairs[i / 2 * f.k + g * f.group() + j].0[i % 2]
++                            } else {
++                                x
++                            };
++                            assert_eq!(x, prepared);
++                            expected += (c - 8) * i64::from(x);
++                            actual += c * i64::from(prepared);
++                        }
++                        assert_eq!(expected, actual - offsets[i][g]);
++                    }
++                }
++            }
++        }
++    }
++}

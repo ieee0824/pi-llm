@@ -1,0 +1,232 @@
+--- /dev/null
++++ kv_extra.rs
+@@ -0,0 +1,113 @@
++use super::*;
++
++#[inline(always)]
++pub(super) fn vector_exp(r: &[f32; 8], scale: &[f32; 8], out: &mut [f32; 8]) {
++    const C: [f32; 8] = [
++        1. / 5040.,
++        1. / 720.,
++        1. / 120.,
++        1. / 24.,
++        1. / 6.,
++        0.5,
++        1.,
++        1.,
++    ];
++    #[cfg(target_arch = "arm")]
++    unsafe {
++        core::arch::asm!(
++          "vmrs {saved},fpscr",
++          "orr {tmp},{saved},#0x70000",
++          "vmsr fpscr,{tmp}",
++          "vldmia {c},{{s0-s7}}",
++          "vldmia {r},{{s8-s15}}",
++          "vldmia {p},{{s24-s31}}",
++          "vmul.f32 s16,s8,s0",
++          "vadd.f32 s16,s16,s1",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s2",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s3",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s4",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s5",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s6",
++          "vmul.f32 s16,s16,s8",
++          "vadd.f32 s16,s16,s7",
++          "vmul.f32 s16,s16,s24",
++          "vstmia {o},{{s16-s23}}",
++          "vmsr fpscr,{saved}",
++          saved=out(reg) _,tmp=out(reg) _,c=in(reg) C.as_ptr(),r=in(reg) r.as_ptr(),p=in(reg) scale.as_ptr(),o=in(reg) out.as_mut_ptr(),
++          out("d0") _,out("d1") _,out("d2") _,out("d3") _,
++          out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++          out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++          out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++          options(nostack)
++        );
++    }
++    #[cfg(not(target_arch = "arm"))]
++    for j in 0..8 {
++        out[j] = C[1..].iter().fold(C[0], |acc, c| acc * r[j] + c) * scale[j];
++    }
++}
++
++#[inline(never)]
++pub(super) fn scale_panel(panel: &mut [[f32; 8]; HEAD], scales: &[f32; 8]) {
++    #[cfg(target_arch = "arm")]
++    unsafe {
++        core::arch::asm!(
++        "vmrs {saved},fpscr",
++        "orr {tmp},{saved},#0x70000",
++        "vmsr fpscr,{tmp}",
++        "vldmia {s},{{s8-s15}}",
++        "2:",
++        "vldmia {data},{{s16-s31}}",
++        "vmul.f32 s16,s16,s8",
++        "vmul.f32 s24,s24,s8",
++        "vstmia {data}!,{{s16-s31}}",
++        "subs {n},{n},#1",
++        "bne 2b",
++        "vmsr fpscr,{saved}",
++        saved=out(reg) _,tmp=out(reg) _,s=in(reg) scales.as_ptr(),data=inout(reg) panel.as_mut_ptr()=>_,
++        n=inout(reg) HEAD/2=>_,
++        out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++        out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++        out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++        options(nostack));
++    }
++    #[cfg(not(target_arch = "arm"))]
++    for row in panel {
++        for j in 0..8 {
++            row[j] *= scales[j];
++        }
++    }
++}
++
++#[inline(always)]
++pub(super) fn unpack_v(src: &[u8; VALUE], out: &mut Vector) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    if let ([], words, []) = unsafe { src[4..].align_to::<u16>() } {
++        for (p, q) in words
++            .as_chunks::<7>()
++            .0
++            .iter()
++            .zip(out.as_chunks_mut::<16>().0)
++        {
++            let [a, b, c, d, e, f, g] = p.map(|v| u32::from(u16::from_le(v)));
++            let values = [
++                a | (b << 16),
++                (b >> 12) | (c << 4) | (d << 20),
++                (d >> 8) | (e << 8) | (f << 24),
++                (f >> 4) | (g << 12),
++            ];
++            for (word, slot) in values.into_iter().zip(q.as_chunks_mut::<4>().0) {
++                for i in 0..4 {
++                    slot[i] = SIGNED[64 + ((word >> (7 * i)) & 127) as usize] * scale;
++                }
++            }
++        }
++    } else {
++        dense_values(src, |i, x| out[i] = x);
++    }
++}
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -215,0 +216,2 @@
++#[path = "kv_extra.rs"]
++mod extra;
+@@ -329 +331,5 @@
+-        vfp::score::<SMALL>(used, col, q, keys_live, scores);
++        if matches!(case, 25 | 27 | 28 | 30) {
++            vfp::score::<true, true>(used, col, q, keys_live, scores);
++        } else {
++            vfp::score::<SMALL, false>(used, col, q, keys_live, scores);
++        }
+@@ -360 +366,5 @@
+-        vfp::weighted::<SMALL>(used, col, out, vals_live, scores);
++        if matches!(case, 26 | 27 | 28 | 30) {
++            vfp::weighted::<true, true>(used, col, out, vals_live, scores);
++        } else {
++            vfp::weighted::<SMALL, false>(used, col, out, vals_live, scores);
++        }
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -70 +70 @@
+-    if matches!(case, 5 | 6) {
++    if case > 0 {
+@@ -103 +103 @@
+-                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                &[0, 6, 23, 24, 25, 26, 27, 28, 29, 30],
+@@ -111 +111 @@
+-                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                &[0, 6, 23, 24, 25, 26, 27, 28, 29, 30],
+--- kv_sm.rs
++++ kv_sm.rs
+@@ -67 +67 @@
+-fn lane<const W: usize, const WIDE: bool>(live: &mut [f32]) {
++fn lane<const W: usize, const WIDE: bool, const KIND: usize>(live: &mut [f32]) {
+@@ -84,2 +84,20 @@
+-        let mut p = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
+-        for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1., 1.] {
++        if KIND == 1 {
++            extra::vector_exp(
++                r.as_slice().try_into().unwrap(),
++                scales.as_slice().try_into().unwrap(),
++                block.as_mut_slice().try_into().unwrap(),
++            );
++        } else {
++            let mut p = r.map(|v| {
++                1.0 / 720.0
++                    + if KIND == 2 {
++                        v / 5040.0
++                    } else {
++                        v * (1.0f32 / 5040.0)
++                    }
++            });
++            for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1., 1.] {
++                for i in 0..W {
++                    p[i] = c + r[i] * p[i];
++                }
++            }
+@@ -87 +105 @@
+-                p[i] = c + r[i] * p[i];
++                block[i] = scales[i] * p[i];
+@@ -90,3 +107,0 @@
+-        for i in 0..W {
+-            block[i] = scales[i] * p[i];
+-        }
+@@ -99 +114,5 @@
+-        *z = sc * poly(r);
++        *z = if KIND == 2 {
++            exp(*z - peak)
++        } else {
++            sc * poly(r)
++        };
+@@ -106,0 +126,3 @@
++        23 | 25 | 26 | 27 => lane::<8, false, 0>,
++        24 | 28 => lane::<8, false, 1>,
++        29 | 30 => lane::<8, false, 2>,
+@@ -110,4 +132,4 @@
+-        4 | 6 => lane::<4, false>,
+-        7 => lane::<8, false>,
+-        8 => lane::<4, true>,
+-        9 => lane::<1, false>,
++        4 | 6 => lane::<4, false, 0>,
++        7 => lane::<8, false, 0>,
++        8 => lane::<4, true, 0>,
++        9 => lane::<1, false, 0>,
+--- kv_vfp.rs
++++ kv_vfp.rs
+@@ -159 +159 @@
+-pub(super) fn score<const SMALL: bool>(
++pub(super) fn score<const SMALL: bool, const EXTRA: bool>(
+@@ -170,2 +170,13 @@
+-        for (lane, key) in chunk.iter().enumerate() {
+-            pick_key::<SMALL>(key, |j, x| panel[j][lane] = x);
++        if EXTRA {
++            let mut scales = [0f32; 8];
++            for (lane, key) in chunk.iter().enumerate() {
++                scales[lane] = f32::from_le_bytes(key[..4].try_into().unwrap());
++                for (j, &c) in key[4..].iter().enumerate() {
++                    panel[j][lane] = SIGNED[c as usize];
++                }
++            }
++            extra::scale_panel(&mut panel, &scales);
++        } else {
++            for (lane, key) in chunk.iter().enumerate() {
++                pick_key::<SMALL>(key, |j, x| panel[j][lane] = x);
++            }
+@@ -261 +272 @@
+-pub(super) fn weighted<const SMALL: bool>(
++pub(super) fn weighted<const SMALL: bool, const EXTRA: bool>(
+@@ -272 +283,5 @@
+-            pick_value::<SMALL>(src, |j, x| row[j] = x);
++            if EXTRA {
++                extra::unpack_v(src, row);
++            } else {
++                pick_value::<SMALL>(src, |j, x| row[j] = x);
++            }

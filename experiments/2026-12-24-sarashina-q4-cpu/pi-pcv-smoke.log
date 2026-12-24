@@ -1,0 +1,46 @@
+=== RUN   TestAttentionStudyBoard
+source=ram image_crc=5a55ded8 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1716850 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=5a55ded8 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STUDY kind=pcv mode=p-smoke board=true
+pi-llm / sarashina2.2 SFM2
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=22643 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=16738 crc=3318817064
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=0 us=13688 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=1 us=11502 crc=3711748028
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=81653 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=75243 crc=1054693874
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=0 us=7494 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=1 us=5287 crc=2778433099
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=102191 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=92816 crc=3351533347
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=322636 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=281800 crc=1445692532
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=0 us=184336 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=1 us=166089 crc=2288030329
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=1843303 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=1761171 crc=4238218108
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=0 us=93828 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=1 us=80526 crc=2377977855
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=1330932 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=1235719 crc=871663001
+[done]
+source=ram image_crc=5a55ded8 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1716850 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestAttentionStudyBoard (13.28s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	13.768s

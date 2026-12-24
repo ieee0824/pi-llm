@@ -1,0 +1,428 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -211,0 +212,64 @@
++        }
++    }
++}
++
++#[path = "kv_sm.rs"]
++mod sm;
++#[inline(always)]
++fn pick_key<const SMALL: bool>(src: &[u8; KEY], emit: impl FnMut(usize, f32)) {
++    if SMALL {
++        dense_keys(src, emit);
++    } else {
++        #[cfg(feature = "kv-vfp")]
++        vfp::keys(src, emit);
++        #[cfg(not(feature = "kv-vfp"))]
++        keys(src, emit);
++    }
++}
++#[inline(always)]
++fn pick_value<const SMALL: bool>(src: &[u8; VALUE], emit: impl FnMut(usize, f32)) {
++    if SMALL {
++        dense_values(src, emit);
++    } else {
++        #[cfg(feature = "kv-vfp")]
++        vfp::values(src, emit);
++        #[cfg(not(feature = "kv-vfp"))]
++        values(src, emit);
++    }
++}
++
++static SIGNED: [f32; 256] = {
++    let mut table = [0.; 256];
++    let mut i = 0;
++    while i < 256 {
++        table[i] = (i as i32 - 127) as f32;
++        i += 1;
++    }
++    table
++};
++
++#[inline(always)]
++fn dense_keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    for (g, p) in src[4..].as_chunks::<4>().0.iter().enumerate() {
++        let integers = p.map(|x| SIGNED[x as usize]);
++        let scaled = integers.map(|x| x * scale);
++        for j in 0..4 {
++            emit(4 * g + j, scaled[j]);
++        }
++    }
++}
++
++#[inline(always)]
++fn dense_values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    for (g, p) in src[4..].as_chunks::<7>().0.iter().enumerate() {
++        let a = u32::from_le_bytes(p[..4].try_into().unwrap());
++        let b = u32::from_le_bytes(p[3..].try_into().unwrap()) >> 4;
++        for (h, word) in [a, b].into_iter().enumerate() {
++            let signed: [f32; 4] =
++                core::array::from_fn(|i| SIGNED[64 + ((word >> (7 * i)) & 127) as usize]);
++            let scaled = signed.map(|x| x * scale);
++            for j in 0..4 {
++                emit(8 * g + 4 * h + j, scaled[j]);
++            }
+@@ -217 +281,2 @@
+-fn compute<const CAP: usize>(
++fn compute<const CAP: usize, const SMALL: bool>(
++    case: usize,
+@@ -250,0 +316 @@
++    let normalize = sm::pick(case);
+@@ -263 +329 @@
+-        vfp::score(used, col, q, keys_live, scores);
++        vfp::score::<SMALL>(used, col, q, keys_live, scores);
+@@ -269 +335 @@
+-                keys(key, |j, x| {
++                pick_key::<SMALL>(key, |j, x| {
+@@ -278 +344 @@
+-                keys(key, |j, x| row[j] = x);
++                pick_key::<SMALL>(key, |j, x| row[j] = x);
+@@ -287,9 +353 @@
+-                let peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+-                let mut den = 0f64;
+-                for z in live.iter_mut() {
+-                    *z = exp(*z - peak);
+-                    den += f64::from(*z);
+-                }
+-                for z in live {
+-                    *z /= den as f32;
+-                }
++                normalize(live);
+@@ -302 +360 @@
+-        vfp::weighted(used, col, out, vals_live, scores);
++        vfp::weighted::<SMALL>(used, col, out, vals_live, scores);
+@@ -308 +366 @@
+-                values(val, |j, x| {
++                pick_value::<SMALL>(val, |j, x| {
+@@ -315 +373 @@
+-                values(val, |j, x| row[j] = x);
++                pick_value::<SMALL>(val, |j, x| row[j] = x);
+@@ -325 +383,2 @@
+-pub(super) fn dispatch(
++pub(super) fn dispatch<const SMALL: bool>(
++    case: usize,
+@@ -337 +396,2 @@
+-        compute::<1>(
++        compute::<1, SMALL>(
++            case,
+@@ -348 +408,2 @@
+-        compute::<BATCH>(
++        compute::<BATCH, SMALL>(
++            case,
+@@ -371 +432,2 @@
+-    dispatch(
++    dispatch::<false>(
++        0,
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,84 +33,0 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
+-#[inline(always)]
+-fn raw<const W: usize, const M: usize>(src: &[u8; W], out: &mut [f32; HEAD]) {
+-    if M == 0 {
+-        get(src, if W == KEY { 8 } else { 7 }, out);
+-    } else if M == 1 {
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
+-    } else {
+-        fast::read::<W>(src, out);
+-    }
+-}
+-
+-#[inline(never)]
+-fn read_all<const W: usize, const M: usize>(rows: &[[u8; W]], end: usize) -> u32 {
+-    let mut x = [0.; HEAD];
+-    let start = stamp();
+-    for group in rows.chunks_exact(CTX) {
+-        for src in &group[..end] {
+-            raw::<W, M>(src, &mut x);
+-            core::hint::black_box(&x);
+-        }
+-    }
+-    stamp().wrapping_sub(start)
+-}
+-
+-fn reads<const W: usize>(rows: &[[u8; W]], out: &mut impl Write) -> Result<(), &'static str> {
+-    // Compare *all* decoded bytes as floats out of band, independently of
+-    // both the timer and attention. Includes odd alignment and the last row.
+-    let (mut a, mut b, mut c) = ([0.; HEAD], [0.; HEAD], [0.; HEAD]);
+-    for (i, row) in rows.iter().enumerate() {
+-        if i % 128 == 0 {
+-            poll()?;
+-        }
+-        get(row, if W == KEY { 8 } else { 7 }, &mut a);
+-        raw::<W, 1>(row, &mut b);
+-        raw::<W, 2>(row, &mut c);
+-        for j in 0..HEAD {
+-            if a[j].to_bits() != b[j].to_bits() || a[j].to_bits() != c[j].to_bits() {
+-                return Err("unpack");
+-            }
+-        }
+-    }
+-    let end = CTX - 1;
+-    for rep in 0..6 {
+-        for step in 0..3 {
+-            poll()?;
+-            let mode = (step + rep) % 3;
+-            let us = match mode {
+-                0 => read_all::<W, 0>(rows, end),
+-                1 => read_all::<W, 1>(rows, end),
+-                _ => read_all::<W, 2>(rows, end),
+-            };
+-            write!(
+-                out,
+-                "KVREAD width={W} end={end} rep={rep} mode={mode} us={us}\r\n"
+-            )
+-            .map_err(|_| "output")?;
+-        }
+-    }
+-    Ok(())
+-}
+-
+@@ -154,10 +70,5 @@
+-    match case {
+-        0 => Layer {
+-            data: Some(&mut cache.0),
+-            k: 8,
+-            v: 7,
+-        }
+-        .compute(used, q, k, v, z, &mut trace),
+-        1 => fast::dispatch(cache, used, q, k, v, z, &mut trace),
+-        _ => return Err("case"),
+-    };
++    if matches!(case, 5 | 6) {
++        fast::dispatch::<true>(case, cache, used, q, k, v, z, &mut trace);
++    } else {
++        fast::dispatch::<false>(case, cache, used, q, k, v, z, &mut trace);
++    }
+@@ -188,12 +99,29 @@
+-    let (ends, timed): (&[usize], bool) = match which {
+-        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
+-        b"stages" => (&[2047], true),
+-        _ => return Err("benchmark"),
+-    };
+-    // Reserved input for the locked pair. Initialize rows before the
+-    // standalone decoder test and before every independent layer shape.
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
+-    seed(&mut net.cache[0], history)?;
+-    let (k, v) = net.cache[0].0.split_at(KEY * GROUPS * CTX);
+-    reads(k.as_chunks::<KEY>().0, out)?;
+-    reads(v.as_chunks::<VALUE>().0, out)?;
++    let (ends, cases, reps, history, seed_q, timed): (&[usize], &[usize], usize, u32, u32, bool) =
++        match which {
++            b"smoke" => (
++                &[39],
++                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                1,
++                0x82de71a9,
++                0x19ce034b,
++                true,
++            ),
++            b"dev" => (
++                &[1537],
++                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                4,
++                0x82de71a9,
++                0x19ce034b,
++                true,
++            ),
++            b"confirm" => (
++                &[16, 131, 2047, 2048],
++                &[0, 4],
++                6,
++                0xb31489c5,
++                0x6af208d1,
++                false,
++            ),
++            b"breakdown" => (&[2047], &[0, 4], 6, 0xb31489c5, 0x6af208d1, true),
++            _ => return Err("benchmark"),
++        };
+@@ -203,3 +131,8 @@
+-            for rep in 0..6 {
+-                for step in 0..2 {
+-                    let case = (step + rep) % 2;
++            for rep in 0..reps {
++                for step in 0..cases.len() {
++                    let idx = if rep % 2 == 0 {
++                        step
++                    } else {
++                        cases.len() - 1 - step
++                    };
++                    let case = cases[idx];
+@@ -214,3 +147 @@
+-                    if !timed {
+-                        trial::<0>(net, out, p)?
+-                    } else {
++                    if timed {
+@@ -217,0 +149,2 @@
++                    } else {
++                        trial::<0>(net, out, p)?
+--- /dev/null
++++ kv_sm.rs
+@@ -0,0 +1,116 @@
++use super::*;
++
++#[inline(always)]
++fn poly(r: f32) -> f32 {
++    1.0 + r
++        * (1.0
++            + r * (0.5
++                + r * (1.0 / 6.0
++                    + r * (1.0 / 24.0
++                        + r * (1.0 / 120.0 + r * (1.0 / 720.0 + r * (1.0f32 / 5040.0)))))))
++}
++
++#[inline(always)]
++fn recip_exp(x: f32) -> f32 {
++    if x < -80.0 {
++        return 0.;
++    }
++    let (scale, r) = exp_parts(x);
++    scale * poly(r)
++}
++
++#[inline(always)]
++fn normalize<const WIDE: bool>(live: &mut [f32], d: f32) {
++    if WIDE {
++        let inv = 1.0 / f64::from(d);
++        let floor = d * f32::MIN_POSITIVE;
++        for v in live {
++            if *v < floor {
++                *v /= d;
++            } else {
++                *v = (f64::from(*v) * inv) as f32;
++            }
++        }
++    } else {
++        for v in live {
++            *v /= d;
++        }
++    }
++}
++
++#[inline(never)]
++fn simple<const B: bool, const C: bool>(live: &mut [f32]) {
++    let peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
++    let mut den = 0f64;
++    for z in live.iter_mut() {
++        *z = if B {
++            recip_exp(*z - peak)
++        } else {
++            exp(*z - peak)
++        };
++        den += f64::from(*z);
++    }
++    normalize::<C>(live, den as f32);
++}
++
++#[inline(always)]
++fn part(x: f32) -> (f32, f32) {
++    if x < -80.0 {
++        return (0.0, 0.0);
++    }
++    let n = (x * core::f32::consts::LOG2_E - 0.5) as i32;
++    let r = (x - n as f32 * 0.6933594) + n as f32 * 0.00021219444;
++    (f32::from_bits(((127 + n) as u32) << 23), r)
++}
++
++#[inline(never)]
++fn lane<const W: usize, const WIDE: bool>(live: &mut [f32]) {
++    let mut peak = f32::NEG_INFINITY;
++    for &x in live.iter() {
++        if x > peak {
++            peak = x;
++        }
++    }
++    if !peak.is_finite() {
++        return simple::<false, false>(live);
++    }
++    let mut den = 0f64;
++    let (blocks, tail) = live.as_chunks_mut::<W>();
++    for block in blocks {
++        let (mut scales, mut r) = ([0f32; W], [0f32; W]);
++        for i in 0..W {
++            (scales[i], r[i]) = part(block[i] - peak);
++        }
++        let mut p = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
++        for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1., 1.] {
++            for i in 0..W {
++                p[i] = c + r[i] * p[i];
++            }
++        }
++        for i in 0..W {
++            block[i] = scales[i] * p[i];
++        }
++        for &v in block.iter() {
++            den += f64::from(v);
++        }
++    }
++    for z in tail {
++        let (sc, r) = part(*z - peak);
++        *z = sc * poly(r);
++        den += f64::from(*z);
++    }
++    normalize::<WIDE>(live, den as f32);
++}
++
++pub(super) fn pick(case: usize) -> fn(&mut [f32]) {
++    match case {
++        1 => simple::<true, false>,
++        2 => simple::<false, true>,
++        3 => simple::<true, true>,
++        4 | 6 => lane::<4, false>,
++        7 => lane::<8, false>,
++        8 => lane::<4, true>,
++        9 => lane::<1, false>,
++        _ => simple::<false, false>,
++    }
++}
+--- kv_vfp.rs
++++ kv_vfp.rs
+@@ -159 +159,7 @@
+-pub(super) fn score(used: usize, col: usize, q: &[f32], live: &[[u8; KEY]], scores: &mut [Scores]) {
++pub(super) fn score<const SMALL: bool>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
+@@ -165 +171 @@
+-            keys(key, |j, x| panel[j][lane] = x);
++            pick_key::<SMALL>(key, |j, x| panel[j][lane] = x);
+@@ -179 +185 @@
+-        keys(key, |j, x| row[j] = x);
++        pick_key::<SMALL>(key, |j, x| row[j] = x);
+@@ -255 +261 @@
+-pub(super) fn weighted(
++pub(super) fn weighted<const SMALL: bool>(
+@@ -266 +272 @@
+-            values(src, |j, x| row[j] = x);
++            pick_value::<SMALL>(src, |j, x| row[j] = x);
+@@ -272 +278 @@
+-        values(src, |j, x| rows[0][j] = x);
++        pick_value::<SMALL>(src, |j, x| rows[0][j] = x);

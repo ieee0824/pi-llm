@@ -1,0 +1,155 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -215,0 +216,2 @@
++#[path = "kv_panel.rs"]
++mod panel;
+@@ -316 +318 @@
+-    let normalize = sm::pick(case);
++    let normalize = sm::pick(if case >= 10 { 4 } else { case });
+@@ -331 +333,11 @@
+-        if CAP == 1 {
++        if case == 13 {
++            panel::panel_key::<2>(used, col, q, keys_live, scores);
++        } else if case == 14 {
++            panel::panel_key::<4>(used, col, q, keys_live, scores);
++        } else if case == 15 {
++            panel::panel_key::<8>(used, col, q, keys_live, scores);
++        } else if case == 11 && CAP == 1 {
++            panel::span::<4>(col, q, keys_live, scores);
++        } else if case == 12 && CAP == 1 {
++            panel::span::<8>(col, q, keys_live, scores);
++        } else if CAP == 1 {
+@@ -362 +374,7 @@
+-        if CAP == 1 {
++        if case == 13 {
++            panel::panel_val::<2>(used, col, out, vals_live, scores);
++        } else if case == 14 {
++            panel::panel_val::<4>(used, col, out, vals_live, scores);
++        } else if case == 15 {
++            panel::panel_val::<8>(used, col, out, vals_live, scores);
++        } else if CAP == 1 {
+@@ -366 +384 @@
+-                pick_value::<SMALL>(val, |j, x| {
++                pick_value::<false>(val, |j, x| {
+@@ -373 +391 @@
+-                pick_value::<SMALL>(val, |j, x| row[j] = x);
++                pick_value::<false>(val, |j, x| row[j] = x);
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -70 +70 @@
+-    if matches!(case, 5 | 6) {
++    if case == 10 {
+@@ -103 +103 @@
+-                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                &[0, 4, 10, 11, 12, 13, 14, 15],
+@@ -111 +111 @@
+-                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
++                &[0, 4, 10, 11, 12, 13, 14, 15],
+--- /dev/null
++++ kv_panel.rs
+@@ -0,0 +1,105 @@
++use super::*;
++
++#[inline(never)]
++pub(super) fn panel_key<const W: usize>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
++    let mut rows = [[0.; HEAD]; W];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(W) {
++        for (row, key) in rows.iter_mut().zip(block) {
++            keys(key, |j, x| row[j] = x);
++        }
++        for (pair, s) in q[col..].chunks(D).zip(scores.iter_mut()) {
++            let pair: &[f32; PAIR] = pair[..PAIR].try_into().unwrap();
++            let mut aa = [0.; W];
++            let mut bb = [0.; W];
++            for j in 0..HEAD {
++                let (a, b) = (pair[j], pair[j + HEAD]);
++                for r in 0..W {
++                    aa[r] = mac(aa[r], a, rows[r][j]);
++                    bb[r] = mac(bb[r], b, rows[r][j]);
++                }
++            }
++            for r in 0..W {
++                s[0][t + r] = aa[r] * 0.1118034;
++                s[1][t + r] = bb[r] * 0.1118034;
++            }
++        }
++        t += W;
++    }
++    for (i, key) in live.iter().enumerate().skip(t) {
++        keys(key, |j, x| rows[0][j] = x);
++        score_batch(i, col, i.saturating_sub(used), q, &rows[0], scores);
++    }
++}
++
++#[inline(never)]
++pub(super) fn panel_val<const W: usize>(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut rows = [[0.; HEAD]; W];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(W) {
++        for (row, val) in rows.iter_mut().zip(block) {
++            values(val, |j, x| row[j] = x);
++        }
++        for (pair, s) in out[col..].chunks_mut(D).zip(scores) {
++            let (aa, bb) = pair[..PAIR].split_at_mut(HEAD);
++            let l: &[f32; W] = s[0][t..t + W].try_into().unwrap();
++            let r: &[f32; W] = s[1][t..t + W].try_into().unwrap();
++            for j in 0..HEAD {
++                let (mut a, mut b) = (aa[j], bb[j]);
++                for k in 0..W {
++                    a = mac(a, l[k], rows[k][j]);
++                    b = mac(b, r[k], rows[k][j]);
++                }
++                aa[j] = a;
++                bb[j] = b;
++            }
++        }
++        t += W;
++    }
++    for (i, val) in live.iter().enumerate().skip(t) {
++        values(val, |j, x| rows[0][j] = x);
++        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    }
++}
++
++#[inline(never)]
++pub(super) fn span<const N: usize>(
++    col: usize,
++    q: &[f32],
++    live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
++    let pair: &[f32; PAIR] = q[col..col + PAIR].try_into().unwrap();
++    for (t, key) in live.iter().enumerate() {
++        let (mut a, mut b) = (0., 0.);
++        let scale = f32::from_le_bytes(key[..4].try_into().unwrap());
++        if let Some(table) = Products::for_scale(&K_PRODUCTS, scale) {
++            for (i, codes) in key[4..].as_chunks::<N>().0.iter().enumerate() {
++                let k = codes.map(|c| table.value(c as usize));
++                for j in 0..N {
++                    a = mac(a, pair[i * N + j], k[j]);
++                    b = mac(b, pair[i * N + j + HEAD], k[j]);
++                }
++            }
++        } else {
++            unusual(key, 8, &mut |j, v| {
++                a = mac(a, pair[j], v);
++                b = mac(b, pair[HEAD + j], v);
++            });
++        }
++        scores[0][0][t] = a * 0.1118034;
++        scores[0][1][t] = b * 0.1118034;
++    }
++}

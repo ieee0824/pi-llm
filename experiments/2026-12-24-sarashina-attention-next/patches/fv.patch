@@ -1,0 +1,178 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -9,0 +10,8 @@
++// Diagnostic copy only. Selector changes between complete requests.
++static ROUTE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(b'B');
++pub(crate) fn set_route(c: u8) {
++    ROUTE.store(c, core::sync::atomic::Ordering::Relaxed);
++}
++pub(crate) fn route() -> u8 {
++    ROUTE.load(core::sync::atomic::Ordering::Relaxed)
++}
+@@ -128 +136,5 @@
+-        fast::attention(self, used, q, k, v, out);
++        if route() == b'A' {
++            old::attention(self, used, q, k, v, out);
++        } else {
++            fast::attention(self, used, q, k, v, out);
++        }
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -33,0 +34,84 @@
++// 0 is the existing implementation, 1 measures unpacking with a small
++// code table, 2 uses the optimized exponent-adjusted table.
++#[inline(always)]
++fn raw<const W: usize, const M: usize>(src: &[u8; W], out: &mut [f32; HEAD]) {
++    if M == 0 {
++        get(src, if W == KEY { 8 } else { 7 }, out);
++    } else if M == 1 {
++        const NUMBERS: [f32; 256] = {
++            let mut x = [0.; 256];
++            let mut i = 0;
++            while i < 256 {
++                x[i] = (i as i32 - 127) as f32;
++                i += 1;
++            }
++            x
++        };
++        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++        if W == KEY {
++            for j in 0..HEAD {
++                out[j] = NUMBERS[src[j + 4] as usize] * scale;
++            }
++        } else {
++            for j in 0..HEAD {
++                let bit = j * 7;
++                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
++                let code = (bytes >> (bit % 8)) & 127;
++                out[j] = NUMBERS[64 + code as usize] * scale;
++            }
++        }
++    } else {
++        fast::read::<W>(src, out);
++    }
++}
++
++#[inline(never)]
++fn read_all<const W: usize, const M: usize>(rows: &[[u8; W]], end: usize) -> u32 {
++    let mut x = [0.; HEAD];
++    let start = stamp();
++    for group in rows.chunks_exact(CTX) {
++        for src in &group[..end] {
++            raw::<W, M>(src, &mut x);
++            core::hint::black_box(&x);
++        }
++    }
++    stamp().wrapping_sub(start)
++}
++
++fn reads<const W: usize>(rows: &[[u8; W]], out: &mut impl Write) -> Result<(), &'static str> {
++    // Compare *all* decoded bytes as floats out of band, independently of
++    // both the timer and attention. Includes odd alignment and the last row.
++    let (mut a, mut b, mut c) = ([0.; HEAD], [0.; HEAD], [0.; HEAD]);
++    for (i, row) in rows.iter().enumerate() {
++        if i % 128 == 0 {
++            poll()?;
++        }
++        get(row, if W == KEY { 8 } else { 7 }, &mut a);
++        raw::<W, 1>(row, &mut b);
++        raw::<W, 2>(row, &mut c);
++        for j in 0..HEAD {
++            if a[j].to_bits() != b[j].to_bits() || a[j].to_bits() != c[j].to_bits() {
++                return Err("unpack");
++            }
++        }
++    }
++    let end = CTX - 1;
++    for rep in 0..6 {
++        for step in 0..3 {
++            poll()?;
++            let mode = (step + rep) % 3;
++            let us = match mode {
++                0 => read_all::<W, 0>(rows, end),
++                1 => read_all::<W, 1>(rows, end),
++                _ => read_all::<W, 2>(rows, end),
++            };
++            write!(
++                out,
++                "KVREAD width={W} end={end} rep={rep} mode={mode} us={us}\r\n"
++            )
++            .map_err(|_| "output")?;
++        }
++    }
++    Ok(())
++}
++
+@@ -71 +155,6 @@
+-        0 => old::dispatch(cache, used, q, k, v, z, &mut trace),
++        0 => Layer {
++            data: Some(&mut cache.0),
++            k: 8,
++            v: 7,
++        }
++        .compute(used, q, k, v, z, &mut trace),
+@@ -74 +163 @@
+-    }
++    };
+@@ -99,15 +188,12 @@
+-    let (ends, cases, reps, history, seed_q, timed): (&[usize], &[usize], usize, u32, u32, bool) =
+-        match which {
+-            b"smoke" => (&[39], &[0, 1], 1, 0x82de71a9, 0x19ce034b, true),
+-            b"dev" => (&[1537], &[0, 1], 4, 0x82de71a9, 0x19ce034b, true),
+-            b"confirm" => (
+-                &[16, 131, 2047, 2048],
+-                &[0, 1],
+-                6,
+-                0xb31489c5,
+-                0x6af208d1,
+-                false,
+-            ),
+-            b"breakdown" => (&[2047], &[0, 1], 6, 0xb31489c5, 0x6af208d1, true),
+-            _ => return Err("benchmark"),
+-        };
++    let (ends, timed): (&[usize], bool) = match which {
++        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
++        b"stages" => (&[2047], true),
++        _ => return Err("benchmark"),
++    };
++    // Reserved input for the locked pair. Initialize rows before the
++    // standalone decoder test and before every independent layer shape.
++    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
++    seed(&mut net.cache[0], history)?;
++    let (k, v) = net.cache[0].0.split_at(KEY * GROUPS * CTX);
++    reads(k.as_chunks::<KEY>().0, out)?;
++    reads(v.as_chunks::<VALUE>().0, out)?;
+@@ -117,8 +203,3 @@
+-            for rep in 0..reps {
+-                for step in 0..cases.len() {
+-                    let idx = if rep % 2 == 0 {
+-                        step
+-                    } else {
+-                        cases.len() - 1 - step
+-                    };
+-                    let case = cases[idx];
++            for rep in 0..6 {
++                for step in 0..2 {
++                    let case = (step + rep) % 2;
+@@ -133,3 +214 @@
+-                    if timed {
+-                        trial::<1>(net, out, p)?
+-                    } else {
++                    if !timed {
+@@ -136,0 +216,2 @@
++                    } else {
++                        trial::<1>(net, out, p)?
+--- matmul.rs
++++ matmul.rs
+@@ -195,0 +196 @@
++                && crate::net::kv_eval::route() == b'B'
+--- usb.rs
++++ usb.rs
+@@ -282,0 +283,7 @@
++    // Do not invalidate the matched prompt when switching the diagnostic route.
++    if matches!(line, b":kvroute A" | b":kvroute B" | b":kvroute C") {
++        let route = line[9];
++        crate::net::kv_eval::set_route(route);
++        say!(out, "KVROUTE {}\r\n", route as char);
++        return Ok(());
++    }

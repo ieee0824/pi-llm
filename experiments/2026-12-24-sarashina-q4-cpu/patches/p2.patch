@@ -1,0 +1,232 @@
+--- projection_bench.rs
++++ projection_bench.rs
+@@ -13,2 +13,2 @@
+-        b"p-smoke" => (1, 0x549e2caf, &[0, 1, 2]),
+-        b"p-dev" => (4, 0x549e2caf, &[0, 1, 2]),
++        b"p-smoke" => (1, 0x549e2caf, &[0, 1, 3, 4, 5, 6]),
++        b"p-dev" => (4, 0x549e2caf, &[0, 1, 3, 4, 5, 6]),
+@@ -59,0 +60,4 @@
++                        3 => net.proj.direct_cpu::<3>(file, frames, n, inputs, dest),
++                        4 => net.proj.direct_cpu::<4>(file, frames, n, inputs, dest),
++                        5 => net.proj.direct_cpu::<5>(file, frames, n, inputs, dest),
++                        6 => net.proj.direct_cpu::<6>(file, frames, n, inputs, dest),
+--- q4_cpu.S
++++ q4_cpu.S
+@@ -74,0 +75,173 @@
++.balign 64
++.global sara_q4_wide2
++.type sara_q4_wide2,%function
++sara_q4_wide2:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++1:
++.rept 2
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r6,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r6,r9
++    mov r9,r8,lsr #28
++    smlal r10,r11,r7,r9
++.endr
++    subs r2,r2,#16
++    bne 1b
++    mov r0,r10
++    mov r1,r11
++    pop {r4-r11,pc}
++.size sara_q4_wide2,.-sara_q4_wide2
++
++
++.balign 64
++.global sara_q4_wide4
++.type sara_q4_wide4,%function
++sara_q4_wide4:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++1:
++.rept 4
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r6,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r6,r9
++    mov r9,r8,lsr #28
++    smlal r10,r11,r7,r9
++.endr
++    subs r2,r2,#32
++    bne 1b
++    mov r0,r10
++    mov r1,r11
++    pop {r4-r11,pc}
++.size sara_q4_wide4,.-sara_q4_wide4
++
++
++.balign 128
++.global sara_q4_pair1
++.type sara_q4_pair1,%function
++sara_q4_pair1:
++    push {r3-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r12,#0
++    mov lr,#0
++    mov r3,#15
++1:
++.rept 1
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #28
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++.endr
++    subs r2,r2,#8
++    bne 1b
++    ldr r3,[sp]
++    stmia r3,{r10-r12,lr}
++    pop {r3-r11,pc}
++.size sara_q4_pair1,.-sara_q4_pair1
++
++.balign 128
++.global sara_q4_pair2
++.type sara_q4_pair2,%function
++sara_q4_pair2:
++    push {r3-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r12,#0
++    mov lr,#0
++    mov r3,#15
++1:
++.rept 2
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #28
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++.endr
++    subs r2,r2,#16
++    bne 1b
++    ldr r3,[sp]
++    stmia r3,{r10-r12,lr}
++    pop {r3-r11,pc}
++.size sara_q4_pair2,.-sara_q4_pair2
+--- q4_cpu.rs
++++ q4_cpu.rs
+@@ -4,0 +5,4 @@
++    fn sara_q4_pair1(code: *const u8, x: *const i32, n: usize, sums: *mut i64);
++    fn sara_q4_pair2(code: *const u8, x: *const i32, n: usize, sums: *mut i64);
++    fn sara_q4_wide2(code: *const u8, x: *const i32, n: usize) -> i64;
++    fn sara_q4_wide4(code: *const u8, x: *const i32, n: usize) -> i64;
+@@ -63,0 +68,10 @@
++            assert!(f.k % 32 == 0 && group % 32 == 0);
++            if METHOD >= 5 {
++                let dst = unsafe { self.dec.codes.align_to_mut::<i32>().1 };
++                for i in (0..n - n % 2).step_by(2) {
++                    for j in 0..f.k {
++                        dst[i * f.k + 2 * j] = self.fixed[i * k + f.col + j];
++                        dst[i * f.k + 2 * j + 1] = self.fixed[(i + 1) * k + f.col + j];
++                    }
++                }
++            }
+@@ -81 +95,19 @@
+-                            for i in 0..n {
++                            if METHOD >= 5 {
++                                let pair = unsafe { self.dec.codes.align_to::<i32>().1 };
++                                for i in (0..n - n % 2).step_by(2) {
++                                    let at = i * f.k + 2 * col;
++                                    let arg = pair[at..at + 2 * count].as_ptr();
++                                    let mut v = [0i64; 2];
++                                    unsafe {
++                                        if METHOD == 5 {
++                                            sara_q4_pair1(src, arg, count, v.as_mut_ptr());
++                                        } else {
++                                            sara_q4_pair2(src, arg, count, v.as_mut_ptr());
++                                        }
++                                    };
++                                    for l in 0..2 {
++                                        sums[i + l] += (v[l] - offset[i + l][g]) as f32 * scale;
++                                    }
++                                }
++                            }
++                            for i in (if METHOD >= 5 { n - n % 2 } else { 0 })..n {
+@@ -86,0 +119,4 @@
++                                    } else if METHOD == 3 || METHOD == 5 {
++                                        sara_q4_wide2(src, input, count)
++                                    } else if METHOD == 4 || METHOD == 6 {
++                                        sara_q4_wide4(src, input, count)

@@ -33,8 +33,24 @@ func TestDevKVFastBoard(t *testing.T) {
 	default:
 		t.Fatal("unknown board benchmark")
 	}
+	withCheckedKVBoard(t, "build/sarashina/k8v7-fast/"+variant+"/boot/kernel.img", func(d *device) {
+		switch variant {
+		case "pi":
+			// Exercise the actual deployable kernel with precisely the same
+			// requests as the original 2,048-token hardware test.
+			checkKVWindow(t, d, "Y", os.Stdout)
+		case "pair", "triple/run":
+			testKVFastSequence(t, d, mode, "Y", nil)
+		default:
+			readKVFastBench(t, d, mode)
+		}
+	})
+}
+
+func withCheckedKVBoard(t *testing.T, path string, run func(*device)) {
+	t.Helper()
 	root(t)
-	k, err := openDevImage("build/sarashina/k8v7-fast/" + variant + "/boot/kernel.img")
+	k, err := openDevImage(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,16 +97,7 @@ func TestDevKVFastBoard(t *testing.T) {
 		if err := verify(true); err != nil {
 			return err
 		}
-		switch variant {
-		case "pi":
-			// Exercise the actual deployable kernel with precisely the same
-			// requests as the original 2,048-token hardware test.
-			checkKVWindow(t, &d, "Y", os.Stdout)
-		case "pair", "triple/run":
-			testKVFastSequence(t, &d, mode, "Y", nil)
-		default:
-			readKVFastBench(t, &d, mode)
-		}
+		run(&d)
 		return verify(false)
 	})
 	if err != nil {

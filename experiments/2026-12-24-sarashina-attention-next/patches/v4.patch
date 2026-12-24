@@ -1,0 +1,244 @@
+--- kv_extra.rs
++++ kv_extra.rs
+@@ -113,0 +114,26 @@
++#[inline(always)]
++pub(super) fn unpack16(src: &[u8; VALUE], out: &mut Vector) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    if let ([], words, []) = unsafe { src[4..].align_to::<u16>() } {
++        for (p, q) in words
++            .as_chunks::<7>()
++            .0
++            .iter()
++            .zip(out.as_chunks_mut::<16>().0)
++        {
++            let [a, b, c, d, e, f, g] = p.map(|v| u32::from(u16::from_le(v)));
++            let values = [
++                a | (b << 16),
++                (b >> 12) | (c << 4) | (d << 20),
++                (d >> 8) | (e << 8) | (f << 24),
++                (f >> 4) | (g << 12),
++            ];
++            let integers: [f32; 16] = core::array::from_fn(|j| {
++                SIGNED[64 + ((values[j / 4] >> (7 * (j % 4))) & 127) as usize]
++            });
++            *q = integers.map(|x| x * scale);
++        }
++    } else {
++        dense_values(src, |i, x| out[i] = x);
++    }
++}
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -331,5 +331,7 @@
+-        if case == 31 {
+-            vfp::candidate::<2, false>(used, col, q, keys_live, scores);
+-        } else if case == 32 {
+-            vfp::candidate::<8, false>(used, col, q, keys_live, scores);
+-        } else if case == 33 {
++        if case == 39 {
++            vfp::candidate::<20, false>(used, col, q, keys_live, scores);
++        } else if case == 40 {
++            vfp::candidate::<40, false>(used, col, q, keys_live, scores);
++        } else if case == 41 {
++            vfp::candidate::<80, false>(used, col, q, keys_live, scores);
++        } else if case >= 38 {
+@@ -337,8 +338,0 @@
+-        } else if case == 34 {
+-            vfp::candidate::<4, true>(used, col, q, keys_live, scores);
+-        } else if case == 35 {
+-            vfp::candidate::<8, true>(used, col, q, keys_live, scores);
+-        } else if case == 36 {
+-            vfp::candidate::<16, true>(used, col, q, keys_live, scores);
+-        } else if matches!(case, 25 | 27 | 28 | 30) {
+-            vfp::score::<true, true>(used, col, q, keys_live, scores);
+@@ -378,4 +372,8 @@
+-        if case == 37 {
+-            vfp::weight8(used, col, out, vals_live, scores);
+-        } else if case >= 26 {
+-            vfp::weighted::<true, true>(used, col, out, vals_live, scores);
++        if case == 42 {
++            vfp::weight16::<false>(used, col, out, vals_live, scores);
++        } else if case == 43 {
++            vfp::weight8::<true>(used, col, out, vals_live, scores);
++        } else if case == 44 {
++            vfp::weight16::<true>(used, col, out, vals_live, scores);
++        } else if case >= 38 {
++            vfp::weight8::<false>(used, col, out, vals_live, scores);
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -103 +103 @@
+-                &[0, 26, 31, 32, 33, 34, 35, 36, 37],
++                &[0, 38, 39, 40, 41, 42, 43, 44],
+@@ -111 +111 @@
+-                &[0, 26, 31, 32, 33, 34, 35, 36, 37],
++                &[0, 38, 39, 40, 41, 42, 43, 44],
+--- kv_sm.rs
++++ kv_sm.rs
+@@ -126 +126 @@
+-        23 | 25 | 26 | 27 | 31..=37 => lane::<8, false, 0>,
++        23 | 25 | 26 | 27 | 31..=44 => lane::<8, false, 0>,
+--- kv_vfp.rs
++++ kv_vfp.rs
+@@ -483,0 +484 @@
++#[cfg(target_arch = "arm")]
+@@ -485 +486,125 @@
+-pub(super) fn weight8(
++fn add16(t: usize, col: usize, out: &mut [f32], rows: &[Vector; 16], scores: &[Scores]) {
++    assert!(
++        t <= CTX - 16 && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D
++    );
++    unsafe {
++        core::arch::asm!(
++            "vmrs {saved},fpscr",
++            "orr {j},{saved},#0x70000",
++            "vmsr fpscr,{j}",
++            "2:",
++            "add {b},{a},#320",
++            "mov {j},#10",
++            "3:",
++            "vldmia {a},{{s16-s23}}",
++            "vldmia {b},{{s24-s31}}",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "sub {v},{v},#4800", "add {v},{v},#32",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            "sub {w},{w},#64",
++            "vstmia {a}!,{{s16-s23}}",
++            "vstmia {b}!,{{s24-s31}}",
++            "subs {j},{j},#1",
++            "bne 3b",
++            "sub {v},{v},#320",
++            "add {w},{w},#16384",
++            "add {a},{a},#4800",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmsr fpscr,{saved}",
++            saved=out(reg) _, j=out(reg) _, b=out(reg) _, c=out(reg) _,
++            a=inout(reg) out.as_mut_ptr().add(col)=>_,
++            n=inout(reg) scores.len()=>_,
++            w=inout(reg) scores.as_ptr().cast::<f32>().add(t)=>_,
++            v=inout(reg) rows.as_ptr()=>_,
++            out("d0") _,out("d1") _,out("d2") _,out("d3") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++            options(nostack),
++        );
++    }
++}
++
++#[cfg(not(target_arch = "arm"))]
++fn add16(t: usize, col: usize, out: &mut [f32], rows: &[Vector; 16], scores: &[Scores]) {
++    for (j, row) in rows.iter().enumerate() {
++        value_batch(t + j, col, 0, out, row, scores);
++    }
++}
++
++#[inline(never)]
++pub(super) fn weight8<const WIDE: bool>(
+@@ -496 +621,5 @@
+-            extra::unpack_v(src, row);
++            if WIDE {
++                extra::unpack16(src, row);
++            } else {
++                extra::unpack_v(src, row);
++            }
+@@ -505,0 +635,26 @@
++#[inline(never)]
++pub(super) fn weight16<const WIDE: bool>(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut rows = [[0.; HEAD]; 16];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(16) {
++        for (row, src) in rows.iter_mut().zip(block) {
++            if WIDE {
++                extra::unpack16(src, row);
++            } else {
++                extra::unpack_v(src, row);
++            }
++        }
++        add16(t, col, out, &rows, scores);
++        t += 16;
++    }
++    for (i, src) in live.iter().enumerate().skip(t) {
++        dense_values(src, |j, x| rows[0][j] = x);
++        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    }
++}

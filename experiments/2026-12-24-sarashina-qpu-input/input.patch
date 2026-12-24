@@ -1,0 +1,157 @@
+--- accel.rs
++++ accel.rs
+@@ -51,0 +52 @@
++    input_hits: u32,
+@@ -278,0 +280 @@
++    let _ = write!(out, " input_hits={}", s.input_hits);
+@@ -493 +495,5 @@
+-                    staged.reuse(f),
++                    {
++                        let hit = staged.reuse(f);
++                        update(|s| s.input_hits += u32::from(hit));
++                        hit
++                    },
+--- matmul.rs
++++ matmul.rs
+@@ -33 +33 @@
+-        self.0.replace(columns) == Some(columns)
++        crate::net::route() != b'A' && self.0.replace(columns) == Some(columns)
+@@ -117,0 +118,3 @@
++            if crate::net::route() < b'C' {
++                staged = InputTiles::default();
++            }
+--- net.rs
++++ net.rs
+@@ -7,0 +8,8 @@
++
++static ROUTE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(b'A');
++pub(crate) fn route() -> u8 {
++    ROUTE.load(core::sync::atomic::Ordering::Relaxed)
++}
++pub(crate) fn set_route(c: u8) {
++    ROUTE.store(c, core::sync::atomic::Ordering::Relaxed)
++}
+@@ -461 +469,16 @@
+-        #[cfg(any(not(feature = "input-groups"), feature = "gate-split"))]
++        #[cfg(target_os = "none")]
++        let mut staged = crate::matmul::InputTiles::default();
++        #[cfg(target_os = "none")]
++        if crate::accel::is_direct() {
++            p.pipe
++                .project(&mut p.dec, file, gate_frames, n, z, gate, None, &mut staged);
++            if crate::accel::failed() || crate::usb::cancelled() {
++                return;
++            }
++            if route() != b'D' {
++                staged = crate::matmul::InputTiles::default();
++            }
++        } else {
++            p.linear(file, gate_frames, n, z, gate);
++        }
++        #[cfg(not(target_os = "none"))]
+@@ -477 +500 @@
+-                &mut crate::matmul::InputTiles::default(),
++                &mut staged,
+@@ -610,23 +633,33 @@
+-        let grouped = cfg!(feature = "input-groups");
+-        let share_gate = grouped && !cfg!(feature = "gate-split");
+-        let (mut calls, mut hits) = (0, 0);
+-        for layer in 0..LAYERS {
+-            let first = EMB_FRAMES + layer * PER_LAYER;
+-            let f = &FRAMES[first..first + PER_LAYER];
+-            let mut stage = InputTiles::default();
+-            for i in [1, 2, 3, 4, 6, 7, 8, 9, 10, 11] {
+-                let frame = &f[i];
+-                let expected = match i {
+-                    10 => (0, 4096, D),
+-                    11 => (4096, 384, D),
+-                    1 | 4 => (0, D, D),
+-                    2 | 3 => (0, D, KV),
+-                    6 | 8 => (0, D, 4096),
+-                    _ => (0, D, 384),
+-                };
+-                assert_eq!((frame.col, frame.k, frame.m), expected);
+-                if matches!(i, 1 | 4 | 6 | 10)
+-                    || (!grouped && matches!(i, 2 | 3))
+-                    || (!share_gate && i == 8)
+-                {
+-                    stage = InputTiles::default();
++        for mode in b'A'..=b'D' {
++            set_route(mode);
++            let grouped = mode >= b'C';
++            let share_gate = mode == b'D';
++            let (mut calls, mut hits) = (0, 0);
++            for layer in 0..LAYERS {
++                let first = EMB_FRAMES + layer * PER_LAYER;
++                let f = &FRAMES[first..first + PER_LAYER];
++                let mut stage = InputTiles::default();
++                for i in [1, 2, 3, 4, 6, 7, 8, 9, 10, 11] {
++                    let frame = &f[i];
++                    let expected = match i {
++                        10 => (0, 4096, D),
++                        11 => (4096, 384, D),
++                        1 | 4 => (0, D, D),
++                        2 | 3 => (0, D, KV),
++                        6 | 8 => (0, D, 4096),
++                        _ => (0, D, 384),
++                    };
++                    assert_eq!((frame.col, frame.k, frame.m), expected);
++                    if matches!(i, 1 | 4 | 6 | 10)
++                        || (!grouped && matches!(i, 2 | 3))
++                        || (!share_gate && i == 8)
++                    {
++                        stage = InputTiles::default();
++                    }
++                    let reused = stage.reuse(frame);
++                    let want = matches!(i, 7 | 9)
++                        || (grouped && matches!(i, 2 | 3))
++                        || (share_gate && i == 8);
++                    assert_eq!(reused, mode != b'A' && want, "layer {layer} tile {i}");
++                    hits += usize::from(reused);
++                    calls += 1;
+@@ -633,0 +667,7 @@
++            }
++            let mut stage = InputTiles::default();
++            for (i, frame) in FRAMES[END + 1..].iter().enumerate() {
++                assert_eq!(
++                    (frame.col, frame.k, frame.row, frame.m),
++                    (0, D, i * 4096, 4096)
++                );
+@@ -635,3 +675 @@
+-                let want =
+-                    matches!(i, 7 | 9) || (grouped && matches!(i, 2 | 3)) || (share_gate && i == 8);
+-                assert_eq!(reused, want, "layer {layer} tile {i}");
++                assert_eq!(reused, mode != b'A' && i > 0);
+@@ -641,3 +679 @@
+-        }
+-        let mut stage = InputTiles::default();
+-        for (i, frame) in FRAMES[END + 1..].iter().enumerate() {
++            assert_eq!(calls, 265);
+@@ -645,2 +681,4 @@
+-                (frame.col, frame.k, frame.row, frame.m),
+-                (0, D, i * 4096, 4096)
++                hits,
++                72 * usize::from(mode != b'A')
++                    + 48 * usize::from(grouped)
++                    + 24 * usize::from(share_gate)
+@@ -648,4 +686 @@
+-            let reused = stage.reuse(frame);
+-            assert_eq!(reused, i > 0);
+-            hits += usize::from(reused);
+-            calls += 1;
++            println!("INPUT PLAN calls={calls} skipped={hits}");
+@@ -653,6 +687,0 @@
+-        assert_eq!(calls, 265);
+-        assert_eq!(
+-            hits,
+-            72 + 48 * usize::from(grouped) + 24 * usize::from(share_gate)
+-        );
+-        println!("INPUT PLAN calls={calls} skipped={hits}");
+--- usb.rs
++++ usb.rs
+@@ -282,0 +283,5 @@
++    if line.len() == 10 && line.starts_with(b":kvroute ") && (b'A'..=b'D').contains(&line[9]) {
++        crate::net::set_route(line[9]);
++        say!(out, "KVROUTE {}\r\n", line[9] as char);
++        return Ok(());
++    }

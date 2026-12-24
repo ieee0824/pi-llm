@@ -1,0 +1,402 @@
+--- accel.rs
++++ accel.rs
+@@ -243,0 +244,4 @@
++    decode_time(t, embedding);
++}
++
++pub(crate) fn decode_time(t: u32, embedding: bool) {
+--- kv_probe.rs
++++ kv_probe.rs
+@@ -29 +29 @@
+-pub(super) fn stamp() -> u32 {
++pub(crate) fn stamp() -> u32 {
+@@ -78 +78 @@
+-pub(super) fn fill(dest: &mut [f32], rng: &mut u32) {
++pub(crate) fn fill(dest: &mut [f32], rng: &mut u32) {
+--- matmul.rs
++++ matmul.rs
+@@ -10,0 +11,4 @@
++#[cfg(all(feature = "kv-fast", any(test, target_os = "none")))]
++#[path = "q4_cpu.rs"]
++mod q4_cpu;
++
+@@ -167 +171 @@
+-            return self.cpu::<true>(file, frames, n, x, y);
++            return self.cpu::<true, true>(file, frames, n, x, y);
+@@ -169 +173 @@
+-        self.cpu::<false>(file, frames, n, x, y);
++        self.cpu::<false, true>(file, frames, n, x, y);
+@@ -172 +176,4 @@
+-    fn cpu<const WIDE: bool>(
++    pub(crate) fn can_pack(&self, f: &Frame, file: &[u8], k: usize) -> bool {
++        q4_cpu::supported(f, k, &self.fixed) && crate::sfm::pack::packed_frame(file, f)
++    }
++    pub(crate) fn cpu<const WIDE: bool, const PACKED: bool>(
+@@ -189,0 +197,9 @@
++            #[cfg(all(target_os = "none", feature = "kv-fast"))]
++            if WIDE
++                && PACKED
++                && q4_cpu::supported(f, k, &self.fixed)
++                && crate::sfm::pack::packed_frame(file, f)
++            {
++                self.q4_frame(file, f, k, &inv[..n], y);
++                continue;
++            }
+--- net.rs
++++ net.rs
+@@ -43,0 +44,4 @@
++
++#[cfg(target_os = "none")]
++#[path = "projection_bench.rs"]
++pub(crate) mod pb;
+--- prepack.rs
++++ prepack.rs
+@@ -653,0 +654,10 @@
++}
++
++// F can also run on a plain SFM2 file, including after a failed prepack.
++// Only use the q4x16 kernel for verified, transformed projection frames.
++#[cfg(all(feature = "kv-fast", target_os = "none"))]
++pub(crate) fn packed_frame(file: &[u8], f: &Frame) -> bool {
++    file.len() == LOW_CAP
++        && MODEL_LEN != LOW_CAP
++        && unsafe { HIGH }.is_some()
++        && PLAN.slots[frame_index(f)].head != 0
+--- /dev/null
++++ projection_bench.rs
+@@ -0,0 +1,84 @@
++use super::*;
++use crate::net::kv_eval::probe::{fill, stamp};
++use crate::{EMB_FRAMES, FRAMES};
++use core::fmt::Write;
++
++pub(crate) fn run(
++    net: &mut Network,
++    file: &[u8],
++    mode: &[u8],
++    out: &mut impl Write,
++) -> Result<(), &'static str> {
++    let (reps, seed, cases): (usize, u32, &[usize]) = match mode {
++        b"p-smoke" => (1, 0x549e2caf, &[0, 1]),
++        b"p-dev" => (4, 0x549e2caf, &[0, 1]),
++        b"p-check" => (6, 0x3b24e917, &[0, 1]),
++        _ => return Err("benchmark"),
++    };
++    crate::accel::begin(b'F')?;
++    // Test-only scratch, used in place of the KV history. The cache wraps
++    // only byte arrays. All bit patterns are valid and no cache is read.
++    let tmp = unsafe { net.cache.align_to_mut::<f32>().1 };
++    for n in [1, BATCH] {
++        for rep in 0..reps {
++            for i in EMB_FRAMES..FRAMES.len() {
++                let f = &FRAMES[i];
++                if f.g == 0 {
++                    continue;
++                }
++                let dev = i < 37 || i == 314;
++                let check = (110..121).contains(&i) || i == 338;
++                if !match mode {
++                    b"p-smoke" => [26, 28, 35, 36, 314].contains(&i),
++                    b"p-dev" => dev,
++                    _ => n == 1 || check,
++                } {
++                    continue;
++                }
++                let width = (f.col + f.k).max(D);
++                let height = f.row + f.m;
++                let inputs = &mut net.gate[..n * width];
++                let dest = &mut tmp[..n * height];
++                let gold = &mut net.up[..n * f.m];
++                let mut state = seed ^ (i as u32 * 9499) ^ ((n as u32) * 313);
++                fill(inputs, &mut state);
++                for step in 0..cases.len() {
++                    crate::service();
++                    let id = if rep % 2 == 0 {
++                        step
++                    } else {
++                        cases.len() - step - 1
++                    };
++                    let case = cases[id];
++                    let frames = &FRAMES[i..=i];
++                    dest.fill(f32::NAN);
++                    if !net.proj.can_pack(f, file, width) {
++                        return Err("missing-pack");
++                    }
++                    let start = stamp();
++                    match case {
++                        0 => net.proj.cpu::<true, false>(file, frames, n, inputs, dest),
++                        1 => net.proj.cpu::<true, true>(file, frames, n, inputs, dest),
++                        _ => return Err("method"),
++                    }
++                    let us = stamp().wrapping_sub(start);
++                    let mut crc = 0;
++                    for (o, expected) in dest.chunks_exact(height).zip(gold.chunks_exact_mut(f.m)) {
++                        let active = &o[f.row..];
++                        if step == 0 {
++                            expected.copy_from_slice(active);
++                        }
++                        for (a, b) in active.iter().zip(expected) {
++                            if !a.is_finite() || a.to_bits() != b.to_bits() {
++                                return Err("projection-bits");
++                            }
++                            crc = crate::sfm::crc32(crc, &a.to_le_bytes());
++                        }
++                    }
++                    write!(out,"Q4CPU n={n} rep={rep} index={i} m={} k={} group={} case={case} us={us} crc={crc}\r\n",f.m,f.k,f.group()).map_err(|_|"output")?;
++                }
++            }
++        }
++    }
++    Ok(())
++}
+--- /dev/null
++++ q4_cpu.S
+@@ -0,0 +1,104 @@
++.syntax unified
++.arm
++.text
++
++@ Same q4x16 word as the QPU: columns 0..3 in the low nibbles,
++@ columns 4..7 in the high nibbles. The next word of this row is 64 B later.
++@ r0=first word of row group, r1=fixed inputs, r2=number of inputs.
++
++@ Four inputs per load. On the Pi the LDM version wins. The QEMU
++@ build uses two aligned doublewords. Both consume exactly 16 bytes.
++.macro q4_load
++.if q4_double
++    ldrd r4,r5,[r1],#8
++    ldrd r6,r7,[r1],#8
++.else
++    ldmia r1!,{r4-r7}
++.endif
++.endm
++
++.balign 128
++.global sara_q4_one
++.type sara_q4_one,%function
++sara_q4_one:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++1:
++    ldr r8,[r0],#64
++    q4_load
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r6,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r6,r9
++    mov r9,r8,lsr #28
++    smlal r10,r11,r7,r9
++    subs r2,r2,#8
++    bne 1b
++    mov r0,r10
++    mov r1,r11
++    pop {r4-r11,pc}
++.size sara_q4_one,.-sara_q4_one
++
++@ Interleaved inputs, r3 points to [i64; 2]. Retain two independent
++@ sums so the second query can use each nibble before it is discarded.
++.balign 256
++.global sara_q4_two
++.type sara_q4_two,%function
++sara_q4_two:
++    push {r3-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r12,#0
++    mov lr,#0
++    mov r3,#15
++1:
++    ldr r8,[r0],#64
++    q4_load
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    q4_load
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r4,r9
++    smlal r12,lr,r5,r9
++    and r9,r3,r8,lsr #28
++    smlal r10,r11,r6,r9
++    smlal r12,lr,r7,r9
++    subs r2,r2,#8
++    bne 1b
++    ldr r3,[sp]
++    stmia r3,{r10-r12,lr}
++    pop {r3-r11,pc}
++.size sara_q4_two,.-sara_q4_two
++
++.purgem q4_load
+--- /dev/null
++++ q4_cpu.rs
+@@ -0,0 +1,136 @@
++//! CPU mode F only, over the same verified q4x16 bundles as the QPU.
++//! Each row has eight coefficients per 32-bit word. Factor -8 out of
++//! the inner loop: sum((c-8)*x) = sum(c*x) - 8*sum(x). Both integer
++//! terms fit in i64 (at most 4096 * 15 * 2^29). Round *after* subtraction.
++use super::*;
++
++#[cfg(all(target_os = "none", feature = "kv-vfp"))]
++core::arch::global_asm!(".set q4_double, 0", include_str!("q4_cpu.S"), options(raw));
++#[cfg(all(target_os = "none", not(feature = "kv-vfp")))]
++core::arch::global_asm!(".set q4_double, 1", include_str!("q4_cpu.S"), options(raw));
++
++#[repr(C, align(8))]
++#[derive(Clone, Copy)]
++struct Pair([i32; 2]);
++
++#[cfg(target_os = "none")]
++extern "C" {
++    fn sara_q4_one(code: *const u8, x: *const i32, n: usize) -> i64;
++    fn sara_q4_two(code: *const u8, x: *const Pair, n: usize, sums: *mut i64);
++}
++
++const GROUPS: usize = 4096 / 32;
++pub(super) fn supported(f: &Frame, k: usize, fixed: &[i32]) -> bool {
++    f.k > 0
++        && f.k <= 4096
++        && f.k % 8 == 0
++        && f.m % 16 == 0
++        && f.group() >= 32
++        && f.group() % 8 == 0
++        && f.stride() <= GROUPS
++        && f.col % 2 == 0
++        && k % 2 == 0
++        && fixed.as_ptr() as usize % 8 == 0
++}
++
++// Pair adjacent queries so each coefficient is extracted once for both.
++// A final unpaired input always uses the original contiguous row.
++fn prepare(
++    f: &Frame,
++    k: usize,
++    fixed: &[i32],
++    n: usize,
++    pairs: &mut [Pair],
++    offsets: &mut [[i64; GROUPS]; BATCH],
++) {
++    for (i, offset) in offsets[..n].iter_mut().enumerate() {
++        let start = i * k + f.col;
++        let x = &fixed[start..start + f.k];
++        for (dest, group) in offset.iter_mut().zip(x.chunks(f.group())) {
++            *dest = group.iter().map(|&v| i64::from(v)).sum::<i64>() * 8;
++        }
++        if i % 2 == 1 {
++            let prev = &fixed[start - k..start - k + f.k];
++            let pos = i / 2 * f.k;
++            for j in 0..f.k {
++                pairs[pos + j] = Pair([prev[j], x[j]]);
++            }
++        }
++    }
++}
++
++#[cfg(target_os = "none")]
++impl Projector {
++    // Called only after supported() and packed_frame() have succeeded.
++    pub(super) fn q4_frame(
++        &mut self,
++        file: &[u8],
++        f: &Frame,
++        k: usize,
++        inv: &[f32],
++        y: &mut [f32],
++    ) {
++        use crate::{accel, sfm::pack};
++        let tick = accel::tick();
++        pack::load_scales(&mut self.dec, file, f);
++        let ([here, tail, _], _) = pack::direct_parts(file, f);
++        accel::decode_time(tick, false);
++
++        let tick = accel::tick();
++        let n = inv.len();
++        let m = y.len() / n;
++        let mut offsets = [[0i64; GROUPS]; BATCH];
++        // Codes are never expanded on this path. Pair has no padding,
++        // accepts every bit pattern, and align_to skips any leading bytes.
++        let pairs = unsafe { self.dec.codes.align_to_mut::<Pair>().1 };
++        prepare(f, k, &self.fixed, n, pairs, &mut offsets);
++        let pairs = unsafe { self.dec.codes.align_to::<Pair>().1 };
++        let stride = f.stride();
++        let group = f.group();
++        let mut row = 0;
++        for part in [here, tail] {
++            // A split between memory banks always falls between bundles.
++            assert!(part.len() % (8 * f.k) == 0 && part.as_ptr() as usize % 4 == 0);
++            for bundle in part.chunks_exact(8 * f.k) {
++                crate::service();
++                for lane in 0..16 {
++                    let mut accum = [0.; BATCH];
++                    for j in 0..stride {
++                        let col = j * group;
++                        let count = group.min(f.k - col);
++                        let code = bundle[8 * col + 4 * lane..].as_ptr();
++                        let scale = self.dec.scale(row * stride + j);
++                        // SAFETY: every group contains at least eight and
++                        // a multiple of eight inputs. For each eight the
++                        // asm reads one aligned word at a 64-byte stride
++                        // within this bundle. Slices check both inputs and
++                        // the 8-byte alignment holds even at the last group.
++                        for p in 0..n / 2 {
++                            let start = p * f.k + col;
++                            let x = &pairs[start..start + count];
++                            let mut sums = [0i64; 2];
++                            unsafe { sara_q4_two(code, x.as_ptr(), count, sums.as_mut_ptr()) };
++                            for (l, sum) in sums.into_iter().enumerate() {
++                                let i = 2 * p + l;
++                                accum[i] += (sum - offsets[i][j]) as f32 * scale;
++                            }
++                        }
++                        if n % 2 == 1 {
++                            let i = n - 1;
++                            let start = i * k + f.col + col;
++                            let x = &self.fixed[start..start + count];
++                            let sum = unsafe { sara_q4_one(code, x.as_ptr(), count) };
++                            accum[i] += (sum - offsets[i][j]) as f32 * scale;
++                        }
++                    }
++                    for i in 0..n {
++                        y[i * m + f.row + row] += accum[i] * inv[i];
++                    }
++                    row += 1;
++                }
++            }
++        }
++        assert_eq!(row, f.m);
++        accel::cpu_time(tick);
++    }
++}
+--- usb.rs
++++ usb.rs
+@@ -289 +289 @@
+-        let result = crate::net::kv_eval::fast_bench::run(&mut s.net, which, out);
++        let result = crate::net::pb::run(&mut s.net, file, which, out);

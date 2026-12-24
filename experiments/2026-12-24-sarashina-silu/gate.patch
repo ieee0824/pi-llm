@@ -1,0 +1,160 @@
+--- accel.rs
++++ accel.rs
+@@ -274,5 +274,7 @@
+-    let _ = write!(
+-        out,
+-        " gate_async={} gate_lo={} gate_hi={} gate_jobs={}",
+-        s.gate_async, s.gate_min, s.gate_max, s.gate_jobs
+-    );
++    if s.gate_jobs != 0 {
++        let _ = write!(
++            out,
++            " gate_async={} gate_lo={} gate_hi={} gate_jobs={}",
++            s.gate_async, s.gate_min, s.gate_max, s.gate_jobs
++        );
++    }
+--- net.rs
++++ net.rs
+@@ -185,0 +186,55 @@
++static ROUTE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(b'A');
++
++pub(crate) fn set_route(c: u8) {
++    ROUTE.store(c, core::sync::atomic::Ordering::Relaxed);
++}
++
++pub(crate) fn route() -> u8 {
++    ROUTE.load(core::sync::atomic::Ordering::Relaxed)
++}
++
++#[inline(always)]
++fn variant<const W: usize, const CLAMP: bool>(dest: &mut [f32; W]) {
++    let mut scales = [0.0f32; W];
++    let mut r = [0.0f32; W];
++    for j in 0..W {
++        let x = -dest[j];
++        if x < -80.0 {
++            continue;
++        }
++        if CLAMP {
++            let x = if x < 80.0 { x } else { 80.0 };
++            let n = (x * core::f32::consts::LOG2_E + 0.5f32.copysign(x)) as i32;
++            r[j] = (x - n as f32 * 0.6933594) + n as f32 * 0.00021219444;
++            scales[j] = f32::from_bits(((127 + n) as u32) << 23);
++        } else {
++            (scales[j], r[j]) = exp_parts(x);
++        }
++    }
++    let mut poly = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
++    for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1.0, 1.0] {
++        for j in 0..W {
++            poly[j] = c + r[j] * poly[j];
++        }
++    }
++    for j in 0..W {
++        dest[j] /= 1.0 + scales[j] * poly[j];
++    }
++}
++
++#[cfg(any(feature = "gate-2", test))]
++fn joined<const W: usize, const CLAMP: bool>(gate: &mut [f32], up: &[f32]) {
++    assert!(gate.len() == up.len() && gate.len().is_multiple_of(W));
++    for (dest, src) in gate
++        .as_chunks_mut::<W>()
++        .0
++        .iter_mut()
++        .zip(up.as_chunks::<W>().0)
++    {
++        variant::<W, CLAMP>(dest);
++        for j in 0..W {
++            dest[j] *= src[j];
++        }
++    }
++}
++
+@@ -187 +242 @@
+-fn activate(gate: &mut [f32]) {
++fn separate<const FAST: bool>(gate: &mut [f32]) {
+@@ -191 +246,5 @@
+-            activate_block(block);
++            if FAST {
++                variant::<4, true>(block);
++            } else {
++                activate_block(block);
++            }
+@@ -197,0 +257,8 @@
++fn activate(gate: &mut [f32]) {
++    if route() == b'G' {
++        separate::<true>(gate);
++    } else {
++        separate::<false>(gate);
++    }
++}
++
+@@ -466,15 +533,16 @@
+-        if crate::accel::is_direct() {
+-            #[cfg(feature = "gate-overlap")]
+-            p.pipe.project(
+-                &mut p.dec,
+-                file,
+-                frames,
+-                n,
+-                z,
+-                up,
+-                Some(gate),
+-                #[cfg(feature = "input-reuse")]
+-                &mut crate::matmul::InputTiles::default(),
+-            );
+-            #[cfg(not(feature = "gate-overlap"))]
+-            p.linear(file, frames, n, z, up);
++        if crate::accel::is_direct() && matches!(route(), b'E' | b'F' | b'G') {
++            if route() != b'E' {
++                p.pipe.project(
++                    &mut p.dec,
++                    file,
++                    frames,
++                    n,
++                    z,
++                    up,
++                    Some(gate),
++                    #[cfg(feature = "input-reuse")]
++                    &mut crate::matmul::InputTiles::default(),
++                );
++            } else {
++                p.linear(file, frames, n, z, up);
++            }
+@@ -485,2 +553,3 @@
+-            #[cfg(not(feature = "gate-overlap"))]
+-            activate(gate);
++            if route() == b'E' {
++                activate(gate);
++            }
+@@ -498 +567,6 @@
+-        gated::<4>(gate, up);
++        match route() {
++            b'B' => joined::<4, false>(gate, up),
++            b'C' => joined::<4, true>(gate, up),
++            b'D' => joined::<8, true>(gate, up),
++            _ => gated::<4>(gate, up),
++        }
+@@ -703,0 +778,9 @@
++        let mut b = input.clone();
++        let mut c = input.clone();
++        let mut d = input.clone();
++        let mut g = input.clone();
++        joined::<4, false>(&mut b, &up);
++        joined::<4, true>(&mut c, &up);
++        joined::<8, true>(&mut d, &up);
++        separate::<true>(&mut g);
++        multiply(&mut g, &up);
+@@ -714,0 +798,3 @@
++            for y in [&b, &c, &d, &g] {
++                assert_eq!(y[i].to_bits(), want, "variant at {i}, {x:?}");
++            }
+--- usb.rs
++++ usb.rs
+@@ -282,0 +283,5 @@
++    if line.len() == 10 && line.starts_with(b":kvroute ") && (b'A'..=b'G').contains(&line[9]) {
++        crate::net::set_route(line[9]);
++        say!(out, "KVROUTE {}\r\n", line[9] as char);
++        return Ok(());
++    }

@@ -1,0 +1,26 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=v4 image=0aa1a4f1 mode=smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=0aa1a4f1 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVFAST end=39 n=1 rep=0 case=0 timed=1 us=4799 put=955 zero=43 poll=43 qk=1818 sm=400 pv=1441 crc=990572226
+KVFAST end=39 n=1 rep=0 case=38 timed=1 us=5227 put=823 zero=56 poll=37 qk=1986 sm=576 pv=1687 crc=990572226
+KVFAST end=39 n=1 rep=0 case=39 timed=1 us=3948 put=239 zero=12 poll=92 qk=2174 sm=207 pv=1221 crc=990572226
+KVFAST end=39 n=1 rep=0 case=40 timed=1 us=3417 put=260 zero=16 poll=10 qk=2441 sm=126 pv=561 crc=990572226
+KVFAST end=39 n=1 rep=0 case=41 timed=1 us=2835 put=232 zero=12 poll=8 qk=1855 sm=135 pv=591 crc=990572226
+KVFAST end=39 n=1 rep=0 case=42 timed=1 us=3492 put=278 zero=13 poll=13 qk=618 sm=133 pv=2436 crc=990572226
+KVFAST end=39 n=1 rep=0 case=43 timed=1 us=2039 put=231 zero=12 poll=9 qk=571 sm=132 pv=1083 crc=990572226
+KVFAST end=39 n=1 rep=0 case=44 timed=1 us=1998 put=261 zero=15 poll=8 qk=576 sm=122 pv=1015 crc=990572226
+KVFAST end=39 n=16 rep=0 case=0 timed=1 us=20151 put=5531 zero=312 poll=52 qk=5739 sm=3247 pv=5130 crc=133627815
+KVFAST end=39 n=16 rep=0 case=38 timed=1 us=18830 put=5703 zero=251 poll=47 qk=5355 sm=1708 pv=5689 crc=133627815
+KVFAST end=39 n=16 rep=0 case=39 timed=1 us=17557 put=5009 zero=212 poll=13 qk=5116 sm=1935 pv=5267 crc=133627815
+KVFAST end=39 n=16 rep=0 case=40 timed=1 us=17493 put=4790 zero=245 poll=12 qk=5241 sm=1976 pv=5226 crc=133627815
+KVFAST end=39 n=16 rep=0 case=41 timed=1 us=17362 put=5179 zero=211 poll=13 qk=5332 sm=1551 pv=5072 crc=133627815
+KVFAST end=39 n=16 rep=0 case=42 timed=1 us=17343 put=5254 zero=209 poll=14 qk=5129 sm=1630 pv=5103 crc=133627815
+KVFAST end=39 n=16 rep=0 case=43 timed=1 us=17095 put=5190 zero=213 poll=11 qk=5080 sm=1556 pv=5041 crc=133627815
+KVFAST end=39 n=16 rep=0 case=44 timed=1 us=17078 put=4951 zero=209 poll=12 qk=5012 sm=1562 pv=5328 crc=133627815
+[done]
+--- PASS: TestAttentionStudyQEMU (5.39s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	5.673s

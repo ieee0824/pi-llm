@@ -1,0 +1,54 @@
+kind=fs mode=full board=false image=310e5782
+shortA     n=  14 reused=   0 generated=8 first_ms= 13992.834 decode_ms= 12230.657 wall_ms= 26225.368
+shortB     n=  14 reused=   0 generated=8 first_ms= 10784.935 decode_ms=  8773.181 wall_ms= 19559.177
+shortC     n=  14 reused=   0 generated=8 first_ms= 13962.753 decode_ms= 12427.643 wall_ms= 26391.384
+grow511A   n= 511 reused=   0 generated=1 first_ms=570464.194 decode_ms=     0.000 wall_ms=570487.372
+prefill A n=511 projection_ms=471753.739 attention_ms=78533.113
+grow1023A  n=1023 reused= 509 generated=1 first_ms=715448.221 decode_ms=     0.000 wall_ms=715472.415
+prefill A n=1023 projection_ms=468456.249 attention_ms=227026.752
+grow1535A  n=1535 reused=1021 generated=1 first_ms=867726.944 decode_ms=     0.000 wall_ms=867769.821
+prefill A n=1535 projection_ms=470205.396 attention_ms=377457.753
+grow2040A  n=2040 reused=1533 generated=8 first_ms=1007795.622 decode_ms= 24271.294 wall_ms=1032117.432
+prefill A n=2040 projection_ms=466333.187 attention_ms=521558.449
+staged A first_ms=3161434.981
+prefill A total projection_ms=1876748.571 attention_ms=1204576.067 remainder_ms=80110.343
+grow511B   n= 511 reused=   0 generated=1 first_ms=441521.520 decode_ms=     0.000 wall_ms=441533.814
+prefill B n=511 projection_ms=355484.768 attention_ms=66104.087
+grow1023B  n=1023 reused= 509 generated=1 first_ms=569005.151 decode_ms=     0.000 wall_ms=569035.893
+prefill B n=1023 projection_ms=357017.063 attention_ms=191961.601
+grow1535B  n=1535 reused=1021 generated=1 first_ms=691314.081 decode_ms=     0.000 wall_ms=691353.661
+prefill B n=1535 projection_ms=355572.695 attention_ms=315772.690
+grow2040B  n=2040 reused=1533 generated=8 first_ms=804314.510 decode_ms= 16388.624 wall_ms=820755.991
+prefill B n=2040 projection_ms=350834.335 attention_ms=433767.472
+staged B first_ms=2506155.262
+prefill B total projection_ms=1418908.861 attention_ms=1007605.850 remainder_ms=79640.551
+pair1A     n=2040 reused=2039 generated=8 first_ms=  3435.901 decode_ms= 23599.589 wall_ms= 27091.957
+pair1B     n=2040 reused=2039 generated=8 first_ms=  2370.714 decode_ms= 17416.473 wall_ms= 19842.929
+pair1C     n=2040 reused=2039 generated=8 first_ms=  2887.167 decode_ms= 20286.502 wall_ms= 23228.547
+pair2C     n=2040 reused=2039 generated=8 first_ms=  2986.273 decode_ms= 20289.444 wall_ms= 23332.157
+pair2B     n=2040 reused=2039 generated=8 first_ms=  2397.298 decode_ms= 16528.579 wall_ms= 18982.266
+pair2A     n=2040 reused=2039 generated=8 first_ms=  3437.574 decode_ms= 24039.714 wall_ms= 27532.962
+pair3B     n=2040 reused=2039 generated=8 first_ms=  2378.900 decode_ms= 16447.240 wall_ms= 18882.024
+pair3C     n=2040 reused=2039 generated=8 first_ms=  2872.694 decode_ms= 19863.653 wall_ms= 22791.745
+pair3A     n=2040 reused=2039 generated=8 first_ms=  3433.490 decode_ms= 23819.317 wall_ms= 27309.044
+pair4A     n=2040 reused=2039 generated=8 first_ms=  3427.044 decode_ms= 24357.313 wall_ms= 27839.976
+pair4C     n=2040 reused=2039 generated=8 first_ms=  2947.962 decode_ms= 20354.182 wall_ms= 23354.784
+pair4B     n=2040 reused=2039 generated=8 first_ms=  2431.524 decode_ms= 16739.232 wall_ms= 19225.145
+pair5C     n=2040 reused=2039 generated=8 first_ms=  2928.118 decode_ms= 20446.276 wall_ms= 23428.234
+pair5A     n=2040 reused=2039 generated=8 first_ms=  3529.762 decode_ms= 24621.016 wall_ms= 28205.582
+pair5B     n=2040 reused=2039 generated=8 first_ms=  2810.487 decode_ms= 17599.968 wall_ms= 20465.532
+pair6B     n=2040 reused=2039 generated=8 first_ms=  2441.158 decode_ms= 16664.129 wall_ms= 19157.832
+pair6A     n=2040 reused=2039 generated=8 first_ms=  3537.529 decode_ms= 24452.739 wall_ms= 28046.011
+pair6C     n=2040 reused=2039 generated=8 first_ms=  2924.706 decode_ms= 20541.258 wall_ms= 23521.235
+limitA     n=2047 reused=2038 generated=1 first_ms= 20608.396 decode_ms=     0.000 wall_ms= 20663.202
+limitB     n=2047 reused=2046 generated=1 first_ms=  2507.167 decode_ms=     0.000 wall_ms=  2559.833
+returnB    n=  14 reused=   0 generated=8 first_ms= 10915.159 decode_ms=  8754.000 wall_ms= 19670.368
+projection A ms_per_tok=1700.065
+route=A first_ms=3436.738 continuation=7 ms_per_tok=3456.930 range=3371.370..3517.288 tok_s=0.28927 reduction=0.00% wins=0/6 attention_ms=1707.749 unpack_ms=360.224 cpu_ms=1340.018 wait_ms=0.000
+projection B ms_per_tok=1200.595
+route=B first_ms=2414.411 continuation=7 ms_per_tok=2385.954 range=2349.606..2514.281 tok_s=0.41912 reduction=30.98% wins=6/6 attention_ms=1136.106 unpack_ms=8.575 cpu_ms=1192.196 wait_ms=0.000
+projection C ms_per_tok=1707.461
+route=C first_ms=2926.412 continuation=7 ms_per_tok=2903.116 range=2837.665..2934.465 tok_s=0.34446 reduction=16.02% wins=6/6 attention_ms=1148.780 unpack_ms=361.375 cpu_ms=1346.566 wait_ms=0.000
+paired A->B time_reduction_pct=31.097 range=26.200..31.852 wins=6/6
+paired A->C time_reduction_pct=16.216 range=14.039..16.956 wins=6/6
+paired C->B time_reduction_pct=17.480 range=13.921..18.875 wins=6/6

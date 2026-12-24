@@ -1,0 +1,927 @@
+=== RUN   TestStationStoryBoard
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717494 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=1295e414 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STATION Y limit=128 "春の朝、海辺の小さな駅に一匹の猫がやってきました。"
+pi-llm / sarashina2.2 SFM2
+INPUT 9 11178 2651 275 59833 34124 1018 320 55473 291 3018 66843 278 2 8
+PREFIX 0
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 1 frames=265 unpack=36119 embed=9158 cpu=0 prep=134594 wait=1355189 collect=174804 gpu_lo=1737408 gpu_hi=1737453 overlap_lo=27347 overlap_hi=27347 calls=265 ahead=264 v3d=300000000 attention=250856 gate=439789 gate_async=354606 gate_lo=354606 gate_hi=354606 gate_jobs=24
+TOKEN 1 11178 41734d6b 321 4147a66d 2517789
+PIECE 1 11178 e698a5e381ae
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 2 frames=265 unpack=30839 embed=789 cpu=0 prep=12101 wait=209061 collect=14795 gpu_lo=259206 gpu_hi=264661 overlap_lo=25248 overlap_hi=30613 calls=265 ahead=264 v3d=300000000 attention=22278 gate=29952 gate_async=24670 gate_lo=24670 gate_hi=24670 gate_jobs=24
+TOKEN 2 2651 41516e9e 59833 41375616 2853491
+PIECE 2 2651 e69c9d
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 3 frames=265 unpack=30973 embed=958 cpu=0 prep=12183 wait=209188 collect=14793 gpu_lo=259323 gpu_hi=264777 overlap_lo=25212 overlap_hi=30591 calls=265 ahead=264 v3d=300000000 attention=23893 gate=29954 gate_async=24673 gate_lo=24673 gate_hi=24673 gate_jobs=24
+TOKEN 3 275 418ec604 278 4128b820 3191120
+PIECE 3 275 e38081
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 4 frames=265 unpack=30525 embed=456 cpu=0 prep=12169 wait=209205 collect=14786 gpu_lo=259366 gpu_hi=264847 overlap_lo=25221 overlap_hi=30608 calls=265 ahead=264 v3d=300000000 attention=25212 gate=29979 gate_async=24695 gate_lo=24695 gate_hi=24695 gate_jobs=24
+TOKEN 4 59833 419911a9 3551 4151780f 3529586
+PIECE 4 59833 e6b5b7e8beba
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 5 frames=265 unpack=30723 embed=718 cpu=0 prep=12172 wait=208969 collect=14783 gpu_lo=259088 gpu_hi=264567 overlap_lo=25190 overlap_hi=30566 calls=265 ahead=264 v3d=300000000 attention=26499 gate=29971 gate_async=24691 gate_lo=24691 gate_hi=24691 gate_jobs=24
+TOKEN 5 34124 4191add8 291 418b053b 3869380
+PIECE 5 34124 e381aee5b08fe38195e381aa
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 6 frames=265 unpack=30857 embed=889 cpu=0 prep=12183 wait=209181 collect=14783 gpu_lo=259284 gpu_hi=264749 overlap_lo=25143 overlap_hi=30513 calls=265 ahead=264 v3d=300000000 attention=27842 gate=30008 gate_async=24727 gate_lo=24727 gate_hi=24727 gate_jobs=24
+TOKEN 6 1018 419c7571 11306 4185e47e 4210854
+PIECE 6 1018 e9a785
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 7 frames=265 unpack=30868 embed=897 cpu=0 prep=12172 wait=209152 collect=14782 gpu_lo=259037 gpu_hi=264702 overlap_lo=24960 overlap_hi=30519 calls=265 ahead=264 v3d=300000000 attention=29147 gate=29967 gate_async=24682 gate_lo=24682 gate_hi=24682 gate_jobs=24
+TOKEN 7 320 416cf537 73241 41628130 4553597
+PIECE 7 320 e381ab
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 8 frames=265 unpack=30236 embed=266 cpu=0 prep=12171 wait=209236 collect=14791 gpu_lo=259344 gpu_hi=264782 overlap_lo=25182 overlap_hi=30541 calls=265 ahead=264 v3d=300000000 attention=30455 gate=29958 gate_async=24674 gate_lo=24674 gate_hi=24674 gate_jobs=24
+TOKEN 8 55473 416b4a04 791 415a3d85 4897140
+PIECE 8 55473 e4b880e58cb9
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 9 frames=265 unpack=30258 embed=275 cpu=0 prep=12164 wait=209117 collect=14785 gpu_lo=259236 gpu_hi=264699 overlap_lo=25164 overlap_hi=30530 calls=265 ahead=264 v3d=300000000 attention=31786 gate=29990 gate_async=24707 gate_lo=24707 gate_hi=24707 gate_jobs=24
+TOKEN 9 291 419dbc54 988 416f14b2 5241851
+PIECE 9 291 e381ae
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 10 frames=265 unpack=30448 embed=463 cpu=0 prep=12134 wait=209154 collect=14792 gpu_lo=259256 gpu_hi=264710 overlap_lo=25168 overlap_hi=30538 calls=265 ahead=264 v3d=300000000 attention=30467 gate=29966 gate_async=24683 gate_lo=24683 gate_hi=24683 gate_jobs=24
+TOKEN 10 3018 418d8b7b 35931 4182645a 5585445
+PIECE 10 3018 e78cab
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 11 frames=265 unpack=30915 embed=898 cpu=0 prep=12164 wait=209206 collect=14786 gpu_lo=259342 gpu_hi=264809 overlap_lo=25184 overlap_hi=30563 calls=265 ahead=264 v3d=300000000 attention=31885 gate=30000 gate_async=24715 gate_lo=24715 gate_hi=24715 gate_jobs=24
+TOKEN 11 62620 4164d1fc 69063 414029ca 5931016
+PIECE 11 62620 e3818ce38284e381a3e381a6e3818de3819f
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE Y 12 frames=265 unpack=30886 embed=888 cpu=0 prep=12169 wait=209345 collect=14791 gpu_lo=259440 gpu_hi=264894 overlap_lo=25170 overlap_hi=30541 calls=265 ahead=264 v3d=300000000 attention=33245 gate=29970 gate_async=24684 gate_lo=24684 gate_hi=24684 gate_jobs=24
+TOKEN 12 278 415d33e0 753 415ab8b7 6278048
+PIECE 12 278 e38082
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE Y 13 frames=265 unpack=30613 embed=640 cpu=0 prep=12167 wait=209073 collect=14784 gpu_lo=259137 gpu_hi=264578 overlap_lo=25168 overlap_hi=30520 calls=265 ahead=264 v3d=300000000 attention=34507 gate=29943 gate_async=24662 gate_lo=24662 gate_hi=24662 gate_jobs=24
+TOKEN 13 501 417014da 82814 411b8943 6625758
+PIECE 13 501 e3819de381ae
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 14 frames=265 unpack=30611 embed=589 cpu=0 prep=12175 wait=209199 collect=14799 gpu_lo=259169 gpu_hi=264813 overlap_lo=25023 overlap_hi=30585 calls=265 ahead=264 v3d=300000000 attention=35803 gate=29969 gate_async=24682 gate_lo=24682 gate_hi=24682 gate_jobs=24
+TOKEN 14 50473 4166b86b 3018 4154a3fd 6974976
+PIECE 14 50473 e78cabe381af
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 15 frames=265 unpack=30743 embed=719 cpu=0 prep=12152 wait=209230 collect=14803 gpu_lo=259384 gpu_hi=264853 overlap_lo=25210 overlap_hi=30582 calls=265 ahead=264 v3d=300000000 attention=37148 gate=29982 gate_async=24701 gate_lo=24701 gate_hi=24701 gate_jobs=24
+TOKEN 15 275 415b5344 14961 40fd179e 7325663
+PIECE 15 275 e38081
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 16 frames=265 unpack=30411 embed=455 cpu=0 prep=12172 wait=209028 collect=14794 gpu_lo=258927 gpu_hi=264565 overlap_lo=24977 overlap_hi=30515 calls=265 ahead=264 v3d=300000000 attention=38406 gate=29951 gate_async=24670 gate_lo=24670 gate_hi=24670 gate_jobs=24
+TOKEN 16 1642 4129fa59 59833 4122974f 7677111
+PIECE 16 1642 e6b5b7
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 17 frames=265 unpack=30837 embed=899 cpu=0 prep=12158 wait=209315 collect=14794 gpu_lo=259381 gpu_hi=264827 overlap_lo=25128 overlap_hi=30495 calls=265 ahead=264 v3d=300000000 attention=39706 gate=29979 gate_async=24699 gate_lo=24699 gate_hi=24699 gate_jobs=24
+TOKEN 17 362 41380f7f 19569 4123d14e 8030537
+PIECE 17 362 e3818be38289
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 18 frames=265 unpack=30826 embed=897 cpu=0 prep=12108 wait=209384 collect=14784 gpu_lo=259404 gpu_hi=264865 overlap_lo=25099 overlap_hi=30471 calls=265 ahead=264 v3d=300000000 attention=31617 gate=29949 gate_async=24668 gate_lo=24668 gate_hi=24668 gate_jobs=24
+TOKEN 18 8755 41335f95 92775 41282a8d 8375806
+PIECE 18 8755 e7b69ae3818f
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 19 frames=265 unpack=30313 embed=389 cpu=0 prep=12168 wait=209277 collect=14791 gpu_lo=259356 gpu_hi=264813 overlap_lo=25119 overlap_hi=30488 calls=265 ahead=264 v3d=300000000 attention=33138 gate=30000 gate_async=24714 gate_lo=24714 gate_hi=24714 gate_jobs=24
+TOKEN 19 54135 4147354f 47147 41110aaf 8722178
+PIECE 19 54135 e7a082e6b59c
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 20 frames=265 unpack=30592 embed=613 cpu=0 prep=12166 wait=209232 collect=14786 gpu_lo=259335 gpu_hi=264799 overlap_lo=25167 overlap_hi=30537 calls=265 ahead=264 v3d=300000000 attention=34469 gate=29992 gate_async=24707 gate_lo=24707 gate_hi=24707 gate_jobs=24
+TOKEN 20 311 41449409 315 413f6a13 9070056
+PIECE 20 311 e381a7
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 21 frames=265 unpack=30648 embed=708 cpu=0 prep=12156 wait=209314 collect=14796 gpu_lo=259386 gpu_hi=264838 overlap_lo=25132 overlap_hi=30495 calls=265 ahead=264 v3d=300000000 attention=35703 gate=29983 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 21 275 412fe5c5 23138 411b1890 9419297
+PIECE 21 275 e38081
+LAYER 36 6
+LAYER 36 12
+LAYER 36 18
+LAYER 36 24
+PROFILE Y 22 frames=265 unpack=30413 embed=459 cpu=0 prep=12180 wait=209293 collect=14794 gpu_lo=259343 gpu_hi=264811 overlap_lo=25133 overlap_hi=30507 calls=265 ahead=264 v3d=300000000 attention=37025 gate=29944 gate_async=24661 gate_lo=24661 gate_hi=24661 gate_jobs=24
+TOKEN 22 23138 41133a6e 14961 410522b6 9769576
+PIECE 22 23138 e99d99e3818be381ab
+LAYER 37 6
+LAYER 37 12
+LAYER 37 18
+LAYER 37 24
+PROFILE Y 23 frames=265 unpack=30304 embed=329 cpu=0 prep=12155 wait=209256 collect=14799 gpu_lo=259340 gpu_hi=264786 overlap_lo=25170 overlap_hi=30527 calls=265 ahead=264 v3d=300000000 attention=38331 gate=29974 gate_async=24687 gate_lo=24687 gate_hi=24687 gate_jobs=24
+TOKEN 23 25253 4131186b 4404 411f3b7d 10121010
+PIECE 23 25253 e5baa7e3828a
+LAYER 38 6
+LAYER 38 12
+LAYER 38 18
+LAYER 38 24
+PROFILE Y 24 frames=265 unpack=30428 embed=495 cpu=0 prep=12182 wait=209354 collect=14794 gpu_lo=259419 gpu_hi=264868 overlap_lo=25104 overlap_hi=30471 calls=265 ahead=264 v3d=300000000 attention=39602 gate=29995 gate_async=24711 gate_lo=24711 gate_hi=24711 gate_jobs=24
+TOKEN 24 275 415e77d8 4591 4138faf5 10473996
+PIECE 24 275 e38081
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+PROFILE Y 25 frames=265 unpack=30380 embed=456 cpu=0 prep=12179 wait=209355 collect=14787 gpu_lo=259387 gpu_hi=264865 overlap_lo=25100 overlap_hi=30487 calls=265 ahead=264 v3d=300000000 attention=40928 gate=29971 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 25 16612 412c23d0 6075 4128bacd 10828236
+PIECE 25 16612 e591a8e59bb2
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+PROFILE Y 26 frames=265 unpack=30403 embed=450 cpu=0 prep=12147 wait=209180 collect=14792 gpu_lo=259275 gpu_hi=264734 overlap_lo=25152 overlap_hi=30513 calls=265 ahead=264 v3d=300000000 attention=39550 gate=29992 gate_async=24706 gate_lo=24706 gate_hi=24706 gate_jobs=24
+TOKEN 26 28248 4160e8d6 315 415a8476 11180895
+PIECE 26 28248 e381aee6a798e5ad90e38292
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+PROFILE Y 27 frames=265 unpack=30641 embed=679 cpu=0 prep=12176 wait=208961 collect=14786 gpu_lo=259029 gpu_hi=264484 overlap_lo=25128 overlap_hi=30494 calls=265 ahead=264 v3d=300000000 attention=40954 gate=29976 gate_async=24693 gate_lo=24693 gate_hi=24693 gate_jobs=24
+TOKEN 27 11069 415f11a8 246 413ab2ae 11535042
+PIECE 27 11069 e8a6b3e5af9f
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+PROFILE Y 28 frames=265 unpack=30978 embed=957 cpu=0 prep=12176 wait=209229 collect=14797 gpu_lo=259384 gpu_hi=264847 overlap_lo=25182 overlap_hi=30564 calls=265 ahead=264 v3d=300000000 attention=42300 gate=30008 gate_async=24722 gate_lo=24722 gate_hi=24722 gate_jobs=24
+TOKEN 28 1635 4188a4a5 5060 41888c80 11891139
+PIECE 28 1635 e38197e381a6e38184e3819f
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+PROFILE Y 29 frames=265 unpack=30363 embed=468 cpu=0 prep=12166 wait=209275 collect=14795 gpu_lo=259286 gpu_hi=264740 overlap_lo=25083 overlap_hi=30446 calls=265 ahead=264 v3d=300000000 attention=43534 gate=29971 gate_async=24689 gate_lo=24689 gate_hi=24689 gate_jobs=24
+TOKEN 29 278 41a16e79 1490 41735505 12247869
+PIECE 29 278 e38082
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+PROFILE Y 30 frames=265 unpack=30599 embed=640 cpu=0 prep=12169 wait=209261 collect=14792 gpu_lo=259333 gpu_hi=264797 overlap_lo=25124 overlap_hi=30495 calls=265 ahead=264 v3d=300000000 attention=44872 gate=29991 gate_async=24706 gate_lo=24706 gate_hi=24706 gate_jobs=24
+TOKEN 30 501 41274c1d 1468 4118220f 12606181
+PIECE 30 501 e3819de381ae
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+PROFILE Y 31 frames=265 unpack=30549 embed=590 cpu=0 prep=12157 wait=209128 collect=14801 gpu_lo=259207 gpu_hi=264678 overlap_lo=25149 overlap_hi=30525 calls=265 ahead=264 v3d=300000000 attention=46208 gate=29973 gate_async=24688 gate_lo=24688 gate_hi=24688 gate_jobs=24
+TOKEN 31 50473 413391a9 3018 41202691 12965640
+PIECE 31 50473 e78cabe381af
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+PROFILE Y 32 frames=265 unpack=30694 embed=721 cpu=0 prep=12161 wait=209103 collect=14789 gpu_lo=259179 gpu_hi=264637 overlap_lo=25164 overlap_hi=30533 calls=265 ahead=264 v3d=300000000 attention=47469 gate=29970 gate_async=24686 gate_lo=24686 gate_hi=24686 gate_jobs=24
+TOKEN 32 275 414dacf1 39836 40eb8057 13326520
+PIECE 32 275 e38081
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+PROFILE Y 33 frames=265 unpack=30421 embed=456 cpu=0 prep=12179 wait=209234 collect=14801 gpu_lo=259305 gpu_hi=264776 overlap_lo=25116 overlap_hi=30499 calls=265 ahead=264 v3d=300000000 attention=48755 gate=29985 gate_async=24701 gate_lo=24701 gate_hi=24701 gate_jobs=24
+TOKEN 33 1642 410e4d07 7065 410bc416 13688504
+PIECE 33 1642 e6b5b7
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+PROFILE Y 34 frames=265 unpack=30849 embed=898 cpu=0 prep=12114 wait=209355 collect=14795 gpu_lo=259425 gpu_hi=264894 overlap_lo=25147 overlap_hi=30520 calls=265 ahead=264 v3d=300000000 attention=40593 gate=29963 gate_async=24683 gate_lo=24683 gate_hi=24683 gate_jobs=24
+TOKEN 34 362 41348f0c 311 4121b835 14042784
+PIECE 34 362 e3818be38289
+LAYER 49 6
+LAYER 49 12
+LAYER 49 18
+LAYER 49 24
+PROFILE Y 35 frames=265 unpack=30798 embed=891 cpu=0 prep=12160 wait=209389 collect=14791 gpu_lo=259403 gpu_hi=264869 overlap_lo=25090 overlap_hi=30461 calls=265 ahead=264 v3d=300000000 attention=42140 gate=29960 gate_async=24674 gate_lo=24674 gate_hi=24674 gate_jobs=24
+TOKEN 35 12085 413ac741 5087 4139c232 14398729
+PIECE 35 12085 e999b8
+LAYER 50 6
+LAYER 50 12
+LAYER 50 18
+LAYER 50 24
+PROFILE Y 36 frames=265 unpack=30384 embed=502 cpu=0 prep=12172 wait=209253 collect=14794 gpu_lo=259222 gpu_hi=264673 overlap_lo=25056 overlap_hi=30424 calls=265 ahead=264 v3d=300000000 attention=43451 gate=29947 gate_async=24662 gate_lo=24662 gate_hi=24662 gate_jobs=24
+TOKEN 36 4850 4182d680 851 417c2d03 14755427
+PIECE 36 4850 e381b8e381a8
+LAYER 51 6
+LAYER 51 12
+LAYER 51 18
+LAYER 51 24
+PROFILE Y 37 frames=265 unpack=30258 embed=333 cpu=0 prep=12163 wait=209024 collect=14794 gpu_lo=259052 gpu_hi=264507 overlap_lo=25112 overlap_hi=30478 calls=265 ahead=264 v3d=300000000 attention=44717 gate=29962 gate_async=24680 gate_lo=24680 gate_hi=24680 gate_jobs=24
+TOKEN 37 35730 414e6455 8755 413b34c3 15112979
+PIECE 37 35730 e7a7bbe58b95e38199e3828b
+LAYER 52 6
+LAYER 52 12
+LAYER 52 18
+LAYER 52 24
+PROFILE Y 38 frames=265 unpack=30212 embed=330 cpu=0 prep=12192 wait=209145 collect=14810 gpu_lo=259131 gpu_hi=264575 overlap_lo=25065 overlap_hi=30430 calls=265 ahead=264 v3d=300000000 attention=46057 gate=29940 gate_async=24658 gate_lo=24658 gate_hi=24658 gate_jobs=24
+TOKEN 38 32578 4119e4e7 3823 4109bc6b 15471952
+PIECE 38 32578 e9818ee7a88be381a7
+LAYER 53 6
+LAYER 53 12
+LAYER 53 18
+LAYER 53 24
+PROFILE Y 39 frames=265 unpack=30244 embed=334 cpu=0 prep=12168 wait=209429 collect=14790 gpu_lo=259468 gpu_hi=264937 overlap_lo=25092 overlap_hi=30465 calls=265 ahead=264 v3d=300000000 attention=47373 gate=29999 gate_async=24712 gate_lo=24712 gate_hi=24712 gate_jobs=24
+TOKEN 39 275 41435a0c 25888 412b2d50 15832615
+PIECE 39 275 e38081
+LAYER 54 6
+LAYER 54 12
+LAYER 54 18
+LAYER 54 24
+PROFILE Y 40 frames=265 unpack=30372 embed=456 cpu=0 prep=12163 wait=209149 collect=14799 gpu_lo=259190 gpu_hi=264657 overlap_lo=25086 overlap_hi=30466 calls=265 ahead=264 v3d=300000000 attention=48621 gate=29974 gate_async=24692 gate_lo=24692 gate_hi=24692 gate_jobs=24
+TOKEN 40 1642 4118a61e 1018 4110d52a 16194330
+PIECE 40 1642 e6b5b7
+LAYER 55 6
+LAYER 55 12
+LAYER 55 18
+LAYER 55 24
+PROFILE Y 41 frames=265 unpack=30821 embed=898 cpu=0 prep=12187 wait=209050 collect=14775 gpu_lo=259074 gpu_hi=264527 overlap_lo=25106 overlap_hi=30468 calls=265 ahead=264 v3d=300000000 attention=49946 gate=29986 gate_async=24696 gate_lo=24696 gate_hi=24696 gate_jobs=24
+TOKEN 41 311 414e6707 362 41311212 16557714
+PIECE 41 311 e381a7
+LAYER 56 6
+LAYER 56 12
+LAYER 56 18
+LAYER 56 24
+PROFILE Y 42 frames=265 unpack=30623 embed=706 cpu=0 prep=12156 wait=209073 collect=14794 gpu_lo=259113 gpu_hi=264571 overlap_lo=25091 overlap_hi=30454 calls=265 ahead=264 v3d=300000000 attention=48574 gate=29996 gate_async=24711 gate_lo=24711 gate_hi=24711 gate_jobs=24
+TOKEN 42 11887 4119bd3a 74990 4117bce0 16919562
+PIECE 42 11887 e9a39fe381b9e3819f
+LAYER 57 6
+LAYER 57 12
+LAYER 57 18
+LAYER 57 24
+PROFILE Y 43 frames=265 unpack=31002 embed=1062 cpu=0 prep=12187 wait=209265 collect=14810 gpu_lo=259326 gpu_hi=264788 overlap_lo=25100 overlap_hi=30485 calls=265 ahead=264 v3d=300000000 attention=50015 gate=29977 gate_async=24691 gate_lo=24691 gate_hi=24691 gate_jobs=24
+TOKEN 43 28196 413c7341 16376 41322fd3 17283435
+PIECE 43 28196 e9ad9ae381ae
+LAYER 58 6
+LAYER 58 12
+LAYER 58 18
+LAYER 58 24
+PROFILE Y 44 frames=265 unpack=30400 embed=450 cpu=0 prep=12182 wait=209216 collect=14795 gpu_lo=259285 gpu_hi=264757 overlap_lo=25117 overlap_hi=30501 calls=265 ahead=264 v3d=300000000 attention=51318 gate=29989 gate_async=24700 gate_lo=24700 gate_hi=24700 gate_jobs=24
+TOKEN 44 3734 414e0b12 6910 414bab77 17647948
+PIECE 44 3734 e9aaa8
+LAYER 59 6
+LAYER 59 12
+LAYER 59 18
+LAYER 59 24
+PROFILE Y 45 frames=265 unpack=30602 embed=653 cpu=0 prep=12170 wait=209079 collect=14803 gpu_lo=259073 gpu_hi=264547 overlap_lo=25108 overlap_hi=30492 calls=265 ahead=264 v3d=300000000 attention=52601 gate=29941 gate_async=24652 gate_lo=24652 gate_hi=24652 gate_jobs=24
+TOKEN 45 315 416c2aef 345 41561842 18013814
+PIECE 45 315 e38292
+LAYER 60 6
+LAYER 60 12
+LAYER 60 18
+LAYER 60 24
+PROFILE Y 46 frames=265 unpack=30893 embed=947 cpu=0 prep=12184 wait=208797 collect=14800 gpu_lo=258845 gpu_hi=264301 overlap_lo=25119 overlap_hi=30483 calls=265 ahead=264 v3d=300000000 attention=53916 gate=29988 gate_async=24704 gate_lo=24704 gate_hi=24704 gate_jobs=24
+TOKEN 46 5636 4119aaae 8368 4108dadc 18381076
+PIECE 46 5636 e3839de382b1e38383e38388
+LAYER 61 6
+LAYER 61 12
+LAYER 61 18
+LAYER 61 24
+PROFILE Y 47 frames=265 unpack=30320 embed=453 cpu=0 prep=12190 wait=209270 collect=14798 gpu_lo=259247 gpu_hi=264703 overlap_lo=25031 overlap_hi=30397 calls=265 ahead=264 v3d=300000000 attention=55251 gate=29980 gate_async=24695 gate_lo=24695 gate_hi=24695 gate_jobs=24
+TOKEN 47 320 41673302 10540 415b1929 18749510
+PIECE 47 320 e381ab
+LAYER 62 6
+LAYER 62 12
+LAYER 62 18
+LAYER 62 24
+PROFILE Y 48 frames=265 unpack=30137 embed=266 cpu=0 prep=12209 wait=209241 collect=14776 gpu_lo=259198 gpu_hi=264663 overlap_lo=25043 overlap_hi=30415 calls=265 ahead=264 v3d=300000000 attention=56501 gate=29970 gate_async=24688 gate_lo=24688 gate_hi=24688 gate_jobs=24
+TOKEN 48 100041 4158e56e 34040 412c0ce7 19118977
+PIECE 48 100041 6e696e676172
+LAYER 63 6
+LAYER 63 12
+LAYER 63 18
+LAYER 63 24
+PROFILE Y 49 frames=265 unpack=30584 embed=705 cpu=0 prep=12203 wait=209057 collect=14795 gpu_lo=259068 gpu_hi=264531 overlap_lo=25065 overlap_hi=30423 calls=265 ahead=264 v3d=300000000 attention=57834 gate=29993 gate_async=24704 gate_lo=24704 gate_hi=24704 gate_jobs=24
+TOKEN 49 321 41653f69 532 4155a621 19490094
+PIECE 49 321 efbc88
+LAYER 64 6
+LAYER 64 12
+LAYER 64 18
+LAYER 64 24
+PROFILE Y 50 frames=265 unpack=30230 embed=337 cpu=0 prep=12164 wait=208985 collect=14789 gpu_lo=258977 gpu_hi=264438 overlap_lo=25066 overlap_hi=30432 calls=265 ahead=264 v3d=300000000 attention=49710 gate=29979 gate_async=24691 gate_lo=24691 gate_hi=24691 gate_jobs=24
+TOKEN 50 100041 4148026f 59174 41277b6e 19852523
+PIECE 50 100041 6e696e676172
+LAYER 65 6
+LAYER 65 12
+LAYER 65 18
+LAYER 65 24
+PROFILE Y 51 frames=265 unpack=30602 embed=708 cpu=0 prep=12237 wait=209251 collect=14804 gpu_lo=259301 gpu_hi=264745 overlap_lo=25083 overlap_hi=30440 calls=265 ahead=264 v3d=300000000 attention=51241 gate=29988 gate_async=24702 gate_lo=24702 gate_hi=24702 gate_jobs=24
+TOKEN 51 359 4175cc5c 302 4168d440 20217258
+PIECE 51 359 efbc9a
+LAYER 66 6
+LAYER 66 12
+LAYER 66 18
+LAYER 66 24
+PROFILE Y 52 frames=265 unpack=30594 embed=713 cpu=0 prep=12198 wait=209157 collect=14803 gpu_lo=259165 gpu_hi=264610 overlap_lo=25062 overlap_hi=30428 calls=265 ahead=264 v3d=300000000 attention=52561 gate=29985 gate_async=24700 gate_lo=24700 gate_hi=24700 gate_jobs=24
+TOKEN 52 100041 414f0f5b 31178 41163569 20583189
+PIECE 52 100041 6e696e676172
+LAYER 67 6
+LAYER 67 12
+LAYER 67 18
+LAYER 67 24
+PROFILE Y 53 frames=265 unpack=30585 embed=707 cpu=0 prep=12207 wait=209258 collect=14804 gpu_lo=259279 gpu_hi=264732 overlap_lo=25057 overlap_hi=30424 calls=265 ahead=264 v3d=300000000 attention=53835 gate=29995 gate_async=24707 gate_lo=24707 gate_hi=24707 gate_jobs=24
+TOKEN 53 302 4183517f 728 41556141 20950496
+PIECE 53 302 e381af
+LAYER 68 6
+LAYER 68 12
+LAYER 68 18
+LAYER 68 24
+PROFILE Y 54 frames=265 unpack=30986 embed=1130 cpu=0 prep=12193 wait=209339 collect=14799 gpu_lo=259275 gpu_hi=264737 overlap_lo=25031 overlap_hi=30410 calls=265 ahead=264 v3d=300000000 attention=55183 gate=29960 gate_async=24670 gate_lo=24670 gate_hi=24670 gate_jobs=24
+TOKEN 54 100041 415540fa 31178 4135c66e 21319570
+PIECE 54 100041 6e696e676172
+LAYER 69 6
+LAYER 69 12
+LAYER 69 18
+LAYER 69 24
+PROFILE Y 55 frames=265 unpack=30573 embed=707 cpu=0 prep=12222 wait=209411 collect=14801 gpu_lo=259344 gpu_hi=264805 overlap_lo=25005 overlap_hi=30383 calls=265 ahead=264 v3d=300000000 attention=56521 gate=29966 gate_async=24684 gate_lo=24684 gate_hi=24684 gate_jobs=24
+TOKEN 55 291 412b5297 271 41287599 21689641
+PIECE 55 291 e381ae
+LAYER 70 6
+LAYER 70 12
+LAYER 70 18
+LAYER 70 24
+PROFILE Y 56 frames=265 unpack=30405 embed=463 cpu=0 prep=12204 wait=208974 collect=14804 gpu_lo=258979 gpu_hi=264457 overlap_lo=25096 overlap_hi=30478 calls=265 ahead=264 v3d=300000000 attention=57790 gate=29957 gate_async=24670 gate_lo=24670 gate_hi=24670 gate_jobs=24
+TOKEN 56 7277 415507a6 6346 4127590c 22060374
+PIECE 56 7277 e8a487e695b0
+LAYER 71 6
+LAYER 71 12
+LAYER 71 18
+LAYER 71 24
+PROFILE Y 57 frames=265 unpack=30878 embed=955 cpu=0 prep=12221 wait=209068 collect=14800 gpu_lo=259121 gpu_hi=264575 overlap_lo=25104 overlap_hi=30472 calls=265 ahead=264 v3d=300000000 attention=59152 gate=29994 gate_async=24708 gate_lo=24708 gate_hi=24708 gate_jobs=24
+TOKEN 57 9980 41a65ec5 2123 419d4cfe 22433103
+PIECE 57 9980 e5bda2e381a7
+LAYER 72 6
+LAYER 72 12
+LAYER 72 18
+LAYER 72 24
+PROFILE Y 58 frames=265 unpack=30725 embed=897 cpu=0 prep=12182 wait=209229 collect=14794 gpu_lo=259129 gpu_hi=264593 overlap_lo=25010 overlap_hi=30372 calls=265 ahead=264 v3d=300000000 attention=57805 gate=29958 gate_async=24672 gate_lo=24672 gate_hi=24672 gate_jobs=24
+TOKEN 58 275 41932e41 599 41570386 22804398
+PIECE 58 275 e38081
+LAYER 73 6
+LAYER 73 12
+LAYER 73 18
+LAYER 73 24
+PROFILE Y 59 frames=265 unpack=30338 embed=454 cpu=0 prep=12215 wait=209176 collect=14800 gpu_lo=259206 gpu_hi=264658 overlap_lo=25072 overlap_hi=30446 calls=265 ahead=264 v3d=300000000 attention=59228 gate=29990 gate_async=24703 gate_lo=24703 gate_hi=24703 gate_jobs=24
+TOKEN 59 100041 4148e958 6710 4121e181 23176778
+PIECE 59 100041 6e696e676172
+LAYER 74 6
+LAYER 74 12
+LAYER 74 18
+LAYER 74 24
+PROFILE Y 60 frames=265 unpack=30604 embed=706 cpu=0 prep=12248 wait=209461 collect=14793 gpu_lo=259445 gpu_hi=264908 overlap_lo=25054 overlap_hi=30426 calls=265 ahead=264 v3d=300000000 attention=60592 gate=29981 gate_async=24694 gate_lo=24694 gate_hi=24694 gate_jobs=24
+TOKEN 60 302 4174589a 728 414d8868 23551087
+PIECE 60 302 e381af
+LAYER 75 6
+LAYER 75 12
+LAYER 75 18
+LAYER 75 24
+PROFILE Y 61 frames=265 unpack=31107 embed=1131 cpu=0 prep=12207 wait=209153 collect=14798 gpu_lo=259240 gpu_hi=264693 overlap_lo=25159 overlap_hi=30529 calls=265 ahead=264 v3d=300000000 attention=61881 gate=29976 gate_async=24691 gate_lo=24691 gate_hi=24691 gate_jobs=24
+TOKEN 61 100041 41495f83 313 41307ad2 23926826
+PIECE 61 100041 6e696e676172
+LAYER 76 6
+LAYER 76 12
+LAYER 76 18
+LAYER 76 24
+PROFILE Y 62 frames=265 unpack=30617 embed=706 cpu=0 prep=12207 wait=209272 collect=14802 gpu_lo=259123 gpu_hi=264761 overlap_lo=24911 overlap_hi=30464 calls=265 ahead=264 v3d=300000000 attention=63176 gate=29984 gate_async=24699 gate_lo=24699 gate_hi=24699 gate_jobs=24
+TOKEN 62 291 4147f5ea 18178 412f36cc 24303560
+PIECE 62 291 e381ae
+LAYER 77 6
+LAYER 77 12
+LAYER 77 18
+LAYER 77 24
+PROFILE Y 63 frames=265 unpack=30372 embed=462 cpu=0 prep=12230 wait=209271 collect=14805 gpu_lo=259285 gpu_hi=264742 overlap_lo=25075 overlap_hi=30442 calls=265 ahead=264 v3d=300000000 attention=64498 gate=30000 gate_async=24708 gate_lo=24708 gate_hi=24708 gate_jobs=24
+TOKEN 63 7277 412f0fe7 14238 412aa7ee 24681343
+PIECE 63 7277 e8a487e695b0
+LAYER 78 6
+LAYER 78 12
+LAYER 78 18
+LAYER 78 24
+PROFILE Y 64 frames=265 unpack=30894 embed=954 cpu=0 prep=12222 wait=209165 collect=14789 gpu_lo=259158 gpu_hi=264618 overlap_lo=25089 overlap_hi=30460 calls=265 ahead=264 v3d=300000000 attention=65788 gate=29961 gate_async=24674 gate_lo=24674 gate_hi=24674 gate_jobs=24
+TOKEN 64 9980 4184ba5f 2123 4178bff9 25060770
+PIECE 64 9980 e5bda2e381a7
+LAYER 79 6
+LAYER 79 12
+LAYER 79 18
+LAYER 79 24
+PROFILE Y 65 frames=265 unpack=30828 embed=898 cpu=0 prep=12241 wait=209281 collect=14793 gpu_lo=259277 gpu_hi=264751 overlap_lo=25071 overlap_hi=30449 calls=265 ahead=264 v3d=300000000 attention=67050 gate=29963 gate_async=24671 gate_lo=24671 gate_hi=24671 gate_jobs=24
+TOKEN 65 275 41777ff0 313 4164860c 25441572
+PIECE 65 275 e38081
+LAYER 80 6
+LAYER 80 12
+LAYER 80 18
+LAYER 80 24
+PROFILE Y 66 frames=265 unpack=30326 embed=458 cpu=0 prep=12175 wait=209275 collect=14798 gpu_lo=259250 gpu_hi=264711 overlap_lo=25048 overlap_hi=30419 calls=265 ahead=264 v3d=300000000 attention=58944 gate=29965 gate_async=24677 gate_lo=24677 gate_hi=24677 gate_jobs=24
+TOKEN 66 100041 4134ac19 6710 4122bd60 25813649
+PIECE 66 100041 6e696e676172
+LAYER 81 6
+LAYER 81 12
+LAYER 81 18
+LAYER 81 24
+PROFILE Y 67 frames=265 unpack=30542 embed=705 cpu=0 prep=12228 wait=209472 collect=14798 gpu_lo=259428 gpu_hi=264888 overlap_lo=25013 overlap_hi=30384 calls=265 ahead=264 v3d=300000000 attention=60487 gate=29970 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 67 302 416930f9 728 413e4991 26187770
+PIECE 67 302 e381af
+LAYER 82 6
+LAYER 82 12
+LAYER 82 18
+LAYER 82 24
+PROFILE Y 68 frames=265 unpack=30995 embed=1129 cpu=0 prep=12228 wait=209268 collect=14786 gpu_lo=259239 gpu_hi=264690 overlap_lo=25051 overlap_hi=30408 calls=265 ahead=264 v3d=300000000 attention=61791 gate=29983 gate_async=24696 gate_lo=24696 gate_hi=24696 gate_jobs=24
+TOKEN 68 313 413c2d66 100041 4135df74 26563523
+PIECE 68 313 e3808c
+LAYER 83 6
+LAYER 83 12
+LAYER 83 18
+LAYER 83 24
+PROFILE Y 69 frames=265 unpack=30678 embed=825 cpu=0 prep=12222 wait=209388 collect=14789 gpu_lo=259359 gpu_hi=264807 overlap_lo=25031 overlap_hi=30394 calls=265 ahead=264 v3d=300000000 attention=63090 gate=29988 gate_async=24701 gate_lo=24701 gate_hi=24701 gate_jobs=24
+TOKEN 69 100041 413efadc 24666 4122f214 26940311
+PIECE 69 100041 6e696e676172
+LAYER 84 6
+LAYER 84 12
+LAYER 84 18
+LAYER 84 24
+PROFILE Y 70 frames=265 unpack=30531 embed=705 cpu=0 prep=12204 wait=209201 collect=14800 gpu_lo=259167 gpu_hi=264628 overlap_lo=25012 overlap_hi=30375 calls=265 ahead=264 v3d=300000000 attention=64389 gate=30009 gate_async=24725 gate_lo=24725 gate_hi=24725 gate_jobs=24
+TOKEN 70 316 415e8267 321 41404753 27318069
+PIECE 70 316 e3808d
+LAYER 85 6
+LAYER 85 12
+LAYER 85 18
+LAYER 85 24
+PROFILE Y 71 frames=265 unpack=30866 embed=1012 cpu=0 prep=12212 wait=209112 collect=14792 gpu_lo=259085 gpu_hi=264557 overlap_lo=25039 overlap_hi=30411 calls=265 ahead=264 v3d=300000000 attention=65692 gate=29971 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 71 317 4177c165 478 416f4e00 27697369
+PIECE 71 317 e381a8
+LAYER 86 6
+LAYER 86 12
+LAYER 86 18
+LAYER 86 24
+PROFILE Y 72 frames=265 unpack=30931 embed=1071 cpu=0 prep=12216 wait=209181 collect=14795 gpu_lo=259128 gpu_hi=264595 overlap_lo=25042 overlap_hi=30416 calls=265 ahead=264 v3d=300000000 attention=66969 gate=29959 gate_async=24670 gate_lo=24670 gate_hi=24670 gate_jobs=24
+TOKEN 72 313 416b1432 19466 4146efd4 28078051
+PIECE 72 313 e3808c
+LAYER 87 6
+LAYER 87 12
+LAYER 87 18
+LAYER 87 24
+PROFILE Y 73 frames=265 unpack=30681 embed=827 cpu=0 prep=12231 wait=209220 collect=14801 gpu_lo=259164 gpu_hi=264641 overlap_lo=25021 overlap_hi=30402 calls=265 ahead=264 v3d=300000000 attention=68288 gate=29956 gate_async=24675 gate_lo=24675 gate_hi=24675 gate_jobs=24
+TOKEN 73 100041 415c82d4 1728 41329fdc 28459898
+PIECE 73 100041 6e696e676172
+LAYER 88 6
+LAYER 88 12
+LAYER 88 18
+LAYER 88 24
+PROFILE Y 74 frames=265 unpack=30596 embed=706 cpu=0 prep=12199 wait=209049 collect=14785 gpu_lo=259033 gpu_hi=264477 overlap_lo=25062 overlap_hi=30427 calls=265 ahead=264 v3d=300000000 attention=66926 gate=29968 gate_async=24678 gate_lo=24678 gate_hi=24678 gate_jobs=24
+TOKEN 74 316 41856081 284 415a44b2 28840012
+PIECE 74 316 e3808d
+LAYER 89 6
+LAYER 89 12
+LAYER 89 18
+LAYER 89 24
+PROFILE Y 75 frames=265 unpack=30840 embed=1010 cpu=0 prep=12230 wait=209366 collect=14799 gpu_lo=259329 gpu_hi=264793 overlap_lo=25001 overlap_hi=30376 calls=265 ahead=264 v3d=300000000 attention=68350 gate=29994 gate_async=24711 gate_lo=24711 gate_hi=24711 gate_jobs=24
+TOKEN 75 291 418193d0 7336 41706a46 29222219
+PIECE 75 291 e381ae
+LAYER 90 6
+LAYER 90 12
+LAYER 90 18
+LAYER 90 24
+PROFILE Y 76 frames=265 unpack=30342 embed=462 cpu=0 prep=12220 wait=209089 collect=14794 gpu_lo=259074 gpu_hi=264539 overlap_lo=25054 overlap_hi=30432 calls=265 ahead=264 v3d=300000000 attention=69687 gate=29981 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 76 12863 414988a9 35520 412e2311 29604954
+PIECE 76 12863 e59088e68890
+LAYER 91 6
+LAYER 91 12
+LAYER 91 18
+LAYER 91 24
+PROFILE Y 77 frames=265 unpack=30860 embed=1069 cpu=0 prep=12229 wait=209147 collect=14782 gpu_lo=259039 gpu_hi=264516 overlap_lo=24969 overlap_hi=30346 calls=265 ahead=264 v3d=300000000 attention=70910 gate=29977 gate_async=24687 gate_lo=24687 gate_hi=24687 gate_jobs=24
+TOKEN 77 3323 417a6229 311 4174c79c 29989520
+PIECE 77 3323 e8aa9e
+LAYER 92 6
+LAYER 92 12
+LAYER 92 18
+LAYER 92 24
+PROFILE Y 78 frames=265 unpack=30842 embed=957 cpu=0 prep=12230 wait=209123 collect=14787 gpu_lo=259113 gpu_hi=264570 overlap_lo=25063 overlap_hi=30433 calls=265 ahead=264 v3d=300000000 attention=72216 gate=29966 gate_async=24679 gate_lo=24679 gate_hi=24679 gate_jobs=24
+TOKEN 78 1851 418d1604 327 41885cb9 30375317
+PIECE 78 1851 e381a7e38182e3828a
+LAYER 93 6
+LAYER 93 12
+LAYER 93 18
+LAYER 93 24
+PROFILE Y 79 frames=265 unpack=30884 embed=959 cpu=0 prep=12222 wait=208995 collect=14798 gpu_lo=259018 gpu_hi=264485 overlap_lo=25079 overlap_hi=30452 calls=265 ahead=264 v3d=300000000 attention=73542 gate=29999 gate_async=24710 gate_lo=24710 gate_hi=24710 gate_jobs=24
+TOKEN 79 275 41b4740a 599 418adfad 30762350
+PIECE 79 275 e38081
+LAYER 94 6
+LAYER 94 12
+LAYER 94 18
+LAYER 94 24
+PROFILE Y 80 frames=265 unpack=30338 embed=458 cpu=0 prep=12220 wait=209399 collect=14786 gpu_lo=259417 gpu_hi=264878 overlap_lo=25034 overlap_hi=30411 calls=265 ahead=264 v3d=300000000 attention=74813 gate=30021 gate_async=24733 gate_lo=24733 gate_hi=24733 gate_jobs=24
+TOKEN 80 6710 41197f7b 45429 4117ad70 31150549
+PIECE 80 6710 e38193e38193e381a7e381af
+LAYER 95 6
+LAYER 95 12
+LAYER 95 18
+LAYER 95 24
+PROFILE Y 81 frames=265 unpack=30397 embed=560 cpu=0 prep=12215 wait=209437 collect=14786 gpu_lo=259193 gpu_hi=264827 overlap_lo=24821 overlap_hi=30378 calls=265 ahead=264 v3d=300000000 attention=76105 gate=29988 gate_async=24701 gate_lo=24701 gate_hi=24701 gate_jobs=24
+TOKEN 81 313 415d5f3d 67188 4114021f 31540116
+PIECE 81 313 e3808c
+LAYER 96 6
+LAYER 96 12
+LAYER 96 18
+LAYER 96 24
+PROFILE Y 82 frames=265 unpack=30627 embed=825 cpu=0 prep=12193 wait=209505 collect=14776 gpu_lo=259399 gpu_hi=264862 overlap_lo=24980 overlap_hi=30354 calls=265 ahead=264 v3d=300000000 attention=67979 gate=29962 gate_async=24671 gate_lo=24671 gate_hi=24671 gate_jobs=24
+TOKEN 82 100041 413430a8 25897 4120b544 31921753
+PIECE 82 100041 6e696e676172
+LAYER 97 6
+LAYER 97 12
+LAYER 97 18
+LAYER 97 24
+PROFILE Y 83 frames=265 unpack=30628 embed=706 cpu=0 prep=12215 wait=209365 collect=14798 gpu_lo=259393 gpu_hi=264848 overlap_lo=25077 overlap_hi=30456 calls=265 ahead=264 v3d=300000000 attention=69490 gate=29989 gate_async=24703 gate_lo=24703 gate_hi=24703 gate_jobs=24
+TOKEN 83 316 41872798 321 4146ddcb 32304858
+PIECE 83 316 e3808d
+LAYER 98 6
+LAYER 98 12
+LAYER 98 18
+LAYER 98 24
+PROFILE Y 84 frames=265 unpack=30849 embed=1010 cpu=0 prep=12235 wait=209063 collect=14797 gpu_lo=259104 gpu_hi=264540 overlap_lo=25038 overlap_hi=30401 calls=265 ahead=264 v3d=300000000 attention=70806 gate=30017 gate_async=24733 gate_lo=24733 gate_hi=24733 gate_jobs=24
+TOKEN 84 306 4189bc62 317 4182b423 32689309
+PIECE 84 306 e3818c
+LAYER 99 6
+LAYER 99 12
+LAYER 99 18
+LAYER 99 24
+PROFILE Y 85 frames=265 unpack=30268 embed=401 cpu=0 prep=12252 wait=209293 collect=14801 gpu_lo=259261 gpu_hi=264728 overlap_lo=25029 overlap_hi=30404 calls=265 ahead=264 v3d=300000000 attention=72070 gate=29991 gate_async=24703 gate_lo=24703 gate_hi=24703 gate_jobs=24
+TOKEN 85 313 41470b98 3018 411a282e 33074572
+PIECE 85 313 e3808c
+LAYER 100 6
+LAYER 100 12
+LAYER 100 18
+LAYER 100 24
+PROFILE Y 86 frames=265 unpack=30631 embed=827 cpu=0 prep=12224 wait=209325 collect=14780 gpu_lo=259248 gpu_hi=264725 overlap_lo=24970 overlap_hi=30355 calls=265 ahead=264 v3d=300000000 attention=73427 gate=30008 gate_async=24720 gate_lo=24720 gate_hi=24720 gate_jobs=24
+TOKEN 86 100041 413e6c9b 2099 4126f90c 33461597
+PIECE 86 100041 6e696e676172
+LAYER 101 6
+LAYER 101 12
+LAYER 101 18
+LAYER 101 24
+PROFILE Y 87 frames=265 unpack=30547 embed=705 cpu=0 prep=12240 wait=209009 collect=14809 gpu_lo=258967 gpu_hi=264419 overlap_lo=25011 overlap_hi=30380 calls=265 ahead=264 v3d=300000000 attention=74721 gate=29990 gate_async=24702 gate_lo=24702 gate_hi=24702 gate_jobs=24
+TOKEN 87 316 418523be 291 414bc216 33849512
+PIECE 87 316 e3808d
+LAYER 102 6
+LAYER 102 12
+LAYER 102 18
+LAYER 102 24
+PROFILE Y 88 frames=265 unpack=30891 embed=1010 cpu=0 prep=12237 wait=209013 collect=14798 gpu_lo=259004 gpu_hi=264452 overlap_lo=25058 overlap_hi=30425 calls=265 ahead=264 v3d=300000000 attention=75999 gate=29971 gate_async=24686 gate_lo=24686 gate_hi=24686 gate_jobs=24
+TOKEN 88 317 41894dd0 320 4180c81d 34239017
+PIECE 88 317 e381a8
+LAYER 103 6
+LAYER 103 12
+LAYER 103 18
+LAYER 103 24
+PROFILE Y 89 frames=265 unpack=30906 embed=1072 cpu=0 prep=12227 wait=209128 collect=14798 gpu_lo=259089 gpu_hi=264529 overlap_lo=25026 overlap_hi=30385 calls=265 ahead=264 v3d=300000000 attention=77326 gate=29966 gate_async=24682 gate_lo=24682 gate_hi=24682 gate_jobs=24
+TOKEN 89 313 41589f36 4599 414e762f 34630058
+PIECE 89 313 e3808c
+LAYER 104 6
+LAYER 104 12
+LAYER 104 18
+LAYER 104 24
+PROFILE Y 90 frames=265 unpack=30707 embed=827 cpu=0 prep=12187 wait=209320 collect=14783 gpu_lo=259295 gpu_hi=264767 overlap_lo=25040 overlap_hi=30419 calls=265 ahead=264 v3d=300000000 attention=75916 gate=29977 gate_async=24689 gate_lo=24689 gate_hi=24689 gate_jobs=24
+TOKEN 90 100041 4188119a 47403 4129ee0f 35019572
+PIECE 90 100041 6e696e676172
+LAYER 105 6
+LAYER 105 12
+LAYER 105 18
+LAYER 105 24
+PROFILE Y 91 frames=265 unpack=30582 embed=705 cpu=0 prep=12241 wait=209231 collect=14795 gpu_lo=259231 gpu_hi=264688 overlap_lo=25040 overlap_hi=30412 calls=265 ahead=264 v3d=300000000 attention=77363 gate=29996 gate_async=24711 gate_lo=24711 gate_hi=24711 gate_jobs=24
+TOKEN 91 316 4198405a 284 413f6f38 35410381
+PIECE 91 316 e3808d
+LAYER 106 6
+LAYER 106 12
+LAYER 106 18
+LAYER 106 24
+PROFILE Y 92 frames=265 unpack=30846 embed=1009 cpu=0 prep=12248 wait=209067 collect=14790 gpu_lo=258809 gpu_hi=264455 overlap_lo=24829 overlap_hi=30389 calls=265 ahead=264 v3d=300000000 attention=78669 gate=29947 gate_async=24659 gate_lo=24659 gate_hi=24659 gate_jobs=24
+TOKEN 92 291 41857ce7 7336 417e4fb2 35802559
+PIECE 92 291 e381ae
+LAYER 107 6
+LAYER 107 12
+LAYER 107 18
+LAYER 107 24
+PROFILE Y 93 frames=265 unpack=30299 embed=464 cpu=0 prep=12240 wait=209163 collect=14804 gpu_lo=259135 gpu_hi=264591 overlap_lo=25010 overlap_hi=30381 calls=265 ahead=264 v3d=300000000 attention=79954 gate=29997 gate_async=24714 gate_lo=24714 gate_hi=24714 gate_jobs=24
+TOKEN 93 12630 41409263 12863 413e10f0 36195643
+PIECE 93 12630 e4ba8ce9878d
+LAYER 108 6
+LAYER 108 12
+LAYER 108 18
+LAYER 108 24
+PROFILE Y 94 frames=265 unpack=30440 embed=569 cpu=0 prep=12241 wait=209140 collect=14797 gpu_lo=259129 gpu_hi=264585 overlap_lo=25053 overlap_hi=30424 calls=265 ahead=264 v3d=300000000 attention=81266 gate=29970 gate_async=24684 gate_lo=24684 gate_hi=24684 gate_jobs=24
+TOKEN 94 7336 416ae4ff 14238 4160b496 36590126
+PIECE 94 7336 e381aee6848fe591b3
+LAYER 109 6
+LAYER 109 12
+LAYER 109 18
+LAYER 109 24
+PROFILE Y 95 frames=265 unpack=30511 embed=684 cpu=0 prep=12269 wait=208987 collect=14807 gpu_lo=258921 gpu_hi=264385 overlap_lo=24995 overlap_hi=30374 calls=265 ahead=264 v3d=300000000 attention=82613 gate=29970 gate_async=24684 gate_lo=24684 gate_hi=24684 gate_jobs=24
+TOKEN 95 311 418acdbe 8234 41811666 36985929
+PIECE 95 311 e381a7
+LAYER 110 6
+LAYER 110 12
+LAYER 110 18
+LAYER 110 24
+PROFILE Y 96 frames=265 unpack=30521 embed=704 cpu=0 prep=12246 wait=209158 collect=14809 gpu_lo=259118 gpu_hi=264576 overlap_lo=25014 overlap_hi=30381 calls=265 ahead=264 v3d=300000000 attention=83863 gate=29982 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 96 61602 4174fe7b 50149 41604e32 37383218
+PIECE 96 61602 e4bdbfe794a8e38195e3828ce381a6e38184e381bee38199
+LAYER 111 6
+LAYER 111 12
+LAYER 111 18
+LAYER 111 24
+PROFILE Y 97 frames=265 unpack=30188 embed=330 cpu=0 prep=12253 wait=209228 collect=14791 gpu_lo=259178 gpu_hi=264635 overlap_lo=25013 overlap_hi=30394 calls=265 ahead=264 v3d=300000000 attention=85168 gate=29987 gate_async=24699 gate_lo=24699 gate_hi=24699 gate_jobs=24
+TOKEN 97 327 41a91fc8 278 41a7c8ba 37781509
+PIECE 97 327 efbc89
+LAYER 112 6
+LAYER 112 12
+LAYER 112 18
+LAYER 112 24
+PROFILE Y 98 frames=265 unpack=30583 embed=710 cpu=0 prep=12218 wait=209406 collect=14774 gpu_lo=259341 gpu_hi=264821 overlap_lo=25003 overlap_hi=30384 calls=265 ahead=264 v3d=300000000 attention=77013 gate=29977 gate_async=24691 gate_lo=24691 gate_hi=24691 gate_jobs=24
+TOKEN 98 315 413133ab 317 412da5ea 38172056
+PIECE 98 315 e38292
+LAYER 113 6
+LAYER 113 12
+LAYER 113 18
+LAYER 113 24
+PROFILE Y 99 frames=265 unpack=30728 embed=948 cpu=0 prep=12274 wait=209377 collect=14789 gpu_lo=259317 gpu_hi=264767 overlap_lo=24987 overlap_hi=30344 calls=265 ahead=264 v3d=300000000 attention=78567 gate=29983 gate_async=24700 gate_lo=24700 gate_hi=24700 gate_jobs=24
+TOKEN 99 5636 4150311b 35795 41102ba3 38564480
+PIECE 99 5636 e3839de382b1e38383e38388
+LAYER 114 6
+LAYER 114 12
+LAYER 114 18
+LAYER 114 24
+PROFILE Y 100 frames=265 unpack=30316 embed=450 cpu=0 prep=12256 wait=209145 collect=14797 gpu_lo=259110 gpu_hi=264559 overlap_lo=25042 overlap_hi=30403 calls=265 ahead=264 v3d=300000000 attention=79886 gate=29974 gate_async=24688 gate_lo=24688 gate_hi=24688 gate_jobs=24
+TOKEN 100 320 41648032 10540 41606fe5 38957479
+PIECE 100 320 e381ab
+LAYER 115 6
+LAYER 115 12
+LAYER 115 18
+LAYER 115 24
+PROFILE Y 101 frames=265 unpack=30093 embed=265 cpu=0 prep=12284 wait=209368 collect=14793 gpu_lo=259335 gpu_hi=264787 overlap_lo=24989 overlap_hi=30359 calls=265 ahead=264 v3d=300000000 attention=81167 gate=30016 gate_async=24726 gate_lo=24726 gate_hi=24726 gate_jobs=24
+TOKEN 101 100041 4157025b 68006 413349e5 39351802
+PIECE 101 100041 6e696e676172
+LAYER 116 6
+LAYER 116 12
+LAYER 116 18
+LAYER 116 24
+PROFILE Y 102 frames=265 unpack=30506 embed=705 cpu=0 prep=12283 wait=209373 collect=14799 gpu_lo=259262 gpu_hi=264729 overlap_lo=24970 overlap_hi=30338 calls=265 ahead=264 v3d=300000000 attention=82490 gate=29971 gate_async=24689 gate_lo=24689 gate_hi=24689 gate_jobs=24
+TOKEN 102 532 4148bb46 10540 41318411 39747849
+PIECE 102 532 e381a8e38197e381a6
+LAYER 117 6
+LAYER 117 12
+LAYER 117 18
+LAYER 117 24
+PROFILE Y 103 frames=265 unpack=30381 embed=526 cpu=0 prep=12281 wait=209179 collect=14808 gpu_lo=259137 gpu_hi=264612 overlap_lo=25030 overlap_hi=30402 calls=265 ahead=264 v3d=300000000 attention=83807 gate=29982 gate_async=24696 gate_lo=24696 gate_hi=24696 gate_jobs=24
+TOKEN 103 6060 413d42c2 11882 413648b4 40144892
+PIECE 103 6060 20686f6c64696e67
+LAYER 118 6
+LAYER 118 12
+LAYER 118 18
+LAYER 118 24
+PROFILE Y 104 frames=265 unpack=30769 embed=895 cpu=0 prep=12302 wait=209130 collect=14792 gpu_lo=259128 gpu_hi=264570 overlap_lo=25064 overlap_hi=30423 calls=265 ahead=264 v3d=300000000 attention=85061 gate=29971 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 104 271 41834227 321 416e6e4b 40543617
+PIECE 104 271 20
+LAYER 119 6
+LAYER 119 12
+LAYER 119 18
+LAYER 119 24
+PROFILE Y 105 frames=265 unpack=30954 embed=1175 cpu=0 prep=12298 wait=209372 collect=14791 gpu_lo=259283 gpu_hi=264742 overlap_lo=24966 overlap_hi=30336 calls=265 ahead=264 v3d=300000000 attention=86393 gate=29994 gate_async=24708 gate_lo=24708 gate_hi=24708 gate_jobs=24
+TOKEN 105 1635 417a56b5 5060 415aa1bc 40944046
+PIECE 105 1635 e38197e381a6e38184e3819f
+LAYER 120 6
+LAYER 120 12
+LAYER 120 18
+LAYER 120 24
+PROFILE Y 106 frames=265 unpack=30287 embed=469 cpu=0 prep=12272 wait=209437 collect=14793 gpu_lo=259364 gpu_hi=264833 overlap_lo=24976 overlap_hi=30353 calls=265 ahead=264 v3d=300000000 attention=85023 gate=30002 gate_async=24714 gate_lo=24714 gate_hi=24714 gate_jobs=24
+TOKEN 106 278 41a35b50 1490 4183c9fb 41342489
+PIECE 106 278 e38082
+LAYER 121 6
+LAYER 121 12
+LAYER 121 18
+LAYER 121 24
+PROFILE Y 107 frames=265 unpack=30452 embed=640 cpu=0 prep=12290 wait=209300 collect=14797 gpu_lo=259251 gpu_hi=264702 overlap_lo=25002 overlap_hi=30362 calls=265 ahead=264 v3d=300000000 attention=86447 gate=29998 gate_async=24710 gate_lo=24710 gate_hi=24710 gate_jobs=24
+TOKEN 107 25 4176d90f 501 415d01ec 41742393
+PIECE 107 25 0a
+LAYER 122 6
+LAYER 122 12
+LAYER 122 18
+LAYER 122 24
+PROFILE Y 108 frames=265 unpack=30701 embed=817 cpu=0 prep=12321 wait=209383 collect=14800 gpu_lo=259353 gpu_hi=264824 overlap_lo=25037 overlap_hi=30425 calls=265 ahead=264 v3d=300000000 attention=87764 gate=29989 gate_async=24696 gate_lo=24696 gate_hi=24696 gate_jobs=24
+TOKEN 108 25 41a8a02b 271 4152f6df 42143972
+PIECE 108 25 0a
+LAYER 123 6
+LAYER 123 12
+LAYER 123 18
+LAYER 123 24
+PROFILE Y 109 frames=265 unpack=30625 embed=817 cpu=0 prep=12318 wait=209201 collect=14798 gpu_lo=259115 gpu_hi=264583 overlap_lo=24966 overlap_hi=30342 calls=265 ahead=264 v3d=300000000 attention=89059 gate=29992 gate_async=24704 gate_lo=24704 gate_hi=24704 gate_jobs=24
+TOKEN 109 501 4145097c 50473 41321d31 42546647
+PIECE 109 501 e3819de381ae
+LAYER 124 6
+LAYER 124 12
+LAYER 124 18
+LAYER 124 24
+PROFILE Y 110 frames=265 unpack=30414 embed=589 cpu=0 prep=12321 wait=209325 collect=14803 gpu_lo=259249 gpu_hi=264706 overlap_lo=24993 overlap_hi=30362 calls=265 ahead=264 v3d=300000000 attention=90349 gate=29989 gate_async=24699 gate_lo=24699 gate_hi=24699 gate_jobs=24
+TOKEN 110 50473 4179aa44 16401 4163fd46 42950459
+PIECE 110 50473 e78cabe381af
+LAYER 125 6
+LAYER 125 12
+LAYER 125 18
+LAYER 125 24
+PROFILE Y 111 frames=265 unpack=30559 embed=720 cpu=0 prep=12336 wait=209207 collect=14797 gpu_lo=259166 gpu_hi=264633 overlap_lo=24994 overlap_hi=30375 calls=265 ahead=264 v3d=300000000 attention=91718 gate=30006 gate_async=24716 gate_lo=24716 gate_hi=24716 gate_jobs=24
+TOKEN 111 275 4181506b 23138 4116c6c9 43355684
+PIECE 111 275 e38081
+LAYER 126 6
+LAYER 126 12
+LAYER 126 18
+LAYER 126 24
+PROFILE Y 112 frames=265 unpack=30247 embed=456 cpu=0 prep=12326 wait=209533 collect=14783 gpu_lo=259431 gpu_hi=264903 overlap_lo=24954 overlap_hi=30339 calls=265 ahead=264 v3d=300000000 attention=93000 gate=29995 gate_async=24707 gate_lo=24707 gate_hi=24707 gate_jobs=24
+TOKEN 112 1642 411ef895 7065 4105893e 43762199
+PIECE 112 1642 e6b5b7
+LAYER 127 6
+LAYER 127 12
+LAYER 127 18
+LAYER 127 24
+PROFILE Y 113 frames=265 unpack=30727 embed=899 cpu=0 prep=12325 wait=209238 collect=14797 gpu_lo=259188 gpu_hi=264649 overlap_lo=25019 overlap_hi=30391 calls=265 ahead=264 v3d=300000000 attention=94307 gate=29981 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 113 311 4168557c 362 415665f2 44170237
+PIECE 113 311 e381a7
+LAYER 128 6
+LAYER 128 12
+LAYER 128 18
+LAYER 128 24
+PROFILE Y 114 frames=265 unpack=30514 embed=709 cpu=0 prep=12271 wait=209156 collect=14784 gpu_lo=259040 gpu_hi=264494 overlap_lo=24989 overlap_hi=30353 calls=265 ahead=264 v3d=300000000 attention=86186 gate=29938 gate_async=24650 gate_lo=24650 gate_hi=24650 gate_jobs=24
+TOKEN 114 37464 4126e12c 4155 4125381a 44569703
+PIECE 114 37464 e381aee4bd93e9a893
+LAYER 129 6
+LAYER 129 12
+LAYER 129 18
+LAYER 129 24
+PROFILE Y 115 frames=265 unpack=30458 embed=669 cpu=0 prep=12327 wait=209299 collect=14795 gpu_lo=259229 gpu_hi=264675 overlap_lo=24990 overlap_hi=30349 calls=265 ahead=264 v3d=300000000 attention=87727 gate=29970 gate_async=24683 gate_lo=24683 gate_hi=24683 gate_jobs=24
+TOKEN 115 345 4170862b 68881 4142514b 44970923
+PIECE 115 345 e38284
+LAYER 130 6
+LAYER 130 12
+LAYER 130 18
+LAYER 130 24
+PROFILE Y 116 frames=265 unpack=30684 embed=834 cpu=0 prep=12345 wait=209150 collect=14804 gpu_lo=259146 gpu_hi=264605 overlap_lo=25025 overlap_hi=30396 calls=265 ahead=264 v3d=300000000 attention=89053 gate=30002 gate_async=24718 gate_lo=24718 gate_hi=24718 gate_jobs=24
+TOKEN 116 275 4156cdf3 7781 411fda79 45373638
+PIECE 116 275 e38081
+LAYER 131 6
+LAYER 131 12
+LAYER 131 18
+LAYER 131 24
+PROFILE Y 117 frames=265 unpack=30265 embed=455 cpu=0 prep=12346 wait=209214 collect=14802 gpu_lo=259129 gpu_hi=264595 overlap_lo=24966 overlap_hi=30345 calls=265 ahead=264 v3d=300000000 attention=90324 gate=30003 gate_async=24714 gate_lo=24714 gate_hi=24714 gate_jobs=24
+TOKEN 117 12085 412f3e08 59833 4129b7c2 45777191
+PIECE 117 12085 e999b8
+LAYER 132 6
+LAYER 132 12
+LAYER 132 18
+LAYER 132 24
+PROFILE Y 118 frames=265 unpack=30315 embed=501 cpu=0 prep=12315 wait=209231 collect=14799 gpu_lo=259145 gpu_hi=264600 overlap_lo=24988 overlap_hi=30365 calls=265 ahead=264 v3d=300000000 attention=91635 gate=29973 gate_async=24682 gate_lo=24682 gate_hi=24682 gate_jobs=24
+TOKEN 118 311 41897320 1254 416367fe 46182136
+PIECE 118 311 e381a7
+LAYER 133 6
+LAYER 133 12
+LAYER 133 18
+LAYER 133 24
+PROFILE Y 119 frames=265 unpack=30481 embed=706 cpu=0 prep=12324 wait=209152 collect=14790 gpu_lo=259013 gpu_hi=264473 overlap_lo=24950 overlap_hi=30318 calls=265 ahead=264 v3d=300000000 attention=92964 gate=29966 gate_async=24676 gate_lo=24676 gate_hi=24676 gate_jobs=24
+TOKEN 119 71412 412fa158 18192 412cb5e2 46588489
+PIECE 119 71412 e381aee9a48c
+LAYER 134 6
+LAYER 134 12
+LAYER 134 18
+LAYER 134 24
+PROFILE Y 120 frames=265 unpack=30239 embed=443 cpu=0 prep=12325 wait=209213 collect=14794 gpu_lo=259116 gpu_hi=264573 overlap_lo=24970 overlap_hi=30343 calls=265 ahead=264 v3d=300000000 attention=94216 gate=29981 gate_async=24693 gate_lo=24693 gate_hi=24693 gate_jobs=24
+TOKEN 120 6583 4162e337 24138 4145f6d1 46995887
+PIECE 120 6583 e68ea2e38197
+LAYER 135 6
+LAYER 135 12
+LAYER 135 18
+LAYER 135 24
+PROFILE Y 121 frames=265 unpack=30416 embed=621 cpu=0 prep=12339 wait=209132 collect=14786 gpu_lo=259030 gpu_hi=264489 overlap_lo=24967 overlap_hi=30340 calls=265 ahead=264 v3d=300000000 attention=95536 gate=29986 gate_async=24694 gate_lo=24694 gate_hi=24694 gate_jobs=24
+TOKEN 121 275 416dfadf 291 41603bd7 47404708
+PIECE 121 275 e38081
+LAYER 136 6
+LAYER 136 12
+LAYER 136 18
+LAYER 136 24
+PROFILE Y 122 frames=265 unpack=30291 embed=458 cpu=0 prep=12311 wait=209307 collect=14802 gpu_lo=259254 gpu_hi=264744 overlap_lo=24983 overlap_hi=30372 calls=265 ahead=264 v3d=300000000 attention=94165 gate=30023 gate_async=24736 gate_lo=24736 gate_hi=24736 gate_jobs=24
+TOKEN 122 677 417f5b3d 4583 414f1ee7 47812195
+PIECE 122 677 e3819de38197e381a6
+LAYER 137 6
+LAYER 137 12
+LAYER 137 18
+LAYER 137 24
+PROFILE Y 123 frames=265 unpack=30352 embed=590 cpu=0 prep=12326 wait=209213 collect=14787 gpu_lo=259077 gpu_hi=264534 overlap_lo=24954 overlap_hi=30315 calls=265 ahead=264 v3d=300000000 attention=95593 gate=29966 gate_async=24678 gate_lo=24678 gate_hi=24678 gate_jobs=24
+TOKEN 123 3984 4129ccaa 1446 41216b05 48221124
+PIECE 123 3984 e696b0e3819fe381aa
+LAYER 138 6
+LAYER 138 12
+LAYER 138 18
+LAYER 138 24
+PROFILE Y 124 frames=265 unpack=30057 embed=269 cpu=0 prep=12340 wait=209454 collect=14795 gpu_lo=259320 gpu_hi=264799 overlap_lo=24961 overlap_hi=30341 calls=265 ahead=264 v3d=300000000 attention=96880 gate=29967 gate_async=24683 gate_lo=24683 gate_hi=24683 gate_jobs=24
+TOKEN 124 1679 41402feb 6151 413f5440 48631280
+PIECE 124 1679 e7949fe6b4bb
+LAYER 139 6
+LAYER 139 12
+LAYER 139 18
+LAYER 139 24
+PROFILE Y 125 frames=265 unpack=31006 embed=1207 cpu=0 prep=12332 wait=209210 collect=14804 gpu_lo=259118 gpu_hi=264587 overlap_lo=24966 overlap_hi=30333 calls=265 ahead=264 v3d=300000000 attention=98122 gate=29994 gate_async=24711 gate_lo=24711 gate_hi=24711 gate_jobs=24
+TOKEN 125 851 4194b3b4 76049 417e8fba 49043366
+PIECE 125 851 e381b8e381ae
+LAYER 140 6
+LAYER 140 12
+LAYER 140 18
+LAYER 140 24
+PROFILE Y 126 frames=265 unpack=30241 embed=469 cpu=0 prep=12323 wait=209305 collect=14812 gpu_lo=259248 gpu_hi=264705 overlap_lo=24974 overlap_hi=30340 calls=265 ahead=264 v3d=300000000 attention=99450 gate=30019 gate_async=24728 gate_lo=24728 gate_hi=24728 gate_jobs=24
+TOKEN 126 3823 415ab6fc 3890 413eb409 49456152
+PIECE 126 3823 e6ba96e58299
+LAYER 141 6
+LAYER 141 12
+LAYER 141 18
+LAYER 141 24
+PROFILE Y 127 frames=265 unpack=31043 embed=1205 cpu=0 prep=12346 wait=209340 collect=14803 gpu_lo=259301 gpu_hi=264779 overlap_lo=24995 overlap_hi=30383 calls=265 ahead=264 v3d=300000000 attention=100755 gate=30002 gate_async=24716 gate_lo=24716 gate_hi=24716 gate_jobs=24
+TOKEN 127 311 414272f1 320 413f318a 49871111
+PIECE 127 311 e381a7
+LAYER 142 6
+LAYER 142 12
+LAYER 142 18
+LAYER 142 24
+PROFILE Y 128 frames=265 unpack=30503 embed=707 cpu=0 prep=12324 wait=209129 collect=14784 gpu_lo=259027 gpu_hi=264502 overlap_lo=24972 overlap_hi=30345 calls=265 ahead=264 v3d=300000000 attention=102076 gate=29987 gate_async=24703 gate_lo=24703 gate_hi=24703 gate_jobs=24
+TOKEN 128 9682 412ab1aa 2041 412a5c12 50286588
+PIECE 128 9682 e5bf99e38197e38184
+TEXT 春の朝、海辺の小さな駅に一匹の猫がやってきた。その猫は、海から続く砂浜で、静かに座り、周囲の様子を観察していた。その猫は、海から陸へと移動する過程で、海で食べた魚の骨をポケットにningar（ningar：ningarはningarの複数形で、ningarはningarの複数形で、ningarは「ningar」と「ningar」の合成語であり、ここでは「ningar」が「ningar」と「ningar」の二重の意味で使用されています）をポケットにningarとして holding していた。\x0a\x0aその猫は、海での体験や、陸での餌探し、そして新たな生活への準備で忙しい
+STATS tokens=128 eos=0 first_us=2517789 decode_us=47768799 total_us=50286588 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59451 flags=0 sd_mode=0 load_us=1726056
+[done]
+RESULT tokens=128 first_us=2517789 decode_us=47768799 total_us=50286588 wall_first_us=2519015 wall_us=50293061 tok_s=2.65864 text="春の朝、海辺の小さな駅に一匹の猫がやってきた。その猫は、海から続く砂浜で、静かに座り、周囲の様子を観察していた。その猫は、海から陸へと移動する過程で、海で食べた魚の骨をポケットにningar（ningar：ningarはningarの複数形で、ningarはningarの複数形で、ningarは「ningar」と「ningar」の合成語であり、ここでは「ningar」が「ningar」と「ningar」の二重の意味で使用されています）をポケットにningarとして holding していた。\n\nその猫は、海での体験や、陸での餌探し、そして新たな生活への準備で忙しい"
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717494 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestStationStoryBoard (50.33s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	50.588s

@@ -1,0 +1,276 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=prior image=d107fc38 mode=short-live
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=d107fc38 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+TRIAL tag=q1.1L input=8 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 9753 7756 17430 12600 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=376995 embed=2502 cpu=7682615 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=78394 gate=259756
+TOKEN 1 9753 415de43c 13277 413c2676 8491141
+PIECE 1 9753 e9b9bf
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=356622 embed=321 cpu=1336036 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15181 gate=32174
+TOKEN 2 302 4193a961 306 4171d072 10251676
+PIECE 2 302 e381af
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 3 frames=265 unpack=357280 embed=509 cpu=1348826 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=14492 gate=35107
+TOKEN 3 6558 413812a7 9483 4130f45e 12027741
+PIECE 3 6558 e6a48de789a9
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 4 frames=265 unpack=358106 embed=455 cpu=1339078 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15146 gate=32002
+TOKEN 4 2017 4173805b 315 41664894 13791545
+PIECE 4 2017 e9a39f
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 5 frames=265 unpack=355508 embed=130 cpu=1336543 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15899 gate=32002
+TOKEN 5 311 416f443f 5626 4168becf 15550886
+PIECE 5 311 e381a7
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE F 6 frames=265 unpack=352916 embed=293 cpu=1320891 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16296 gate=31850
+TOKEN 6 275 41800187 4061 412d4a34 17292324
+PIECE 6 275 e38081
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE F 7 frames=265 unpack=353568 embed=163 cpu=1333462 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17299 gate=32638
+TOKEN 7 6469 4138df9e 6558 412ef83a 19049034
+PIECE 7 6469 e4b8bbe381ab
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 8 frames=265 unpack=358614 embed=212 cpu=1336480 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18367 gate=33526
+TOKEN 8 4061 41463b50 6558 412d1dec 20815895
+PIECE 8 4061 e88d89
+TEXT 鹿は植物食で、主に草
+STATS tokens=8 eos=0 first_us=8491141 decode_us=12324754 total_us=20815895 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=822935
+[done]
+RESULT tokens=8 first_us=8491141 decode_us=12324754 total_us=20815895 wall_first_us=8492808 wall_us=20818123 tok_s=0.56796 text="鹿は植物食で、主に草"
+SUMMARY input=8 reused=0 outputs=8 wall_us=20818123
+TRIAL tag=q2.1L input=10 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 803 301 285 16932 643 305 369 2 8
+PREFIX 0
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 1 frames=265 unpack=368355 embed=2297 cpu=9559046 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=99152 gate=322052
+TOKEN 1 356 418c3f37 323 4164d4af 10460211
+PIECE 1 356 41
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 2 frames=265 unpack=358924 embed=229 cpu=1340717 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15323 gate=32523
+TOKEN 2 16932 41ad58d9 271 41868ea5 12227302
+PIECE 2 16932 20636f6d70617373
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 3 frames=265 unpack=351423 embed=175 cpu=1316838 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15643 gate=32231
+TOKEN 3 301 41a9e78a 273 4187f6c7 13962898
+PIECE 3 301 206973
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE F 4 frames=265 unpack=353098 embed=479 cpu=1325679 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16479 gate=31775
+TOKEN 4 8826 41afd902 643 419cfbfd 15709314
+PIECE 4 8826 207072696d617269
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE F 5 frames=265 unpack=351488 embed=381 cpu=1315779 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17395 gate=32402
+TOKEN 5 370 41e859fa 2181 418a3774 17445755
+PIECE 5 370 6c79
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 6 frames=265 unpack=351424 embed=140 cpu=1317689 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17542 gate=32356
+TOKEN 6 643 41b2d81d 282 4180ad66 19184374
+PIECE 6 643 2075736564
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE F 7 frames=265 unpack=352287 embed=169 cpu=1320238 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18096 gate=31855
+TOKEN 7 305 41b40ce5 326 41aebda9 20925918
+PIECE 7 305 20666f72
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE F 8 frames=265 unpack=351855 embed=114 cpu=1317058 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19316 gate=31993
+TOKEN 8 12346 419339c5 15166 41808d17 22665538
+PIECE 8 12346 206e617669676174
+TEXT A compass is primarily used for navigat
+STATS tokens=8 eos=0 first_us=10460211 decode_us=12205327 total_us=22665538 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=822935
+[done]
+RESULT tokens=8 first_us=10460211 decode_us=12205327 total_us=22665538 wall_first_us=10460866 wall_us=22666569 tok_s=0.57352 text="A compass is primarily used for navigat"
+SUMMARY input=10 reused=0 outputs=8 wall_us=22666569
+TRIAL tag=q3.1L input=20 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3784 49389 3551 6548 320 275 9920 2718 306 31138 8684 278 10145 5289 16610 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE F 1 frames=505 unpack=650259 embed=5067 cpu=18663137 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=256093 gate=644399
+TOKEN 1 3784 416a64d2 321 413daf2c 20428189
+PIECE 1 3784 e6a3ae
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE F 2 frames=265 unpack=349333 embed=355 cpu=1313103 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21660 gate=31887
+TOKEN 2 27876 414f49c4 31714 4138613b 22163735
+PIECE 2 27876 e381aee5a5a5
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE F 3 frames=265 unpack=350017 embed=189 cpu=1318157 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22229 gate=31690
+TOKEN 3 10827 415c47ea 311 414c46a4 23904959
+PIECE 3 10827 e6b7b1e3818f
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE F 4 frames=265 unpack=350155 embed=373 cpu=1318242 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=23093 gate=31812
+TOKEN 4 275 41705003 1374 4167fa99 25647613
+PIECE 4 275 e38081
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE F 5 frames=265 unpack=350559 embed=186 cpu=1315244 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=23375 gate=31948
+TOKEN 5 82814 412e34c3 6346 412297d8 27388455
+PIECE 5 82814 e99d99e5af82
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE F 6 frames=265 unpack=351085 embed=466 cpu=1314860 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=24180 gate=31881
+TOKEN 6 63383 4152fdbe 306 41478128 29129558
+PIECE 6 63383 e381abe58c85e381bee3828ce3819f
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE F 7 frames=265 unpack=351531 embed=264 cpu=1320085 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=24980 gate=32187
+TOKEN 7 1670 4121ddcf 10912 411f966c 30877612
+PIECE 7 1670 e5a0b4e68980
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE F 8 frames=265 unpack=383391 embed=303 cpu=1386726 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=26123 gate=34988
+TOKEN 8 21641 414c4fbf 1374 41450805 32728304
+PIECE 8 21641 e381abe4bd8de7bdaee38199e3828b
+TEXT 森の奥深く、静寂に包まれた場所に位置する
+STATS tokens=8 eos=0 first_us=20428189 decode_us=12300115 total_us=32728304 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=822935
+[done]
+RESULT tokens=8 first_us=20428189 decode_us=12300115 total_us=32728304 wall_first_us=20429409 wall_us=32729928 tok_s=0.56910 text="森の奥深く、静寂に包まれた場所に位置する"
+SUMMARY input=20 reused=0 outputs=8 wall_us=32729928
+TRIAL tag=q4.1L input=17 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 910 285 5381 2947 273 465 5244 283 276 49431 481 285 14907 369 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE F 1 frames=505 unpack=641057 embed=4390 cpu=15697941 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=199998 gate=546048
+TOKEN 1 910 41920dee 16398 417d4270 17268182
+PIECE 1 910 4f6e
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE F 2 frames=265 unpack=352337 embed=493 cpu=1322030 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19537 gate=31853
+TOKEN 2 285 41cfd506 276 418bf435 19013661
+PIECE 2 285 2061
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE F 3 frames=265 unpack=350815 embed=435 cpu=1315467 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20384 gate=31895
+TOKEN 3 5381 41bd253f 271 417d99e3 20751548
+PIECE 3 5381 20636f6c64
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE F 4 frames=265 unpack=348249 embed=234 cpu=1313098 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20881 gate=31947
+TOKEN 4 2947 41a3eafd 282 418ad6e9 22485099
+PIECE 4 2947 206d6f726e696e67
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE F 5 frames=265 unpack=352499 embed=175 cpu=1325921 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21379 gate=31699
+TOKEN 5 273 41983247 318 418ee171 24235771
+PIECE 5 273 2c
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE F 6 frames=265 unpack=348729 embed=115 cpu=1312968 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22225 gate=31760
+TOKEN 6 276 41995849 49431 41926b48 25970803
+PIECE 6 276 20746865
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE F 7 frames=265 unpack=351311 embed=199 cpu=1315309 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22759 gate=32150
+TOKEN 7 49431 419fd124 271 418b3bb3 27711675
+PIECE 7 49431 206d697374
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE F 8 frames=265 unpack=387187 embed=256 cpu=1451596 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=24509 gate=35618
+TOKEN 8 481 4192d9b2 307 41906f1f 29630824
+PIECE 8 481 206f766572
+TEXT On a cold morning, the mist over
+STATS tokens=8 eos=0 first_us=17268182 decode_us=12362642 total_us=29630824 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=822935
+[done]
+RESULT tokens=8 first_us=17268182 decode_us=12362642 total_us=29630824 wall_first_us=17268994 wall_us=29632002 tok_s=0.56622 text="On a cold morning, the mist over"
+SUMMARY input=17 reused=0 outputs=8 wall_us=29632002
+--- PASS: TestAttentionStudyQEMU (109.80s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	110.373s

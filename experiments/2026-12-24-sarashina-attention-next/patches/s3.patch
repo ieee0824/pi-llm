@@ -1,0 +1,64 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -318 +318,7 @@
+-    let normalize = sm::pick(if case >= 10 { 4 } else { case });
++    let normalize = sm::pick(match case {
++        18 => 18,
++        21 => 9,
++        22 => 7,
++        10.. => 4,
++        _ => case,
++    });
+@@ -337 +343,7 @@
+-        } else if case == 15 {
++        } else if case == 19 {
++            panel::panel_key::<12>(used, col, q, keys_live, scores);
++        } else if case == 20 {
++            panel::panel_key::<16>(used, col, q, keys_live, scores);
++        } else if matches!(case, 16 | 18 | 21 | 22) && CAP == 1 {
++            panel::span::<4>(col, q, keys_live, scores);
++        } else if case == 15 || case >= 16 && CAP > 1 {
+@@ -378 +390,5 @@
+-        } else if case == 15 {
++        } else if case == 19 {
++            panel::panel_val::<12>(used, col, out, vals_live, scores);
++        } else if case == 20 {
++            panel::panel_val::<16>(used, col, out, vals_live, scores);
++        } else if case >= 15 {
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -103 +103 @@
+-                &[0, 4, 10, 11, 12, 13, 14, 15],
++                &[0, 15, 16, 17, 18, 19, 20, 21, 22],
+@@ -111 +111 @@
+-                &[0, 4, 10, 11, 12, 13, 14, 15],
++                &[0, 15, 16, 17, 18, 19, 20, 21, 22],
+--- kv_sm.rs
++++ kv_sm.rs
+@@ -67 +67 @@
+-fn lane<const W: usize, const WIDE: bool>(live: &mut [f32]) {
++fn lane<const W: usize, const WIDE: bool, const DIV: bool>(live: &mut [f32]) {
+@@ -84 +84,8 @@
+-        let mut p = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
++        let mut p = r.map(|v| {
++            1. / 720.
++                + if DIV {
++                    v / 5040.0
++                } else {
++                    v * (1.0f32 / 5040.0)
++                }
++        });
+@@ -99 +106 @@
+-        *z = sc * poly(r);
++        *z = if DIV { exp(*z - peak) } else { sc * poly(r) };
+@@ -106,0 +114 @@
++        18 => lane::<4, false, true>,
+@@ -110,4 +118,4 @@
+-        4 | 6 => lane::<4, false>,
+-        7 => lane::<8, false>,
+-        8 => lane::<4, true>,
+-        9 => lane::<1, false>,
++        4 | 6 => lane::<4, false, false>,
++        7 => lane::<8, false, false>,
++        8 => lane::<4, true, false>,
++        9 => lane::<1, false, false>,

@@ -1,0 +1,1928 @@
+=== RUN   TestAttentionStudyBoard
+source=ram image_crc=9a0972ac model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1713307 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=9a0972ac model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STUDY kind=gate mode=gate-dev board=true
+KVROUTE A
+TRIAL tag=g1.1A input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34603 embed=6918 cpu=0 prep=153427 wait=1283257 collect=139893 gpu_lo=1311540 gpu_hi=1311579 overlap_lo=28033 overlap_hi=28033 calls=265 ahead=264 v3d=299999000 attention=186741 gate=288729
+TOKEN 1 5886 417819da 1018 415b98ba 2186890
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31399 embed=1018 cpu=0 prep=17579 wait=233835 collect=14692 gpu_lo=259256 gpu_hi=264999 overlap_lo=25197 overlap_hi=30847 calls=265 ahead=264 v3d=299999000 attention=27075 gate=23914
+TOKEN 2 11306 417873de 1018 416d5caf 2551728
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31175 embed=787 cpu=0 prep=17588 wait=233844 collect=14688 gpu_lo=259450 gpu_hi=265003 overlap_lo=25381 overlap_hi=30838 calls=265 ahead=264 v3d=299999000 attention=28355 gate=23913
+TOKEN 3 41414 41321a53 78202 4126a56b 2917605
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30905 embed=554 cpu=0 prep=17568 wait=233974 collect=14696 gpu_lo=259369 gpu_hi=265116 overlap_lo=25162 overlap_hi=30822 calls=265 ahead=264 v3d=299999000 attention=29667 gate=23915
+TOKEN 4 33873 415fc634 471 415d4878 3284654
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30712 embed=270 cpu=0 prep=17631 wait=233923 collect=14693 gpu_lo=259566 gpu_hi=265139 overlap_lo=25405 overlap_hi=30888 calls=265 ahead=264 v3d=299999000 attention=22236 gate=23909
+TOKEN 5 5502 41442c1d 2862 413757ee 3644036
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31422 embed=1026 cpu=0 prep=17674 wait=233880 collect=14700 gpu_lo=259508 gpu_hi=265072 overlap_lo=25394 overlap_hi=30860 calls=265 ahead=264 v3d=299999000 attention=23818 gate=23914
+TOKEN 6 41414 417a183b 78202 4179bcd9 4005854
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31020 embed=557 cpu=0 prep=17633 wait=233881 collect=14698 gpu_lo=259584 gpu_hi=265144 overlap_lo=25480 overlap_hi=30960 calls=265 ahead=264 v3d=299999000 attention=25142 gate=23915
+TOKEN 7 2239 418225b1 275 4165e72d 4368526
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31639 embed=1203 cpu=0 prep=17673 wait=233653 collect=14700 gpu_lo=259328 gpu_hi=264883 overlap_lo=25436 overlap_hi=30903 calls=265 ahead=264 v3d=299999000 attention=26450 gate=23909
+TOKEN 8 345 417dd9be 275 41784278 4732901
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2186890 decode_us=2546011 total_us=4732901 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=57300 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2186890 decode_us=2546011 total_us=4732901 wall_first_us=2187435 wall_us=4738780 tok_s=2.74940 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4738780
+KVROUTE B
+TRIAL tag=g1.1B input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34572 embed=6910 cpu=0 prep=153603 wait=1284028 collect=139885 gpu_lo=1312288 gpu_hi=1312338 overlap_lo=27996 overlap_hi=27996 calls=265 ahead=264 v3d=300000000 attention=186695 gate=271200
+TOKEN 1 5886 417819da 1018 415b98ba 2170226
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31394 embed=1019 cpu=0 prep=17594 wait=233986 collect=14693 gpu_lo=259566 gpu_hi=265114 overlap_lo=25349 overlap_hi=30814 calls=265 ahead=264 v3d=300000000 attention=27080 gate=22540
+TOKEN 2 11306 417873de 1018 416d5caf 2533815
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31186 embed=786 cpu=0 prep=17586 wait=233741 collect=14694 gpu_lo=259401 gpu_hi=264932 overlap_lo=25417 overlap_hi=30866 calls=265 ahead=264 v3d=300000000 attention=28357 gate=22543
+TOKEN 3 41414 41321a53 78202 4126a56b 2898252
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30946 embed=553 cpu=0 prep=17590 wait=233908 collect=14694 gpu_lo=259534 gpu_hi=265086 overlap_lo=25386 overlap_hi=30861 calls=265 ahead=264 v3d=300000000 attention=29671 gate=22542
+TOKEN 4 33873 415fc634 471 415d4878 3263917
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30784 embed=271 cpu=0 prep=17623 wait=233718 collect=14701 gpu_lo=259452 gpu_hi=265005 overlap_lo=25492 overlap_hi=30958 calls=265 ahead=264 v3d=300000000 attention=22247 gate=22553
+TOKEN 5 5502 41442c1d 2862 413757ee 3621894
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31562 embed=1025 cpu=0 prep=17678 wait=233903 collect=14700 gpu_lo=259484 gpu_hi=265220 overlap_lo=25342 overlap_hi=30992 calls=265 ahead=264 v3d=300000000 attention=23828 gate=22551
+TOKEN 6 41414 417a183b 78202 4179bcd9 3982430
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=30983 embed=556 cpu=0 prep=17668 wait=233641 collect=14685 gpu_lo=259310 gpu_hi=264849 overlap_lo=25434 overlap_hi=30900 calls=265 ahead=264 v3d=300000000 attention=25164 gate=22549
+TOKEN 7 2239 418225b1 275 4165e72d 4343472
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31729 embed=1203 cpu=0 prep=17697 wait=233607 collect=14706 gpu_lo=259364 gpu_hi=264914 overlap_lo=25526 overlap_hi=30988 calls=265 ahead=264 v3d=300000000 attention=26447 gate=22551
+TOKEN 8 345 417dd9be 275 41784278 4706550
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2170226 decode_us=2536324 total_us=4706550 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=57838 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2170226 decode_us=2536324 total_us=4706550 wall_first_us=2170843 wall_us=4712552 tok_s=2.75990 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4712552
+KVROUTE C
+TRIAL tag=g1.1C input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34511 embed=6909 cpu=0 prep=153579 wait=1283876 collect=139900 gpu_lo=1312102 gpu_hi=1312138 overlap_lo=27933 overlap_hi=27933 calls=265 ahead=264 v3d=300000000 attention=186765 gate=226449
+TOKEN 1 5886 417819da 1018 415b98ba 2125371
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31458 embed=1019 cpu=0 prep=17623 wait=233717 collect=14687 gpu_lo=259374 gpu_hi=264936 overlap_lo=25427 overlap_hi=30895 calls=265 ahead=264 v3d=300000000 attention=27079 gate=18718
+TOKEN 2 11306 417873de 1018 416d5caf 2484964
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31201 embed=787 cpu=0 prep=17635 wait=233689 collect=14702 gpu_lo=259344 gpu_hi=264904 overlap_lo=25409 overlap_hi=30887 calls=265 ahead=264 v3d=300000000 attention=28354 gate=18711
+TOKEN 3 41414 41321a53 78202 4126a56b 2845591
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=31026 embed=554 cpu=0 prep=17610 wait=233856 collect=14699 gpu_lo=259361 gpu_hi=265105 overlap_lo=25279 overlap_hi=30934 calls=265 ahead=264 v3d=300000000 attention=29656 gate=18710
+TOKEN 4 33873 415fc634 471 415d4878 3207458
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30773 embed=271 cpu=0 prep=17644 wait=233675 collect=14703 gpu_lo=259404 gpu_hi=264963 overlap_lo=25485 overlap_hi=30955 calls=265 ahead=264 v3d=300000000 attention=22241 gate=18726
+TOKEN 5 5502 41442c1d 2862 413757ee 3561505
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31518 embed=1026 cpu=0 prep=17663 wait=233676 collect=14703 gpu_lo=259393 gpu_hi=264949 overlap_lo=25475 overlap_hi=30942 calls=265 ahead=264 v3d=300000000 attention=23807 gate=18715
+TOKEN 6 41414 417a183b 78202 4179bcd9 3917917
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31074 embed=553 cpu=0 prep=17700 wait=233752 collect=14693 gpu_lo=259316 gpu_hi=265071 overlap_lo=25332 overlap_hi=30988 calls=265 ahead=264 v3d=300000000 attention=25145 gate=18721
+TOKEN 7 2239 418225b1 275 4165e72d 4275340
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31704 embed=1206 cpu=0 prep=17701 wait=233870 collect=14702 gpu_lo=259411 gpu_hi=265148 overlap_lo=25309 overlap_hi=30962 calls=265 ahead=264 v3d=300000000 attention=26438 gate=18712
+TOKEN 8 345 417dd9be 275 41784278 4634823
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2125371 decode_us=2509452 total_us=4634823 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=58376 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2125371 decode_us=2509452 total_us=4634823 wall_first_us=2125926 wall_us=4640683 tok_s=2.78945 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4640683
+KVROUTE D
+TRIAL tag=g1.1D input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34539 embed=6911 cpu=0 prep=153666 wait=1284063 collect=139898 gpu_lo=1312284 gpu_hi=1312339 overlap_lo=27959 overlap_hi=27959 calls=265 ahead=264 v3d=300000000 attention=186707 gate=211194
+TOKEN 1 5886 417819da 1018 415b98ba 2110291
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31411 embed=1019 cpu=0 prep=17611 wait=233781 collect=14695 gpu_lo=259391 gpu_hi=264947 overlap_lo=25386 overlap_hi=30860 calls=265 ahead=264 v3d=300000000 attention=27110 gate=17601
+TOKEN 2 11306 417873de 1018 416d5caf 2468895
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31240 embed=787 cpu=0 prep=17624 wait=233610 collect=14706 gpu_lo=259289 gpu_hi=264836 overlap_lo=25450 overlap_hi=30913 calls=265 ahead=264 v3d=300000000 attention=28387 gate=17598
+TOKEN 3 41414 41321a53 78202 4126a56b 2828395
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30891 embed=553 cpu=0 prep=17618 wait=233832 collect=14692 gpu_lo=259414 gpu_hi=264941 overlap_lo=25349 overlap_hi=30806 calls=265 ahead=264 v3d=300000000 attention=29698 gate=17602
+TOKEN 4 33873 415fc634 471 415d4878 3189084
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30693 embed=271 cpu=0 prep=17660 wait=233938 collect=14702 gpu_lo=259607 gpu_hi=265174 overlap_lo=25417 overlap_hi=30896 calls=265 ahead=264 v3d=300000000 attention=22259 gate=17584
+TOKEN 5 5502 41442c1d 2862 413757ee 3542289
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31512 embed=1024 cpu=0 prep=17677 wait=233485 collect=14702 gpu_lo=259175 gpu_hi=264748 overlap_lo=25466 overlap_hi=30952 calls=265 ahead=264 v3d=300000000 attention=23842 gate=17605
+TOKEN 6 41414 417a183b 78202 4179bcd9 3897533
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=30999 embed=556 cpu=0 prep=17734 wait=234028 collect=14691 gpu_lo=259499 gpu_hi=265251 overlap_lo=25224 overlap_hi=30882 calls=265 ahead=264 v3d=300000000 attention=25172 gate=17603
+TOKEN 7 2239 418225b1 275 4165e72d 4254119
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31597 embed=1206 cpu=0 prep=17730 wait=233996 collect=14705 gpu_lo=259645 gpu_hi=265176 overlap_lo=25408 overlap_hi=30860 calls=265 ahead=264 v3d=300000000 attention=26473 gate=17600
+TOKEN 8 345 417dd9be 275 41784278 4612630
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2110291 decode_us=2502339 total_us=4612630 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59451 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2110291 decode_us=2502339 total_us=4612630 wall_first_us=2110797 wall_us=4618581 tok_s=2.79738 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4618581
+KVROUTE E
+TRIAL tag=g1.1E input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34585 embed=6899 cpu=0 prep=153433 wait=1283231 collect=139901 gpu_lo=1311537 gpu_hi=1311573 overlap_lo=28022 overlap_hi=28022 calls=265 ahead=264 v3d=300000000 attention=186744 gate=345706
+TOKEN 1 5886 417819da 1018 415b98ba 2243908
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31508 embed=1020 cpu=0 prep=17613 wait=233883 collect=14691 gpu_lo=259420 gpu_hi=265151 overlap_lo=25295 overlap_hi=30948 calls=265 ahead=264 v3d=300000000 attention=27081 gate=26985
+TOKEN 2 11306 417873de 1018 416d5caf 2612013
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31232 embed=787 cpu=0 prep=17622 wait=233617 collect=14707 gpu_lo=259269 gpu_hi=264821 overlap_lo=25422 overlap_hi=30888 calls=265 ahead=264 v3d=300000000 attention=28377 gate=26972
+TOKEN 3 41414 41321a53 78202 4126a56b 2980842
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30992 embed=554 cpu=0 prep=17622 wait=233833 collect=14686 gpu_lo=259304 gpu_hi=265045 overlap_lo=25243 overlap_hi=30896 calls=265 ahead=264 v3d=300000000 attention=29672 gate=26986
+TOKEN 4 33873 415fc634 471 415d4878 3350946
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30834 embed=272 cpu=0 prep=17648 wait=233713 collect=14701 gpu_lo=259494 gpu_hi=265069 overlap_lo=25545 overlap_hi=31037 calls=265 ahead=264 v3d=300000000 attention=22239 gate=27000
+TOKEN 5 5502 41442c1d 2862 413757ee 3713410
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31519 embed=1024 cpu=0 prep=17684 wait=233708 collect=14701 gpu_lo=259471 gpu_hi=265020 overlap_lo=25505 overlap_hi=30976 calls=265 ahead=264 v3d=300000000 attention=23824 gate=26997
+TOKEN 6 41414 417a183b 78202 4179bcd9 4078268
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31039 embed=556 cpu=0 prep=17704 wait=233805 collect=14695 gpu_lo=259517 gpu_hi=265077 overlap_lo=25483 overlap_hi=30947 calls=265 ahead=264 v3d=300000000 attention=25169 gate=26993
+TOKEN 7 2239 418225b1 275 4165e72d 4444078
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31722 embed=1205 cpu=0 prep=17700 wait=233886 collect=14714 gpu_lo=259460 gpu_hi=265198 overlap_lo=25334 overlap_hi=30990 calls=265 ahead=264 v3d=300000000 attention=26444 gate=26996
+TOKEN 8 345 417dd9be 275 41784278 4811904
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2243908 decode_us=2567996 total_us=4811904 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59451 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2243908 decode_us=2567996 total_us=4811904 wall_first_us=2244381 wall_us=4817837 tok_s=2.72586 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4817837
+KVROUTE F
+TRIAL tag=g1.1F input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34605 embed=6905 cpu=0 prep=153523 wait=1004816 collect=140192 gpu_lo=1309687 gpu_hi=1316482 overlap_lo=28035 overlap_hi=28035 calls=265 ahead=264 v3d=300000000 attention=186712 gate=351165 gate_async=283340 gate_lo=276569 gate_hi=283327 gate_jobs=24
+TOKEN 1 5886 417819da 1018 415b98ba 1971346
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31425 embed=1018 cpu=0 prep=17659 wait=209146 collect=14753 gpu_lo=259333 gpu_hi=265072 overlap_lo=25188 overlap_hi=30848 calls=265 ahead=264 v3d=300000000 attention=27094 gate=30074 gate_async=24784 gate_lo=24784 gate_hi=24784 gate_jobs=24
+TOKEN 2 11306 417873de 1018 416d5caf 2317892
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31256 embed=788 cpu=0 prep=17657 wait=209434 collect=14761 gpu_lo=259864 gpu_hi=265404 overlap_lo=25449 overlap_hi=30903 calls=265 ahead=264 v3d=300000000 attention=28376 gate=30051 gate_async=24762 gate_lo=24762 gate_hi=24762 gate_jobs=24
+TOKEN 3 41414 41321a53 78202 4126a56b 2665788
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30990 embed=553 cpu=0 prep=17658 wait=209116 collect=14759 gpu_lo=259309 gpu_hi=265051 overlap_lo=25216 overlap_hi=30882 calls=265 ahead=264 v3d=300000000 attention=29677 gate=30047 gate_async=24758 gate_lo=24758 gate_hi=24758 gate_jobs=24
+TOKEN 4 33873 415fc634 471 415d4878 3014405
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30773 embed=270 cpu=0 prep=17684 wait=209278 collect=14768 gpu_lo=259560 gpu_hi=265309 overlap_lo=25295 overlap_hi=30958 calls=265 ahead=264 v3d=300000000 attention=22248 gate=30059 gate_async=24773 gate_lo=24773 gate_hi=24773 gate_jobs=24
+TOKEN 5 5502 41442c1d 2862 413757ee 3355566
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31553 embed=1023 cpu=0 prep=17744 wait=209016 collect=14762 gpu_lo=259531 gpu_hi=265094 overlap_lo=25513 overlap_hi=30990 calls=265 ahead=264 v3d=300000000 attention=23835 gate=30065 gate_async=24774 gate_lo=24774 gate_hi=24774 gate_jobs=24
+TOKEN 6 41414 417a183b 78202 4179bcd9 3698925
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31076 embed=553 cpu=0 prep=17730 wait=209064 collect=14751 gpu_lo=259404 gpu_hi=265145 overlap_lo=25313 overlap_hi=30965 calls=265 ahead=264 v3d=300000000 attention=25168 gate=30102 gate_async=24813 gate_lo=24813 gate_hi=24813 gate_jobs=24
+TOKEN 7 2239 418225b1 275 4165e72d 4043188
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31685 embed=1207 cpu=0 prep=17749 wait=209138 collect=14764 gpu_lo=259382 gpu_hi=265114 overlap_lo=25268 overlap_hi=30916 calls=265 ahead=264 v3d=300000000 attention=26463 gate=30050 gate_async=24759 gate_lo=24759 gate_hi=24759 gate_jobs=24
+TOKEN 8 345 417dd9be 275 41784278 4389467
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=1971346 decode_us=2418121 total_us=4389467 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=1971346 decode_us=2418121 total_us=4389467 wall_first_us=1971993 wall_us=4395444 tok_s=2.89481 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4395444
+KVROUTE G
+TRIAL tag=g1.1G input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34565 embed=6912 cpu=0 prep=153470 wait=1068048 collect=140046 gpu_lo=1315242 gpu_hi=1315288 overlap_lo=28023 overlap_hi=28023 calls=265 ahead=264 v3d=300000000 attention=186710 gate=286738 gate_async=218924 gate_lo=218924 gate_hi=218924 gate_jobs=24
+TOKEN 1 5886 417819da 1018 415b98ba 1969799
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31370 embed=1020 cpu=0 prep=17665 wait=215034 collect=14747 gpu_lo=259760 gpu_hi=265305 overlap_lo=25330 overlap_hi=30787 calls=265 ahead=264 v3d=300000000 attention=27073 gate=24470 gate_async=19178 gate_lo=19178 gate_hi=19178 gate_jobs=24
+TOKEN 2 11306 417873de 1018 416d5caf 2316536
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31191 embed=787 cpu=0 prep=17646 wait=214699 collect=14746 gpu_lo=259453 gpu_hi=265003 overlap_lo=25365 overlap_hi=30829 calls=265 ahead=264 v3d=300000000 attention=28375 gate=24466 gate_async=19177 gate_lo=19177 gate_hi=19177 gate_jobs=24
+TOKEN 3 41414 41321a53 78202 4126a56b 2664033
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30959 embed=554 cpu=0 prep=17672 wait=214832 collect=14752 gpu_lo=259609 gpu_hi=265171 overlap_lo=25384 overlap_hi=30847 calls=265 ahead=264 v3d=300000000 attention=29677 gate=24477 gate_async=19187 gate_lo=19187 gate_hi=19187 gate_jobs=24
+TOKEN 4 33873 415fc634 471 415d4878 3012748
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30751 embed=270 cpu=0 prep=17698 wait=214813 collect=14759 gpu_lo=259641 gpu_hi=265219 overlap_lo=25444 overlap_hi=30941 calls=265 ahead=264 v3d=300000000 attention=22240 gate=24455 gate_async=19163 gate_lo=19163 gate_hi=19163 gate_jobs=24
+TOKEN 5 5502 41442c1d 2862 413757ee 3353824
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31485 embed=1024 cpu=0 prep=17722 wait=214903 collect=14763 gpu_lo=259745 gpu_hi=265295 overlap_lo=25464 overlap_hi=30935 calls=265 ahead=264 v3d=300000000 attention=23842 gate=24458 gate_async=19167 gate_lo=19167 gate_hi=19167 gate_jobs=24
+TOKEN 6 41414 417a183b 78202 4179bcd9 3697400
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=30977 embed=555 cpu=0 prep=17748 wait=214719 collect=14751 gpu_lo=259474 gpu_hi=265044 overlap_lo=25409 overlap_hi=30879 calls=265 ahead=264 v3d=300000000 attention=25163 gate=24440 gate_async=19149 gate_lo=19149 gate_hi=19149 gate_jobs=24
+TOKEN 7 2239 418225b1 275 4165e72d 4041641
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31635 embed=1206 cpu=0 prep=17745 wait=215141 collect=14756 gpu_lo=259953 gpu_hi=265494 overlap_lo=25405 overlap_hi=30867 calls=265 ahead=264 v3d=300000000 attention=26469 gate=24472 gate_async=19184 gate_lo=19184 gate_hi=19184 gate_jobs=24
+TOKEN 8 345 417dd9be 275 41784278 4388271
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=1969799 decode_us=2418472 total_us=4388271 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=1969799 decode_us=2418472 total_us=4388271 wall_first_us=1970355 wall_us=4394202 tok_s=2.89439 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4394202
+KVROUTE G
+TRIAL tag=g1.2G input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34621 embed=6909 cpu=0 prep=153556 wait=1067464 collect=140048 gpu_lo=1314700 gpu_hi=1314745 overlap_lo=28044 overlap_hi=28044 calls=265 ahead=264 v3d=300000000 attention=186684 gate=286752 gate_async=218916 gate_lo=218916 gate_hi=218916 gate_jobs=24
+TOKEN 1 5886 417819da 1018 415b98ba 1969398
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31473 embed=1016 cpu=0 prep=17638 wait=214762 collect=14746 gpu_lo=259584 gpu_hi=265131 overlap_lo=25441 overlap_hi=30913 calls=265 ahead=264 v3d=300000000 attention=27090 gate=24471 gate_async=19180 gate_lo=19180 gate_hi=19180 gate_jobs=24
+TOKEN 2 11306 417873de 1018 416d5caf 2315992
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31183 embed=786 cpu=0 prep=17666 wait=215039 collect=14738 gpu_lo=259778 gpu_hi=265334 overlap_lo=25372 overlap_hi=30850 calls=265 ahead=264 v3d=300000000 attention=28361 gate=24446 gate_async=19155 gate_lo=19155 gate_hi=19155 gate_jobs=24
+TOKEN 3 41414 41321a53 78202 4126a56b 2663865
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30927 embed=554 cpu=0 prep=17635 wait=214898 collect=14751 gpu_lo=259430 gpu_hi=265178 overlap_lo=25156 overlap_hi=30826 calls=265 ahead=264 v3d=300000000 attention=29691 gate=24446 gate_async=19154 gate_lo=19154 gate_hi=19154 gate_jobs=24
+TOKEN 4 33873 415fc634 471 415d4878 3012589
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30665 embed=271 cpu=0 prep=17677 wait=214790 collect=14757 gpu_lo=259567 gpu_hi=265112 overlap_lo=25404 overlap_hi=30858 calls=265 ahead=264 v3d=300000000 attention=22235 gate=24463 gate_async=19172 gate_lo=19172 gate_hi=19172 gate_jobs=24
+TOKEN 5 5502 41442c1d 2862 413757ee 3353528
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31430 embed=1023 cpu=0 prep=17733 wait=215025 collect=14748 gpu_lo=259783 gpu_hi=265329 overlap_lo=25396 overlap_hi=30852 calls=265 ahead=264 v3d=300000000 attention=23823 gate=24460 gate_async=19171 gate_lo=19171 gate_hi=19171 gate_jobs=24
+TOKEN 6 41414 417a183b 78202 4179bcd9 3697141
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31040 embed=553 cpu=0 prep=17735 wait=214943 collect=14739 gpu_lo=259775 gpu_hi=265341 overlap_lo=25453 overlap_hi=30916 calls=265 ahead=264 v3d=300000000 attention=25170 gate=24476 gate_async=19184 gate_lo=19184 gate_hi=19184 gate_jobs=24
+TOKEN 7 2239 418225b1 275 4165e72d 4041648
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31650 embed=1206 cpu=0 prep=17729 wait=214996 collect=14754 gpu_lo=259615 gpu_hi=265353 overlap_lo=25241 overlap_hi=30896 calls=265 ahead=264 v3d=300000000 attention=26458 gate=24454 gate_async=19165 gate_lo=19165 gate_hi=19165 gate_jobs=24
+TOKEN 8 345 417dd9be 275 41784278 4388101
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=1969398 decode_us=2418703 total_us=4388101 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59990 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=1969398 decode_us=2418703 total_us=4388101 wall_first_us=1969926 wall_us=4394082 tok_s=2.89411 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4394082
+KVROUTE F
+TRIAL tag=g1.2F input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34657 embed=6904 cpu=0 prep=153489 wait=1004937 collect=140206 gpu_lo=1308889 gpu_hi=1316657 overlap_lo=28098 overlap_hi=28098 calls=265 ahead=264 v3d=300000000 attention=186730 gate=351170 gate_async=283334 gate_lo=275593 gate_hi=283318 gate_jobs=24
+TOKEN 1 5886 417819da 1018 415b98ba 1971881
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31496 embed=1019 cpu=0 prep=17645 wait=209189 collect=14750 gpu_lo=259641 gpu_hi=265187 overlap_lo=25461 overlap_hi=30921 calls=265 ahead=264 v3d=300000000 attention=27087 gate=30069 gate_async=24776 gate_lo=24776 gate_hi=24776 gate_jobs=24
+TOKEN 2 11306 417873de 1018 416d5caf 2318474
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31241 embed=788 cpu=0 prep=17650 wait=209051 collect=14762 gpu_lo=259295 gpu_hi=265044 overlap_lo=25255 overlap_hi=30921 calls=265 ahead=264 v3d=300000000 attention=28365 gate=30065 gate_async=24775 gate_lo=24775 gate_hi=24775 gate_jobs=24
+TOKEN 3 41414 41321a53 78202 4126a56b 2666011
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30993 embed=554 cpu=0 prep=17681 wait=209278 collect=14754 gpu_lo=259496 gpu_hi=265239 overlap_lo=25231 overlap_hi=30888 calls=265 ahead=264 v3d=300000000 attention=29667 gate=30071 gate_async=24776 gate_lo=24776 gate_hi=24776 gate_jobs=24
+TOKEN 4 33873 415fc634 471 415d4878 3014818
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30805 embed=272 cpu=0 prep=17690 wait=209132 collect=14754 gpu_lo=259440 gpu_hi=265205 overlap_lo=25292 overlap_hi=30965 calls=265 ahead=264 v3d=300000000 attention=22257 gate=30096 gate_async=24809 gate_lo=24809 gate_hi=24809 gate_jobs=24
+TOKEN 5 5502 41442c1d 2862 413757ee 3355927
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31497 embed=1022 cpu=0 prep=17742 wait=209047 collect=14751 gpu_lo=259480 gpu_hi=265054 overlap_lo=25434 overlap_hi=30915 calls=265 ahead=264 v3d=300000000 attention=23823 gate=30070 gate_async=24782 gate_lo=24782 gate_hi=24782 gate_jobs=24
+TOKEN 6 41414 417a183b 78202 4179bcd9 3699232
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31052 embed=553 cpu=0 prep=17747 wait=209341 collect=14762 gpu_lo=259631 gpu_hi=265392 overlap_lo=25270 overlap_hi=30943 calls=265 ahead=264 v3d=300000000 attention=25159 gate=30094 gate_async=24806 gate_lo=24806 gate_hi=24806 gate_jobs=24
+TOKEN 7 2239 418225b1 275 4165e72d 4043752
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31697 embed=1207 cpu=0 prep=17735 wait=209203 collect=14768 gpu_lo=259502 gpu_hi=265254 overlap_lo=25282 overlap_hi=30941 calls=265 ahead=264 v3d=300000000 attention=26445 gate=30089 gate_async=24797 gate_lo=24797 gate_hi=24797 gate_jobs=24
+TOKEN 8 345 417dd9be 275 41784278 4390092
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=1971881 decode_us=2418211 total_us=4390092 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61066 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=1971881 decode_us=2418211 total_us=4390092 wall_first_us=1972408 wall_us=4396153 tok_s=2.89470 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4396153
+KVROUTE E
+TRIAL tag=g1.2E input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34631 embed=6907 cpu=0 prep=153422 wait=1284286 collect=139920 gpu_lo=1312624 gpu_hi=1312670 overlap_lo=28072 overlap_hi=28072 calls=265 ahead=264 v3d=300000000 attention=186714 gate=345757
+TOKEN 1 5886 417819da 1018 415b98ba 2245067
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31470 embed=1020 cpu=0 prep=17603 wait=234009 collect=14697 gpu_lo=259707 gpu_hi=265249 overlap_lo=25464 overlap_hi=30924 calls=265 ahead=264 v3d=300000000 attention=27085 gate=26971
+TOKEN 2 11306 417873de 1018 416d5caf 2613256
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31231 embed=787 cpu=0 prep=17591 wait=233816 collect=14688 gpu_lo=259317 gpu_hi=265066 overlap_lo=25281 overlap_hi=30931 calls=265 ahead=264 v3d=300000000 attention=28367 gate=26980
+TOKEN 3 41414 41321a53 78202 4126a56b 2982351
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=31043 embed=553 cpu=0 prep=17606 wait=233849 collect=14693 gpu_lo=259570 gpu_hi=265114 overlap_lo=25476 overlap_hi=30931 calls=265 ahead=264 v3d=300000000 attention=29674 gate=26993
+TOKEN 4 33873 415fc634 471 415d4878 3352547
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30823 embed=271 cpu=0 prep=17645 wait=233935 collect=14692 gpu_lo=259696 gpu_hi=265262 overlap_lo=25544 overlap_hi=31011 calls=265 ahead=264 v3d=300000000 attention=22256 gate=26994
+TOKEN 5 5502 41442c1d 2862 413757ee 3715210
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31503 embed=1027 cpu=0 prep=17694 wait=233963 collect=14702 gpu_lo=259478 gpu_hi=265225 overlap_lo=25283 overlap_hi=30938 calls=265 ahead=264 v3d=300000000 attention=23827 gate=27000
+TOKEN 6 41414 417a183b 78202 4179bcd9 4080295
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31058 embed=552 cpu=0 prep=17696 wait=233991 collect=14689 gpu_lo=259718 gpu_hi=265270 overlap_lo=25502 overlap_hi=30974 calls=265 ahead=264 v3d=300000000 attention=25139 gate=27001
+TOKEN 7 2239 418225b1 275 4165e72d 4446242
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31741 embed=1207 cpu=0 prep=17712 wait=233657 collect=14705 gpu_lo=259228 gpu_hi=265000 overlap_lo=25344 overlap_hi=31010 calls=265 ahead=264 v3d=300000000 attention=26447 gate=26996
+TOKEN 8 345 417dd9be 275 41784278 4813887
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2245067 decode_us=2568820 total_us=4813887 run_arm=1000000000 end_arm=1000000000 idle_arm=700002000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2245067 decode_us=2568820 total_us=4813887 wall_first_us=2245557 wall_us=4819869 tok_s=2.72499 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4819869
+KVROUTE D
+TRIAL tag=g1.2D input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34556 embed=6913 cpu=0 prep=153492 wait=1283717 collect=139927 gpu_lo=1311951 gpu_hi=1311995 overlap_lo=28003 overlap_hi=28003 calls=265 ahead=264 v3d=300000000 attention=186725 gate=211252
+TOKEN 1 5886 417819da 1018 415b98ba 2109978
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31431 embed=1017 cpu=0 prep=17620 wait=233752 collect=14690 gpu_lo=259416 gpu_hi=264965 overlap_lo=25436 overlap_hi=30896 calls=265 ahead=264 v3d=300000000 attention=27105 gate=17606
+TOKEN 2 11306 417873de 1018 416d5caf 2468557
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31176 embed=786 cpu=0 prep=17619 wait=233991 collect=14689 gpu_lo=259588 gpu_hi=265125 overlap_lo=25373 overlap_hi=30831 calls=265 ahead=264 v3d=300000000 attention=28382 gate=17600
+TOKEN 3 41414 41321a53 78202 4126a56b 2828354
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30952 embed=553 cpu=0 prep=17626 wait=233797 collect=14705 gpu_lo=259431 gpu_hi=264976 overlap_lo=25390 overlap_hi=30857 calls=265 ahead=264 v3d=300000000 attention=29690 gate=17602
+TOKEN 4 33873 415fc634 471 415d4878 3189065
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30755 embed=271 cpu=0 prep=17671 wait=233953 collect=14699 gpu_lo=259473 gpu_hi=265219 overlap_lo=25297 overlap_hi=30951 calls=265 ahead=264 v3d=300000000 attention=22258 gate=17583
+TOKEN 5 5502 41442c1d 2862 413757ee 3542397
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31510 embed=1026 cpu=0 prep=17724 wait=233862 collect=14715 gpu_lo=259382 gpu_hi=265131 overlap_lo=25271 overlap_hi=30941 calls=265 ahead=264 v3d=300000000 attention=23842 gate=17601
+TOKEN 6 41414 417a183b 78202 4179bcd9 3898005
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31037 embed=553 cpu=0 prep=17708 wait=234129 collect=14702 gpu_lo=259852 gpu_hi=265417 overlap_lo=25484 overlap_hi=30955 calls=265 ahead=264 v3d=300000000 attention=25166 gate=17601
+TOKEN 7 2239 418225b1 275 4165e72d 4254737
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31658 embed=1204 cpu=0 prep=17700 wait=233814 collect=14702 gpu_lo=259491 gpu_hi=265049 overlap_lo=25436 overlap_hi=30914 calls=265 ahead=264 v3d=300000000 attention=26465 gate=17600
+TOKEN 8 345 417dd9be 275 41784278 4613046
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2109978 decode_us=2503068 total_us=4613046 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2109978 decode_us=2503068 total_us=4613046 wall_first_us=2110462 wall_us=4618921 tok_s=2.79657 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4618921
+KVROUTE C
+TRIAL tag=g1.2C input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34644 embed=6912 cpu=0 prep=153512 wait=1284135 collect=139929 gpu_lo=1312495 gpu_hi=1312548 overlap_lo=28088 overlap_hi=28088 calls=265 ahead=264 v3d=300000000 attention=186669 gate=226446
+TOKEN 1 5886 417819da 1018 415b98ba 2125532
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31475 embed=1018 cpu=0 prep=17613 wait=233887 collect=14690 gpu_lo=259365 gpu_hi=265125 overlap_lo=25253 overlap_hi=30919 calls=265 ahead=264 v3d=300000000 attention=27079 gate=18712
+TOKEN 2 11306 417873de 1018 416d5caf 2485320
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31248 embed=788 cpu=0 prep=17636 wait=234023 collect=14691 gpu_lo=259528 gpu_hi=265269 overlap_lo=25258 overlap_hi=30915 calls=265 ahead=264 v3d=300000000 attention=28354 gate=18718
+TOKEN 3 41414 41321a53 78202 4126a56b 2846299
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30984 embed=556 cpu=0 prep=17626 wait=233608 collect=14703 gpu_lo=259286 gpu_hi=264837 overlap_lo=25429 overlap_hi=30894 calls=265 ahead=264 v3d=300000000 attention=29668 gate=18718
+TOKEN 4 33873 415fc634 471 415d4878 3207919
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30787 embed=270 cpu=0 prep=17635 wait=233808 collect=14704 gpu_lo=259562 gpu_hi=265121 overlap_lo=25521 overlap_hi=30991 calls=265 ahead=264 v3d=300000000 attention=22245 gate=18719
+TOKEN 5 5502 41442c1d 2862 413757ee 3562206
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31501 embed=1026 cpu=0 prep=17664 wait=233924 collect=14697 gpu_lo=259637 gpu_hi=265200 overlap_lo=25482 overlap_hi=30955 calls=265 ahead=264 v3d=300000000 attention=23795 gate=18717
+TOKEN 6 41414 417a183b 78202 4179bcd9 3918863
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=30999 embed=552 cpu=0 prep=17687 wait=233822 collect=14720 gpu_lo=259328 gpu_hi=265067 overlap_lo=25271 overlap_hi=30925 calls=265 ahead=264 v3d=300000000 attention=25141 gate=18720
+TOKEN 7 2239 418225b1 275 4165e72d 4276306
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31699 embed=1206 cpu=0 prep=17690 wait=233744 collect=14710 gpu_lo=259470 gpu_hi=265020 overlap_lo=25498 overlap_hi=30956 calls=265 ahead=264 v3d=300000000 attention=26433 gate=18717
+TOKEN 8 345 417dd9be 275 41784278 4635628
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2125532 decode_us=2510096 total_us=4635628 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61066 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2125532 decode_us=2510096 total_us=4635628 wall_first_us=2126146 wall_us=4641557 tok_s=2.78874 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4641557
+KVROUTE B
+TRIAL tag=g1.2B input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34609 embed=6912 cpu=0 prep=153619 wait=1283878 collect=139925 gpu_lo=1312178 gpu_hi=1312233 overlap_lo=28044 overlap_hi=28044 calls=265 ahead=264 v3d=300000000 attention=186714 gate=271218
+TOKEN 1 5886 417819da 1018 415b98ba 2170201
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31493 embed=1019 cpu=0 prep=17593 wait=233756 collect=14695 gpu_lo=259423 gpu_hi=265002 overlap_lo=25436 overlap_hi=30915 calls=265 ahead=264 v3d=300000000 attention=27087 gate=22541
+TOKEN 2 11306 417873de 1018 416d5caf 2533735
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31219 embed=787 cpu=0 prep=17601 wait=234074 collect=14697 gpu_lo=259531 gpu_hi=265260 overlap_lo=25228 overlap_hi=30875 calls=265 ahead=264 v3d=300000000 attention=28367 gate=22541
+TOKEN 3 41414 41321a53 78202 4126a56b 2898533
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=31029 embed=553 cpu=0 prep=17591 wait=233667 collect=14698 gpu_lo=259353 gpu_hi=264924 overlap_lo=25455 overlap_hi=30944 calls=265 ahead=264 v3d=300000000 attention=29664 gate=22544
+TOKEN 4 33873 415fc634 471 415d4878 3264052
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30790 embed=270 cpu=0 prep=17610 wait=233502 collect=14689 gpu_lo=259254 gpu_hi=264813 overlap_lo=25516 overlap_hi=30992 calls=265 ahead=264 v3d=300000000 attention=22255 gate=22549
+TOKEN 5 5502 41442c1d 2862 413757ee 3621768
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31538 embed=1025 cpu=0 prep=17676 wait=233828 collect=14707 gpu_lo=259578 gpu_hi=265135 overlap_lo=25519 overlap_hi=30985 calls=265 ahead=264 v3d=300000000 attention=23829 gate=22551
+TOKEN 6 41414 417a183b 78202 4179bcd9 3982244
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=31060 embed=553 cpu=0 prep=17664 wait=233793 collect=14719 gpu_lo=259328 gpu_hi=265061 overlap_lo=25303 overlap_hi=30951 calls=265 ahead=264 v3d=300000000 attention=25150 gate=22553
+TOKEN 7 2239 418225b1 275 4165e72d 4343546
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31684 embed=1203 cpu=0 prep=17677 wait=233764 collect=14704 gpu_lo=259473 gpu_hi=265037 overlap_lo=25485 overlap_hi=30955 calls=265 ahead=264 v3d=300000000 attention=26440 gate=22551
+TOKEN 8 345 417dd9be 275 41784278 4706707
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2170201 decode_us=2536506 total_us=4706707 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2170201 decode_us=2536506 total_us=4706707 wall_first_us=2170850 wall_us=4712575 tok_s=2.75970 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4712575
+KVROUTE A
+TRIAL tag=g1.2A input=12 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 4692 17593 467 47381 315 18833 74390 477 278 2 8
+PREFIX 0
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 1 frames=265 unpack=34566 embed=6911 cpu=0 prep=153515 wait=1284301 collect=139929 gpu_lo=1312570 gpu_hi=1312624 overlap_lo=28016 overlap_hi=28016 calls=265 ahead=264 v3d=300000000 attention=186731 gate=288732
+TOKEN 1 5886 417819da 1018 415b98ba 2188082
+PIECE 1 5886 e98984e98193
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 2 frames=265 unpack=31379 embed=1018 cpu=0 prep=17592 wait=233791 collect=14717 gpu_lo=259382 gpu_hi=264930 overlap_lo=25351 overlap_hi=30817 calls=265 ahead=264 v3d=300000000 attention=27066 gate=23917
+TOKEN 2 11306 417873de 1018 416d5caf 2552853
+PIECE 2 11306 e9a785e381ae
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 3 frames=265 unpack=31185 embed=788 cpu=0 prep=17565 wait=234021 collect=14696 gpu_lo=259627 gpu_hi=265186 overlap_lo=25384 overlap_hi=30865 calls=265 ahead=264 v3d=300000000 attention=28350 gate=23911
+TOKEN 3 41414 41321a53 78202 4126a56b 2918902
+PIECE 3 41414 e694b9e69cad
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 4 frames=265 unpack=30911 embed=553 cpu=0 prep=17585 wait=233994 collect=14709 gpu_lo=259382 gpu_hi=265130 overlap_lo=25161 overlap_hi=30821 calls=265 ahead=264 v3d=300000000 attention=29677 gate=23913
+TOKEN 4 33873 415fc634 471 415d4878 3286003
+PIECE 4 33873 e58685e381abe38182e3828b
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 5 frames=265 unpack=30791 embed=272 cpu=0 prep=17617 wait=233795 collect=14700 gpu_lo=259516 gpu_hi=265084 overlap_lo=25497 overlap_hi=30966 calls=265 ahead=264 v3d=300000000 attention=22232 gate=23907
+TOKEN 5 5502 41442c1d 2862 413757ee 3645354
+PIECE 5 5502 e887aae58b95
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 6 frames=265 unpack=31549 embed=1024 cpu=0 prep=17677 wait=233709 collect=14711 gpu_lo=259457 gpu_hi=265015 overlap_lo=25507 overlap_hi=30979 calls=265 ahead=264 v3d=300000000 attention=23805 gate=23916
+TOKEN 6 41414 417a183b 78202 4179bcd9 4007031
+PIECE 6 41414 e694b9e69cad
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 7 frames=265 unpack=30987 embed=554 cpu=0 prep=17661 wait=233995 collect=14707 gpu_lo=259630 gpu_hi=265184 overlap_lo=25431 overlap_hi=30898 calls=265 ahead=264 v3d=300000000 attention=25140 gate=23914
+TOKEN 7 2239 418225b1 275 4165e72d 4369779
+PIECE 7 2239 e6a99f
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 8 frames=265 unpack=31697 embed=1201 cpu=0 prep=17658 wait=233624 collect=14705 gpu_lo=259314 gpu_hi=264889 overlap_lo=25465 overlap_hi=30960 calls=265 ahead=264 v3d=300000000 attention=26438 gate=23918
+TOKEN 8 345 417dd9be 275 41784278 4734169
+PIECE 8 345 e38284
+TEXT 鉄道駅の改札内にある自動改札機や
+STATS tokens=8 eos=0 first_us=2188082 decode_us=2546087 total_us=4734169 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=2188082 decode_us=2546087 total_us=4734169 wall_first_us=2188515 wall_us=4740053 tok_s=2.74932 text="鉄道駅の改札内にある自動改札機や"
+SUMMARY input=12 reused=0 outputs=8 wall_us=4740053
+KVROUTE A
+TRIAL tag=g2.1A input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62562 embed=16908 cpu=0 prep=359055 wait=2951016 collect=323221 gpu_lo=2997805 gpu_hi=2997900 overlap_lo=46316 overlap_hi=46316 calls=505 ahead=503 v3d=300000000 attention=511151 gate=674084
+TOKEN 1 56478 4159a43e 53342 412750c0 5106137
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31354 embed=988 cpu=0 prep=17696 wait=233706 collect=14709 gpu_lo=259324 gpu_hi=264865 overlap_lo=25390 overlap_hi=30846 calls=265 ahead=264 v3d=300000000 attention=37114 gate=23908
+TOKEN 2 3494 416a568e 15461 4163f8e3 5481036
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=30961 embed=652 cpu=0 prep=17699 wait=234052 collect=14707 gpu_lo=259599 gpu_hi=265148 overlap_lo=25323 overlap_hi=30779 calls=265 ahead=264 v3d=300000000 attention=38361 gate=23913
+TOKEN 3 59833 419c5dd4 87501 415538f6 5857118
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31098 embed=719 cpu=0 prep=17704 wait=234007 collect=14712 gpu_lo=259590 gpu_hi=265161 overlap_lo=25357 overlap_hi=30837 calls=265 ahead=264 v3d=300000000 attention=39661 gate=23915
+TOKEN 4 302 415abc81 311 4148105d 6234556
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31497 embed=1131 cpu=0 prep=17669 wait=233671 collect=14705 gpu_lo=259273 gpu_hi=264815 overlap_lo=25362 overlap_hi=30834 calls=265 ahead=264 v3d=300000000 attention=31603 gate=23912
+TOKEN 5 275 419cb98a 49463 411cad67 6603927
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30824 embed=459 cpu=0 prep=17713 wait=233823 collect=14698 gpu_lo=259416 gpu_hi=264965 overlap_lo=25374 overlap_hi=30834 calls=265 ahead=264 v3d=300000000 attention=33140 gate=23913
+TOKEN 6 80337 4133265c 66335 4131f581 6974383
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30716 embed=273 cpu=0 prep=17723 wait=234009 collect=14710 gpu_lo=259462 gpu_hi=265209 overlap_lo=25238 overlap_hi=30898 calls=265 ahead=264 v3d=300000000 attention=34419 gate=23919
+TOKEN 7 306 4180357c 43952 4140decd 7346214
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30791 embed=399 cpu=0 prep=17739 wait=234021 collect=14716 gpu_lo=259646 gpu_hi=265200 overlap_lo=25388 overlap_hi=30853 calls=265 ahead=264 v3d=300000000 attention=35677 gate=23916
+TOKEN 8 16142 413d6d4b 1642 4136837f 7719458
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5106137 decode_us=2613321 total_us=7719458 run_arm=999998000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5106137 decode_us=2613321 total_us=7719458 wall_first_us=5106787 wall_us=7725440 tok_s=2.67858 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7725440
+KVROUTE B
+TRIAL tag=g2.1B input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62667 embed=16912 cpu=0 prep=359216 wait=2950088 collect=323224 gpu_lo=2996956 gpu_hi=2997045 overlap_lo=46402 overlap_hi=46402 calls=505 ahead=503 v3d=300000000 attention=511173 gate=633102
+TOKEN 1 56478 4159a43e 53342 412750c0 5064508
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31352 embed=986 cpu=0 prep=17734 wait=233635 collect=14713 gpu_lo=259257 gpu_hi=264795 overlap_lo=25372 overlap_hi=30831 calls=265 ahead=264 v3d=300000000 attention=37111 gate=22551
+TOKEN 2 3494 416a568e 15461 4163f8e3 5437992
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31099 embed=652 cpu=0 prep=17702 wait=233898 collect=14705 gpu_lo=259559 gpu_hi=265107 overlap_lo=25435 overlap_hi=30904 calls=265 ahead=264 v3d=300000000 attention=38387 gate=22556
+TOKEN 3 59833 419c5dd4 87501 415538f6 5812678
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31157 embed=719 cpu=0 prep=17733 wait=233972 collect=14702 gpu_lo=259440 gpu_hi=265183 overlap_lo=25234 overlap_hi=30887 calls=265 ahead=264 v3d=300000000 attention=39656 gate=22555
+TOKEN 4 302 415abc81 311 4148105d 6188792
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31600 embed=1132 cpu=0 prep=17689 wait=233757 collect=14701 gpu_lo=259438 gpu_hi=265001 overlap_lo=25456 overlap_hi=30928 calls=265 ahead=264 v3d=300000000 attention=31618 gate=22550
+TOKEN 5 275 419cb98a 49463 411cad67 6557000
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30884 embed=458 cpu=0 prep=17713 wait=233678 collect=14700 gpu_lo=259312 gpu_hi=264878 overlap_lo=25422 overlap_hi=30899 calls=265 ahead=264 v3d=300000000 attention=33121 gate=22550
+TOKEN 6 80337 4133265c 66335 4131f581 6926002
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30691 embed=272 cpu=0 prep=17733 wait=234090 collect=14710 gpu_lo=259720 gpu_hi=265276 overlap_lo=25402 overlap_hi=30881 calls=265 ahead=264 v3d=300000000 attention=34433 gate=22549
+TOKEN 7 306 4180357c 43952 4140decd 7296556
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30866 embed=398 cpu=0 prep=17732 wait=233688 collect=14709 gpu_lo=259380 gpu_hi=264941 overlap_lo=25455 overlap_hi=30930 calls=265 ahead=264 v3d=300000000 attention=35691 gate=22549
+TOKEN 8 16142 413d6d4b 1642 4136837f 7668190
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5064508 decode_us=2603682 total_us=7668190 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5064508 decode_us=2603682 total_us=7668190 wall_first_us=5065071 wall_us=7674364 tok_s=2.68850 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7674364
+KVROUTE C
+TRIAL tag=g2.1C input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62568 embed=16898 cpu=0 prep=359230 wait=2951123 collect=323255 gpu_lo=2997949 gpu_hi=2998042 overlap_lo=46340 overlap_hi=46340 calls=505 ahead=503 v3d=299999000 attention=511065 gate=528766
+TOKEN 1 56478 4159a43e 53342 412750c0 4961002
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31448 embed=986 cpu=0 prep=17749 wait=233890 collect=14712 gpu_lo=259614 gpu_hi=265185 overlap_lo=25482 overlap_hi=30955 calls=265 ahead=264 v3d=299999000 attention=37096 gate=18725
+TOKEN 2 3494 416a568e 15461 4163f8e3 5330987
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31104 embed=652 cpu=0 prep=17755 wait=233674 collect=14705 gpu_lo=259325 gpu_hi=264893 overlap_lo=25424 overlap_hi=30907 calls=265 ahead=264 v3d=299999000 attention=38354 gate=18720
+TOKEN 3 59833 419c5dd4 87501 415538f6 5701646
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31095 embed=719 cpu=0 prep=17739 wait=233974 collect=14699 gpu_lo=259381 gpu_hi=265136 overlap_lo=25182 overlap_hi=30842 calls=265 ahead=264 v3d=299999000 attention=39650 gate=18722
+TOKEN 4 302 415abc81 311 4148105d 6073859
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31571 embed=1132 cpu=0 prep=17686 wait=233979 collect=14709 gpu_lo=259462 gpu_hi=265209 overlap_lo=25255 overlap_hi=30916 calls=265 ahead=264 v3d=299999000 attention=31583 gate=18716
+TOKEN 5 275 419cb98a 49463 411cad67 6438482
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30884 embed=459 cpu=0 prep=17741 wait=233760 collect=14713 gpu_lo=259421 gpu_hi=264985 overlap_lo=25422 overlap_hi=30896 calls=265 ahead=264 v3d=299999000 attention=33115 gate=18719
+TOKEN 6 80337 4133265c 66335 4131f581 6803768
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30740 embed=273 cpu=0 prep=17749 wait=233676 collect=14700 gpu_lo=259337 gpu_hi=264906 overlap_lo=25434 overlap_hi=30907 calls=265 ahead=264 v3d=299999000 attention=34418 gate=18715
+TOKEN 7 306 4180357c 43952 4140decd 7170143
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30779 embed=400 cpu=0 prep=17760 wait=233869 collect=14713 gpu_lo=259302 gpu_hi=265042 overlap_lo=25195 overlap_hi=30840 calls=265 ahead=264 v3d=299999000 attention=35680 gate=18719
+TOKEN 8 16142 413d6d4b 1642 4136837f 7538015
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4961002 decode_us=2577013 total_us=7538015 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4961002 decode_us=2577013 total_us=7538015 wall_first_us=4961619 wall_us=7544030 tok_s=2.71632 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7544030
+KVROUTE D
+TRIAL tag=g2.1D input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62574 embed=16913 cpu=0 prep=359244 wait=2950781 collect=323220 gpu_lo=2997582 gpu_hi=2997680 overlap_lo=46331 overlap_hi=46331 calls=505 ahead=503 v3d=300000000 attention=511201 gate=493096
+TOKEN 1 56478 4159a43e 53342 412750c0 4925197
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31387 embed=988 cpu=0 prep=17755 wait=233834 collect=14712 gpu_lo=259297 gpu_hi=265045 overlap_lo=25228 overlap_hi=30883 calls=265 ahead=264 v3d=300000000 attention=37141 gate=17606
+TOKEN 2 3494 416a568e 15461 4163f8e3 5294013
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31060 embed=653 cpu=0 prep=17762 wait=234166 collect=14703 gpu_lo=259592 gpu_hi=265354 overlap_lo=25209 overlap_hi=30877 calls=265 ahead=264 v3d=300000000 attention=38415 gate=17600
+TOKEN 3 59833 419c5dd4 87501 415538f6 5664089
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31082 embed=719 cpu=0 prep=17760 wait=233881 collect=14712 gpu_lo=259286 gpu_hi=265033 overlap_lo=25166 overlap_hi=30827 calls=265 ahead=264 v3d=300000000 attention=39696 gate=17601
+TOKEN 4 302 415abc81 311 4148105d 6035175
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31527 embed=1131 cpu=0 prep=17723 wait=233842 collect=14710 gpu_lo=259275 gpu_hi=265010 overlap_lo=25193 overlap_hi=30853 calls=265 ahead=264 v3d=300000000 attention=31611 gate=17577
+TOKEN 5 275 419cb98a 49463 411cad67 6398492
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30832 embed=458 cpu=0 prep=17760 wait=233813 collect=14706 gpu_lo=259405 gpu_hi=264975 overlap_lo=25352 overlap_hi=30833 calls=265 ahead=264 v3d=300000000 attention=33149 gate=17605
+TOKEN 6 80337 4133265c 66335 4131f581 6762770
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30582 embed=273 cpu=0 prep=17777 wait=234067 collect=14711 gpu_lo=259615 gpu_hi=265160 overlap_lo=25318 overlap_hi=30782 calls=265 ahead=264 v3d=300000000 attention=34465 gate=17597
+TOKEN 7 306 4180357c 43952 4140decd 7128344
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30832 embed=400 cpu=0 prep=17770 wait=233969 collect=14708 gpu_lo=259653 gpu_hi=265200 overlap_lo=25437 overlap_hi=30893 calls=265 ahead=264 v3d=300000000 attention=35723 gate=17600
+TOKEN 8 16142 413d6d4b 1642 4136837f 7495313
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4925197 decode_us=2570116 total_us=7495313 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61066 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4925197 decode_us=2570116 total_us=7495313 wall_first_us=4925798 wall_us=7501314 tok_s=2.72361 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7501314
+KVROUTE E
+TRIAL tag=g2.1E input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62744 embed=16907 cpu=0 prep=358987 wait=2950902 collect=323276 gpu_lo=2997890 gpu_hi=2997969 overlap_lo=46479 overlap_hi=46479 calls=505 ahead=503 v3d=300000000 attention=511169 gate=807062
+TOKEN 1 56478 4159a43e 53342 412750c0 5239183
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31436 embed=984 cpu=0 prep=17746 wait=233749 collect=14696 gpu_lo=259427 gpu_hi=264984 overlap_lo=25454 overlap_hi=30919 calls=265 ahead=264 v3d=300000000 attention=37119 gate=26997
+TOKEN 2 3494 416a568e 15461 4163f8e3 5617273
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31124 embed=652 cpu=0 prep=17760 wait=233609 collect=14698 gpu_lo=259300 gpu_hi=264872 overlap_lo=25437 overlap_hi=30924 calls=265 ahead=264 v3d=300000000 attention=38370 gate=27000
+TOKEN 3 59833 419c5dd4 87501 415538f6 5996173
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31174 embed=719 cpu=0 prep=17735 wait=233672 collect=14715 gpu_lo=259390 gpu_hi=264932 overlap_lo=25467 overlap_hi=30926 calls=265 ahead=264 v3d=300000000 attention=39670 gate=26993
+TOKEN 4 302 415abc81 311 4148105d 6376483
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31647 embed=1133 cpu=0 prep=17683 wait=233857 collect=14694 gpu_lo=259603 gpu_hi=265159 overlap_lo=25511 overlap_hi=30970 calls=265 ahead=264 v3d=300000000 attention=31612 gate=27000
+TOKEN 5 275 419cb98a 49463 411cad67 6749285
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30899 embed=457 cpu=0 prep=17743 wait=233728 collect=14727 gpu_lo=259413 gpu_hi=264981 overlap_lo=25432 overlap_hi=30918 calls=265 ahead=264 v3d=300000000 attention=33134 gate=26989
+TOKEN 6 80337 4133265c 66335 4131f581 7122863
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30749 embed=274 cpu=0 prep=17746 wait=233805 collect=14705 gpu_lo=259511 gpu_hi=265077 overlap_lo=25475 overlap_hi=30945 calls=265 ahead=264 v3d=300000000 attention=34421 gate=26993
+TOKEN 7 306 4180357c 43952 4140decd 7497705
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30924 embed=399 cpu=0 prep=17750 wait=233798 collect=14713 gpu_lo=259562 gpu_hi=265128 overlap_lo=25514 overlap_hi=30985 calls=265 ahead=264 v3d=300000000 attention=35707 gate=26996
+TOKEN 8 16142 413d6d4b 1642 4136837f 7873955
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5239183 decode_us=2634772 total_us=7873955 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5239183 decode_us=2634772 total_us=7873955 wall_first_us=5239890 wall_us=7880030 tok_s=2.65678 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7880030
+KVROUTE F
+TRIAL tag=g2.1F input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62766 embed=16928 cpu=0 prep=359177 wait=2297830 collect=323773 gpu_lo=2992819 gpu_hi=3006407 overlap_lo=46490 overlap_hi=46490 calls=505 ahead=503 v3d=300000000 attention=511144 gate=820488 gate_async=661521 gate_lo=647991 gate_hi=661493 gate_jobs=48
+TOKEN 1 56478 4159a43e 53342 412750c0 4600146
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31444 embed=986 cpu=0 prep=17789 wait=209158 collect=14770 gpu_lo=259364 gpu_hi=265126 overlap_lo=25219 overlap_hi=30887 calls=265 ahead=264 v3d=300000000 attention=37123 gate=30069 gate_async=24777 gate_lo=24777 gate_hi=24777 gate_jobs=24
+TOKEN 2 3494 416a568e 15461 4163f8e3 4956860
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31080 embed=650 cpu=0 prep=17772 wait=209124 collect=14770 gpu_lo=259521 gpu_hi=265078 overlap_lo=25406 overlap_hi=30880 calls=265 ahead=264 v3d=300000000 attention=38382 gate=30077 gate_async=24786 gate_lo=24786 gate_hi=24786 gate_jobs=24
+TOKEN 3 59833 419c5dd4 87501 415538f6 5314441
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31155 embed=720 cpu=0 prep=17788 wait=208971 collect=14764 gpu_lo=259408 gpu_hi=264962 overlap_lo=25421 overlap_hi=30896 calls=265 ahead=264 v3d=300000000 attention=39661 gate=30093 gate_async=24803 gate_lo=24803 gate_hi=24803 gate_jobs=24
+TOKEN 4 302 415abc81 311 4148105d 5673319
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31612 embed=1132 cpu=0 prep=17742 wait=209389 collect=14751 gpu_lo=259619 gpu_hi=265364 overlap_lo=25269 overlap_hi=30936 calls=265 ahead=264 v3d=300000000 attention=31611 gate=30060 gate_async=24770 gate_lo=24770 gate_hi=24770 gate_jobs=24
+TOKEN 5 275 419cb98a 49463 411cad67 6024834
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30894 embed=458 cpu=0 prep=17778 wait=209003 collect=14765 gpu_lo=259419 gpu_hi=264986 overlap_lo=25390 overlap_hi=30865 calls=265 ahead=264 v3d=300000000 attention=33163 gate=30103 gate_async=24812 gate_lo=24812 gate_hi=24812 gate_jobs=24
+TOKEN 6 80337 4133265c 66335 4131f581 6376915
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30696 embed=273 cpu=0 prep=17759 wait=208999 collect=14776 gpu_lo=259250 gpu_hi=264994 overlap_lo=25237 overlap_hi=30894 calls=265 ahead=264 v3d=300000000 attention=34430 gate=30093 gate_async=24797 gate_lo=24797 gate_hi=24797 gate_jobs=24
+TOKEN 7 306 4180357c 43952 4140decd 6730093
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30804 embed=399 cpu=0 prep=17793 wait=208973 collect=14773 gpu_lo=259338 gpu_hi=264904 overlap_lo=25400 overlap_hi=30871 calls=265 ahead=264 v3d=300000000 attention=35694 gate=30058 gate_async=24762 gate_lo=24762 gate_hi=24762 gate_jobs=24
+TOKEN 8 16142 413d6d4b 1642 4136837f 7084574
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4600146 decode_us=2484428 total_us=7084574 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4600146 decode_us=2484428 total_us=7084574 wall_first_us=4600851 wall_us=7090804 tok_s=2.81755 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7090804
+KVROUTE G
+TRIAL tag=g2.1G input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62604 embed=16911 cpu=0 prep=359161 wait=2446514 collect=323509 gpu_lo=3004636 gpu_hi=3004728 overlap_lo=46377 overlap_hi=46377 calls=505 ahead=503 v3d=300000000 attention=511090 gate=670177 gate_async=511311 gate_lo=511311 gate_hi=511311 gate_jobs=48
+TOKEN 1 56478 4159a43e 53342 412750c0 4598000
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31323 embed=989 cpu=0 prep=17764 wait=214815 collect=14747 gpu_lo=259295 gpu_hi=265026 overlap_lo=25140 overlap_hi=30786 calls=265 ahead=264 v3d=300000000 attention=37148 gate=24446 gate_async=19156 gate_lo=19156 gate_hi=19156 gate_jobs=24
+TOKEN 2 3494 416a568e 15461 4163f8e3 4954649
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=30985 embed=652 cpu=0 prep=17780 wait=214979 collect=14757 gpu_lo=259675 gpu_hi=265225 overlap_lo=25320 overlap_hi=30786 calls=265 ahead=264 v3d=300000000 attention=38387 gate=24450 gate_async=19160 gate_lo=19160 gate_hi=19160 gate_jobs=24
+TOKEN 3 59833 419c5dd4 87501 415538f6 5312400
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31071 embed=718 cpu=0 prep=17776 wait=214950 collect=14767 gpu_lo=259506 gpu_hi=265247 overlap_lo=25172 overlap_hi=30822 calls=265 ahead=264 v3d=300000000 attention=39671 gate=24478 gate_async=19186 gate_lo=19186 gate_hi=19186 gate_jobs=24
+TOKEN 4 302 415abc81 311 4148105d 5671578
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31501 embed=1132 cpu=0 prep=17734 wait=214940 collect=14756 gpu_lo=259674 gpu_hi=265235 overlap_lo=25347 overlap_hi=30812 calls=265 ahead=264 v3d=300000000 attention=31597 gate=24467 gate_async=19176 gate_lo=19176 gate_hi=19176 gate_jobs=24
+TOKEN 5 275 419cb98a 49463 411cad67 6022982
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30798 embed=458 cpu=0 prep=17771 wait=214938 collect=14769 gpu_lo=259674 gpu_hi=265208 overlap_lo=25329 overlap_hi=30783 calls=265 ahead=264 v3d=300000000 attention=33135 gate=24482 gate_async=19191 gate_lo=19191 gate_hi=19191 gate_jobs=24
+TOKEN 6 80337 4133265c 66335 4131f581 6375243
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30668 embed=273 cpu=0 prep=17784 wait=214848 collect=14756 gpu_lo=259594 gpu_hi=265163 overlap_lo=25353 overlap_hi=30822 calls=265 ahead=264 v3d=300000000 attention=34436 gate=24482 gate_async=19186 gate_lo=19186 gate_hi=19186 gate_jobs=24
+TOKEN 7 306 4180357c 43952 4140decd 6728572
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30792 embed=399 cpu=0 prep=17813 wait=214592 collect=14760 gpu_lo=259140 gpu_hi=264894 overlap_lo=25175 overlap_hi=30839 calls=265 ahead=264 v3d=300000000 attention=35702 gate=24454 gate_async=19166 gate_lo=19166 gate_hi=19166 gate_jobs=24
+TOKEN 8 16142 413d6d4b 1642 4136837f 7083060
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4598000 decode_us=2485060 total_us=7083060 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62142 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4598000 decode_us=2485060 total_us=7083060 wall_first_us=4598610 wall_us=7089362 tok_s=2.81683 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7089362
+KVROUTE G
+TRIAL tag=g2.2G input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62571 embed=16899 cpu=0 prep=359082 wait=2447801 collect=323490 gpu_lo=3005967 gpu_hi=3006052 overlap_lo=46330 overlap_hi=46330 calls=505 ahead=503 v3d=300000000 attention=511165 gate=670247 gate_async=511377 gate_lo=511377 gate_hi=511377 gate_jobs=48
+TOKEN 1 56478 4159a43e 53342 412750c0 4599354
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31438 embed=987 cpu=0 prep=17814 wait=215064 collect=14767 gpu_lo=259847 gpu_hi=265393 overlap_lo=25425 overlap_hi=30882 calls=265 ahead=264 v3d=300000000 attention=37126 gate=24448 gate_async=19156 gate_lo=19156 gate_hi=19156 gate_jobs=24
+TOKEN 2 3494 416a568e 15461 4163f8e3 4956406
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31025 embed=652 cpu=0 prep=17796 wait=214788 collect=14746 gpu_lo=259481 gpu_hi=265043 overlap_lo=25333 overlap_hi=30800 calls=265 ahead=264 v3d=300000000 attention=38400 gate=24443 gate_async=19153 gate_lo=19153 gate_hi=19153 gate_jobs=24
+TOKEN 3 59833 419c5dd4 87501 415538f6 5313986
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31102 embed=721 cpu=0 prep=17773 wait=214791 collect=14772 gpu_lo=259572 gpu_hi=265104 overlap_lo=25386 overlap_hi=30846 calls=265 ahead=264 v3d=300000000 attention=39668 gate=24469 gate_async=19179 gate_lo=19179 gate_hi=19179 gate_jobs=24
+TOKEN 4 302 415abc81 311 4148105d 5672963
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31520 embed=1133 cpu=0 prep=17724 wait=214999 collect=14755 gpu_lo=259538 gpu_hi=265295 overlap_lo=25155 overlap_hi=30820 calls=265 ahead=264 v3d=300000000 attention=31581 gate=24474 gate_async=19181 gate_lo=19181 gate_hi=19181 gate_jobs=24
+TOKEN 5 275 419cb98a 49463 411cad67 6024377
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30870 embed=459 cpu=0 prep=17801 wait=214603 collect=14759 gpu_lo=259393 gpu_hi=264953 overlap_lo=25395 overlap_hi=30860 calls=265 ahead=264 v3d=300000000 attention=33145 gate=24470 gate_async=19181 gate_lo=19181 gate_hi=19181 gate_jobs=24
+TOKEN 6 80337 4133265c 66335 4131f581 6376432
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30602 embed=272 cpu=0 prep=17798 wait=215006 collect=14761 gpu_lo=259532 gpu_hi=265260 overlap_lo=25136 overlap_hi=30776 calls=265 ahead=264 v3d=300000000 attention=34424 gate=24482 gate_async=19191 gate_lo=19191 gate_hi=19191 gate_jobs=24
+TOKEN 7 306 4180357c 43952 4140decd 6729896
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30815 embed=400 cpu=0 prep=17809 wait=215040 collect=14740 gpu_lo=259819 gpu_hi=265387 overlap_lo=25377 overlap_hi=30863 calls=265 ahead=264 v3d=300000000 attention=35687 gate=24481 gate_async=19190 gate_lo=19190 gate_hi=19190 gate_jobs=24
+TOKEN 8 16142 413d6d4b 1642 4136837f 7084900
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4599354 decode_us=2485546 total_us=7084900 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=61604 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4599354 decode_us=2485546 total_us=7084900 wall_first_us=4600109 wall_us=7091018 tok_s=2.81628 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7091018
+KVROUTE F
+TRIAL tag=g2.2F input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62633 embed=16903 cpu=0 prep=359196 wait=2297400 collect=323796 gpu_lo=2991434 gpu_hi=3005980 overlap_lo=46382 overlap_hi=46382 calls=505 ahead=503 v3d=300000000 attention=511093 gate=820576 gate_async=661660 gate_lo=647159 gate_hi=661626 gate_jobs=48
+TOKEN 1 56478 4159a43e 53342 412750c0 4599661
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31405 embed=984 cpu=0 prep=17781 wait=208971 collect=14768 gpu_lo=259202 gpu_hi=264953 overlap_lo=25215 overlap_hi=30880 calls=265 ahead=264 v3d=300000000 attention=37132 gate=30087 gate_async=24800 gate_lo=24800 gate_hi=24800 gate_jobs=24
+TOKEN 2 3494 416a568e 15461 4163f8e3 4956218
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31094 embed=653 cpu=0 prep=17790 wait=209038 collect=14761 gpu_lo=259437 gpu_hi=264983 overlap_lo=25410 overlap_hi=30878 calls=265 ahead=264 v3d=300000000 attention=38378 gate=30067 gate_async=24778 gate_lo=24778 gate_hi=24778 gate_jobs=24
+TOKEN 3 59833 419c5dd4 87501 415538f6 5313715
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31210 embed=720 cpu=0 prep=17774 wait=209053 collect=14764 gpu_lo=259527 gpu_hi=265089 overlap_lo=25469 overlap_hi=30943 calls=265 ahead=264 v3d=300000000 attention=39681 gate=30076 gate_async=24787 gate_lo=24787 gate_hi=24787 gate_jobs=24
+TOKEN 4 302 415abc81 311 4148105d 5672659
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31539 embed=1135 cpu=0 prep=17725 wait=209056 collect=14761 gpu_lo=259427 gpu_hi=264983 overlap_lo=25396 overlap_hi=30867 calls=265 ahead=264 v3d=300000000 attention=31596 gate=30066 gate_async=24774 gate_lo=24774 gate_hi=24774 gate_jobs=24
+TOKEN 5 275 419cb98a 49463 411cad67 6023781
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30950 embed=458 cpu=0 prep=17786 wait=209060 collect=14767 gpu_lo=259352 gpu_hi=265095 overlap_lo=25296 overlap_hi=30946 calls=265 ahead=264 v3d=300000000 attention=33150 gate=30074 gate_async=24787 gate_lo=24787 gate_hi=24787 gate_jobs=24
+TOKEN 6 80337 4133265c 66335 4131f581 6375965
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30723 embed=272 cpu=0 prep=17791 wait=209025 collect=14775 gpu_lo=259280 gpu_hi=265035 overlap_lo=25254 overlap_hi=30916 calls=265 ahead=264 v3d=300000000 attention=34448 gate=30075 gate_async=24788 gate_lo=24788 gate_hi=24788 gate_jobs=24
+TOKEN 7 306 4180357c 43952 4140decd 6729191
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30837 embed=399 cpu=0 prep=17808 wait=209431 collect=14750 gpu_lo=259797 gpu_hi=265370 overlap_lo=25387 overlap_hi=30865 calls=265 ahead=264 v3d=300000000 attention=35713 gate=30068 gate_async=24780 gate_lo=24780 gate_hi=24780 gate_jobs=24
+TOKEN 8 16142 413d6d4b 1642 4136837f 7084181
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4599661 decode_us=2484520 total_us=7084181 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62142 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4599661 decode_us=2484520 total_us=7084181 wall_first_us=4600271 wall_us=7090263 tok_s=2.81745 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7090263
+KVROUTE E
+TRIAL tag=g2.2E input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62701 embed=16920 cpu=0 prep=359114 wait=2950709 collect=323236 gpu_lo=2997640 gpu_hi=2997731 overlap_lo=46436 overlap_hi=46436 calls=505 ahead=503 v3d=300000000 attention=511138 gate=807068
+TOKEN 1 56478 4159a43e 53342 412750c0 5238985
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31439 embed=987 cpu=0 prep=17742 wait=233682 collect=14707 gpu_lo=259384 gpu_hi=264941 overlap_lo=25457 overlap_hi=30924 calls=265 ahead=264 v3d=300000000 attention=37120 gate=26993
+TOKEN 2 3494 416a568e 15461 4163f8e3 5617030
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31131 embed=653 cpu=0 prep=17739 wait=233765 collect=14702 gpu_lo=259289 gpu_hi=265011 overlap_lo=25289 overlap_hi=30934 calls=265 ahead=264 v3d=300000000 attention=38381 gate=26987
+TOKEN 3 59833 419c5dd4 87501 415538f6 5996091
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31187 embed=718 cpu=0 prep=17748 wait=233668 collect=14705 gpu_lo=259369 gpu_hi=264926 overlap_lo=25455 overlap_hi=30923 calls=265 ahead=264 v3d=300000000 attention=39662 gate=26999
+TOKEN 4 302 415abc81 311 4148105d 6376397
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31588 embed=1133 cpu=0 prep=17667 wait=234103 collect=14697 gpu_lo=259803 gpu_hi=265351 overlap_lo=25466 overlap_hi=30936 calls=265 ahead=264 v3d=300000000 attention=31614 gate=26997
+TOKEN 5 275 419cb98a 49463 411cad67 6749407
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30894 embed=457 cpu=0 prep=17752 wait=233676 collect=14717 gpu_lo=259351 gpu_hi=264909 overlap_lo=25427 overlap_hi=30898 calls=265 ahead=264 v3d=300000000 attention=33115 gate=26994
+TOKEN 6 80337 4133265c 66335 4131f581 7122906
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30749 embed=273 cpu=0 prep=17752 wait=233912 collect=14698 gpu_lo=259425 gpu_hi=265175 overlap_lo=25283 overlap_hi=30937 calls=265 ahead=264 v3d=300000000 attention=34436 gate=27001
+TOKEN 7 306 4180357c 43952 4140decd 7497840
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30860 embed=400 cpu=0 prep=17747 wait=233493 collect=14699 gpu_lo=259191 gpu_hi=264741 overlap_lo=25466 overlap_hi=30931 calls=265 ahead=264 v3d=300000000 attention=35690 gate=26991
+TOKEN 8 16142 413d6d4b 1642 4136837f 7873719
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5238985 decode_us=2634734 total_us=7873719 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62142 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5238985 decode_us=2634734 total_us=7873719 wall_first_us=5239698 wall_us=7880065 tok_s=2.65681 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7880065
+KVROUTE D
+TRIAL tag=g2.2D input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62565 embed=16916 cpu=0 prep=359364 wait=2950704 collect=323264 gpu_lo=2997479 gpu_hi=2997564 overlap_lo=46310 overlap_hi=46310 calls=505 ahead=503 v3d=300000000 attention=511198 gate=493054
+TOKEN 1 56478 4159a43e 53342 412750c0 4925268
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31344 embed=987 cpu=0 prep=17767 wait=234105 collect=14708 gpu_lo=259488 gpu_hi=265227 overlap_lo=25163 overlap_hi=30815 calls=265 ahead=264 v3d=300000000 attention=37157 gate=17604
+TOKEN 2 3494 416a568e 15461 4163f8e3 5294314
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31042 embed=651 cpu=0 prep=17763 wait=233975 collect=14704 gpu_lo=259388 gpu_hi=265134 overlap_lo=25193 overlap_hi=30855 calls=265 ahead=264 v3d=300000000 attention=38406 gate=17602
+TOKEN 3 59833 419c5dd4 87501 415538f6 5664169
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31110 embed=718 cpu=0 prep=17771 wait=233990 collect=14708 gpu_lo=259624 gpu_hi=265185 overlap_lo=25389 overlap_hi=30867 calls=265 ahead=264 v3d=300000000 attention=39667 gate=17600
+TOKEN 4 302 415abc81 311 4148105d 6035388
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31498 embed=1132 cpu=0 prep=17720 wait=233910 collect=14703 gpu_lo=259512 gpu_hi=265062 overlap_lo=25368 overlap_hi=30831 calls=265 ahead=264 v3d=300000000 attention=31612 gate=17584
+TOKEN 5 275 419cb98a 49463 411cad67 6398758
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30858 embed=457 cpu=0 prep=17755 wait=233673 collect=14700 gpu_lo=259280 gpu_hi=264844 overlap_lo=25390 overlap_hi=30868 calls=265 ahead=264 v3d=300000000 attention=33173 gate=17605
+TOKEN 6 80337 4133265c 66335 4131f581 6762931
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30690 embed=271 cpu=0 prep=17783 wait=233580 collect=14715 gpu_lo=259048 gpu_hi=264799 overlap_lo=25240 overlap_hi=30890 calls=265 ahead=264 v3d=300000000 attention=34444 gate=17600
+TOKEN 7 306 4180357c 43952 4140decd 7128119
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30730 embed=402 cpu=0 prep=17765 wait=233793 collect=14704 gpu_lo=259352 gpu_hi=264911 overlap_lo=25326 overlap_hi=30796 calls=265 ahead=264 v3d=300000000 attention=35706 gate=17602
+TOKEN 8 16142 413d6d4b 1642 4136837f 7494788
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4925268 decode_us=2569520 total_us=7494788 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62679 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4925268 decode_us=2569520 total_us=7494788 wall_first_us=4925958 wall_us=7500893 tok_s=2.72424 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7500893
+KVROUTE C
+TRIAL tag=g2.2C input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62609 embed=16914 cpu=0 prep=359188 wait=2951165 collect=323261 gpu_lo=2998017 gpu_hi=2998098 overlap_lo=46343 overlap_hi=46343 calls=505 ahead=503 v3d=300000000 attention=511101 gate=528804
+TOKEN 1 56478 4159a43e 53342 412750c0 4961017
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31407 embed=987 cpu=0 prep=17748 wait=233988 collect=14716 gpu_lo=259473 gpu_hi=265219 overlap_lo=25225 overlap_hi=30885 calls=265 ahead=264 v3d=300000000 attention=37094 gate=18722
+TOKEN 2 3494 416a568e 15461 4163f8e3 5331037
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31020 embed=654 cpu=0 prep=17729 wait=233742 collect=14708 gpu_lo=259373 gpu_hi=264921 overlap_lo=25385 overlap_hi=30848 calls=265 ahead=264 v3d=300000000 attention=38353 gate=18719
+TOKEN 3 59833 419c5dd4 87501 415538f6 5701666
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31114 embed=720 cpu=0 prep=17742 wait=233709 collect=14703 gpu_lo=259356 gpu_hi=264895 overlap_lo=25407 overlap_hi=30869 calls=265 ahead=264 v3d=300000000 attention=39675 gate=18719
+TOKEN 4 302 415abc81 311 4148105d 6073687
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31556 embed=1133 cpu=0 prep=17694 wait=233938 collect=14699 gpu_lo=259594 gpu_hi=265147 overlap_lo=25433 overlap_hi=30895 calls=265 ahead=264 v3d=300000000 attention=31587 gate=18728
+TOKEN 5 275 419cb98a 49463 411cad67 6438186
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30838 embed=457 cpu=0 prep=17756 wait=233699 collect=14708 gpu_lo=259329 gpu_hi=264872 overlap_lo=25395 overlap_hi=30851 calls=265 ahead=264 v3d=300000000 attention=33122 gate=18716
+TOKEN 6 80337 4133265c 66335 4131f581 6803364
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30706 embed=272 cpu=0 prep=17743 wait=233901 collect=14723 gpu_lo=259578 gpu_hi=265114 overlap_lo=25431 overlap_hi=30891 calls=265 ahead=264 v3d=300000000 attention=34426 gate=18716
+TOKEN 7 306 4180357c 43952 4140decd 7169919
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30830 embed=399 cpu=0 prep=17750 wait=233767 collect=14717 gpu_lo=259229 gpu_hi=264984 overlap_lo=25237 overlap_hi=30900 calls=265 ahead=264 v3d=300000000 attention=35679 gate=18716
+TOKEN 8 16142 413d6d4b 1642 4136837f 7537716
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=4961017 decode_us=2576699 total_us=7537716 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62679 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=4961017 decode_us=2576699 total_us=7537716 wall_first_us=4961658 wall_us=7543733 tok_s=2.71665 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7543733
+KVROUTE B
+TRIAL tag=g2.2B input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62663 embed=16928 cpu=0 prep=359282 wait=2951036 collect=323247 gpu_lo=2997937 gpu_hi=2998019 overlap_lo=46392 overlap_hi=46392 calls=505 ahead=503 v3d=300000000 attention=511074 gate=633108
+TOKEN 1 56478 4159a43e 53342 412750c0 5065281
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31395 embed=986 cpu=0 prep=17728 wait=233908 collect=14709 gpu_lo=259525 gpu_hi=265067 overlap_lo=25382 overlap_hi=30844 calls=265 ahead=264 v3d=300000000 attention=37096 gate=22549
+TOKEN 2 3494 416a568e 15461 4163f8e3 5438980
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31061 embed=652 cpu=0 prep=17714 wait=234047 collect=14703 gpu_lo=259506 gpu_hi=265252 overlap_lo=25234 overlap_hi=30882 calls=265 ahead=264 v3d=300000000 attention=38368 gate=22550
+TOKEN 3 59833 419c5dd4 87501 415538f6 5813797
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31171 embed=718 cpu=0 prep=17711 wait=233844 collect=14704 gpu_lo=259507 gpu_hi=265067 overlap_lo=25453 overlap_hi=30923 calls=265 ahead=264 v3d=300000000 attention=39676 gate=22549
+TOKEN 4 302 415abc81 311 4148105d 6189827
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31587 embed=1130 cpu=0 prep=17676 wait=233582 collect=14708 gpu_lo=259253 gpu_hi=264817 overlap_lo=25435 overlap_hi=30915 calls=265 ahead=264 v3d=300000000 attention=31610 gate=22547
+TOKEN 5 275 419cb98a 49463 411cad67 6557850
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30898 embed=458 cpu=0 prep=17718 wait=234031 collect=14694 gpu_lo=259668 gpu_hi=265233 overlap_lo=25422 overlap_hi=30901 calls=265 ahead=264 v3d=300000000 attention=33140 gate=22554
+TOKEN 6 80337 4133265c 66335 4131f581 6927224
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30668 embed=272 cpu=0 prep=17730 wait=233927 collect=14703 gpu_lo=259567 gpu_hi=265105 overlap_lo=25387 overlap_hi=30856 calls=265 ahead=264 v3d=300000000 attention=34419 gate=22554
+TOKEN 7 306 4180357c 43952 4140decd 7297568
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30811 embed=399 cpu=0 prep=17717 wait=233921 collect=14713 gpu_lo=259527 gpu_hi=265094 overlap_lo=25388 overlap_hi=30862 calls=265 ahead=264 v3d=300000000 attention=35694 gate=22544
+TOKEN 8 16142 413d6d4b 1642 4136837f 7669358
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5065281 decode_us=2604077 total_us=7669358 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62679 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5065281 decode_us=2604077 total_us=7669358 wall_first_us=5065915 wall_us=7675362 tok_s=2.68809 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7675362
+KVROUTE A
+TRIAL tag=g2.2A input=28 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 56478 3494 59833 311 275 1714 101185 31458 5234 275 48495 2023 896 315 24374 2477 278 3606 41228 7953 12191 70485 8078 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 28 6
+LAYER 28 12
+LAYER 28 18
+LAYER 28 24
+PROFILE Y 1 frames=505 unpack=62566 embed=16915 cpu=0 prep=359128 wait=2950975 collect=323281 gpu_lo=2997739 gpu_hi=2997839 overlap_lo=46293 overlap_hi=46293 calls=505 ahead=503 v3d=300000000 attention=511168 gate=674093
+TOKEN 1 56478 4159a43e 53342 412750c0 5106332
+PIECE 1 56478 e699b4e3828ce3819f
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+PROFILE Y 2 frames=265 unpack=31358 embed=987 cpu=0 prep=17703 wait=233757 collect=14703 gpu_lo=259342 gpu_hi=264896 overlap_lo=25370 overlap_hi=30834 calls=265 ahead=264 v3d=300000000 attention=37127 gate=23909
+TOKEN 2 3494 416a568e 15461 4163f8e3 5481246
+PIECE 2 3494 e697a5e381ae
+LAYER 30 6
+LAYER 30 12
+LAYER 30 18
+LAYER 30 24
+PROFILE Y 3 frames=265 unpack=31047 embed=652 cpu=0 prep=17711 wait=233906 collect=14699 gpu_lo=259538 gpu_hi=265091 overlap_lo=25410 overlap_hi=30870 calls=265 ahead=264 v3d=300000000 attention=38361 gate=23912
+TOKEN 3 59833 419c5dd4 87501 415538f6 5857240
+PIECE 3 59833 e6b5b7e8beba
+LAYER 31 6
+LAYER 31 12
+LAYER 31 18
+LAYER 31 24
+PROFILE Y 4 frames=265 unpack=31146 embed=720 cpu=0 prep=17738 wait=233800 collect=14696 gpu_lo=259258 gpu_hi=265012 overlap_lo=25231 overlap_hi=30891 calls=265 ahead=264 v3d=300000000 attention=39663 gate=23914
+TOKEN 4 302 415abc81 311 4148105d 6234539
+PIECE 4 302 e381af
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+PROFILE Y 5 frames=265 unpack=31469 embed=1131 cpu=0 prep=17667 wait=233959 collect=14716 gpu_lo=259524 gpu_hi=265084 overlap_lo=25329 overlap_hi=30800 calls=265 ahead=264 v3d=300000000 attention=31593 gate=23911
+TOKEN 5 275 419cb98a 49463 411cad67 6604150
+PIECE 5 275 e38081
+LAYER 33 6
+LAYER 33 12
+LAYER 33 18
+LAYER 33 24
+PROFILE Y 6 frames=265 unpack=30815 embed=458 cpu=0 prep=17721 wait=234045 collect=14700 gpu_lo=259450 gpu_hi=265199 overlap_lo=25175 overlap_hi=30831 calls=265 ahead=264 v3d=300000000 attention=33155 gate=23914
+TOKEN 6 80337 4133265c 66335 4131f581 6974846
+PIECE 6 80337 e5a4aae999bde381aee58589
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+PROFILE Y 7 frames=265 unpack=30660 embed=273 cpu=0 prep=17704 wait=233915 collect=14706 gpu_lo=259536 gpu_hi=265090 overlap_lo=25387 overlap_hi=30855 calls=265 ahead=264 v3d=300000000 attention=34416 gate=23914
+TOKEN 7 306 4180357c 43952 4140decd 7346539
+PIECE 7 306 e3818c
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+PROFILE Y 8 frames=265 unpack=30808 embed=400 cpu=0 prep=17716 wait=233959 collect=14721 gpu_lo=259615 gpu_hi=265158 overlap_lo=25416 overlap_hi=30888 calls=265 ahead=264 v3d=300000000 attention=35694 gate=23917
+TOKEN 8 16142 413d6d4b 1642 4136837f 7719696
+PIECE 8 16142 e9998de3828a
+TEXT 晴れた日の海辺は、太陽の光が降り
+STATS tokens=8 eos=0 first_us=5106332 decode_us=2613364 total_us=7719696 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=62142 flags=0 sd_mode=0 load_us=1721874
+[done]
+RESULT tokens=8 first_us=5106332 decode_us=2613364 total_us=7719696 wall_first_us=5106959 wall_us=7725793 tok_s=2.67854 text="晴れた日の海辺は、太陽の光が降り"
+SUMMARY input=28 reused=0 outputs=8 wall_us=7725793
+source=ram image_crc=9a0972ac model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1713307 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestAttentionStudyBoard (175.13s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	175.395s

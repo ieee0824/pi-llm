@@ -1,0 +1,42 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=s4-256 image=322a90be mode=dev
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=322a90be model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVFAST end=1537 n=1 rep=0 case=0 timed=1 us=45385 put=902 zero=45 poll=78 qk=14159 sm=9396 pv=20663 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=1 timed=1 us=37268 put=848 zero=39 poll=48 qk=14078 sm=4049 pv=18104 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=2 timed=1 us=42302 put=259 zero=11 poll=16 qk=20693 sm=3661 pv=17659 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=3 timed=1 us=42555 put=301 zero=11 poll=14 qk=20542 sm=3639 pv=18045 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=4 timed=1 us=39103 put=304 zero=15 poll=12 qk=17147 sm=3691 pv=17930 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=5 timed=1 us=38172 put=244 zero=11 poll=13 qk=16694 sm=3635 pv=17572 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=6 timed=1 us=45014 put=250 zero=11 poll=14 qk=20857 sm=3710 pv=20169 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=7 timed=1 us=46331 put=249 zero=10 poll=14 qk=16441 sm=3954 pv=25660 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=7 timed=1 us=45333 put=239 zero=11 poll=13 qk=16228 sm=3774 pv=25066 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=6 timed=1 us=44087 put=287 zero=12 poll=15 qk=20195 sm=3617 pv=19959 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=5 timed=1 us=38138 put=243 zero=11 poll=10 qk=16729 sm=3644 pv=17499 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=4 timed=1 us=38412 put=247 zero=11 poll=11 qk=16662 sm=3687 pv=17792 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=3 timed=1 us=42124 put=250 zero=11 poll=15 qk=20622 sm=3584 pv=17640 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=2 timed=1 us=42144 put=247 zero=11 poll=12 qk=20325 sm=3675 pv=17872 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=1 timed=1 us=35563 put=266 zero=11 poll=12 qk=13983 sm=3614 pv=17676 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=0 timed=1 us=42695 put=238 zero=12 poll=14 qk=13785 sm=9102 pv=19541 crc=2939433867
+KVFAST end=1537 n=16 rep=0 case=0 timed=1 us=589177 put=4293 zero=289 poll=86 qk=215030 sm=148129 pv=221236 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=1 timed=1 us=500103 put=4562 zero=204 poll=64 qk=214268 sm=59104 pv=221794 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=2 timed=1 us=526693 put=6276 zero=1284 poll=58 qk=224138 sm=61903 pv=233026 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=3 timed=1 us=514084 put=3812 zero=216 poll=31 qk=210594 sm=58361 pv=241061 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=4 timed=1 us=524895 put=3792 zero=182 poll=31 qk=243249 sm=58401 pv=219216 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=5 timed=1 us=551600 put=3881 zero=180 poll=47 qk=245117 sm=59656 pv=242712 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=6 timed=1 us=552746 put=3824 zero=182 poll=37 qk=245945 sm=58415 pv=244338 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=7 timed=1 us=660456 put=3898 zero=182 poll=28 qk=241133 sm=57907 pv=357302 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=7 timed=1 us=660882 put=3892 zero=182 poll=35 qk=240509 sm=58067 pv=358192 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=6 timed=1 us=550758 put=3876 zero=182 poll=34 qk=244236 sm=58252 pv=244172 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=5 timed=1 us=543771 put=3866 zero=179 poll=33 qk=241814 sm=58340 pv=239532 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=4 timed=1 us=522912 put=3971 zero=185 poll=31 qk=242464 sm=58345 pv=217912 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=3 timed=1 us=512997 put=3790 zero=180 poll=32 qk=210766 sm=58418 pv=239806 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=2 timed=1 us=490622 put=3868 zero=181 poll=29 qk=210169 sm=58358 pv=218012 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=1 timed=1 us=495473 put=3911 zero=179 poll=31 qk=213190 sm=58491 pv=219665 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=0 timed=1 us=587705 put=3709 zero=207 poll=42 qk=214902 sm=147697 pv=221141 crc=1892348635
+[done]
+--- PASS: TestAttentionStudyQEMU (14.16s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	14.413s
