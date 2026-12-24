@@ -15,11 +15,12 @@ import (
 // escaped as four characters. Other records are considerably smaller.
 const saraLineLimit = 2048*24*4 + 128
 
-func saraReadLine(r *bufio.Reader) (string, error) {
+func saraReadLine(r *bufio.Reader) (string, error) { return readRecord(r, saraLineLimit) }
+func readRecord(r *bufio.Reader, limit int) (string, error) {
 	var b strings.Builder
 	for {
 		part, err := r.ReadSlice('\n')
-		if b.Len()+len(part) > saraLineLimit {
+		if b.Len()+len(part) > limit {
 			return "", fmt.Errorf("overlong Sarashina record")
 		}
 		b.Write(part)
@@ -54,6 +55,7 @@ func saraTerminal(s string) string {
 }
 
 type saraPieces struct {
+	window  saraWindow
 	count   int
 	buf     []byte
 	emitted int
@@ -89,16 +91,16 @@ func (p *saraPieces) accept(w io.Writer, fields []string, ids []int) error {
 		return fmt.Errorf("piece/token mismatch")
 	}
 	id, encoded := ids[p.count], fields[3]
-	if id == 2 {
+	if p.window.eos(id) {
 		if encoded != "-" {
 			return fmt.Errorf("nonempty EOS piece")
 		}
 	} else {
-		if len(encoded) == 0 || len(encoded) > 2*24 {
+		if len(encoded) == 0 || len(encoded) > 2*p.window.pieceLimit() {
 			return fmt.Errorf("bad piece size")
 		}
 		raw, err := hex.DecodeString(encoded)
-		if err != nil || (id >= 15 && id < 271 && (len(raw) != 1 || int(raw[0]) != id-15)) {
+		if err != nil || (p.window != qwen4096 && id >= 15 && id < 271 && (len(raw) != 1 || int(raw[0]) != id-15)) {
 			return fmt.Errorf("bad tokenizer piece for ID %d", id)
 		}
 		p.buf = append(p.buf, raw...)

@@ -1,0 +1,246 @@
+Macで4モデルに同じ3問を送った結果
+
+回答の空白や改行を含む原文はモデル別のJSONに保存。ここでは各行の末尾の空白を省いた。
+
+
+【問1】
+x86 asmで'Hello World!'を出力するプログラムを書いて
+
+─ Sarashina2.2-0.5B-Instruct-v0.1（入力 19、生成 256、上限）
+
+x86アセンブリ言語で`Hello World!`を出力するプログラムを書くには、まずアセンブリ言語の基本的な構文と命令を理解する必要があります。x86アーキテクチャでは、`mov`命令を使って変数に値を代入し、`call`命令で関数を呼び出すことでプログラムを実行します。
+
+以下に、`mov`命令を使って変数に`'Hello World!'`を代入し、`call`命令で関数を呼び出す基本的なプログラムを示します。このプログラムは、`printf`関数を使って文字列を出力します。
+
+```assembly
+; レジスタ設定
+mov rax, 1  ; 関数呼び出しの引数として1をロード
+mov rdi, "Hello World!"  ; 出力する文字列をロード
+
+; 関数呼び出し
+call print_message  ; printf関数を呼び出し
+
+; レジスタをリセット
+mov rax, 0  ; レジスタをリセット（必要に応じて）
+
+; 終了ステータスを出力
+mov rdi, 0  ; 終了ステータスをロード
+mov rsi, 0  ; レジスタをリセット（必要に応じて）
+syscall  ; システムコール（終了）
+```
+
+─ Sarashina2.2-1B-Instruct-v0.1（入力 19、生成 256、上限）
+
+x86アーキテクチャで'Hello World!'を出力するプログラムをアセンブリ言語で書くには、まず基本的な命令セットとメモリ操作を理解する必要があります。以下に、シンプルな'Hello World!'プログラムの例を示します。このプログラムは、スタックを使って変数を管理し、出力文字列をメモリに格納して表示します。
+
+```assembly
+; プログラムの開始点
+org 100h  ; プログラムの開始アドレスを100hに設定
+
+; グローバル変数の宣言
+mov ebx, 10 ; 文字数（Hello World!の文字数）
+mov edi, 6 ; 出力先アドレス（文字列の終端）
+
+; 文字列をメモリに格納
+mov esi, 'H' ; 'H'をメモリに格納
+loop_string:
+    mov al, [esi]
+    out dx, al  ; 文字を出力
+    inc esi
+    loop loop_string
+
+; 文字列の終端を示すフラグを設定
+mov al, 0Dh  ; ラインフィード（改行）
+mov eax, 4   ; システムコール番号（Write）
+int
+
+─ Qwen2.5-Coder-0.5B-Instruct（入力 45、生成 175、EOS）
+
+以下のC言語のプログラムを示します：
+
+```c
+#include <stdio.h>
+
+int main() {
+    printf("Hello World!\n");
+    return 0;
+}
+```
+
+このプログラムは、`printf`関数を使用して、"Hello World!"を出力します。`printf`関数は、指定された文字列を表示するための関数です。`main`関数は、プログラムの始まりを表す関数です。
+
+要実行プログラム，以下のようにコンパイルして、リンクします：
+
+```sh
+gcc -o hello hello.c
+```
+
+コンパイルしたファイルを実行します：
+
+```sh
+./hello
+```
+
+出力結果は以下の通りです：
+
+```
+Hello World!
+```
+
+このプログラムは、C言語の基本的な基本的な機能を示しています。
+
+─ Qwen2.5-Coder-1.5B-Instruct（入力 45、生成 256、上限）
+
+x86アセンブラで'Hello World!'を出力するプログラムを以下に示します。このプログラムは、コンパイルして実行する必要があります。
+
+```assembly
+section .data
+    msg db 'Hello World!', 0xa
+
+section .text
+    global _start
+
+_start:
+    ; 出力先のディスクリプタを設定
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, msg
+    mov edx, 13
+    int 0x80
+
+    ; 終了コードを設定
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80
+```
+
+### 解释
+
+1. **.dataセクション**:
+    - `msg db 'Hello World!', 0xa`:
+        - `db`はデータディスクリプタを指定します。
+        - `'Hello World!'`は文字列を指定します。
+        - `0xa`はASCIIコードの换行コードです。
+
+2. **.textセクション**:
+    - `global _start`:
+        - `_start`はプログラムの起点です。
+    - `_start`:
+
+
+【問2】
+Linux x86 32bit NASMで、int 0x80とsys_writeを使ってHello World!を表示してください。説明不要。コードのみ出力してください。
+
+─ Sarashina2.2-0.5B-Instruct-v0.1（入力 40、生成 256、上限）
+
+```nasm
+section .text
+    global _start
+
+_start:
+    ; ここにプログラムのエントリーポイントがあります。
+    int 0x80  # システムコール（int 0x80はシステムコール番号80に対応）
+    sys_write  # sys_writeシステムコールを呼び出す
+
+    ; ここでは単にHello World!を表示するだけですので、特にコメントは入れません。
+    ; 実際のアプリケーションでは、このコードに適切なデータやロジックを追加してください。
+
+    ; 終了処理
+    mov eax, 13   # システムコール終了コード（通常は0x00000001）
+    int 0x80   # システムコールを再度呼び出す
+
+    ; メモリを解放
+    mov eax, 0x90   # メモリマップファイル（ファイルディスクリプタ0）の解放
+    int 0x80   # システムコールを再度呼び出す
+
+    ; クリーンアップ
+    mov eax, 0x0f   # 終了ステータス（通常は0）
+    int 0x80
+
+─ Sarashina2.2-1B-Instruct-v0.1（入力 40、生成 256、上限）
+
+```nasm
+アセンブリコード:
+global _start
+
+section .data
+    message: db "Hello, World!", 10, 10
+
+section .text
+_start:
+    ; sys_writeシステムコールを使ってファイルディスクリプタにデータを書き込む
+    mov eax, 0x80  ; int 0x80 (sys_write)
+    mov ebx, 1    ; ファイルディスクリプタ (stdout, 通常0)
+    mov ecx, 0    ; 書き込むバッファ (message)
+    mov edx, 0x01 ; 書き込むデータ長 (len)
+    mov esi, message ; 書き込むバッファのアドレス
+
+    int 0x80       ; sys_writeシステムコールを呼び出し
+
+    ; システムコールが成功した場合、プロンプトを表示
+    mov eax, 1    ; sys_write成功時のシステムコール番号
+    mov ebx, 0    ; 引数なし
+    int 0x80       ; システムコールを再度呼び出し
+
+    ; 終了コード0でプログラムを終了
+    mov
+
+─ Qwen2.5-Coder-0.5B-Instruct（入力 69、生成 78、EOS）
+
+```
+mov eax, 0x80
+mov ebx, 0x1
+mov ecx, 0x1
+mov edx, 0x1
+int 0x80
+```
+
+このコードは、Linux x86 32bitのNASMで、int 0x80とsys_writeを使ってHello World!を表示します。
+
+─ Qwen2.5-Coder-1.5B-Instruct（入力 69、生成 143、EOS）
+
+```
+section .data
+    msg db 'Hello World!', 0xa
+
+section .text
+    global _start
+
+_start:
+    ; 调用sys_write
+    mov eax, 4
+    mov ebx, 1  ; 文件描述符 1 表示标准输出
+    mov ecx, msg  ; 指向字符串的指针
+    mov edx, 13  ; 字符串长度
+    int 0x80
+
+    ; 调用sys_exit
+    mov eax, 1
+    xor ebx, ebx  ; 状态码 0 表示成功
+    int 0x80
+```
+
+
+【問3】
+mov eax, 10
+mov ebx, 20
+add eax, ebx
+mov ebx, 5
+sub eax, ebx
+以上を実行した後のeaxの値はいくつですか？数字のみ回答してください。
+
+─ Sarashina2.2-0.5B-Instruct-v0.1（入力 59、生成 2、EOS）
+
+15
+
+─ Sarashina2.2-1B-Instruct-v0.1（入力 59、生成 40、EOS）
+
+以上を実行した後のeaxの値は、最初にmovで10を加算し、次にsubでさらに5を引いた結果、最終的なeaxの値は15になります。したがって、答えは15です。
+
+─ Qwen2.5-Coder-0.5B-Instruct（入力 79、生成 2、EOS）
+
+10
+
+─ Qwen2.5-Coder-1.5B-Instruct（入力 79、生成 2、EOS）
+
+15

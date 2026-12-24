@@ -1,0 +1,12 @@
+calibration=12+20 elapsed=15.45623925s
+variant=C elapsed=19.132307083s crc=be34a60c sha256=a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf
+C: KL 0.036085 NLL 1.644132 top1 102/111
+variant=D elapsed=25.748983s crc=23c569e7 sha256=841da175c31fd30f13db4b711da3e6e38e4f4fd8fd9ebf3d937b45ffaa37c878
+D: KL 0.040080 NLL 1.692855 top1 103/111
+variant=E elapsed=35.158154s crc=d0618dec sha256=ef6905be7256ebbfea87c884581256a90eebae267537aa230f61fe9970053c8b
+E: KL 0.037513 NLL 1.655186 top1 102/111
+selection fixed: E eligible=false
+check BF16: KL 0.000000 NLL 1.801928 top1 174/174
+check C: KL 0.040572 NLL 1.772469 top1 162/174
+check E: KL 0.034144 NLL 1.805861 top1 161/174
+selected: C

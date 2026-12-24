@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
+const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED]]] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
 
 // The optimized image uses the same tokenizer and lengths as K8V7.
 // The flag identifies a local build, not a new device protocol.
@@ -22,6 +22,16 @@ func devWindow(args []string) ([]string, saraWindow, bool, error) {
 		return nil, saraBase, false, err
 	}
 	rest, long, err := takeDevFlag(rest, "--kv2048")
+	if err != nil {
+		return nil, saraBase, false, err
+	}
+	rest, qw, err := takeDevFlag(rest, "--qwen")
+	if qw {
+		if long || fast {
+			return nil, saraBase, false, fmt.Errorf("choose either --qwen or K8V7")
+		}
+		return rest, qwen4096, false, err
+	}
 	if long || fast {
 		return rest, saraKV2048, fast, err
 	}
@@ -73,6 +83,9 @@ func (s saraWindow) chatOptions(args []string) (devChatOptions, error) {
 	if o.delta && !o.ram {
 		return devChatOptions{}, fmt.Errorf("--delta requires --ram")
 	}
+	if o.delta && s == qwen4096 {
+		return devChatOptions{}, fmt.Errorf("--qwen cannot use Sarashina SD deltas")
+	}
 	if o.delta && s == saraKV2048 {
 		return devChatOptions{}, fmt.Errorf("K8V7 uses the original SD model and cannot be combined with --delta")
 	}
@@ -91,6 +104,9 @@ func (o devChatOptions) updateArgs(action string) []string {
 		return []string{"status"}
 	}
 	args := []string{action, "--if-changed"}
+	if o.window == qwen4096 {
+		return append(args, "--qwen")
+	}
 	if o.window == saraKV2048 {
 		path := devKVKernelPath
 		if o.fast {
@@ -127,6 +143,14 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 	if err != nil {
 		return err
 	}
+	params, cpu, trace, err := window.qwenFlags(params)
+	if err != nil {
+		return err
+	}
+	params, sample, err := window.sampling(params)
+	if err != nil {
+		return err
+	}
 	opts := devChatOptions{window: window}
 	var frame string
 	if args[0] == "ask" {
@@ -159,7 +183,7 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 			session = chatSession()
 		}
 		ask := func(frame string) error {
-			err := access(func(d *device) error { return d.devAskWindow(w, frame, session, window) })
+			err := access(func(d *device) error { return d.devAskEngine(w, sample.apply(frame, w), session, window, cpu, trace) })
 			if opts.keepOpen && chatLinkLost(err) {
 				return chatInterrupted{err}
 			}
@@ -260,6 +284,9 @@ func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, updat
 		c.scanner = bufio.NewScanner(r)
 		c.scanner.Buffer(make([]byte, 4096), 1<<20)
 		fmt.Fprintln(w, "1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。")
+		if c.window == qwen4096 {
+			fmt.Fprintln(w, "Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。")
+		}
 		if c.window == saraKV2048 {
 			fmt.Fprintln(w, "K8V7版を使用します。制御用3トークンを含む入力と生成上限の合計は2,048トークンまでです。")
 		}
@@ -318,10 +345,18 @@ func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, updat
 		}
 		frame, err := c.window.frame(prompt, c.limit)
 		if err != nil {
+			if c.window == qwen4096 {
+				fmt.Fprintln(w, err)
+				continue
+			}
 			fmt.Fprintf(w, "入力は%d,%03dバイト以内のUTF-8で、記号「▁」を含めずに書いてください。\n", c.window.inputBytes()/1000, c.window.inputBytes()%1000)
 			continue
 		}
 		if err = ask(frame); err != nil {
+			if update != nil && errors.Is(err, errQwenNotRunning) {
+				fmt.Fprintln(w, "Qwenが起動していません。/reload でRAMに転送できます。")
+				continue
+			}
 			if update != nil && errors.Is(err, errKVNotRunning) {
 				fmt.Fprintf(w, "%v。質問は送信していません。/reload でRAM版に切り替えた後、再入力してください。\n", errKVNotRunning)
 				continue

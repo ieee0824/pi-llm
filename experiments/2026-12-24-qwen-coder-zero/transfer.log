@@ -1,0 +1,58 @@
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=5164516 resume=0
+kernel 5164516/5164516 100.00% elapsed=6.318s 0.817 MB/s sent=5164516 reused=0
+model bytes=309012032 resume=0
+model 8192000/309012032 2.65% elapsed=10.035s 0.816 MB/s sent=8192000 reused=0
+model 16809984/309012032 5.44% elapsed=20.050s 0.838 MB/s sent=16809984 reused=0
+model 25362432/309012032 8.21% elapsed=30.061s 0.844 MB/s sent=25362432 reused=0
+model 33521664/309012032 10.85% elapsed=40.095s 0.836 MB/s sent=33521664 reused=0
+model 41385984/309012032 13.39% elapsed=50.126s 0.826 MB/s sent=41385984 reused=0
+model 49479680/309012032 16.01% elapsed=60.140s 0.823 MB/s sent=49479680 reused=0
+model 57901056/309012032 18.74% elapsed=70.166s 0.825 MB/s sent=57901056 reused=0
+model 65929216/309012032 21.34% elapsed=80.186s 0.822 MB/s sent=65929216 reused=0
+model 74317824/309012032 24.05% elapsed=90.205s 0.824 MB/s sent=74317824 reused=0
+model 82870272/309012032 26.82% elapsed=100.241s 0.827 MB/s sent=82870272 reused=0
+model 91291648/309012032 29.54% elapsed=110.271s 0.828 MB/s sent=91291648 reused=0
+model 99844096/309012032 32.31% elapsed=120.286s 0.830 MB/s sent=99844096 reused=0
+model 107479040/309012032 34.78% elapsed=130.306s 0.825 MB/s sent=107479040 reused=0
+model 115802112/309012032 37.47% elapsed=140.350s 0.825 MB/s sent=115802112 reused=0
+model 124125184/309012032 40.17% elapsed=150.386s 0.825 MB/s sent=124125184 reused=0
+model 132448256/309012032 42.86% elapsed=160.400s 0.826 MB/s sent=132448256 reused=0
+model 140705792/309012032 45.53% elapsed=170.404s 0.826 MB/s sent=140705792 reused=0
+model 149094400/309012032 48.25% elapsed=180.406s 0.826 MB/s sent=149094400 reused=0
+model 157253632/309012032 50.89% elapsed=190.434s 0.826 MB/s sent=157253632 reused=0
+model 165576704/309012032 53.58% elapsed=200.446s 0.826 MB/s sent=165576704 reused=0
+model 173932544/309012032 56.29% elapsed=210.482s 0.826 MB/s sent=173932544 reused=0
+model 182517760/309012032 59.06% elapsed=220.496s 0.828 MB/s sent=182517760 reused=0
+model 190709760/309012032 61.72% elapsed=230.519s 0.827 MB/s sent=190709760 reused=0
+model 198705152/309012032 64.30% elapsed=240.528s 0.826 MB/s sent=198705152 reused=0
+model 207159296/309012032 67.04% elapsed=250.555s 0.827 MB/s sent=207159296 reused=0
+model 215613440/309012032 69.78% elapsed=260.567s 0.827 MB/s sent=215613440 reused=0
+model 223051776/309012032 72.18% elapsed=270.590s 0.824 MB/s sent=223051776 reused=0
+model 231342080/309012032 74.87% elapsed=280.617s 0.824 MB/s sent=231342080 reused=0
+model 239468544/309012032 77.49% elapsed=290.631s 0.824 MB/s sent=239468544 reused=0
+model 247758848/309012032 80.18% elapsed=300.635s 0.824 MB/s sent=247758848 reused=0
+model 256245760/309012032 82.92% elapsed=310.655s 0.825 MB/s sent=256245760 reused=0
+model 264372224/309012032 85.55% elapsed=320.669s 0.824 MB/s sent=264372224 reused=0
+model 272498688/309012032 88.18% elapsed=330.687s 0.824 MB/s sent=272498688 reused=0
+model 280985600/309012032 90.93% elapsed=340.707s 0.825 MB/s sent=280985600 reused=0
+model 288882688/309012032 93.49% elapsed=350.743s 0.824 MB/s sent=288882688 reused=0
+model 297369600/309012032 96.23% elapsed=360.793s 0.824 MB/s sent=297369600 reused=0
+model 305332224/309012032 98.81% elapsed=370.813s 0.823 MB/s sent=305332224 reused=0
+model 309012032/309012032 100.00% elapsed=375.485s 0.823 MB/s sent=309012032 reused=0
+waiting for boot
+waiting for checking
+source=ram image_crc=4ef3c76c model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+RAM ready
+update_total_us=387251629

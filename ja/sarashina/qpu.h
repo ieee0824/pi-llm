@@ -3,6 +3,13 @@
 // q_result. All DMA and uniform storage stays allocated after a timeout.
 #define QV3D(off) REG(0x20c00000u + (off))
 enum { QWorkers = 8, QMaxWorkers = 12, QLimitUs = 4000000, QBatch = 16, QRows = 4096 };
+#ifdef QWEN
+// A Qwen down projection consumes one contiguous 4864-element row.
+// Only the input buffer grows. A job still emits <= 4096 rows.
+enum { QCols = 4864, QPitch = 4864, QStride = 4864 };
+#else
+enum { QCols = QRows, QPitch = 4608, QStride = 4480 };
+#endif
 #include "qinput.h"
 // Matches the Rust side's repr(C) Jobs. Borrowed only by q_submit.
 struct QJobs {
@@ -55,7 +62,7 @@ static volatile u32 QALIGN q_mail[16];
 #define QSCRATCH
 #endif
 static float QALIGN QSCRATCH q_result[QBatch * QRows];
-static float QALIGN QSCRATCH q_input[QBatch * QRows + 16];
+static float QALIGN QSCRATCH q_input[QBatch * QCols + 16];
 static u32 q_error, q_initialized, q_pending, q_started, q_status;
 static u32 q_previous, q_min_us, q_max_us, q_fault;
 
@@ -195,13 +202,13 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
 #ifdef SARA_PITCH
   // Only row starts of the code matrix move. The scale, input and
   // multiply counts continue to use the number of live coefficients.
-  if (pitch < k || pitch > 4608 || pitch % 4 || m > QRows ||
+  if (pitch < k || pitch > QPitch || pitch % 4 || m > QRows ||
       (pitch != k && (k != 4096 || m > 1280))) return 12;
 #endif
   if (q_error) return q_error;
   if (!q_initialized || q_pending || !m || m%128 || m>QRows ||
-      !k || k%32 || k>QRows || !group || group%32 || group>QRows ||
-      !n || n>QBatch || input_stride<k || input_stride>4480 ||
+      !k || k%32 || k>QCols || !group || group%32 || group>QRows ||
+      !n || n>QBatch || input_stride<k || input_stride>QStride ||
       m*k>4096*1280 || ((u32)codes & 31) || ((u32)scales & 31)) return 12;
 #ifdef SARA_DIRECT
   // Packed lengths are in bytes. A complete bundle is 16 rows of k/2.

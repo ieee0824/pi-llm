@@ -22,16 +22,19 @@ pillm usb --sara-bench
 pillm usb --sara-check | --sara-audit | --sara-compare
 pillm usb --sara-mode MODE [--length COUNT] PROMPT  (see pillm dev status)
 pillm dev [--port DEVICE] status
-pillm dev [--port DEVICE] ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT  (check GPU and select the supported mode)
-pillm dev [--port DEVICE] chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N]  (/length N, /quit, plus /status, /plan and /reload with --ram)
-pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length N] [--reuse | [--] PROMPT]  (local QEMU, CPU only, no USB or SD)
+pillm dev [--port DEVICE] ask [--kv2048 | --kv-fast | --qwen] [--ram] [--length N] [--] PROMPT  (check GPU and select the supported mode)
+pillm dev [--port DEVICE] chat [--kv2048 | --kv-fast | --qwen] [--keep-open] [--ram [--delta]] [--reuse] [--length N]  (/length N, /quit, plus /status, /plan and /reload with --ram)
+pillm dev sim [--kv2048 | --kv-fast | --qwen] [--prepack] [--length N] [--reuse | [--] PROMPT]  (local QEMU, CPU only, no USB or SD)
+  --qwen selects Qwen2.5-Coder-0.5B-Instruct Q4, BF16 KV, 4096 tokens (make qwen-zero).
+  With --qwen, use --cpu for ARM-only or --trace for token IDs and timings.
+  --qwen --sample[=SEED] uses the Coder sampling settings. Default is greedy.
   --kv2048 selects the K8V7 build (make sarashina-dev-kv2048). With --ram, use the original SD model and send only firmware.
   --kv-fast selects optimized K8V7 attention for 2048 tokens (make sarashina-dev-kv-fast).
   sim uses scalar VFP. On the Pi add --ram for ARM1176 short vectors.
 pillm dev [--port DEVICE] stride [PAD]  (stride-probe only)
 pillm dev [--port DEVICE] rans audit|0|1|2|3  (rans-probe only)
-pillm dev [--port DEVICE] plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]  (read-only estimate)
-pillm dev [--port DEVICE] run [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]  (RAM only)
+pillm dev [--port DEVICE] plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]  (read-only estimate)
+pillm dev [--port DEVICE] run [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]  (RAM only)
 pillm wm4-read [--partial] WM4PI.LOG
 pillm phrase PROMPT | --check
 pillm demo kin|mix4 FACT... --ask QUERY [--seed 41|42|43]

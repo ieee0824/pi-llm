@@ -1,20 +1,33 @@
 #![cfg_attr(target_os = "none", no_std)]
 #![cfg_attr(not(target_os = "none"), allow(dead_code))]
-#[cfg(all(target_os = "none", feature = "qpu"))]
+#[cfg(all(target_os = "none", feature = "qpu", not(feature = "qwen")))]
 mod accel;
+#[cfg(feature = "qwen")]
+#[path = "qwen/accel.rs"]
+mod accel;
+mod checksum;
 #[cfg(feature = "collect")]
 mod collect;
+#[cfg(not(feature = "qwen"))]
 mod matmul;
+#[cfg_attr(feature = "qwen", path = "qwen/net.rs")]
 mod net;
-#[cfg(feature = "prefix-cache")]
+#[cfg(any(feature = "prefix-cache", feature = "qwen"))]
 mod prefix;
+#[cfg_attr(feature = "qwen", path = "qwen/sfm.rs")]
 mod sfm;
+#[cfg_attr(feature = "qwen", path = "qwen/text.rs")]
 mod text;
 
+#[cfg(not(feature = "qwen"))]
 const D: usize = 1280;
+#[cfg(not(feature = "qwen"))]
 const F: usize = 4480;
+#[cfg(not(feature = "qwen"))]
 const VOCAB: usize = 102400;
+#[cfg(not(feature = "qwen"))]
 const EMB_FRAMES: usize = VOCAB / 4096;
+#[cfg(not(feature = "qwen"))]
 use sfm::Frame;
 include!(concat!(env!("SARA_ASSETS"), "/index.rs"));
 

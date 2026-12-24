@@ -34,15 +34,16 @@ extern "C" {
 struct State {
     net: Network,
     tok: text::Tokenizer,
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     prefix: crate::prefix::Prefix,
 }
 #[link_section = ".sara_work"]
 static mut WORK: MaybeUninit<State> = MaybeUninit::uninit();
 const LINE: usize = text::INPUT
+    + 9 * cfg!(feature = "qwen") as usize
     + 7
     + cfg!(feature = "pitch") as usize
-    + 17 * cfg!(feature = "prefix-cache") as usize;
+    + 17 * cfg!(any(feature = "prefix-cache", feature = "qwen")) as usize;
 #[cfg(feature = "record")]
 #[path = "record.rs"]
 mod record;
@@ -200,7 +201,9 @@ pub fn service() {
         let _ = write!(&mut p, "Pi-LLM ready sara-dev8 {s} {n:08x}\r\n");
         #[cfg(all(feature = "scale-lut", not(feature = "prefix-cache")))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev7 {s} {n:08x}\r\n");
-        #[cfg(all(feature = "pitch", not(feature = "scale-lut")))]
+        #[cfg(feature = "qwen")]
+        let _ = write!(&mut p, "Pi-LLM ready qwen-dev2 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "pitch", not(any(feature = "scale-lut", feature = "qwen"))))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev6 {s} {n:08x}\r\n");
         #[cfg(all(feature = "dev-fast", not(feature = "pitch")))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev2 {s} {n:08x}\r\n");
@@ -274,6 +277,14 @@ impl Output for card::journal::Record {
     }
 }
 
+fn is_eos(id: usize) -> bool {
+    if cfg!(feature = "qwen") {
+        matches!(id, 151643 | 151645)
+    } else {
+        id == 2
+    }
+}
+
 fn infer(
     s: &mut State,
     file: &[u8],
@@ -281,7 +292,7 @@ fn infer(
     out: &mut impl Output,
 ) -> Result<(), &'static str> {
     let start = now();
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     let old = s.prefix.begin();
     #[cfg(feature = "kv-fast-bench")]
     if let Some(which) = line.strip_prefix(b":kvfast ") {
@@ -333,7 +344,14 @@ fn infer(
         unsafe { hal_boost_end() }
         return result;
     }
-    #[cfg(feature = "qpu")]
+    #[cfg(feature = "qwen")]
+    if line == b":T" {
+        unsafe { hal_boost_begin() }
+        let result = crate::accel::check(file, out);
+        unsafe { hal_boost_end() }
+        return result;
+    }
+    #[cfg(all(feature = "qpu", not(feature = "qwen")))]
     if line == b":T" || line == b":R" {
         unsafe { hal_boost_begin() }
         let result = if line == b":T" {
@@ -356,13 +374,22 @@ fn infer(
         Some(num) => (true, num),
         None => (false, num),
     };
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     let (session, num) = crate::prefix::parse(num)?;
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     if session != 0 && !stream {
         return Err("session");
     }
-    #[cfg(feature = "qpu")]
+    #[cfg(feature = "qwen")]
+    let (num, _mode) = {
+        let (mode, num) = match num.as_bytes().first() {
+            Some(&c @ (b'F' | b'Y')) => (c, &num[1..]),
+            _ => (b'F', num),
+        };
+        crate::accel::begin(mode)?;
+        (num, mode)
+    };
+    #[cfg(all(feature = "qpu", not(feature = "qwen")))]
     let (num, profile, _mode) = {
         let (num, mode, profile) = match num.as_bytes().first() {
             #[cfg(feature = "direct")]
@@ -385,6 +412,8 @@ fn infer(
         crate::accel::begin(mode)?;
         (num, profile, mode)
     };
+    #[cfg(feature = "qwen")]
+    let (mut sampler, num) = crate::net::sample::parse(num)?;
     let limit = num.parse::<usize>().map_err(|_| "limit")?;
     let mut ids = [0; CTX];
     let n = s.tok.encode(prompt, &mut ids)?;
@@ -396,11 +425,11 @@ fn infer(
         say!(out, " {id}");
     }
     say!(out, "\r\n");
-    #[cfg(not(feature = "prefix-cache"))]
+    #[cfg(not(any(feature = "prefix-cache", feature = "qwen")))]
     let mut used = 0;
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     let mut used = s.prefix.common(old, session, _mode, &ids[..n]);
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     if session != 0 {
         say!(out, "PREFIX {used}\r\n");
     }
@@ -416,7 +445,7 @@ fn infer(
     let mut end = n;
     let mut eos = false;
     'decode: for i in 0..limit {
-        #[cfg(feature = "qpu")]
+        #[cfg(all(feature = "qpu", not(feature = "qwen")))]
         crate::accel::clear();
         let pred = loop {
             let to = end.min(used + BATCH);
@@ -437,8 +466,13 @@ fn infer(
                 break pred;
             }
         };
+        #[cfg(feature = "qwen")]
+        let pred = match &mut sampler {
+            Some(sampler) => s.net.sample(sampler, &ids[..end]),
+            None => pred,
+        };
         let elapsed = now() - start;
-        #[cfg(feature = "qpu")]
+        #[cfg(all(feature = "qpu", not(feature = "qwen")))]
         if profile {
             crate::accel::report(out, i + 1);
         }
@@ -462,7 +496,7 @@ fn infer(
             // A byte fallback token can split a UTF-8 character. Encode
             // as hex and let the client join successive pieces first.
             say!(out, "PIECE {count} {} ", pred.best);
-            if pred.best == 2 {
+            if is_eos(pred.best) {
                 out.emit_byte(b'-');
             } else {
                 const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -473,7 +507,7 @@ fn infer(
             }
             say!(out, "\r\n");
         }
-        if pred.best == 2 {
+        if is_eos(pred.best) {
             eos = true;
             break;
         }
@@ -508,7 +542,7 @@ fn infer(
         )
     };
     say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}\r\n",eos as u8,last-first);
-    #[cfg(feature = "prefix-cache")]
+    #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     if !cancelled() {
         s.prefix.commit(session, _mode, &ids[..n]);
     }
@@ -659,7 +693,7 @@ pub fn run() -> ! {
         let mut out = Reply { buf: [0; 63], n: 0 };
         #[cfg(feature = "dev")]
         if n <= LINE && buf[..n].starts_with(b":dev ") {
-            #[cfg(feature = "prefix-cache")]
+            #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
             if !matches!(&buf[..n], b":dev info" | b":dev caps") {
                 s.prefix.begin();
             }
@@ -679,12 +713,14 @@ pub fn run() -> ! {
             }
             continue;
         }
-        #[cfg(feature = "dev")]
+        #[cfg(feature = "qwen")]
+        say!(&mut out, "pi-llm / qwen2.5-coder 0.5B QW41\r\n");
+        #[cfg(all(feature = "dev", not(feature = "qwen")))]
         say!(&mut out, "pi-llm / sarashina2.2 SFM2\r\n");
         #[cfg(not(feature = "dev"))]
         say!(&mut out, "pi-llm / sarashina2.2 290MB\r\n");
         let result = if n > LINE {
-            #[cfg(feature = "prefix-cache")]
+            #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
             s.prefix.begin();
             Err("length")
         } else {

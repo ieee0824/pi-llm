@@ -82,7 +82,7 @@ func (s saraWindow) simOptions(args []string) (limit int, reuse bool, frame stri
 	if q, ram, e := s.askOptions(args); e == nil && !ram {
 		return 0, false, q, nil
 	}
-	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
+	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast | --qwen [--trace]] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
 }
 
 // Keep one emulated Pi across prompts, including code-only updates. No
@@ -109,6 +109,9 @@ func (s saraWindow) simBuild(fast bool) (devImage, *os.File, error) {
 	if s == saraKV2048 {
 		path, target = devKVKernelPath, "sarashina-dev-kv2048"
 	}
+	if s == qwen4096 {
+		path, target = devQwenKernelPath, "qwen-zero"
+	}
 	modelDir := filepath.Dir(path)
 	if fast {
 		if s != saraKV2048 {
@@ -120,7 +123,7 @@ func (s saraWindow) simBuild(fast bool) (devImage, *os.File, error) {
 	if err != nil {
 		return k, nil, fmt.Errorf("make %s でビルドしてください: %w", target, err)
 	}
-	model, err := openDevModel(filepath.Join(modelDir, "model.sfm"), k.model)
+	model, err := k.openModel(filepath.Join(modelDir, "model.sfm"))
 	return k, model, err
 }
 
@@ -356,6 +359,14 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 	if err != nil {
 		return err
 	}
+	args, _, trace, err := window.qwenFlags(args)
+	if err != nil {
+		return err
+	}
+	args, sample, err := window.sampling(args)
+	if err != nil {
+		return err
+	}
 	limit, reuse, frame, err := window.simOptions(args)
 	if err != nil {
 		return err
@@ -388,7 +399,8 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 		if g.info.stream {
 			prefix += "~"
 		}
-		_, e := g.saraGenerateWindow(prefix+session+"F"+q[1:], w, false, g.info.window)
+		q = sample.apply(q, w)
+		_, e := g.saraGenerateWindow(prefix+session+"F"+q[1:], w, trace, g.info.window)
 		return e
 	}
 	if frame != "" {
