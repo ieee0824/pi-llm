@@ -1,0 +1,14 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=cv image=792ae122 mode=smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=792ae122 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVFAST end=39 n=1 rep=0 case=0 timed=1 us=4479 put=842 zero=54 poll=47 qk=1693 sm=435 pv=1302 crc=990572226
+KVFAST end=39 n=1 rep=0 case=1 timed=1 us=5345 put=933 zero=39 poll=45 qk=1834 sm=554 pv=1868 crc=990572226
+KVFAST end=39 n=16 rep=0 case=0 timed=1 us=18725 put=4565 zero=268 poll=54 qk=5154 sm=3374 pv=5216 crc=133627815
+KVFAST end=39 n=16 rep=0 case=1 timed=1 us=16737 put=4533 zero=217 poll=46 qk=5212 sm=1575 pv=5091 crc=133627815
+[done]
+--- PASS: TestAttentionStudyQEMU (4.50s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	4.969s

@@ -1,0 +1,70 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=p2 image=03f5800c mode=p-smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=03f5800c model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=4640 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=3072 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=3 us=2801 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=4 us=3596 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=5 us=2811 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=6 us=3473 crc=3318817064
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=0 us=2914 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=1 us=2362 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=3 us=2469 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=4 us=2613 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=5 us=2440 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=6 us=2828 crc=3711748028
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=12023 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=8344 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=3 us=8365 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=4 us=9990 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=5 us=8301 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=6 us=10344 crc=1054693874
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=0 us=1418 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=1 us=1156 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=3 us=974 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=4 us=1152 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=5 us=981 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=6 us=1181 crc=2778433099
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=24730 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=22701 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=3 us=24082 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=4 us=23162 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=5 us=24050 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=6 us=27022 crc=3351533347
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=41777 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=38464 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=3 us=36421 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=4 us=47619 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=5 us=30861 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=6 us=29883 crc=1445692532
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=0 us=34392 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=1 us=33510 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=3 us=32803 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=4 us=36022 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=5 us=27723 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=6 us=28958 crc=2288030329
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=133349 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=125801 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=3 us=120290 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=4 us=151912 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=5 us=113006 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=6 us=111789 crc=4238218108
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=0 us=13869 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=1 us=12855 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=3 us=12222 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=4 us=15324 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=5 us=11314 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=6 us=11029 crc=2377977855
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=290174 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=289422 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=3 us=286163 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=4 us=298456 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=5 us=254217 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=6 us=277371 crc=871663001
+[done]
+--- PASS: TestAttentionStudyQEMU (6.92s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	7.184s

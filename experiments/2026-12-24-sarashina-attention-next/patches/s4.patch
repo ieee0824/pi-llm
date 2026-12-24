@@ -1,0 +1,169 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -150,0 +151 @@
++    case: usize,
+@@ -193 +194,7 @@
+-        kernel::score(used, col, q, keys_live, scores);
++        match case {
++            1 => kernel::naive::<false>(used, col, q, keys_live, scores),
++            2 | 3 => kernel::naive::<true>(used, col, q, keys_live, scores),
++            6 => kernel::score::<4>(used, col, q, keys_live, scores),
++            7 => kernel::score::<2>(used, col, q, keys_live, scores),
++            _ => kernel::score::<8>(used, col, q, keys_live, scores),
++        }
+@@ -204 +211,6 @@
+-        kernel::weighted(used, col, out, vals_live, scores);
++        match case {
++            1 | 2 | 4 => kernel::plain(used, col, out, vals_live, scores),
++            6 => kernel::weighted::<4>(used, col, out, vals_live, scores),
++            7 => kernel::weighted::<2>(used, col, out, vals_live, scores),
++            _ => kernel::weighted::<8>(used, col, out, vals_live, scores),
++        }
+@@ -211,0 +224 @@
++    case: usize,
+@@ -223,0 +237 @@
++            case,
+@@ -234,0 +249 @@
++            case,
+@@ -257,0 +273 @@
++        5,
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -72 +72 @@
+-        1 => fast::dispatch(cache, used, q, k, v, z, &mut trace),
++        1..=7 => fast::dispatch(case, cache, used, q, k, v, z, &mut trace),
+@@ -102 +102,8 @@
+-            b"dev" => (&[1537], &[0, 1], 4, 0x82de71a9, 0x19ce034b, true),
++            b"dev" => (
++                &[1537],
++                &[0, 1, 2, 3, 4, 5, 6, 7],
++                2,
++                0x82de71a9,
++                0x19ce034b,
++                true,
++            ),
+--- kv_scalar.rs
++++ kv_scalar.rs
+@@ -5 +4,0 @@
+-const W: usize = 8;
+@@ -142 +141,7 @@
+-pub(super) fn score(used: usize, col: usize, q: &[f32], live: &[[u8; KEY]], scores: &mut [Scores]) {
++pub(super) fn score<const W: usize>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
+@@ -188 +193 @@
+-pub(super) fn weighted(
++pub(super) fn weighted<const W: usize>(
+@@ -219,0 +225,82 @@
++    }
++}
++#[inline(always)]
++fn original_keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
++        return unusual(src, 8, &mut emit);
++    };
++    for (j, &code) in src[4..].iter().enumerate() {
++        emit(j, lut.value(code as usize));
++    }
++}
++
++#[inline(always)]
++fn original_values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++    // A V row is 74 bytes. Every other scale is only two-byte aligned.
++    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
++    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
++        return unusual(src, 7, &mut emit);
++    };
++
++    for (j, b) in src[4..].as_chunks::<7>().0.iter().enumerate() {
++        // Read two overlapping words, never a byte past the row. Eight
++        // 7-bit codes are contained in exactly these seven bytes.
++        let lo = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
++        let hi = u32::from_le_bytes([b[3], b[4], b[5], b[6]]);
++        for i in 0..8 {
++            let c = if i < 4 {
++                lo >> (i * 7)
++            } else {
++                hi >> (4 + (i - 4) * 7)
++            };
++            emit(8 * j + i, lut.value((c & 127) as usize));
++        }
++    }
++}
++
++#[inline(never)]
++pub(super) fn naive<const UNROLL: bool>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
++    let mut row = [0.; HEAD];
++    if UNROLL {
++        if scores.len() == 1 {
++            let pair = &q[col..col + PAIR];
++            for (t, key) in live.iter().enumerate() {
++                let (mut a, mut b) = (0., 0.);
++                keys(key, |j, x| {
++                    a = mac(a, pair[j], x);
++                    b = mac(b, pair[HEAD + j], x);
++                });
++                scores[0][0][t] = a * 0.1118034;
++                scores[0][1][t] = b * 0.1118034;
++            }
++        } else {
++            for (t, key) in live.iter().enumerate() {
++                keys(key, |j, x| row[j] = x);
++                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
++            }
++        }
++    } else {
++        if scores.len() == 1 {
++            let pair = &q[col..col + PAIR];
++            for (t, key) in live.iter().enumerate() {
++                let (mut a, mut b) = (0., 0.);
++                original_keys(key, |j, x| {
++                    a = mac(a, pair[j], x);
++                    b = mac(b, pair[HEAD + j], x);
++                });
++                scores[0][0][t] = a * 0.1118034;
++                scores[0][1][t] = b * 0.1118034;
++            }
++        } else {
++            for (t, key) in live.iter().enumerate() {
++                original_keys(key, |j, x| row[j] = x);
++                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
++            }
++        }
+@@ -221,0 +309,25 @@
++#[inline(never)]
++pub(super) fn plain(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut row = [0.; HEAD];
++    if scores.len() == 1 {
++        let pair = &mut out[col..col + PAIR];
++        for (t, val) in live.iter().enumerate() {
++            let (a, b) = (scores[0][0][t], scores[0][1][t]);
++            original_values(val, |j, x| {
++                pair[j] = mac(pair[j], a, x);
++                pair[HEAD + j] = mac(pair[HEAD + j], b, x);
++            });
++        }
++    } else {
++        for (t, val) in live.iter().enumerate() {
++            original_values(val, |j, x| row[j] = x);
++            value_batch(t, col, t.saturating_sub(used), out, &row, scores);
++        }
++    }
++}

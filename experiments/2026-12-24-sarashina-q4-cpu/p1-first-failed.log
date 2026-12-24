@@ -1,0 +1,21 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=p1 image=69dd649a mode=p-smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=69dd649a model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=4745 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=2906 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=2 us=3656 crc=3318817064
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=0 us=3160 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=1 us=2319 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=2 us=2760 crc=3711748028
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=12243 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=8410 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=2 us=10712 crc=1054693874
+ERROR internal error: entered unreachable code
+    dev_attention_study_test.go:83: invalid or incomplete measurement ERROR internal error: entered unreachable code
+--- FAIL: TestAttentionStudyQEMU (3.69s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	4.177s
+FAIL

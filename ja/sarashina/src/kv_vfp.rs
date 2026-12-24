@@ -5,106 +5,64 @@
 use super::*;
 
 type Panel = [[f32; 8]; HEAD];
-type Tile = [Vector; 4];
+const ROWS: usize = 16;
+type Tile = [Vector; ROWS];
 const _: () = assert!(D == 1280 && HEAD == 80 && CTX == 2048 && PAIR == 160);
 
-impl<const C: usize> Products<C> {
-    #[inline(always)]
-    fn four(&self, packed: u32) -> [f32; 4] {
-        #[cfg(target_arch = "arm")]
-        {
-            const {
-                assert!(C == 128 || C == 256);
-            }
-            let (a, b, c, d): (u32, u32, u32, u32);
-            // SAFETY: address offsets are multiples of 4 below C * 4. Read
-            // four entries before consuming any, so register dependencies
-            // do not immediately follow an LDR. No FP or flag changes.
-            unsafe {
-                core::arch::asm!(
-                    "mov {tmp}, #{mask4}",
-                    "and {a}, {q}, #{mask}",
-                    "and {b}, {tmp}, {q}, lsr #{bshift}",
-                    "and {c}, {tmp}, {q}, lsr #{cshift}",
-                    "and {d}, {tmp}, {q}, lsr #{dshift}",
-                    "ldr {a}, [{base}, {a}, lsl #2]",
-                    "ldr {b}, [{base}, {b}]",
-                    "ldr {c}, [{base}, {c}]",
-                    "ldr {d}, [{base}, {d}]",
-                    "and {tmp}, {bias}, {a}, asr #31",
-                    "add {a}, {tmp}, {a}, ror #1",
-                    "and {tmp}, {bias}, {b}, asr #31",
-                    "add {b}, {tmp}, {b}, ror #1",
-                    "and {tmp}, {bias}, {c}, asr #31",
-                    "add {c}, {tmp}, {c}, ror #1",
-                    "and {tmp}, {bias}, {d}, asr #31",
-                    "add {d}, {tmp}, {d}, ror #1",
-                    a=out(reg) a, b=out(reg) b, c=out(reg) c,d=out(reg) d,tmp=out(reg) _,
-                    q=in(reg) packed, base=in(reg) self.row.as_ptr(), bias=in(reg) self.bias,
-                    mask=const C-1, mask4=const (C-1)*4,
-                    bshift=const C.trailing_zeros()-2,
-                    cshift=const C.trailing_zeros()*2-2,
-                    dshift=const C.trailing_zeros()*3-2,
-                    options(pure, readonly, nostack, preserves_flags),
-                );
-            }
-            [a, b, c, d].map(f32::from_bits)
-        }
-        #[cfg(not(target_arch = "arm"))]
-        core::array::from_fn(|i| {
-            self.value((packed >> (i as u32 * C.trailing_zeros())) as usize & (C - 1))
-        })
+// One 1 KiB table for both offset-binary formats. Keep the original
+// FP32 multiply by the scale stored in each row.
+static SIGNED: [f32; 256] = {
+    let mut table = [0.; 256];
+    let mut i = 0;
+    while i < 256 {
+        table[i] = (i as i32 - 127) as f32;
+        i += 1;
     }
-
-    #[inline(always)]
-    fn emit(&self, word: u32, at: usize, emit: &mut impl FnMut(usize, f32)) {
-        for (i, x) in self.four(word).into_iter().enumerate() {
-            emit(at + i, x)
-        }
-    }
-}
+    table
+};
 
 #[inline(always)]
 pub(super) fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
     let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
-    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
-        return unusual(src, 8, &mut emit);
-    };
-    // SAFETY: every bit pattern is a valid u32. Use only a completely
-    // aligned payload, otherwise continue with the byte fallback.
-    if let ([], words, []) = unsafe { src[4..].align_to::<u32>() } {
-        for (j, &w) in words.iter().enumerate() {
-            lut.emit(u32::from_le(w), j * 4, &mut emit);
+    for (g, p) in src[4..].as_chunks::<16>().0.iter().enumerate() {
+        let integers = p.map(|x| SIGNED[x as usize]);
+        let scaled = integers.map(|x| x * scale);
+        for j in 0..16 {
+            emit(16 * g + j, scaled[j]);
         }
-        return;
     }
-    super::keys(src, emit);
 }
 
 #[inline(always)]
-pub(super) fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
-    // A V row is 74 bytes. Every other scale is only two-byte aligned.
+pub(super) fn values(src: &[u8; VALUE], out: &mut Vector) {
     let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
-    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
-        return unusual(src, 7, &mut emit);
-    };
-
-    // SAFETY: all u16 are valid, with at most two-byte alignment. Seven
-    // halfwords contain exactly sixteen codes. No final-row padding needed.
+    // SAFETY: every bit pattern is a valid u16. Handle an odd address
+    // without assuming the device cache is aligned. Seven little-endian
+    // halfwords contain exactly four groups of four 7-bit codes.
     if let ([], words, []) = unsafe { src[4..].align_to::<u16>() } {
-        for (j, p) in words.as_chunks::<7>().0.iter().enumerate() {
-            let [a, b, c, d, e, f, g] = p.map(|x| u32::from(u16::from_le(x)));
-            let i = j * 16;
-            lut.emit(a | (b << 16), i, &mut emit);
-            lut.emit((b >> 12) | (c << 4) | (d << 20), i + 4, &mut emit);
-            lut.emit((d >> 8) | (e << 8) | (f << 24), i + 8, &mut emit);
-            lut.emit((f >> 4) | (g << 12), i + 12, &mut emit);
+        for (p, q) in words
+            .as_chunks::<7>()
+            .0
+            .iter()
+            .zip(out.as_chunks_mut::<16>().0)
+        {
+            let [a, b, c, d, e, f, g] = p.map(|v| u32::from(u16::from_le(v)));
+            let values = [
+                a | (b << 16),
+                (b >> 12) | (c << 4) | (d << 20),
+                (d >> 8) | (e << 8) | (f << 24),
+                (f >> 4) | (g << 12),
+            ];
+            for (word, slot) in values.into_iter().zip(q.as_chunks_mut::<4>().0) {
+                for i in 0..4 {
+                    slot[i] = SIGNED[64 + ((word >> (7 * i)) & 127) as usize] * scale;
+                }
+            }
         }
-        return;
+    } else {
+        get(src, 7, out);
     }
-    super::values(src, emit);
 }
-
 // Each column has a contiguous group of eight keys in time order.
 // Two heads sharing a key. Each lane accumulates one time position.
 #[cfg(target_arch = "arm")]
@@ -184,27 +142,29 @@ pub(super) fn score(used: usize, col: usize, q: &[f32], live: &[[u8; KEY]], scor
 #[cfg(target_arch = "arm")]
 #[inline(never)]
 fn add_tile(t: usize, col: usize, out: &mut [f32], rows: &Tile, scores: &[Scores]) {
-    assert!(t <= CTX - 4 && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D);
-    // SAFETY: within a query read four live probabilities per head 8192
-    // bytes apart. Both 80-column outputs use 10 groups of eight floats.
-    // The value cursor advances 3x320 then returns by 928 for each group,
-    // a net 32 bytes. It returns to row zero after 10 groups. No Rust
-    // executes until FPSCR is restored. start.S sets STRIDE=0, LEN=0.
+    assert!(
+        t <= CTX - ROWS && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D
+    );
+    // SAFETY: t..t+ROWS is live for both heads. Their score arrays are
+    // 8192 bytes apart. Each group of four rows advances w by 16 B and
+    // v by 4*320 B. Rewind both, then advance v by eight columns. After
+    // ten column groups, advance w and both outputs to the next query.
+    // No Rust or callbacks run with the non-default FPSCR.
     unsafe {
         core::arch::asm!(
             "vmrs {saved},fpscr",
             "orr {j},{saved},#0x70000",
             "vmsr fpscr,{j}",
             "2:",
-            "vldmia {w},{{s0-s3}}",
-            "add {w},{w},#8192",
-            "vldmia {w},{{s4-s7}}",
-            "add {w},{w},#8192",
             "add {b},{a},#320",
             "mov {j},#10",
             "3:",
             "vldmia {a},{{s16-s23}}",
             "vldmia {b},{{s24-s31}}",
+            ".rept {groups}",
+            "add {c},{w},#8192",
+            "vldmia {w}!,{{s0-s3}}",
+            "vldmia {c},{{s4-s7}}",
             "vldmia {v},{{s8-s15}}",
             "add {v},{v},#320",
             "vmla.f32 s16,s8,s0",
@@ -218,19 +178,25 @@ fn add_tile(t: usize, col: usize, out: &mut [f32], rows: &Tile, scores: &[Scores
             "vmla.f32 s16,s8,s2",
             "vmla.f32 s24,s8,s6",
             "vldmia {v},{{s8-s15}}",
-            "sub {v},{v},#928",
+            "add {v},{v},#320",
             "vmla.f32 s16,s8,s3",
             "vmla.f32 s24,s8,s7",
+            ".endr",
+            "sub {v},{v},#{bytes}",
+            "add {v},{v},#32",
+            "sub {w},{w},#{weights}",
             "vstmia {a}!,{{s16-s23}}",
             "vstmia {b}!,{{s24-s31}}",
             "subs {j},{j},#1",
             "bne 3b",
             "sub {v},{v},#320",
+            "add {w},{w},#16384",
             "add {a},{a},#4800",
             "subs {n},{n},#1",
             "bne 2b",
             "vmsr fpscr,{saved}",
-            saved=out(reg) _, j=out(reg) _, b=out(reg) _,
+            groups=const ROWS/4, bytes=const ROWS*HEAD*4, weights=const ROWS*4,
+            saved=out(reg) _, j=out(reg) _, b=out(reg) _, c=out(reg) _,
             a=inout(reg) out.as_mut_ptr().add(col)=>_,
             n=inout(reg) scores.len()=>_,
             w=inout(reg) scores.as_ptr().cast::<f32>().add(t)=>_,
@@ -259,17 +225,17 @@ pub(super) fn weighted(
     live: &[[u8; VALUE]],
     scores: &[Scores],
 ) {
-    let mut rows = [[0.; HEAD]; 4];
+    let mut rows = [[0.; HEAD]; ROWS];
     let mut t = 0;
-    for block in live[..=used].chunks_exact(4) {
+    for block in live[..=used].chunks_exact(ROWS) {
         for (row, src) in rows.iter_mut().zip(block) {
-            values(src, |j, x| row[j] = x);
+            values(src, row);
         }
         add_tile(t, col, out, &rows, scores);
-        t += 4;
+        t += ROWS;
     }
     for (i, src) in live.iter().enumerate().skip(t) {
-        values(src, |j, x| rows[0][j] = x);
+        values(src, &mut rows[0]);
         value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
     }
 }

@@ -1,0 +1,30 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=pcv image=5a55ded8 mode=p-smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=5a55ded8 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=5299 crc=3318817064
+Q4CPU n=1 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=3492 crc=3318817064
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=0 us=3126 crc=3711748028
+Q4CPU n=1 rep=0 index=28 m=640 k=1280 group=64 case=1 us=4557 crc=3711748028
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=14315 crc=1054693874
+Q4CPU n=1 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=9719 crc=1054693874
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=0 us=1462 crc=2778433099
+Q4CPU n=1 rep=0 index=36 m=1280 k=384 group=384 case=1 us=1089 crc=2778433099
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=30705 crc=3351533347
+Q4CPU n=1 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=29682 crc=3351533347
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=0 us=48289 crc=1445692532
+Q4CPU n=16 rep=0 index=26 m=1280 k=1280 group=1280 case=1 us=36818 crc=1445692532
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=0 us=41285 crc=2288030329
+Q4CPU n=16 rep=0 index=28 m=640 k=1280 group=64 case=1 us=31584 crc=2288030329
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=0 us=163753 crc=4238218108
+Q4CPU n=16 rep=0 index=35 m=1280 k=4096 group=384 case=1 us=142183 crc=4238218108
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=0 us=16397 crc=2377977855
+Q4CPU n=16 rep=0 index=36 m=1280 k=384 group=384 case=1 us=13935 crc=2377977855
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=0 us=343899 crc=871663001
+Q4CPU n=16 rep=0 index=314 m=4096 k=1280 group=32 case=1 us=294461 crc=871663001
+[done]
+--- PASS: TestAttentionStudyQEMU (5.42s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	5.764s

@@ -1,0 +1,74 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=s2 image=37db7102 mode=dev
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=37db7102 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVFAST end=1537 n=1 rep=0 case=0 timed=1 us=43884 put=841 zero=51 poll=49 qk=13852 sm=9260 pv=19730 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=4 timed=1 us=38133 put=266 zero=52 poll=15 qk=13888 sm=4456 pv=19453 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=10 timed=1 us=47788 put=827 zero=51 poll=53 qk=23046 sm=4263 pv=19483 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=11 timed=1 us=40320 put=263 zero=19 poll=14 qk=16386 sm=4208 pv=19428 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=12 timed=1 us=43420 put=253 zero=11 poll=12 qk=19555 sm=4241 pv=19346 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=13 timed=1 us=40535 put=250 zero=12 poll=11 qk=18057 sm=4185 pv=18019 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=14 timed=1 us=41796 put=243 zero=11 poll=13 qk=18636 sm=4229 pv=18662 crc=2939433867
+KVFAST end=1537 n=1 rep=0 case=15 timed=1 us=40743 put=245 zero=11 poll=14 qk=18315 sm=4199 pv=17958 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=15 timed=1 us=39847 put=247 zero=12 poll=11 qk=17939 sm=4186 pv=17451 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=14 timed=1 us=41055 put=251 zero=11 poll=12 qk=18271 sm=4211 pv=18297 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=13 timed=1 us=39503 put=256 zero=12 poll=10 qk=17740 sm=4212 pv=17272 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=12 timed=1 us=43085 put=254 zero=11 poll=12 qk=19023 sm=4271 pv=19512 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=11 timed=1 us=40032 put=274 zero=11 poll=11 qk=16094 sm=4231 pv=19410 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=10 timed=1 us=46660 put=267 zero=12 poll=14 qk=22876 sm=4172 pv=19315 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=4 timed=1 us=37962 put=299 zero=10 poll=13 qk=13937 sm=4274 pv=19427 crc=2939433867
+KVFAST end=1537 n=1 rep=1 case=0 timed=1 us=42472 put=253 zero=12 poll=14 qk=13640 sm=9072 pv=19480 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=0 timed=1 us=42334 put=259 zero=12 poll=11 qk=13733 sm=9037 pv=19281 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=4 timed=1 us=37664 put=251 zero=15 poll=12 qk=13749 sm=4216 pv=19419 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=10 timed=1 us=46594 put=269 zero=23 poll=16 qk=22851 sm=4231 pv=19200 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=11 timed=1 us=40104 put=253 zero=11 poll=11 qk=16210 sm=4208 pv=19409 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=12 timed=1 us=43052 put=243 zero=11 poll=10 qk=19188 sm=4232 pv=19366 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=13 timed=1 us=39729 put=249 zero=11 poll=12 qk=17707 sm=4186 pv=17563 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=14 timed=1 us=40922 put=252 zero=10 poll=12 qk=18188 sm=4226 pv=18233 crc=2939433867
+KVFAST end=1537 n=1 rep=2 case=15 timed=1 us=40222 put=249 zero=11 poll=12 qk=18014 sm=4239 pv=17696 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=15 timed=1 us=39946 put=243 zero=12 poll=12 qk=17906 sm=4174 pv=17598 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=14 timed=1 us=40983 put=249 zero=11 poll=12 qk=18225 sm=4220 pv=18265 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=13 timed=1 us=39673 put=250 zero=11 poll=12 qk=17715 sm=4189 pv=17495 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=12 timed=1 us=42872 put=244 zero=11 poll=11 qk=19180 sm=4196 pv=19230 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=11 timed=1 us=39900 put=254 zero=12 poll=13 qk=16043 sm=4184 pv=19393 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=10 timed=1 us=46641 put=261 zero=13 poll=18 qk=22421 sm=4212 pv=19712 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=4 timed=1 us=37583 put=250 zero=10 poll=10 qk=13683 sm=4190 pv=19440 crc=2939433867
+KVFAST end=1537 n=1 rep=3 case=0 timed=1 us=42326 put=266 zero=12 poll=15 qk=13756 sm=8991 pv=19284 crc=2939433867
+KVFAST end=1537 n=16 rep=0 case=0 timed=1 us=589703 put=4503 zero=281 poll=83 qk=219429 sm=143127 pv=222177 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=4 timed=1 us=513775 put=3901 zero=187 poll=20 qk=219209 sm=67160 pv=223286 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=10 timed=1 us=499309 put=4239 zero=240 poll=62 qk=207288 sm=67002 pv=220389 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=11 timed=1 us=511815 put=3853 zero=186 poll=16 qk=219368 sm=67010 pv=221378 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=12 timed=1 us=511316 put=3841 zero=199 poll=14 qk=218850 sm=67193 pv=221213 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=13 timed=1 us=546906 put=3833 zero=182 poll=16 qk=239851 sm=67177 pv=235835 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=14 timed=1 us=558284 put=3788 zero=191 poll=34 qk=245945 sm=66928 pv=241389 crc=1892348635
+KVFAST end=1537 n=16 rep=0 case=15 timed=1 us=562838 put=3846 zero=181 poll=33 qk=247260 sm=68806 pv=242702 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=15 timed=1 us=553799 put=3947 zero=184 poll=28 qk=243794 sm=67645 pv=238192 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=14 timed=1 us=557048 put=3800 zero=183 poll=26 qk=245007 sm=67111 pv=240912 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=13 timed=1 us=548098 put=3780 zero=211 poll=19 qk=239416 sm=67033 pv=237629 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=12 timed=1 us=512517 put=3861 zero=181 poll=30 qk=219318 sm=66950 pv=222154 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=11 timed=1 us=511844 put=3774 zero=184 poll=15 qk=219229 sm=66908 pv=221731 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=10 timed=1 us=498100 put=3683 zero=181 poll=25 qk=207149 sm=66987 pv=220050 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=4 timed=1 us=511155 put=3864 zero=189 poll=18 qk=218655 sm=66997 pv=221430 crc=1892348635
+KVFAST end=1537 n=16 rep=1 case=0 timed=1 us=589191 put=3889 zero=181 poll=32 qk=219802 sm=143742 pv=221542 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=0 timed=1 us=587541 put=3818 zero=218 poll=16 qk=218919 sm=142913 pv=221644 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=4 timed=1 us=511930 put=3895 zero=185 poll=15 qk=218983 sm=67220 pv=221630 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=10 timed=1 us=498270 put=3677 zero=189 poll=18 qk=207370 sm=66990 pv=220018 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=11 timed=1 us=511497 put=3816 zero=182 poll=18 qk=219025 sm=66953 pv=221484 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=12 timed=1 us=511212 put=3777 zero=182 poll=14 qk=219054 sm=66804 pv=221380 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=13 timed=1 us=547895 put=3879 zero=182 poll=15 qk=240233 sm=66967 pv=236615 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=14 timed=1 us=559413 put=3890 zero=185 poll=25 qk=245753 sm=67354 pv=242198 crc=1892348635
+KVFAST end=1537 n=16 rep=2 case=15 timed=1 us=552426 put=3883 zero=182 poll=17 qk=242993 sm=66803 pv=238545 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=15 timed=1 us=551730 put=3868 zero=176 poll=26 qk=242095 sm=66955 pv=238606 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=14 timed=1 us=557237 put=3785 zero=180 poll=30 qk=245711 sm=67005 pv=240518 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=13 timed=1 us=547199 put=3774 zero=182 poll=15 qk=239685 sm=66921 pv=236620 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=12 timed=1 us=512751 put=3844 zero=182 poll=16 qk=219044 sm=67230 pv=222432 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=11 timed=1 us=512174 put=3980 zero=187 poll=23 qk=219606 sm=67045 pv=221325 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=10 timed=1 us=498343 put=3658 zero=212 poll=21 qk=207434 sm=66992 pv=220015 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=4 timed=1 us=511299 put=3878 zero=206 poll=25 qk=218944 sm=66854 pv=221389 crc=1892348635
+KVFAST end=1537 n=16 rep=3 case=0 timed=1 us=587761 put=3836 zero=183 poll=27 qk=218825 sm=143260 pv=221627 crc=1892348635
+[done]
+--- PASS: TestAttentionStudyQEMU (23.05s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	23.427s

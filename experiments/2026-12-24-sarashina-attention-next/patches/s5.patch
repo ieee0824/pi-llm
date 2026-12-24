@@ -1,0 +1,496 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -18,13 +17,0 @@
+-#[cfg(any(test, feature = "kv-fast-bench"))]
+-#[inline(always)]
+-pub(super) fn read<const W: usize>(src: &[u8; W], out: &mut Vector) {
+-    const {
+-        assert!(W == KEY || W == VALUE);
+-    }
+-    if W == KEY {
+-        kernel::keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+-    } else {
+-        kernel::values(src.as_slice().try_into().unwrap(), out);
+-    }
+-}
+-
+@@ -150,0 +138 @@
++    case: usize,
+@@ -193 +181,7 @@
+-        kernel::score(used, col, q, keys_live, scores);
++        match case {
++            1 => kernel::score::<0>(used, col, q, keys_live, scores),
++            2 => kernel::score::<1>(used, col, q, keys_live, scores),
++            3 => kernel::score::<2>(used, col, q, keys_live, scores),
++            4 => kernel::score::<3>(used, col, q, keys_live, scores),
++            _ => unreachable!(),
++        }
+@@ -204 +198,7 @@
+-        kernel::weighted(used, col, out, vals_live, scores);
++        match case {
++            1 => kernel::weighted::<0>(used, col, out, vals_live, scores),
++            2 => kernel::weighted::<1>(used, col, out, vals_live, scores),
++            3 => kernel::weighted::<2>(used, col, out, vals_live, scores),
++            4 => kernel::weighted::<3>(used, col, out, vals_live, scores),
++            _ => unreachable!(),
++        }
+@@ -211,0 +212 @@
++    case: usize,
+@@ -223,0 +225 @@
++            case,
+@@ -234,0 +237 @@
++            case,
+@@ -257,0 +261 @@
++        1,
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -72 +72 @@
+-        1 => fast::dispatch(cache, used, q, k, v, z, &mut trace),
++        1..=4 => fast::dispatch(case, cache, used, q, k, v, z, &mut trace),
+@@ -102 +102 @@
+-            b"dev" => (&[1537], &[0, 1], 4, 0x82de71a9, 0x19ce034b, true),
++            b"dev" => (&[1537], &[0, 1, 2, 3, 4], 2, 0x82de71a9, 0x19ce034b, true),
+--- kv_scalar.rs
++++ kv_scalar.rs
+@@ -1,3 +1,0 @@
+-//! Scalar VFP for the simulator. Share the two queries or the two
+-//! accumulators across eight history rows. Only rows through 'used'
+-//! are visible to every query. Keep the causal tail on the reference loop.
+@@ -5,2 +1,0 @@
+-const W: usize = 8;
+-
+@@ -104 +99 @@
+-pub(super) fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++fn keys<const MODE: usize>(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
+@@ -109,5 +104,2 @@
+-    for (j, codes) in src[4..].as_chunks::<4>().0.iter().enumerate() {
+-        let k = codes.map(|code| lut.value(code as usize));
+-        for i in 0..4 {
+-            emit(4 * j + i, k[i]);
+-        }
++    if MODE > 0 {
++        align();
+@@ -114,0 +107,3 @@
++    for (j, &code) in src[4..].iter().enumerate() {
++        emit(j, lut.value(code as usize));
++    }
+@@ -118 +113 @@
+-pub(super) fn values(src: &[u8; VALUE], row: &mut Vector) {
++fn values<const MODE: usize>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -122 +117 @@
+-        return get(src, 7, row);
++        return unusual(src, 7, &mut emit);
+@@ -124,0 +120,3 @@
++    if MODE > 0 {
++        align();
++    }
+@@ -136 +134 @@
+-            row[8 * j + i] = lut.value((c & 127) as usize);
++            emit(8 * j + i, lut.value((c & 127) as usize));
+@@ -140,0 +139,11 @@
++#[inline(always)]
++fn align() {
++    unsafe {
++        core::arch::asm!(
++            "b 2f",
++            ".balign 64",
++            "2:",
++            options(nostack, nomem, preserves_flags)
++        );
++    }
++}
+@@ -142,14 +151,51 @@
+-pub(super) fn score(used: usize, col: usize, q: &[f32], live: &[[u8; KEY]], scores: &mut [Scores]) {
+-    // Fuse decoding with both dot products for a single query.
+-    if scores.len() == 1 {
+-        let pair: &[f32; PAIR] = q[col..col + PAIR].try_into().unwrap();
+-        for (t, key) in live.iter().enumerate() {
+-            let (mut a, mut b) = (0., 0.);
+-            keys(key, |j, x| {
+-                a = mac(a, pair[j], x);
+-                b = mac(b, pair[j + HEAD], x);
+-            });
+-            scores[0][0][t] = a * 0.1118034;
+-            scores[0][1][t] = b * 0.1118034;
+-        }
+-        return;
++fn q2(t: usize, col: usize, i: usize, q: &[f32], row: &Vector, scores: &mut [Scores]) {
++    let slice = &q[i * D + col..i * D + col + D + PAIR];
++    let p = slice.as_ptr();
++    let mut a = 0.0f32;
++    let mut b = 0.0f32;
++    let mut c = 0.0f32;
++    let mut d = 0.0f32;
++    unsafe {
++        core::arch::asm!(
++"b 2f",
++".balign 128",
++"2:",
++"vldmia {row}!,{{s0-s3}}",
++"vldmia {p0}!,{{s4-s7}}",
++"vldmia {p1}!,{{s8-s11}}",
++"vmla.f32 s12,s4,s0",
++"vmla.f32 s13,s8,s0",
++"vmla.f32 s12,s5,s1",
++"vmla.f32 s13,s9,s1",
++"vmla.f32 s12,s6,s2",
++"vmla.f32 s13,s10,s2",
++"vmla.f32 s12,s7,s3",
++"vmla.f32 s13,s11,s3",
++"vldmia {p2}!,{{s4-s7}}",
++"vldmia {p3}!,{{s8-s11}}",
++"vmla.f32 s14,s4,s0",
++"vmla.f32 s15,s8,s0",
++"vmla.f32 s14,s5,s1",
++"vmla.f32 s15,s9,s1",
++"vmla.f32 s14,s6,s2",
++"vmla.f32 s15,s10,s2",
++"vmla.f32 s14,s7,s3",
++"vmla.f32 s15,s11,s3",
++"subs {n},{n},#1",
++"bne 2b",
++row=inout(reg) row.as_ptr()=>_,
++n=inout(reg) HEAD/4=>_,
++p0=inout(reg) p.add(0)=>_,
++p1=inout(reg) p.add(HEAD)=>_,
++p2=inout(reg) p.add(D+0)=>_,
++p3=inout(reg) p.add(D+HEAD)=>_,
++out("d0") _,
++out("d1") _,
++out("d2") _,
++out("d3") _,
++out("d4") _,
++out("d5") _,
++inout("s12") a,
++inout("s13") b,
++inout("s14") c,
++inout("s15") d,options(nostack));
+@@ -157,5 +203,179 @@
+-    let mut rows = [[0.; HEAD]; W];
+-    let mut t = 0;
+-    for block in live[..=used].chunks_exact(W) {
+-        for (row, key) in rows.iter_mut().zip(block) {
+-            keys(key, |j, x| row[j] = x);
++    scores[i + 0][0][t] = a * 0.1118034;
++    scores[i + 0][1][t] = b * 0.1118034;
++    scores[i + 1][0][t] = c * 0.1118034;
++    scores[i + 1][1][t] = d * 0.1118034;
++}
++#[inline(never)]
++fn q1(t: usize, col: usize, i: usize, q: &[f32], row: &Vector, scores: &mut [Scores]) {
++    let slice = &q[i * D + col..i * D + col + PAIR];
++    let p = slice.as_ptr();
++    let mut a = 0.0f32;
++    let mut b = 0.0f32;
++    unsafe {
++        core::arch::asm!(
++"b 2f",
++".balign 128",
++"2:",
++"vldmia {row}!,{{s0-s3}}",
++"vldmia {p0}!,{{s4-s7}}",
++"vldmia {p1}!,{{s8-s11}}",
++"vmla.f32 s12,s4,s0",
++"vmla.f32 s13,s8,s0",
++"vmla.f32 s12,s5,s1",
++"vmla.f32 s13,s9,s1",
++"vmla.f32 s12,s6,s2",
++"vmla.f32 s13,s10,s2",
++"vmla.f32 s12,s7,s3",
++"vmla.f32 s13,s11,s3",
++"subs {n},{n},#1",
++"bne 2b",
++row=inout(reg) row.as_ptr()=>_,
++n=inout(reg) HEAD/4=>_,
++p0=inout(reg) p.add(0)=>_,
++p1=inout(reg) p.add(HEAD)=>_,
++out("d0") _,
++out("d1") _,
++out("d2") _,
++out("d3") _,
++out("d4") _,
++out("d5") _,
++inout("s12") a,
++inout("s13") b,options(nostack));
++    }
++    scores[i + 0][0][t] = a * 0.1118034;
++    scores[i + 0][1][t] = b * 0.1118034;
++}
++#[inline(never)]
++fn pv2(t: usize, col: usize, i: usize, out: &mut [f32], row: &Vector, scores: &[Scores]) {
++    let slice = &mut out[i * D + col..i * D + col + D + PAIR];
++    let p = slice.as_mut_ptr();
++    let a = scores[i + 0][0][t];
++    let b = scores[i + 0][1][t];
++    let c = scores[i + 1][0][t];
++    let d = scores[i + 1][1][t];
++    unsafe {
++        core::arch::asm!(
++"b 2f",
++".balign 128",
++"2:",
++"vldmia {row}!,{{s0-s3}}",
++"vldmia {p0},{{s4-s7}}",
++"vldmia {p1},{{s8-s11}}",
++"vmla.f32 s4,s12,s0",
++"vmla.f32 s8,s13,s0",
++"vmla.f32 s5,s12,s1",
++"vmla.f32 s9,s13,s1",
++"vmla.f32 s6,s12,s2",
++"vmla.f32 s10,s13,s2",
++"vmla.f32 s7,s12,s3",
++"vmla.f32 s11,s13,s3",
++"vstmia {p0}!,{{s4-s7}}",
++"vstmia {p1}!,{{s8-s11}}",
++"vldmia {p2},{{s4-s7}}",
++"vldmia {p3},{{s8-s11}}",
++"vmla.f32 s4,s14,s0",
++"vmla.f32 s8,s15,s0",
++"vmla.f32 s5,s14,s1",
++"vmla.f32 s9,s15,s1",
++"vmla.f32 s6,s14,s2",
++"vmla.f32 s10,s15,s2",
++"vmla.f32 s7,s14,s3",
++"vmla.f32 s11,s15,s3",
++"vstmia {p2}!,{{s4-s7}}",
++"vstmia {p3}!,{{s8-s11}}",
++"subs {n},{n},#1",
++"bne 2b",
++row=inout(reg) row.as_ptr()=>_,
++n=inout(reg) HEAD/4=>_,
++p0=inout(reg) p.add(0)=>_,
++p1=inout(reg) p.add(HEAD)=>_,
++p2=inout(reg) p.add(D+0)=>_,
++p3=inout(reg) p.add(D+HEAD)=>_,
++out("d0") _,
++out("d1") _,
++out("d2") _,
++out("d3") _,
++out("d4") _,
++out("d5") _,
++in("s12") a,
++in("s13") b,
++in("s14") c,
++in("s15") d,options(nostack));
++    }
++}
++#[inline(never)]
++fn pv1(t: usize, col: usize, i: usize, out: &mut [f32], row: &Vector, scores: &[Scores]) {
++    let slice = &mut out[i * D + col..i * D + col + PAIR];
++    let p = slice.as_mut_ptr();
++    let a = scores[i + 0][0][t];
++    let b = scores[i + 0][1][t];
++    unsafe {
++        core::arch::asm!(
++"b 2f",
++".balign 128",
++"2:",
++"vldmia {row}!,{{s0-s3}}",
++"vldmia {p0},{{s4-s7}}",
++"vldmia {p1},{{s8-s11}}",
++"vmla.f32 s4,s12,s0",
++"vmla.f32 s8,s13,s0",
++"vmla.f32 s5,s12,s1",
++"vmla.f32 s9,s13,s1",
++"vmla.f32 s6,s12,s2",
++"vmla.f32 s10,s13,s2",
++"vmla.f32 s7,s12,s3",
++"vmla.f32 s11,s13,s3",
++"vstmia {p0}!,{{s4-s7}}",
++"vstmia {p1}!,{{s8-s11}}",
++"subs {n},{n},#1",
++"bne 2b",
++row=inout(reg) row.as_ptr()=>_,
++n=inout(reg) HEAD/4=>_,
++p0=inout(reg) p.add(0)=>_,
++p1=inout(reg) p.add(HEAD)=>_,
++out("d0") _,
++out("d1") _,
++out("d2") _,
++out("d3") _,
++out("d4") _,
++out("d5") _,
++in("s12") a,
++in("s13") b,options(nostack));
++    }
++}
++#[inline(always)]
++fn dot(query: &[f32], row: &Vector) -> [f32; 2] {
++    let (mut a, mut b) = (0., 0.);
++    align();
++    for j in 0..HEAD {
++        a = mac(a, query[j], row[j]);
++        b = mac(b, query[HEAD + j], row[j]);
++    }
++    [a * 0.1118034, b * 0.1118034]
++}
++
++#[inline(always)]
++fn score_batch(t: usize, col: usize, first: usize, q: &[f32], row: &Vector, scores: &mut [Scores]) {
++    for (i, s) in scores.iter_mut().enumerate().skip(first) {
++        let off = i * D + col;
++        [s[0][t], s[1][t]] = dot(&q[off..off + PAIR], row);
++    }
++}
++
++#[inline(always)]
++fn value_batch(
++    t: usize,
++    col: usize,
++    first: usize,
++    out: &mut [f32],
++    row: &Vector,
++    scores: &[Scores],
++) {
++    for (i, s) in scores.iter().enumerate().skip(first) {
++        let off = i * D + col;
++        let pair = &mut out[off..off + PAIR];
++        let (a, b) = (s[0][t], s[1][t]);
++        align();
++        for j in 0..HEAD {
++            pair[j] = mac(pair[j], a, row[j]);
++            pair[j + HEAD] = mac(pair[j + HEAD], b, row[j]);
+@@ -163,9 +383,47 @@
+-        for (pair, s) in q[col..].chunks(D).zip(scores.iter_mut()) {
+-            let pair: &[f32; PAIR] = pair[..PAIR].try_into().unwrap();
+-            let mut aa = [0.; W];
+-            let mut bb = [0.; W];
+-            for j in 0..HEAD {
+-                let (a, b) = (pair[j], pair[j + HEAD]);
+-                for r in 0..W {
+-                    aa[r] = mac(aa[r], a, rows[r][j]);
+-                    bb[r] = mac(bb[r], b, rows[r][j]);
++    }
++}
++
++#[inline(never)]
++fn single_score<const MODE: usize>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    keys_live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
++    let pair = &q[col..col + PAIR];
++    for (t, key) in keys_live.iter().enumerate() {
++        let (mut a, mut b) = (0., 0.);
++        keys::<MODE>(key, |j, x| {
++            a = mac(a, pair[j], x);
++            b = mac(b, pair[HEAD + j], x);
++        });
++        scores[0][0][t] = a * 0.1118034;
++        scores[0][1][t] = b * 0.1118034;
++    }
++}
++#[inline(never)]
++pub(super) fn score<const MODE: usize>(
++    used: usize,
++    col: usize,
++    q: &[f32],
++    keys_live: &[[u8; KEY]],
++    scores: &mut [Scores],
++) {
++    let mut row = [0.; HEAD];
++    if scores.len() == 1 {
++        return single_score::<MODE>(used, col, q, keys_live, scores);
++    } else {
++        for (t, key) in keys_live.iter().enumerate() {
++            keys::<MODE>(key, |j, x| row[j] = x);
++            let mut i = t.saturating_sub(used);
++            if MODE == 0 {
++                super::score_batch(t, col, i, q, &row, scores);
++            } else if MODE == 1 {
++                score_batch(t, col, i, q, &row, scores);
++            } else {
++                if MODE == 3 {
++                    while i + 1 < scores.len() {
++                        q2(t, col, i, q, &row, scores);
++                        i += 2;
++                    }
+@@ -172,0 +431,4 @@
++                while i < scores.len() {
++                    q1(t, col, i, q, &row, scores);
++                    i += 1;
++                }
+@@ -174,4 +435,0 @@
+-            for r in 0..W {
+-                s[0][t + r] = aa[r] * 0.1118034;
+-                s[1][t + r] = bb[r] * 0.1118034;
+-            }
+@@ -179 +436,0 @@
+-        t += W;
+@@ -181,3 +438,16 @@
+-    for (i, key) in live.iter().enumerate().skip(t) {
+-        keys(key, |j, x| rows[0][j] = x);
+-        score_batch(i, col, i.saturating_sub(used), q, &rows[0], scores);
++}
++#[inline(never)]
++fn single_weighted<const MODE: usize>(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    vals_live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let pair = &mut out[col..col + PAIR];
++    for (t, val) in vals_live.iter().enumerate() {
++        let (a, b) = (scores[0][0][t], scores[0][1][t]);
++        values::<MODE>(val, |j, x| {
++            pair[j] = mac(pair[j], a, x);
++            pair[HEAD + j] = mac(pair[HEAD + j], b, x);
++        });
+@@ -186 +455,0 @@
+-
+@@ -188 +457 @@
+-pub(super) fn weighted(
++pub(super) fn weighted<const MODE: usize>(
+@@ -192 +461 @@
+-    live: &[[u8; VALUE]],
++    vals_live: &[[u8; VALUE]],
+@@ -195,15 +464,17 @@
+-    let mut rows = [[0.; HEAD]; W];
+-    let mut t = 0;
+-    for block in live[..=used].chunks_exact(W) {
+-        for (row, val) in rows.iter_mut().zip(block) {
+-            values(val, row);
+-        }
+-        for (pair, s) in out[col..].chunks_mut(D).zip(scores) {
+-            let (aa, bb) = pair[..PAIR].split_at_mut(HEAD);
+-            let l: &[f32; W] = s[0][t..t + W].try_into().unwrap();
+-            let r: &[f32; W] = s[1][t..t + W].try_into().unwrap();
+-            for j in 0..HEAD {
+-                let (mut a, mut b) = (aa[j], bb[j]);
+-                for k in 0..W {
+-                    a = mac(a, l[k], rows[k][j]);
+-                    b = mac(b, r[k], rows[k][j]);
++    let mut row = [0.; HEAD];
++    if scores.len() == 1 {
++        return single_weighted::<MODE>(used, col, out, vals_live, scores);
++    } else {
++        for (t, val) in vals_live.iter().enumerate() {
++            values::<MODE>(val, |j, x| row[j] = x);
++            let mut i = t.saturating_sub(used);
++            if MODE == 0 {
++                super::value_batch(t, col, i, out, &row, scores);
++            } else if MODE == 1 {
++                value_batch(t, col, i, out, &row, scores);
++            } else {
++                if MODE == 3 {
++                    while i + 1 < scores.len() {
++                        pv2(t, col, i, out, &row, scores);
++                        i += 2;
++                    }
+@@ -211,2 +482,4 @@
+-                aa[j] = a;
+-                bb[j] = b;
++                while i < scores.len() {
++                    pv1(t, col, i, out, &row, scores);
++                    i += 1;
++                }
+@@ -215 +487,0 @@
+-        t += W;
+@@ -217,4 +488,0 @@
+-    for (i, val) in live.iter().enumerate().skip(t) {
+-        values(val, &mut rows[0]);
+-        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
+-    }

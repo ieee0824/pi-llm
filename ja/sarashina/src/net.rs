@@ -458,26 +458,17 @@ impl Network {
         up: &mut [f32],
     ) {
         let (gate_frames, frames) = frames.split_at(2);
-        #[cfg(any(not(feature = "input-groups"), feature = "gate-split"))]
-        p.linear(file, gate_frames, n, z, gate);
-        // During up_proj the QPU reads z, not the completed gate_proj.
-        // The final multiply must wait for every output row of up_proj.
+        // SiLU is independent of the pending up projection. Its product
+        // with up must wait until every output row has arrived.
         #[cfg(all(target_os = "none", feature = "gate-split"))]
         if crate::accel::is_direct() {
             #[cfg(feature = "gate-overlap")]
-            p.pipe.project(
-                &mut p.dec,
-                file,
-                frames,
-                n,
-                z,
-                up,
-                Some(gate),
-                #[cfg(feature = "input-reuse")]
-                &mut crate::matmul::InputTiles::default(),
-            );
+            p.gate_and_up(file, n, z, (gate_frames, gate), (frames, up));
             #[cfg(not(feature = "gate-overlap"))]
-            p.linear(file, frames, n, z, up);
+            {
+                p.linear(file, gate_frames, n, z, gate);
+                p.linear(file, frames, n, z, up);
+            }
             if crate::accel::failed() || crate::usb::cancelled() {
                 return;
             }
@@ -489,7 +480,10 @@ impl Network {
             return;
         }
         #[cfg(any(not(feature = "input-groups"), feature = "gate-split"))]
-        p.linear(file, frames, n, z, up);
+        {
+            p.linear(file, gate_frames, n, z, gate);
+            p.linear(file, frames, n, z, up);
+        }
         #[cfg(all(feature = "input-groups", not(feature = "gate-split")))]
         p.same_input(file, n, z, [(gate_frames, gate), (frames, up)]);
         #[cfg(all(target_os = "none", feature = "gate-clock"))]
@@ -608,7 +602,8 @@ mod tests {
     fn input_tile_plan() {
         use crate::matmul::InputTiles;
         let grouped = cfg!(feature = "input-groups");
-        let share_gate = grouped && !cfg!(feature = "gate-split");
+        let share_gate =
+            grouped && (!cfg!(feature = "gate-split") || cfg!(feature = "gate-overlap"));
         let (mut calls, mut hits) = (0, 0);
         for layer in 0..LAYERS {
             let first = EMB_FRAMES + layer * PER_LAYER;

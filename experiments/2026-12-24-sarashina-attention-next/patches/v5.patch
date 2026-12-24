@@ -1,0 +1,178 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -331,7 +331 @@
+-        if case == 39 {
+-            vfp::candidate::<20, false>(used, col, q, keys_live, scores);
+-        } else if case == 40 {
+-            vfp::candidate::<40, false>(used, col, q, keys_live, scores);
+-        } else if case == 41 {
+-            vfp::candidate::<80, false>(used, col, q, keys_live, scores);
+-        } else if case >= 38 {
++        if case >= 38 {
+@@ -372 +366,3 @@
+-        if case == 42 {
++        if case == 52 {
++            vfp::weight32::<false>(used, col, out, vals_live, scores);
++        } else if case >= 42 {
+@@ -374,6 +369,0 @@
+-        } else if case == 43 {
+-            vfp::weight8::<true>(used, col, out, vals_live, scores);
+-        } else if case == 44 {
+-            vfp::weight16::<true>(used, col, out, vals_live, scores);
+-        } else if case >= 38 {
+-            vfp::weight8::<false>(used, col, out, vals_live, scores);
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -103 +103 @@
+-                &[0, 38, 39, 40, 41, 42, 43, 44],
++                &[0, 42, 45, 46, 47, 48, 49, 50, 51, 52],
+@@ -111 +111 @@
+-                &[0, 38, 39, 40, 41, 42, 43, 44],
++                &[0, 42, 45, 46, 47, 48, 49, 50, 51, 52],
+--- kv_sm.rs
++++ kv_sm.rs
+@@ -57 +57 @@
+-fn part(x: f32) -> (f32, f32) {
++fn part<const KIND: usize>(x: f32) -> (f32, f32) {
+@@ -61 +61,10 @@
+-    let n = (x * core::f32::consts::LOG2_E - 0.5) as i32;
++    let y = x * core::f32::consts::LOG2_E - 0.5;
++    let n = if KIND == 4 || KIND == 5 {
++        if x <= 0. {
++            unsafe { y.to_int_unchecked::<i32>() }
++        } else {
++            return exp_parts(x);
++        }
++    } else {
++        y as i32
++    };
+@@ -69,3 +78,9 @@
+-    for &x in live.iter() {
+-        if x > peak {
+-            peak = x;
++    if KIND == 3 || KIND == 5 {
++        let key = |v: i32| v ^ ((v >> 31) & 0x7fffffff);
++        let bits = live.iter().map(|v| key(v.to_bits() as i32)).max().unwrap();
++        peak = f32::from_bits(key(bits) as u32);
++    } else {
++        for &x in live.iter() {
++            if x > peak {
++                peak = x;
++            }
+@@ -82 +97 @@
+-            (scales[i], r[i]) = part(block[i] - peak);
++            (scales[i], r[i]) = part::<KIND>(block[i] - peak);
+@@ -113 +128 @@
+-        let (sc, r) = part(*z - peak);
++        let (sc, r) = part::<KIND>(*z - peak);
+@@ -125,0 +141,8 @@
++        45 => lane::<8, false, 3>,
++        46 => lane::<8, false, 4>,
++        47 => lane::<8, false, 5>,
++        48 => lane::<4, false, 5>,
++        49 => lane::<6, false, 5>,
++        50 => lane::<8, true, 5>,
++        51 => lane::<6, false, 0>,
++        52 => lane::<8, false, 0>,
+--- kv_vfp.rs
++++ kv_vfp.rs
+@@ -654,0 +655,68 @@
++    }
++    for (i, src) in live.iter().enumerate().skip(t) {
++        dense_values(src, |j, x| rows[0][j] = x);
++        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    }
++}
++#[cfg(target_arch = "arm")]
++#[inline(never)]
++fn add32(t: usize, col: usize, out: &mut [f32], rows: &[Vector; 32], scores: &[Scores]) {
++    assert!(
++        t <= CTX - 32 && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D
++    );
++    unsafe {
++        core::arch::asm!(
++            "vmrs {saved},fpscr",
++            "orr {j},{saved},#0x70000",
++            "vmsr fpscr,{j}",
++            "2:",
++            "add {b},{a},#320",
++            "mov {j},#10",
++            "3:",
++            "vldmia {a},{{s16-s23}}",
++            "vldmia {b},{{s24-s31}}",
++            ".rept 8",
++            "add {c},{w},#8192",
++            "vldmia {w}!,{{s0-s3}}",
++            "vldmia {c},{{s4-s7}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            ".endr",
++            "sub {v},{v},#10240",
++            "add {v},{v},#32",
++            "sub {w},{w},#128",
++            "vstmia {a}!,{{s16-s23}}",
++            "vstmia {b}!,{{s24-s31}}",
++            "subs {j},{j},#1",
++            "bne 3b",
++            "sub {v},{v},#320",
++            "add {w},{w},#16384",
++            "add {a},{a},#4800",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmsr fpscr,{saved}",
++            saved=out(reg) _, j=out(reg) _, b=out(reg) _, c=out(reg) _,
++            a=inout(reg) out.as_mut_ptr().add(col)=>_,
++            n=inout(reg) scores.len()=>_,
++            w=inout(reg) scores.as_ptr().cast::<f32>().add(t)=>_,
++            v=inout(reg) rows.as_ptr()=>_,
++            out("d0") _,out("d1") _,out("d2") _,out("d3") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++            options(nostack),
++        );
+@@ -655,0 +724,30 @@
++}
++
++#[cfg(not(target_arch = "arm"))]
++fn add32(t: usize, col: usize, out: &mut [f32], rows: &[Vector; 32], scores: &[Scores]) {
++    for (j, row) in rows.iter().enumerate() {
++        value_batch(t + j, col, 0, out, row, scores);
++    }
++}
++
++#[inline(never)]
++pub(super) fn weight32<const WIDE: bool>(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut rows = [[0.; HEAD]; 32];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(32) {
++        for (row, src) in rows.iter_mut().zip(block) {
++            if WIDE {
++                extra::unpack16(src, row);
++            } else {
++                extra::unpack_v(src, row);
++            }
++        }
++        add32(t, col, out, &rows, scores);
++        t += 32;
++    }

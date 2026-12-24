@@ -1,0 +1,36 @@
+$ ./build/pillm dev plan --sd-model --if-changed build/sarashina/k8v7-fast/pi/boot/kernel.img
+source=ram image_crc=11de402e model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+plan only target_image=1295e414 target_model=96b9bf49 target_layout=q4x16 resume=false
+kernel bytes=4030040 resume=0 copy_estimate=3848470 usb_estimate=181570 usb_max=4030040
+model bytes=290107570 source=ram resume=0 sd=0 usb=0
+payload_usb_estimate=181570 payload_usb_max=4030040 before_framing=true
+$ ./build/pillm dev run --sd-model --if-changed build/sarashina/k8v7-fast/pi/boot/kernel.img
+source=ram image_crc=11de402e model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=4030040 resume=0
+kernel 4030040/4030040 100.00% elapsed=0.331s 0.549 MB/s sent=181570 reused=3848470
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717494 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=2548925

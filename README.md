@@ -115,14 +115,14 @@ Macだけで試すときは `make sarashina-dev-sim` でビルドしてQEMUの�
 | QEMUでARMによる重みの変換から試す | `./build/pillm dev sim --length 6 '日本の首都はどこですか。'` |
 | PiのRAMを更新し、接続を保って質問を繰り返す | `./build/pillm dev chat --keep-open --ram --reuse --length 24` |
 | 2,048トークン版を別にビルドする | `make cli sarashina-dev-kv2048` |
-| MacのQEMUで[K8V7のAttention高速化版](experiments/2026-12-24-sarashina-k8v7-fast.md)を試す | `make cli sarashina-dev-kv-fast` の後に `./build/pillm dev sim --kv-fast --prepack --reuse --length 6` |
+| MacのQEMUで[K8V7のAttention高速化版](experiments/2026-12-24-sarashina-attention-next.md)を試す | `make cli sarashina-dev-kv-fast` の後に `./build/pillm dev sim --kv-fast --prepack --reuse --length 6` |
 | Pi Zero W向け短ベクトル版をRAMに入れて使う | `make cli sarashina-dev-kv-fast` の後に `./build/pillm dev chat --kv-fast --ram --keep-open --reuse --length 64` |
 | 同じ290 MBの重みで通常の2,048トークン版をPiのRAMに入れて使う | `./build/pillm dev chat --kv2048 --ram --keep-open --length 256` |
 | 更新して1問だけ送る | `./build/pillm dev ask --ram --length 6 '日本の首都はどこですか。'` |
 | 送信量だけを確認する | `make sarashina-dev-plan` |
 | ビルドしてRAMに反映する | `make sarashina-dev-run` |
 
-`--kv-fast` は、PiではARM1176の短ベクトル命令を使う版、MacのQEMUではスカラー版を選ぶ。どちらもK8V7で最大2,048トークン。USBに送るのは変更のあった起動イメージのデータだけで、290 MBのモデルはPi上のものを使う。
+`--kv-fast` は、PiではARM1176の短ベクトル命令とQPUを使う版、MacのQEMUではスカラー版を選ぶ。どちらもK8V7で入力と生成を合わせて最大2,048トークン。CPU経路Fでは[配置済みの4ビット重みを直接積和する](experiments/2026-12-24-sarashina-q4-cpu.md)。USBに送るのは変更のあった起動イメージのデータだけで、290 MBのモデルはPi上のものを使う。
 
 `あなた >` が出たら質問を1行入力する。各行は独立した質問で、`--reuse` は直前の入力と共通する冒頭の計算を再利用する。対話中に別のターミナルで `make sarashina-dev`（2,048トークン版は `make sarashina-dev-kv2048`、高速化版は `make sarashina-dev-kv-fast`）を実行し、対話に戻って `/plan` で内容を確認してから `/reload` で切り替える。`/status` で状態確認、`/quit` で終了できる。
 

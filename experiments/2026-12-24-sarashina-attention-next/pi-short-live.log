@@ -1,0 +1,292 @@
+=== RUN   TestAttentionStudyBoard
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717494 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=1295e414 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STUDY kind=pi mode=short-live board=true
+TRIAL tag=q1.1L input=8 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 9753 7756 17430 12600 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=32576 embed=5022 cpu=0 prep=67914 wait=675898 collect=93300 gpu_lo=880734 gpu_hi=892434 overlap_lo=27930 overlap_hi=27930 calls=265 ahead=264 v3d=300000000 attention=115934 gate=232829 gate_async=188337 gate_lo=176669 gate_hi=188317 gate_jobs=24
+TOKEN 1 9753 415bade8 13277 413cce82 1289473
+PIECE 1 9753 e9b9bf
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=30734 embed=729 cpu=0 prep=12130 wait=209359 collect=14798 gpu_lo=259469 gpu_hi=264932 overlap_lo=25179 overlap_hi=30561 calls=265 ahead=264 v3d=300000000 attention=21802 gate=29972 gate_async=24687 gate_lo=24687 gate_hi=24687 gate_jobs=24
+TOKEN 2 302 4193661d 306 41720dee 1624936
+PIECE 2 302 e381af
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 3 frames=265 unpack=31168 embed=1129 cpu=0 prep=12103 wait=209188 collect=14791 gpu_lo=259315 gpu_hi=264782 overlap_lo=25207 overlap_hi=30584 calls=265 ahead=264 v3d=300000000 attention=23143 gate=29974 gate_async=24686 gate_lo=24686 gate_hi=24686 gate_jobs=24
+TOKEN 3 6558 413844dd 9483 41315ed9 1961886
+PIECE 3 6558 e6a48de789a9
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 4 frames=265 unpack=31031 embed=1019 cpu=0 prep=12122 wait=209320 collect=14792 gpu_lo=259430 gpu_hi=264893 overlap_lo=25201 overlap_hi=30569 calls=265 ahead=264 v3d=300000000 attention=24434 gate=29968 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 4 2017 4172f283 315 4167adff 2300135
+PIECE 4 2017 e9a39f
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 5 frames=265 unpack=30356 embed=340 cpu=0 prep=12125 wait=209295 collect=14789 gpu_lo=259419 gpu_hi=264883 overlap_lo=25178 overlap_hi=30555 calls=265 ahead=264 v3d=300000000 attention=25726 gate=29970 gate_async=24684 gate_lo=24684 gate_hi=24684 gate_jobs=24
+TOKEN 5 311 4170a4ec 5626 416951ed 2638979
+PIECE 5 311 e381a7
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 6 frames=265 unpack=30738 embed=708 cpu=0 prep=12107 wait=209284 collect=14793 gpu_lo=259454 gpu_hi=264919 overlap_lo=25191 overlap_hi=30567 calls=265 ahead=264 v3d=300000000 attention=27112 gate=30015 gate_async=24729 gate_lo=24729 gate_hi=24729 gate_jobs=24
+TOKEN 6 275 418008ed 4061 412d125a 2979603
+PIECE 6 275 e38081
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 7 frames=265 unpack=30411 embed=458 cpu=0 prep=12131 wait=209219 collect=14803 gpu_lo=259280 gpu_hi=264742 overlap_lo=25119 overlap_hi=30491 calls=265 ahead=264 v3d=300000000 attention=28398 gate=29970 gate_async=24683 gate_lo=24683 gate_hi=24683 gate_jobs=24
+TOKEN 7 6469 41387fde 6558 412e54f8 3321195
+PIECE 7 6469 e4b8bbe381ab
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 8 frames=265 unpack=30488 embed=509 cpu=0 prep=12126 wait=209182 collect=14792 gpu_lo=259274 gpu_hi=264741 overlap_lo=25137 overlap_hi=30521 calls=265 ahead=264 v3d=300000000 attention=29738 gate=29978 gate_async=24693 gate_lo=24693 gate_hi=24693 gate_jobs=24
+TOKEN 8 4061 414687ec 6558 412e1a13 3664099
+PIECE 8 4061 e88d89
+TEXT 鹿は植物食で、主に草
+STATS tokens=8 eos=0 first_us=1289473 decode_us=2374626 total_us=3664099 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=57300 flags=0 sd_mode=0 load_us=1726056
+[done]
+RESULT tokens=8 first_us=1289473 decode_us=2374626 total_us=3664099 wall_first_us=1290202 wall_us=3670097 tok_s=2.94783 text="鹿は植物食で、主に草"
+SUMMARY input=8 reused=0 outputs=8 wall_us=3670097
+TRIAL tag=q2.1L input=10 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 803 301 285 16932 643 305 369 2 8
+PREFIX 0
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE Y 1 frames=265 unpack=32905 embed=5581 cpu=0 prep=90793 wait=1049252 collect=115998 gpu_lo=1313424 gpu_hi=1313471 overlap_lo=27701 overlap_hi=27701 calls=265 ahead=264 v3d=299999000 attention=149079 gate=292285 gate_async=236151 gate_lo=236151 gate_hi=236151 gate_jobs=24
+TOKEN 1 356 418c9519 323 41659a02 1816081
+PIECE 1 356 41
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE Y 2 frames=265 unpack=30506 embed=526 cpu=0 prep=12125 wait=209359 collect=14793 gpu_lo=259442 gpu_hi=264906 overlap_lo=25145 overlap_hi=30517 calls=265 ahead=264 v3d=299999000 attention=24404 gate=29984 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 2 16932 41abf6e2 271 41859f0d 2153827
+PIECE 2 16932 20636f6d70617373
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE Y 3 frames=265 unpack=30401 embed=446 cpu=0 prep=12107 wait=209338 collect=14781 gpu_lo=259398 gpu_hi=264854 overlap_lo=25147 overlap_hi=30520 calls=265 ahead=264 v3d=299999000 attention=25729 gate=29971 gate_async=24682 gate_lo=24682 gate_hi=24682 gate_jobs=24
+TOKEN 3 301 41a98ee1 273 4187b939 2492775
+PIECE 3 301 206973
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE Y 4 frames=265 unpack=31057 embed=1068 cpu=0 prep=12123 wait=209204 collect=14794 gpu_lo=259274 gpu_hi=264733 overlap_lo=25151 overlap_hi=30523 calls=265 ahead=264 v3d=299999000 attention=27114 gate=29982 gate_async=24694 gate_lo=24694 gate_hi=24694 gate_jobs=24
+TOKEN 4 8826 41af058f 643 419c2eb8 2833624
+PIECE 4 8826 207072696d617269
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 5 frames=265 unpack=30779 embed=795 cpu=0 prep=12133 wait=209043 collect=14792 gpu_lo=259135 gpu_hi=264587 overlap_lo=25156 overlap_hi=30520 calls=265 ahead=264 v3d=299999000 attention=28408 gate=29968 gate_async=24680 gate_lo=24680 gate_hi=24680 gate_jobs=24
+TOKEN 5 370 41e83b70 2181 418a771c 3175328
+PIECE 5 370 6c79
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 6 frames=265 unpack=30397 embed=404 cpu=0 prep=12131 wait=209225 collect=14795 gpu_lo=259324 gpu_hi=264796 overlap_lo=25163 overlap_hi=30541 calls=265 ahead=264 v3d=299999000 attention=29739 gate=29975 gate_async=24687 gate_lo=24687 gate_hi=24687 gate_jobs=24
+TOKEN 6 643 41b27cc8 282 417ea80a 3518193
+PIECE 6 643 2075736564
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE Y 7 frames=265 unpack=30468 embed=466 cpu=0 prep=12130 wait=209090 collect=14785 gpu_lo=259203 gpu_hi=264662 overlap_lo=25177 overlap_hi=30552 calls=265 ahead=264 v3d=299999000 attention=22272 gate=29958 gate_async=24675 gate_lo=24675 gate_hi=24675 gate_jobs=24
+TOKEN 7 305 41b49bc8 326 41aeb467 3853494
+PIECE 7 305 20666f72
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 8 frames=265 unpack=30401 embed=336 cpu=0 prep=12171 wait=209078 collect=14791 gpu_lo=259247 gpu_hi=264710 overlap_lo=25246 overlap_hi=30624 calls=265 ahead=264 v3d=299999000 attention=23892 gate=29957 gate_async=24668 gate_lo=24668 gate_hi=24668 gate_jobs=24
+TOKEN 8 12346 4192e55e 15166 41804c14 4190458
+PIECE 8 12346 206e617669676174
+TEXT A compass is primarily used for navigat
+STATS tokens=8 eos=0 first_us=1816081 decode_us=2374377 total_us=4190458 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59451 flags=0 sd_mode=0 load_us=1726056
+[done]
+RESULT tokens=8 first_us=1816081 decode_us=2374377 total_us=4190458 wall_first_us=1816603 wall_us=4196420 tok_s=2.94814 text="A compass is primarily used for navigat"
+SUMMARY input=10 reused=0 outputs=8 wall_us=4196420
+TRIAL tag=q3.1L input=20 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3784 49389 3551 6548 320 275 9920 2718 306 31138 8684 278 10145 5289 16610 1051 278 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 1 frames=505 unpack=56354 embed=11530 cpu=0 prep=172884 wait=1637277 collect=231985 gpu_lo=2126950 gpu_hi=2155065 overlap_lo=45566 overlap_hi=45566 calls=505 ahead=503 v3d=300000000 attention=354759 gate=584080 gate_async=471753 gate_lo=443661 gate_hi=471700 gate_jobs=48
+TOKEN 1 3784 416b59aa 321 413eb419 3204142
+PIECE 1 3784 e6a3ae
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 2 frames=265 unpack=30817 embed=777 cpu=0 prep=12171 wait=209151 collect=14800 gpu_lo=259304 gpu_hi=264768 overlap_lo=25211 overlap_hi=30584 calls=265 ahead=264 v3d=300000000 attention=29164 gate=29989 gate_async=24697 gate_lo=24697 gate_hi=24697 gate_jobs=24
+TOKEN 2 27876 414f2ea9 31714 413aa8e2 3546852
+PIECE 2 27876 e381aee5a5a5
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 3 frames=265 unpack=30461 embed=444 cpu=0 prep=12171 wait=209192 collect=14796 gpu_lo=259335 gpu_hi=264787 overlap_lo=25208 overlap_hi=30567 calls=265 ahead=264 v3d=300000000 attention=30460 gate=29976 gate_async=24688 gate_lo=24688 gate_hi=24688 gate_jobs=24
+TOKEN 3 10827 415cb844 311 414e31d6 3890563
+PIECE 3 10827 e6b7b1e3818f
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 4 frames=265 unpack=30874 embed=852 cpu=0 prep=12157 wait=209065 collect=14794 gpu_lo=259004 gpu_hi=264666 overlap_lo=25007 overlap_hi=30573 calls=265 ahead=264 v3d=300000000 attention=31819 gate=29981 gate_async=24692 gate_lo=24692 gate_hi=24692 gate_jobs=24
+TOKEN 4 275 416df5cd 1374 41677928 4235883
+PIECE 4 275 e38081
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 5 frames=265 unpack=30419 embed=457 cpu=0 prep=12138 wait=209214 collect=14791 gpu_lo=259288 gpu_hi=264772 overlap_lo=25134 overlap_hi=30520 calls=265 ahead=264 v3d=300000000 attention=30470 gate=29985 gate_async=24700 gate_lo=24700 gate_hi=24700 gate_jobs=24
+TOKEN 5 82814 412db792 6346 41234162 4579549
+PIECE 5 82814 e99d99e5af82
+LAYER 25 6
+LAYER 25 12
+LAYER 25 18
+LAYER 25 24
+PROFILE Y 6 frames=265 unpack=30987 embed=991 cpu=0 prep=12172 wait=209116 collect=14799 gpu_lo=259272 gpu_hi=264726 overlap_lo=25181 overlap_hi=30554 calls=265 ahead=264 v3d=300000000 attention=31915 gate=29997 gate_async=24710 gate_lo=24710 gate_hi=24710 gate_jobs=24
+TOKEN 6 63383 4153514c 306 4147e8a9 4925167
+PIECE 6 63383 e381abe58c85e381bee3828ce3819f
+LAYER 26 6
+LAYER 26 12
+LAYER 26 18
+LAYER 26 24
+PROFILE Y 7 frames=265 unpack=30593 embed=605 cpu=0 prep=12161 wait=208910 collect=14811 gpu_lo=259031 gpu_hi=264497 overlap_lo=25188 overlap_hi=30557 calls=265 ahead=264 v3d=300000000 attention=33233 gate=29972 gate_async=24685 gate_lo=24685 gate_hi=24685 gate_jobs=24
+TOKEN 7 1670 41223b0b 10912 4120a20f 5271470
+PIECE 7 1670 e5a0b4e68980
+LAYER 27 6
+LAYER 27 12
+LAYER 27 18
+LAYER 27 24
+PROFILE Y 8 frames=265 unpack=30623 embed=651 cpu=0 prep=12161 wait=209096 collect=14791 gpu_lo=259193 gpu_hi=264651 overlap_lo=25163 overlap_hi=30534 calls=265 ahead=264 v3d=300000000 attention=34497 gate=29983 gate_async=24692 gate_lo=24692 gate_hi=24692 gate_jobs=24
+TOKEN 8 21641 414b6ee4 1374 414632ef 5619251
+PIECE 8 21641 e381abe4bd8de7bdaee38199e3828b
+TEXT 森の奥深く、静寂に包まれた場所に位置する
+STATS tokens=8 eos=0 first_us=3204142 decode_us=2415109 total_us=5619251 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=59990 flags=0 sd_mode=0 load_us=1726056
+[done]
+RESULT tokens=8 first_us=3204142 decode_us=2415109 total_us=5619251 wall_first_us=3204797 wall_us=5625447 tok_s=2.89842 text="森の奥深く、静寂に包まれた場所に位置する"
+SUMMARY input=20 reused=0 outputs=8 wall_us=5625447
+TRIAL tag=q4.1L input=17 limit=8
+pi-llm / sarashina2.2 SFM2
+INPUT 9 910 285 5381 2947 273 465 5244 283 276 49431 481 285 14907 369 2 8
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE Y 1 frames=505 unpack=58649 embed=10394 cpu=0 prep=152645 wait=1503675 collect=198380 gpu_lo=1944977 gpu_hi=1956259 overlap_lo=43758 overlap_hi=49132 calls=505 ahead=503 v3d=300000000 attention=297600 gate=499265 gate_async=402882 gate_lo=397093 gate_hi=402874 gate_jobs=48
+TOKEN 1 910 4191837c 16398 417d5963 2856114
+PIECE 1 910 4f6e
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE Y 2 frames=265 unpack=31172 embed=1145 cpu=0 prep=12176 wait=209280 collect=14800 gpu_lo=259444 gpu_hi=264905 overlap_lo=25201 overlap_hi=30572 calls=265 ahead=264 v3d=300000000 attention=25210 gate=29998 gate_async=24710 gate_lo=24710 gate_hi=24710 gate_jobs=24
+TOKEN 2 285 41cffaef 276 418c32a7 3195393
+PIECE 2 285 2061
+LAYER 19 6
+LAYER 19 12
+LAYER 19 18
+LAYER 19 24
+PROFILE Y 3 frames=265 unpack=31089 embed=1062 cpu=0 prep=12176 wait=209313 collect=14815 gpu_lo=259483 gpu_hi=264949 overlap_lo=25210 overlap_hi=30591 calls=265 ahead=264 v3d=300000000 attention=26513 gate=29998 gate_async=24706 gate_lo=24706 gate_hi=24706 gate_jobs=24
+TOKEN 3 5381 41bd4bae 271 417ddd50 3535974
+PIECE 3 5381 20636f6c64
+LAYER 20 6
+LAYER 20 12
+LAYER 20 18
+LAYER 20 24
+PROFILE Y 4 frames=265 unpack=30517 embed=509 cpu=0 prep=12157 wait=209314 collect=14797 gpu_lo=259435 gpu_hi=264879 overlap_lo=25190 overlap_hi=30558 calls=265 ahead=264 v3d=300000000 attention=27842 gate=29983 gate_async=24693 gate_lo=24693 gate_hi=24693 gate_jobs=24
+TOKEN 4 2947 41a34d0f 282 418c06d3 3877219
+PIECE 4 2947 206d6f726e696e67
+LAYER 21 6
+LAYER 21 12
+LAYER 21 18
+LAYER 21 24
+PROFILE Y 5 frames=265 unpack=30534 embed=470 cpu=0 prep=12162 wait=208958 collect=14798 gpu_lo=259116 gpu_hi=264589 overlap_lo=25229 overlap_hi=30608 calls=265 ahead=264 v3d=300000000 attention=29175 gate=29979 gate_async=24692 gate_lo=24692 gate_hi=24692 gate_jobs=24
+TOKEN 5 273 419772f2 318 418f35ae 4219444
+PIECE 5 273 2c
+LAYER 22 6
+LAYER 22 12
+LAYER 22 18
+LAYER 22 24
+PROFILE Y 6 frames=265 unpack=30338 embed=329 cpu=0 prep=12158 wait=209113 collect=14785 gpu_lo=259229 gpu_hi=264706 overlap_lo=25201 overlap_hi=30579 calls=265 ahead=264 v3d=300000000 attention=30447 gate=29988 gate_async=24704 gate_lo=24704 gate_hi=24704 gate_jobs=24
+TOKEN 6 276 4198ee5a 49431 41920b99 4562986
+PIECE 6 276 20746865
+LAYER 23 6
+LAYER 23 12
+LAYER 23 18
+LAYER 23 24
+PROFILE Y 7 frames=265 unpack=30524 embed=518 cpu=0 prep=12182 wait=209286 collect=14787 gpu_lo=259389 gpu_hi=264847 overlap_lo=25173 overlap_hi=30536 calls=265 ahead=264 v3d=300000000 attention=31787 gate=29986 gate_async=24695 gate_lo=24695 gate_hi=24695 gate_jobs=24
+TOKEN 7 49431 419f72d5 271 418b759d 4908135
+PIECE 7 49431 206d697374
+LAYER 24 6
+LAYER 24 12
+LAYER 24 18
+LAYER 24 24
+PROFILE Y 8 frames=265 unpack=30625 embed=609 cpu=0 prep=12142 wait=209041 collect=14781 gpu_lo=259205 gpu_hi=264650 overlap_lo=25188 overlap_hi=30553 calls=265 ahead=264 v3d=300000000 attention=30444 gate=30014 gate_async=24728 gate_lo=24728 gate_hi=24728 gate_jobs=24
+TOKEN 8 481 41930055 307 41903fcc 5251772
+PIECE 8 481 206f766572
+TEXT On a cold morning, the mist over
+STATS tokens=8 eos=0 first_us=2856114 decode_us=2395658 total_us=5251772 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=60528 flags=0 sd_mode=0 load_us=1726056
+[done]
+RESULT tokens=8 first_us=2856114 decode_us=2395658 total_us=5251772 wall_first_us=2856716 wall_us=5257751 tok_s=2.92195 text="On a cold morning, the mist over"
+SUMMARY input=17 reused=0 outputs=8 wall_us=5257751
+source=ram image_crc=1295e414 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717494 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestAttentionStudyBoard (24.22s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	24.633s

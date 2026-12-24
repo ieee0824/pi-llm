@@ -653,6 +653,16 @@ fn unpack(dec: &mut Decoder, low: &[u8], high: &[u8], i: usize) -> bool {
     true
 }
 
+// F can also run on a plain SFM2 file, including after a failed prepack.
+// Only use the q4x16 kernel for verified, transformed projection frames.
+#[cfg(all(feature = "kv-fast", target_os = "none"))]
+pub(crate) fn packed_frame(file: &[u8], f: &Frame) -> bool {
+    file.len() == LOW_CAP
+        && MODEL_LEN != LOW_CAP
+        && unsafe { HIGH }.is_some()
+        && PLAN.slots[frame_index(f)].head != 0
+}
+
 #[cfg(all(feature = "direct", target_os = "none"))]
 pub fn direct_parts<'a>(low: &'a [u8], f: &Frame) -> ([&'a [u8]; 3], Plane) {
     assert_eq!(low.len(), LOW_CAP);

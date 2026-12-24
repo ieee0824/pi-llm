@@ -1,0 +1,72 @@
+=== RUN   TestAttentionStudyBoard
+source=ram image_crc=9adee530 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717216 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=9adee530 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STUDY kind=fv mode=full-smoke board=true
+KVROUTE A
+TRIAL tag=shortA input=14 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5875 35280 291 11059 311 275 15755 7756 35541 477 278 2 8
+PREFIX 0
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 1 frames=265 unpack=34761 embed=7732 cpu=0 prep=188353 wait=1704428 collect=162992 gpu_lo=1732158 gpu_hi=1732208 overlap_lo=27482 overlap_hi=27482 calls=265 ahead=264 v3d=300000000 attention=238977 gate=344188
+TOKEN 1 5875 4194662f 15755 4159e27e 2790387
+PIECE 1 5875 e7abb9
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 2 frames=265 unpack=30776 embed=394 cpu=0 prep=17870 wait=233184 collect=14708 gpu_lo=258711 gpu_hi=264457 overlap_lo=25305 overlap_hi=30954 calls=265 ahead=264 v3d=300000000 attention=31100 gate=24429
+TOKEN 2 35280 41afc80d 38810 415eb0e4 3158711
+PIECE 2 35280 e7b4b0e5b7a5
+TEXT 竹細工
+STATS tokens=2 eos=0 first_us=2790387 decode_us=368324 total_us=3158711 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=47078 flags=0 sd_mode=0 load_us=1725780
+[done]
+RESULT tokens=2 first_us=2790387 decode_us=368324 total_us=3158711 wall_first_us=2790939 wall_us=3164571 tok_s=2.71500 text="竹細工"
+SUMMARY input=14 reused=0 outputs=2 wall_us=3164571
+KVROUTE B
+TRIAL tag=shortB input=14 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5875 35280 291 11059 311 275 15755 7756 35541 477 278 2 8
+PREFIX 0
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE Y 1 frames=265 unpack=35224 embed=7734 cpu=0 prep=187252 wait=1704768 collect=162981 gpu_lo=1733010 gpu_hi=1733044 overlap_lo=27950 overlap_hi=27950 calls=265 ahead=264 v3d=300000000 attention=227582 gate=344176
+TOKEN 1 5875 4194662f 15755 4159e27e 2778708
+PIECE 1 5875 e7abb9
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE Y 2 frames=265 unpack=30879 embed=393 cpu=0 prep=17763 wait=233493 collect=14717 gpu_lo=259128 gpu_hi=264868 overlap_lo=25413 overlap_hi=31065 calls=265 ahead=264 v3d=300000000 attention=29622 gate=24435
+TOKEN 2 35280 41afc80d 38810 415eb0e4 3145888
+PIECE 2 35280 e7b4b0e5b7a5
+TEXT 竹細工
+STATS tokens=2 eos=0 first_us=2778708 decode_us=367180 total_us=3145888 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=48154 flags=0 sd_mode=0 load_us=1725780
+[done]
+RESULT tokens=2 first_us=2778708 decode_us=367180 total_us=3145888 wall_first_us=2779152 wall_us=3151761 tok_s=2.72346 text="竹細工"
+SUMMARY input=14 reused=0 outputs=2 wall_us=3151761
+source=ram image_crc=9adee530 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717216 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestAttentionStudyBoard (11.79s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	12.096s

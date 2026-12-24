@@ -101,9 +101,17 @@ make cli sarashina-dev-kv-fast
 | Pi Zero Wの `dev chat` / `dev ask` | `make sarashina-dev-kv-fast-pi` | `build/sarashina/k8v7-fast/pi/boot/kernel.img` |
 | Macの `dev sim` | `make sarashina-dev-kv-fast-sim` | `build/sarashina/k8v7-fast/run/boot/kernel.img` |
 
-Pi用は4符号ずつ復号し、ARM1176のVFPv2で8時刻分のキーを2ヘッドに使い、値を4時刻ずつ順に足し込む。QEMUでは短ベクトルのエミュレーションに時間がかかったので、同じ表をスカラー積和に使う。`--kv-fast` を指定しても `dev sim` はCPU経路Fで動く。実機のQPUが動くYとは生成速度もスコアも異なり得る。
+Pi用はKとVに共通の1 KiBの表を使って16符号ずつ復号する。ARM1176のVFPv2で8時刻分のキーを2ヘッドに使い、値は16時刻ずつ順に足し込む。QEMU用は積の表とスカラー積和を使う。共通のSoftmaxでは指数を8個まとめて評価し、分母の加算順と最後の割算を維持する。[旧高速化版との比較と変更点](../../experiments/2026-12-24-sarashina-attention-next.md)。
 
-[Pi Zero Wでの3方式の比較](../../experiments/2026-12-24-sarashina-k8v7-fast/board-triple.txt)では、2,040トークンの日本語の続きを1個生成する時間が汎用版4.112秒、スカラー版3.406秒、短ベクトル版2.315秒だった。比較用の同じイメージで順番を変えて各6回、先頭の出力を除いて集計した。[入力の初回読み込みと通常版の照合](../../experiments/2026-12-24-sarashina-k8v7-fast.md)は別に測っている。
+さらにPiの高速化版では、[ゲート側のSiLUをGPUによるもう一方の射影と同時に実行](../../experiments/2026-12-24-sarashina-silu.md)し、[同じ入力の詰め直しを省略](../../experiments/2026-12-24-sarashina-qpu-input.md)する。詰めた入力を共用するのは同じ層で入力と列範囲が一致する場合だけ。前の質問の冒頭を使う `--reuse` とは別の仕組みで、単発の `dev ask` にも効く。
+
+`dev sim` はCPU経路Fで動く。検証済みのq4x16では[4ビットのまま直接積和](../../experiments/2026-12-24-sarashina-q4-cpu.md)し、2入力で同じ係数を使う。生のSFM2や対象外の形状は従来の展開処理に戻る。直接積の `PROFILE F` では係数の取り出しが `unpack` から `cpu` に移る。実機のYは射影にQPUを使うので、Fとは生成速度もスコアも異なり得る。
+
+今回の同じ起動中の比較では、2,040トークンの日本語入力に続く生成が旧版2.297秒/個、新しいAttentionで1.528秒/個だった。短文4問での短縮は1.32%にとどまった。ここではゲートとGPUへの入力は旧版と同じにそろえた。
+
+[実行用イメージ同士での上限確認](../../experiments/2026-12-24-sarashina-attention-next/pi-window.txt)では、2,047入力に1個答えるまでが1,115秒から816秒、同じ入力の直後の再実行は2.07秒から1.54秒。こちらは別起動・各1回の参考値で、現行の実行版はゲートの並行処理と入力の共用も有効にした。
+
+前回の[Pi Zero Wでの3方式の比較](../../experiments/2026-12-24-sarashina-k8v7-fast/board-triple.txt)では、2,040トークンの日本語の続きを1個生成する時間が汎用版4.112秒、スカラー版3.406秒、当時の短ベクトル版2.315秒だった。今回の試験とは質問が異なる。[同じ入力で旧版と新版を比べる手順](../../experiments/2026-12-24-sarashina-attention-next/README.md)も残している。
 
 対話中は同じターゲットをビルドし直し、`/plan` と `/reload` で反映できる。通常のK8V7版を比較したい場合は `make sarashina-dev-kv2048` を実行し、`--kv-fast` を `--kv2048` に替える。
 
@@ -124,6 +132,8 @@ SARA_KV_PROBE=layer go test -buildvcs=false -count=1 -v -timeout 15m ./cmd/pillm
 ```
 
 `layer` は1層のAttentionを9通りの長さで比較する。`sim` は日本語10件の通常推論も実行し、`control` は同じ質問を通常版に送る。これらの通常推論には `-timeout 3h5m` を使う。QEMUではCPU経路Fを使うため、GPU経路Yでの速度を知るには実機の記録が必要。[実機のログ、測定の手順と集計](../../experiments/2026-12-24-sarashina-y-bottleneck.md)。
+
+計測版を独自に組む場合は、`kv-probe` の射影別タイマーに注意する。`input-groups` で入力を共有する Q・K・V と、`gate-overlap` で SiLU と並行して実行する up 射影は、個別のタイマーを通らない。該当する `proj_q`、`proj_k`、`proj_v`、`proj_up` の 0 は未計測を表す。
 
 旧ループのBF16と現行ループの4形式を同じ数値で比べる場合は、別の計測版を使う。全形式で同じ結果になるように作った入力で、出力1,280要素を毎回照合する。
 
@@ -246,7 +256,14 @@ Yでは[GPUの結果を8個ずつ回収](../../experiments/2026-12-23-sarashina-
 
 [過去のキーと値の配列順を変える案](../../experiments/2026-12-23-sarashina-kv-layout.md)と[GPU命令を並べ替える案](../../experiments/2026-12-23-sarashina-qpu-schedule.md)は比較用に残した。両方とも既定では使わない。
 
-追加の検証用に、[ゲート計算の順番](../../experiments/2026-12-23-sarashina-gate-overlap.md)を変える `SARA_GATE_SCHEDULE=1` または `2` と、[QPU入力の再利用](../../experiments/2026-12-23-sarashina-input-reuse.md)を試す `SARA_INPUT_REUSE=1` または `2` もある。いずれもY用で、既定は無効。実機で全条件の検証を終えていない。
+Yでは次の2つも指定できる。通常のYでは両方とも既定値は0。Pi用の `sarashina-dev-kv-fast-pi` だけは両方とも2を使う。試験のために `SARA_GATE` を4以外に変えた場合、ゲートの並行処理は無効になる。
+
+| 指定 | 0 | 1 | 2 |
+|---|---|---|---|
+| [`SARA_GATE_SCHEDULE`](../../experiments/2026-12-24-sarashina-silu.md) | 両方の射影後にSiLUと積 | SiLUと積を別々に計算 | SiLUをupの計算に重ね、積は完了後に計算 |
+| [`SARA_INPUT_REUSE`](../../experiments/2026-12-24-sarashina-qpu-input.md) | 毎回入力を用意 | 同一射影内で共用 | Q/K/V間とgate/up間にも広げる |
+
+ゲートを分けるだけの `SARA_GATE_SCHEDULE=1` ではgate/up間を共用しない。Pi用で両方を止める対照は `make sarashina-dev-kv-fast-pi SARA_GATE_SCHEDULE=0 SARA_INPUT_REUSE=0`。新しいAttentionはそのまま残る。元の設定に戻すには変数を付けずにビルドし直す。
 
 表の実験用の指定は1つだけ選ぶ。例えば `make SARA_SCALE_LUT=1 sarashina-dev-run` でNを試す。手動で `usb --sara-mode` を使うなら `dev status` の `mode` に合わせる。上のYは既定のRAM版で使う。SDの初版に戻った直後は自動でEを使う。普段は自動選択の `dev ask` を使う。
 

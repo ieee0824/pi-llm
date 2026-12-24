@@ -8,6 +8,10 @@ use crate::{
 #[cfg(not(feature = "row-index"))]
 use crate::{EMB_FRAMES, FRAMES};
 
+#[cfg(all(feature = "kv-fast", any(test, target_os = "none")))]
+#[path = "q4_cpu.rs"]
+mod q4_cpu;
+
 pub struct Projector {
     pub dec: Decoder,
     fixed: [i32; BATCH * F],
@@ -115,6 +119,51 @@ impl Projector {
         }
     }
 
+    // Both projections borrow the same immutable, normalized input. The
+    // QPU may reuse only that input, never an activation or an output row.
+    #[cfg(all(target_os = "none", feature = "gate-overlap"))]
+    pub fn gate_and_up(
+        &mut self,
+        file: &[u8],
+        n: usize,
+        x: &[f32],
+        (gate_frames, gate): (&[Frame], &mut [f32]),
+        (up_frames, up): (&[Frame], &mut [f32]),
+    ) {
+        #[cfg(feature = "input-reuse")]
+        let mut staged = InputTiles::default();
+        #[cfg(feature = "kv-probe")]
+        let start = crate::accel::tick();
+        self.linear_one(
+            file,
+            gate_frames,
+            n,
+            x,
+            gate,
+            #[cfg(feature = "input-reuse")]
+            &mut staged,
+        );
+        #[cfg(feature = "kv-probe")]
+        crate::accel::linear_time(start, &gate_frames[0]);
+        if crate::accel::failed() || crate::usb::cancelled() {
+            return;
+        }
+        // The basic reuse mode is scoped to one projection.
+        #[cfg(all(feature = "input-reuse", not(feature = "input-groups")))]
+        let mut staged = InputTiles::default();
+        self.pipe.project(
+            &mut self.dec,
+            file,
+            up_frames,
+            n,
+            x,
+            up,
+            Some(gate),
+            #[cfg(feature = "input-reuse")]
+            &mut staged,
+        );
+    }
+
     #[inline(always)]
     pub fn linear(&mut self, file: &[u8], frames: &[Frame], n: usize, x: &[f32], y: &mut [f32]) {
         #[cfg(all(target_os = "none", feature = "kv-probe"))]
@@ -187,6 +236,14 @@ impl Projector {
         y.fill(0.0);
         for f in frames {
             assert!(f.row + f.m <= m && f.col + f.k <= k);
+            #[cfg(all(target_os = "none", feature = "kv-fast"))]
+            if WIDE
+                && q4_cpu::supported(f, k, &self.fixed)
+                && crate::sfm::pack::packed_frame(file, f)
+            {
+                self.q4_frame(file, f, k, &inv[..n], y);
+                continue;
+            }
             #[cfg(all(target_os = "none", feature = "qpu"))]
             crate::accel::decode(&mut self.dec, file, f, false);
             #[cfg(not(all(target_os = "none", feature = "qpu")))]

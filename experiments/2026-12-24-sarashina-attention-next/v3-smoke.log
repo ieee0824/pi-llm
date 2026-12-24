@@ -1,0 +1,28 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=v3 image=cba4632f mode=smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=cba4632f model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVFAST end=39 n=1 rep=0 case=0 timed=1 us=4536 put=856 zero=52 poll=50 qk=1779 sm=384 pv=1337 crc=990572226
+KVFAST end=39 n=1 rep=0 case=26 timed=1 us=4569 put=829 zero=55 poll=37 qk=1873 sm=614 pv=1093 crc=990572226
+KVFAST end=39 n=1 rep=0 case=31 timed=1 us=2730 put=242 zero=26 poll=11 qk=1736 sm=132 pv=581 crc=990572226
+KVFAST end=39 n=1 rep=0 case=32 timed=1 us=2772 put=291 zero=13 poll=10 qk=1784 sm=126 pv=545 crc=990572226
+KVFAST end=39 n=1 rep=0 case=33 timed=1 us=2538 put=232 zero=10 poll=7 qk=1625 sm=122 pv=540 crc=990572226
+KVFAST end=39 n=1 rep=0 case=34 timed=1 us=3055 put=228 zero=11 poll=10 qk=2145 sm=124 pv=536 crc=990572226
+KVFAST end=39 n=1 rep=0 case=35 timed=1 us=2527 put=239 zero=11 poll=7 qk=1613 sm=122 pv=535 crc=990572226
+KVFAST end=39 n=1 rep=0 case=36 timed=1 us=2575 put=230 zero=12 poll=8 qk=1669 sm=121 pv=535 crc=990572226
+KVFAST end=39 n=1 rep=0 case=37 timed=1 us=2676 put=235 zero=13 poll=10 qk=561 sm=130 pv=1726 crc=990572226
+KVFAST end=39 n=16 rep=0 case=0 timed=1 us=19270 put=4256 zero=249 poll=53 qk=5500 sm=3675 pv=5426 crc=133627815
+KVFAST end=39 n=16 rep=0 case=26 timed=1 us=17306 put=4398 zero=240 poll=44 qk=5465 sm=1690 pv=5373 crc=133627815
+KVFAST end=39 n=16 rep=0 case=31 timed=1 us=16683 put=3986 zero=238 poll=15 qk=5441 sm=1656 pv=5341 crc=133627815
+KVFAST end=39 n=16 rep=0 case=32 timed=1 us=16296 put=3848 zero=191 poll=12 qk=5318 sm=1589 pv=5334 crc=133627815
+KVFAST end=39 n=16 rep=0 case=33 timed=1 us=16641 put=3887 zero=201 poll=14 qk=5462 sm=1689 pv=5384 crc=133627815
+KVFAST end=39 n=16 rep=0 case=34 timed=1 us=16479 put=3933 zero=196 poll=16 qk=5457 sm=1593 pv=5280 crc=133627815
+KVFAST end=39 n=16 rep=0 case=35 timed=1 us=16573 put=4229 zero=191 poll=15 qk=5335 sm=1602 pv=5197 crc=133627815
+KVFAST end=39 n=16 rep=0 case=36 timed=1 us=16333 put=4057 zero=196 poll=16 qk=5333 sm=1607 pv=5120 crc=133627815
+KVFAST end=39 n=16 rep=0 case=37 timed=1 us=15466 put=3638 zero=183 poll=11 qk=5070 sm=1536 pv=5025 crc=133627815
+[done]
+--- PASS: TestAttentionStudyQEMU (4.89s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	5.337s

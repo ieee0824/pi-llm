@@ -1,0 +1,46 @@
+=== RUN   TestAttentionStudyBoard
+source=ram image_crc=be104500 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717041 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=be104500 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+STUDY kind=v2 mode=smoke board=true
+pi-llm / sarashina2.2 SFM2
+KVFAST end=39 n=1 rep=0 case=0 timed=1 us=2035 put=288 zero=55 poll=8 qk=784 sm=235 pv=662 crc=990572226
+KVFAST end=39 n=1 rep=0 case=6 timed=1 us=1577 put=280 zero=55 poll=6 qk=596 sm=121 pv=517 crc=990572226
+KVFAST end=39 n=1 rep=0 case=23 timed=1 us=1527 put=273 zero=54 poll=5 qk=570 sm=121 pv=503 crc=990572226
+KVFAST end=39 n=1 rep=0 case=24 timed=1 us=1530 put=276 zero=54 poll=8 qk=557 sm=134 pv=500 crc=990572226
+KVFAST end=39 n=1 rep=0 case=25 timed=1 us=1691 put=273 zero=55 poll=6 qk=739 sm=118 pv=499 crc=990572226
+KVFAST end=39 n=1 rep=0 case=26 timed=1 us=1502 put=276 zero=54 poll=6 qk=567 sm=117 pv=481 crc=990572226
+KVFAST end=39 n=1 rep=0 case=27 timed=1 us=1661 put=276 zero=55 poll=3 qk=731 sm=116 pv=479 crc=990572226
+KVFAST end=39 n=1 rep=0 case=28 timed=1 us=1662 put=274 zero=55 poll=7 qk=721 sm=131 pv=474 crc=990572226
+KVFAST end=39 n=1 rep=0 case=29 timed=1 us=1531 put=273 zero=54 poll=9 qk=558 sm=135 pv=500 crc=990572226
+KVFAST end=39 n=1 rep=0 case=30 timed=1 us=1666 put=275 zero=55 poll=4 qk=724 sm=129 pv=478 crc=990572226
+KVFAST end=39 n=16 rep=0 case=0 timed=1 us=17356 put=4554 zero=885 poll=13 qk=3758 sm=3121 pv=5024 crc=133627815
+KVFAST end=39 n=16 rep=0 case=6 timed=1 us=15224 put=4584 zero=884 poll=12 qk=3308 sm=1620 pv=4815 crc=133627815
+KVFAST end=39 n=16 rep=0 case=23 timed=1 us=15130 put=4580 zero=886 poll=10 qk=3289 sm=1562 pv=4802 crc=133627815
+KVFAST end=39 n=16 rep=0 case=24 timed=1 us=15352 put=4582 zero=884 poll=11 qk=3293 sm=1774 pv=4807 crc=133627815
+KVFAST end=39 n=16 rep=0 case=25 timed=1 us=15262 put=4579 zero=884 poll=10 qk=3430 sm=1558 pv=4799 crc=133627815
+KVFAST end=39 n=16 rep=0 case=26 timed=1 us=15141 put=4581 zero=885 poll=11 qk=3301 sm=1559 pv=4803 crc=133627815
+KVFAST end=39 n=16 rep=0 case=27 timed=1 us=15267 put=4581 zero=888 poll=12 qk=3429 sm=1556 pv=4801 crc=133627815
+KVFAST end=39 n=16 rep=0 case=28 timed=1 us=15472 put=4577 zero=885 poll=11 qk=3423 sm=1770 pv=4804 crc=133627815
+KVFAST end=39 n=16 rep=0 case=29 timed=1 us=15293 put=4580 zero=884 poll=12 qk=3299 sm=1714 pv=4802 crc=133627815
+KVFAST end=39 n=16 rep=0 case=30 timed=1 us=15419 put=4576 zero=885 poll=10 qk=3435 sm=1708 pv=4804 crc=133627815
+[done]
+source=ram image_crc=be104500 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717041 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestAttentionStudyBoard (6.81s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	7.192s

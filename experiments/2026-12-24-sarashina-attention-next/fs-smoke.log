@@ -1,0 +1,80 @@
+=== RUN   TestAttentionStudyQEMU
+STUDY kind=fs image=310e5782 mode=full-smoke
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=310e5782 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+KVROUTE A
+TRIAL tag=shortA input=14 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5875 35280 291 11059 311 275 15755 7756 35541 477 278 2 8
+PREFIX 0
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE F 1 frames=265 unpack=376241 embed=2354 cpu=12929367 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=153096 gate=447015
+TOKEN 1 5875 4194a1ce 15755 4159636f 14060397
+PIECE 1 5875 e7abb9
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 2 frames=265 unpack=352956 embed=113 cpu=1337416 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22613 gate=31994
+TOKEN 2 35280 41af0d8d 38810 415e724b 15825051
+PIECE 2 35280 e7b4b0e5b7a5
+TEXT 竹細工
+STATS tokens=2 eos=0 first_us=14060397 decode_us=1764654 total_us=15825051 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=824437
+[done]
+RESULT tokens=2 first_us=14060397 decode_us=1764654 total_us=15825051 wall_first_us=14061944 wall_us=15827276 tok_s=0.56668 text="竹細工"
+SUMMARY input=14 reused=0 outputs=2 wall_us=15827276
+KVROUTE B
+TRIAL tag=shortB input=14 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5875 35280 291 11059 311 275 15755 7756 35541 477 278 2 8
+PREFIX 0
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE F 1 frames=265 unpack=10974 embed=2081 cpu=10156997 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=149016 gate=446888
+TOKEN 1 5875 4194a1ce 15755 4159636f 10917918
+PIECE 1 5875 e7abb9
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 2 frames=265 unpack=8014 embed=111 cpu=1182055 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18560 gate=31598
+TOKEN 2 35280 41af0d8d 38810 415e724b 12177166
+PIECE 2 35280 e7b4b0e5b7a5
+TEXT 竹細工
+STATS tokens=2 eos=0 first_us=10917918 decode_us=1259248 total_us=12177166 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=824437
+[done]
+RESULT tokens=2 first_us=10917918 decode_us=1259248 total_us=12177166 wall_first_us=10918724 wall_us=12178236 tok_s=0.79412 text="竹細工"
+SUMMARY input=14 reused=0 outputs=2 wall_us=12178236
+KVROUTE C
+TRIAL tag=shortC input=14 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 5875 35280 291 11059 311 275 15755 7756 35541 477 278 2 8
+PREFIX 0
+LAYER 14 6
+LAYER 14 12
+LAYER 14 18
+LAYER 14 24
+PROFILE F 1 frames=265 unpack=356269 embed=2027 cpu=12909189 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=146591 gate=446233
+TOKEN 1 5875 4194a1ce 15755 4159636f 14010430
+PIECE 1 5875 e7abb9
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 2 frames=265 unpack=349748 embed=117 cpu=1323779 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17178 gate=31589
+TOKEN 2 35280 41af0d8d 38810 415e724b 15751806
+PIECE 2 35280 e7b4b0e5b7a5
+TEXT 竹細工
+STATS tokens=2 eos=0 first_us=14010430 decode_us=1741376 total_us=15751806 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=824437
+[done]
+RESULT tokens=2 first_us=14010430 decode_us=1741376 total_us=15751806 wall_first_us=14011175 wall_us=15752873 tok_s=0.57426 text="竹細工"
+SUMMARY input=14 reused=0 outputs=2 wall_us=15752873
+--- PASS: TestAttentionStudyQEMU (47.45s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	47.748s

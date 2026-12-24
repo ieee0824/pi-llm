@@ -1,0 +1,175 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -26,0 +27 @@
++        #[cfg(feature = "kv-vfp")]
+@@ -27,0 +29,2 @@
++        #[cfg(not(feature = "kv-vfp"))]
++        kernel::values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -46,0 +50,17 @@
++}
++
++// QEMU cannot directly chain a branch across a target page. Give
++// short scalar loops a fresh 64-byte region. The jump skips padding.
++// This hint is deliberately absent from the Pi's vector implementation.
++#[inline(always)]
++fn align_inner() {
++    #[cfg(all(target_arch = "arm", not(feature = "kv-vfp")))]
++    // SAFETY: local forward branch only. Registers and flags are unchanged.
++    unsafe {
++        core::arch::asm!(
++            "b 2f",
++            ".balign 64",
++            "2:",
++            options(nostack, nomem, preserves_flags)
++        );
++    }
+@@ -51,0 +72 @@
++    align_inner();
+@@ -79,0 +101 @@
++        align_inner();
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -107,2 +107,2 @@
+-                0xb31489c5,
+-                0x6af208d1,
++                0x4728c0f1,
++                0xab80ced9,
+@@ -111 +111 @@
+-            b"breakdown" => (&[2047], &[0, 1], 6, 0xb31489c5, 0x6af208d1, true),
++            b"breakdown" => (&[2047], &[0, 1], 6, 0x4728c0f1, 0xab80ced9, true),
+--- kv_scalar.rs
++++ kv_scalar.rs
+@@ -1,3 +1,2 @@
+-//! Scalar VFP for the simulator. Share the two queries or the two
+-//! accumulators across eight history rows. Only rows through 'used'
+-//! are visible to every query. Keep the causal tail on the reference loop.
++//! Scalar VFP execution for QEMU. Decode into the two accumulators
++//! for a single input. During prefill, share a row across all live queries.
+@@ -5 +3,0 @@
+-const W: usize = 8;
+@@ -109,5 +107,3 @@
+-    for (j, codes) in src[4..].as_chunks::<4>().0.iter().enumerate() {
+-        let k = codes.map(|code| lut.value(code as usize));
+-        for i in 0..4 {
+-            emit(4 * j + i, k[i]);
+-        }
++    align_inner();
++    for (j, &code) in src[4..].iter().enumerate() {
++        emit(j, lut.value(code as usize));
+@@ -118 +114 @@
+-pub(super) fn values(src: &[u8; VALUE], row: &mut Vector) {
++pub(super) fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -122 +118 @@
+-        return get(src, 7, row);
++        return unusual(src, 7, &mut emit);
+@@ -124,0 +121 @@
++    align_inner();
+@@ -136 +133 @@
+-            row[8 * j + i] = lut.value((c & 127) as usize);
++            emit(8 * j + i, lut.value((c & 127) as usize));
+@@ -141,0 +139,25 @@
++fn single_score(col: usize, q: &[f32], keys_live: &[[u8; KEY]], scores: &mut [Scores]) {
++    let pair = &q[col..col + PAIR];
++    for (t, key) in keys_live.iter().enumerate() {
++        let (mut a, mut b) = (0., 0.);
++        keys(key, |j, x| {
++            a = mac(a, pair[j], x);
++            b = mac(b, pair[HEAD + j], x);
++        });
++        scores[0][0][t] = a * 0.1118034;
++        scores[0][1][t] = b * 0.1118034;
++    }
++}
++#[inline(never)]
++fn single_weighted(col: usize, out: &mut [f32], vals_live: &[[u8; VALUE]], scores: &[Scores]) {
++    let pair = &mut out[col..col + PAIR];
++    for (t, val) in vals_live.iter().enumerate() {
++        let (a, b) = (scores[0][0][t], scores[0][1][t]);
++        values(val, |j, x| {
++            pair[j] = mac(pair[j], a, x);
++            pair[HEAD + j] = mac(pair[HEAD + j], b, x);
++        });
++    }
++}
++
++#[inline(never)]
+@@ -143 +164,0 @@
+-    // Fuse decoding with both dot products for a single query.
+@@ -145,11 +166 @@
+-        let pair: &[f32; PAIR] = q[col..col + PAIR].try_into().unwrap();
+-        for (t, key) in live.iter().enumerate() {
+-            let (mut a, mut b) = (0., 0.);
+-            keys(key, |j, x| {
+-                a = mac(a, pair[j], x);
+-                b = mac(b, pair[j + HEAD], x);
+-            });
+-            scores[0][0][t] = a * 0.1118034;
+-            scores[0][1][t] = b * 0.1118034;
+-        }
+-        return;
++        return single_score(col, q, live, scores);
+@@ -157,23 +168,4 @@
+-    let mut rows = [[0.; HEAD]; W];
+-    let mut t = 0;
+-    for block in live[..=used].chunks_exact(W) {
+-        for (row, key) in rows.iter_mut().zip(block) {
+-            keys(key, |j, x| row[j] = x);
+-        }
+-        for (pair, s) in q[col..].chunks(D).zip(scores.iter_mut()) {
+-            let pair: &[f32; PAIR] = pair[..PAIR].try_into().unwrap();
+-            let mut aa = [0.; W];
+-            let mut bb = [0.; W];
+-            for j in 0..HEAD {
+-                let (a, b) = (pair[j], pair[j + HEAD]);
+-                for r in 0..W {
+-                    aa[r] = mac(aa[r], a, rows[r][j]);
+-                    bb[r] = mac(bb[r], b, rows[r][j]);
+-                }
+-            }
+-            for r in 0..W {
+-                s[0][t + r] = aa[r] * 0.1118034;
+-                s[1][t + r] = bb[r] * 0.1118034;
+-            }
+-        }
+-        t += W;
++    let mut row = [0.; HEAD];
++    for (t, key) in live.iter().enumerate() {
++        keys(key, |j, x| row[j] = x);
++        score_batch(t, col, t.saturating_sub(used), q, &row, scores);
+@@ -181,4 +172,0 @@
+-    for (i, key) in live.iter().enumerate().skip(t) {
+-        keys(key, |j, x| rows[0][j] = x);
+-        score_batch(i, col, i.saturating_sub(used), q, &rows[0], scores);
+-    }
+@@ -195,21 +183,2 @@
+-    let mut rows = [[0.; HEAD]; W];
+-    let mut t = 0;
+-    for block in live[..=used].chunks_exact(W) {
+-        for (row, val) in rows.iter_mut().zip(block) {
+-            values(val, row);
+-        }
+-        for (pair, s) in out[col..].chunks_mut(D).zip(scores) {
+-            let (aa, bb) = pair[..PAIR].split_at_mut(HEAD);
+-            let l: &[f32; W] = s[0][t..t + W].try_into().unwrap();
+-            let r: &[f32; W] = s[1][t..t + W].try_into().unwrap();
+-            for j in 0..HEAD {
+-                let (mut a, mut b) = (aa[j], bb[j]);
+-                for k in 0..W {
+-                    a = mac(a, l[k], rows[k][j]);
+-                    b = mac(b, r[k], rows[k][j]);
+-                }
+-                aa[j] = a;
+-                bb[j] = b;
+-            }
+-        }
+-        t += W;
++    if scores.len() == 1 {
++        return single_weighted(col, out, live, scores);
+@@ -217,3 +186,4 @@
+-    for (i, val) in live.iter().enumerate().skip(t) {
+-        values(val, &mut rows[0]);
+-        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    let mut row = [0.; HEAD];
++    for (t, val) in live.iter().enumerate() {
++        values(val, |j, x| row[j] = x);
++        value_batch(t, col, t.saturating_sub(used), out, &row, scores);

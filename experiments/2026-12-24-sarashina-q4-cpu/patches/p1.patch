@@ -1,0 +1,301 @@
+--- kv_probe.rs
++++ kv_probe.rs
+@@ -29 +29 @@
+-pub(super) fn stamp() -> u32 {
++pub(crate) fn stamp() -> u32 {
+@@ -78 +78 @@
+-pub(super) fn fill(dest: &mut [f32], rng: &mut u32) {
++pub(crate) fn fill(dest: &mut [f32], rng: &mut u32) {
+--- matmul.rs
++++ matmul.rs
+@@ -16,0 +17,4 @@
++
++#[cfg(target_os = "none")]
++#[path = "q4_cpu.rs"]
++mod q4_cpu;
+@@ -172 +176 @@
+-    fn cpu<const WIDE: bool>(
++    pub(crate) fn cpu<const WIDE: bool>(
+--- net.rs
++++ net.rs
+@@ -43,0 +44,4 @@
++
++#[cfg(target_os = "none")]
++#[path = "projection_bench.rs"]
++pub(crate) mod pb;
+--- /dev/null
++++ projection_bench.rs
+@@ -0,0 +1,82 @@
++use super::*;
++use crate::net::kv_eval::probe::{fill, stamp};
++use crate::{EMB_FRAMES, FRAMES};
++use core::fmt::Write;
++
++pub(crate) fn run(
++    net: &mut Network,
++    file: &[u8],
++    mode: &[u8],
++    out: &mut impl Write,
++) -> Result<(), &'static str> {
++    let (reps, seed, cases): (usize, u32, &[usize]) = match mode {
++        b"p-smoke" => (1, 0x549e2caf, &[0, 1, 2]),
++        b"p-dev" => (4, 0x549e2caf, &[0, 1, 2]),
++        b"p-check" => (6, 0x3b24e917, &[0, 1]),
++        _ => return Err("benchmark"),
++    };
++    crate::accel::begin(b'F')?;
++    // Test-only scratch, used in place of the KV history. The cache wraps
++    // only byte arrays. All bit patterns are valid and no cache is read.
++    let tmp = unsafe { net.cache.align_to_mut::<f32>().1 };
++    for n in [1, BATCH] {
++        for rep in 0..reps {
++            for i in EMB_FRAMES..FRAMES.len() {
++                let f = &FRAMES[i];
++                if f.g == 0 {
++                    continue;
++                }
++                let dev = i < 37 || i == 314;
++                let check = (110..121).contains(&i) || i == 338;
++                if !match mode {
++                    b"p-smoke" => [26, 28, 35, 36, 314].contains(&i),
++                    b"p-dev" => dev,
++                    _ => n == 1 || check,
++                } {
++                    continue;
++                }
++                let width = (f.col + f.k).max(D);
++                let height = f.row + f.m;
++                let inputs = &mut net.gate[..n * width];
++                let dest = &mut tmp[..n * height];
++                let gold = &mut net.up[..n * f.m];
++                let mut state = seed ^ (i as u32 * 9499) ^ ((n as u32) * 313);
++                fill(inputs, &mut state);
++                for step in 0..cases.len() {
++                    crate::service();
++                    let id = if rep % 2 == 0 {
++                        step
++                    } else {
++                        cases.len() - step - 1
++                    };
++                    let case = cases[id];
++                    let frames = &FRAMES[i..=i];
++                    dest.fill(f32::NAN);
++                    let start = stamp();
++                    match case {
++                        0 => net.proj.cpu::<true>(file, frames, n, inputs, dest),
++                        1 => net.proj.direct_cpu::<1>(file, frames, n, inputs, dest),
++                        2 => net.proj.direct_cpu::<2>(file, frames, n, inputs, dest),
++                        _ => return Err("method"),
++                    }
++                    let us = stamp().wrapping_sub(start);
++                    let mut crc = 0;
++                    for (o, expected) in dest.chunks_exact(height).zip(gold.chunks_exact_mut(f.m)) {
++                        let active = &o[f.row..];
++                        if step == 0 {
++                            expected.copy_from_slice(active);
++                        }
++                        for (a, b) in active.iter().zip(expected) {
++                            if !a.is_finite() || a.to_bits() != b.to_bits() {
++                                return Err("projection-bits");
++                            }
++                            crc = crate::sfm::crc32(crc, &a.to_le_bytes());
++                        }
++                    }
++                    write!(out,"Q4CPU n={n} rep={rep} index={i} m={} k={} group={} case={case} us={us} crc={crc}\r\n",f.m,f.k,f.group()).map_err(|_|"output")?;
++                }
++            }
++        }
++    }
++    Ok(())
++}
+--- /dev/null
++++ q4_cpu.S
+@@ -0,0 +1,74 @@
++.syntax unified
++.arm
++.text
++
++@ Same q4x16 word as the QPU: columns 0..3 in the low nibbles,
++@ columns 4..7 in the high nibbles. The next word of this row is 64 B later.
++@ r0=first word of row group, r1=fixed inputs, r2=number of inputs.
++.balign 64
++.global sara_q4_wide
++.type sara_q4_wide,%function
++sara_q4_wide:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++1:
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #8
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #16
++    smlal r10,r11,r6,r9
++    and r9,r3,r8,lsr #24
++    smlal r10,r11,r7,r9
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #4
++    smlal r10,r11,r4,r9
++    and r9,r3,r8,lsr #12
++    smlal r10,r11,r5,r9
++    and r9,r3,r8,lsr #20
++    smlal r10,r11,r6,r9
++    mov r9,r8,lsr #28
++    smlal r10,r11,r7,r9
++    subs r2,r2,#8
++    bne 1b
++    mov r0,r10
++    mov r1,r11
++    pop {r4-r11,pc}
++.size sara_q4_wide,.-sara_q4_wide
++
++.balign 64
++.global sara_q4_dual
++.type sara_q4_dual,%function
++sara_q4_dual:
++    push {r4-r11,lr}
++    mov r10,#0
++    mov r11,#0
++    mov r3,#15
++    orr r3,r3,r3,lsl #16
++1:
++    ldr r8,[r0],#64
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8
++    and r12,r3,r8,lsr #4
++    smlad r10,r9,r4,r10
++    smlad r11,r9,r5,r11
++    smlad r10,r12,r6,r10
++    smlad r11,r12,r7,r11
++    ldmia r1!,{r4-r7}
++    and r9,r3,r8,lsr #8
++    and r12,r3,r8,lsr #12
++    smlad r10,r9,r4,r10
++    smlad r11,r9,r5,r11
++    smlad r10,r12,r6,r10
++    smlad r11,r12,r7,r11
++    subs r2,r2,#8
++    bne 1b
++    adds r0,r10,r11,lsl #16
++    asr r1,r11,#16
++    adc r1,r1,r10,asr #31
++    pop {r4-r11,pc}
++.size sara_q4_dual,.-sara_q4_dual
+--- /dev/null
++++ q4_cpu.rs
+@@ -0,0 +1,106 @@
++use super::*;
++use crate::sfm::pack;
++core::arch::global_asm!(include_str!("q4_cpu.S"), options(raw));
++extern "C" {
++    fn sara_q4_wide(code: *const u8, x: *const i32, n: usize) -> i64;
++    fn sara_q4_dual(code: *const u8, x: *const i32, n: usize) -> i64;
++}
++
++fn pack_input(src: &[i32], dst: &mut [i32]) {
++    for (xs, out) in src
++        .as_chunks::<8>()
++        .0
++        .iter()
++        .zip(dst.as_chunks_mut::<8>().0)
++    {
++        let mut at = 0;
++        for i in [0, 4, 1, 5] {
++            let a = xs[i];
++            let b = xs[i + 2];
++            out[at] = (a & 0xffff) | (b << 16);
++            out[at + 1] = (((a + 0x8000) >> 16) & 0xffff) | ((b + 0x8000) & !0xffff);
++            at += 2;
++        }
++    }
++}
++impl Projector {
++    pub(crate) fn direct_cpu<const METHOD: usize>(
++        &mut self,
++        file: &[u8],
++        frames: &[Frame],
++        n: usize,
++        x: &[f32],
++        y: &mut [f32],
++    ) {
++        let k = x.len() / n;
++        let m = y.len() / n;
++        let mut inv = [0.; BATCH];
++        for (i, r) in x.chunks_exact(k).enumerate() {
++            inv[i] = fixed_row(r, &mut self.fixed[i * k..(i + 1) * k]);
++        }
++        y.fill(0.);
++        for f in frames {
++            assert!(f.col + f.k <= k && f.row + f.m <= m);
++            let group = f.group();
++            let stride = f.stride();
++            assert!(
++                group % 8 == 0 && stride <= 128 && f.m % 16 == 0 && f.k % 8 == 0 && f.k <= 4096
++            );
++            let start = crate::accel::tick();
++            pack::load_scales(&mut self.dec, file, f);
++            let ([first, second, _], _) = pack::direct_parts(file, f);
++            let mut offset = [[0i64; 128]; BATCH];
++            for i in 0..n {
++                let p = i * k + f.col;
++                let row = &self.fixed[p..p + f.k];
++                for (j, block) in row.chunks(group).enumerate() {
++                    offset[i][j] = block.iter().map(|&a| i64::from(a)).sum::<i64>() * 8;
++                }
++                if METHOD == 2 {
++                    let dst = unsafe { self.dec.codes.align_to_mut::<i32>().1 };
++                    pack_input(row, &mut dst[i * f.k..(i + 1) * f.k]);
++                }
++            }
++            let (fixed, step, from) = if METHOD == 2 {
++                (unsafe { self.dec.codes.align_to::<i32>().1 }, f.k, 0)
++            } else {
++                (&self.fixed[..], k, f.col)
++            };
++            let mut row = 0;
++            for part in [first, second] {
++                assert!(part.len() % (8 * f.k) == 0 && part.as_ptr() as usize % 4 == 0);
++                for tile in part.chunks_exact(8 * f.k) {
++                    crate::service();
++                    for lane in 0..16 {
++                        let mut sums = [0.; BATCH];
++                        for g in 0..stride {
++                            let col = g * group;
++                            let count = group.min(f.k - col);
++                            let src = tile[8 * col + 4 * lane..].as_ptr();
++                            let scale = self.dec.scale(row * stride + g);
++                            for i in 0..n {
++                                let at = i * step + from + col;
++                                let input = fixed[at..at + count].as_ptr();
++                                let prod = unsafe {
++                                    if METHOD == 2 {
++                                        sara_q4_dual(src, input, count)
++                                    } else {
++                                        sara_q4_wide(src, input, count)
++                                    }
++                                };
++                                sums[i] += (prod - offset[i][g]) as f32 * scale;
++                            }
++                        }
++                        for i in 0..n {
++                            y[i * m + f.row + row] += sums[i] * inv[i];
++                        }
++                        row += 1;
++                    }
++                }
++            }
++            assert_eq!(row, f.m);
++            crate::accel::cpu_time(start);
++        }
++        assert!(y.iter().all(|x| x.is_finite()), "nonfinite projection");
++    }
++}
+--- usb.rs
++++ usb.rs
+@@ -289 +289 @@
+-        let result = crate::net::kv_eval::fast_bench::run(&mut s.net, which, out);
++        let result = crate::net::pb::run(&mut s.net, file, which, out);
