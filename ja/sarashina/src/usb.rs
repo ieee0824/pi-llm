@@ -444,7 +444,13 @@ fn infer(
     let mut count = 0;
     let mut end = n;
     let mut eos = false;
+    #[cfg(feature = "qwen-clock")]
+    let mut prefill = [0u64; 8];
     'decode: for i in 0..limit {
+        #[cfg(feature = "qwen-clock")]
+        if i < 2 {
+            s.net.clock.sums.fill(0);
+        }
         #[cfg(all(feature = "qpu", not(feature = "qwen")))]
         crate::accel::clear();
         let pred = loop {
@@ -477,6 +483,15 @@ fn infer(
             crate::accel::report(out, i + 1);
         }
         if count == 0 {
+            #[cfg(feature = "qwen-clock")]
+            {
+                #[cfg(feature = "qwen-counters")]
+                unsafe {
+                    crate::accel::COUNTS = [0; 17]
+                }
+                prefill = s.net.clock.sums;
+                s.net.clock.sums.fill(0);
+            }
             first = elapsed;
         }
         last = elapsed;
@@ -541,7 +556,48 @@ fn infer(
             LOAD_US,
         )
     };
-    say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}\r\n",eos as u8,last-first);
+    say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}",eos as u8,last-first);
+    #[cfg(feature = "qwen-clock")]
+    {
+        extern "C" {
+            fn hal_q_v3d() -> u32;
+        }
+        say!(out, " v3d={}", unsafe { hal_q_v3d() });
+        #[cfg(feature = "qwen-counters")]
+        for (k, v) in [
+            "jobs",
+            "gpu_us",
+            "cycles",
+            "stall",
+            "quads",
+            "miss",
+            "l2hit",
+            "l2miss",
+            "submit",
+            "during",
+            "wait",
+            "invalidate",
+            "collect",
+            "query",
+            "dot",
+            "softmax",
+            "value",
+        ]
+        .into_iter()
+        .zip(unsafe { crate::accel::COUNTS })
+        {
+            say!(out, " {k}={v}");
+        }
+        for (label, row) in [("p", &prefill), ("d", &s.net.clock.sums)] {
+            for (name, &us) in ["misc", "qkv", "attn", "out", "ff", "down", "head", "top"]
+                .iter()
+                .zip(row)
+            {
+                say!(out, " {label}_{name}={us}");
+            }
+        }
+    }
+    say!(out, "\r\n");
     #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
     if !cancelled() {
         s.prefix.commit(session, _mode, &ids[..n]);
@@ -639,6 +695,13 @@ pub fn run() -> ! {
     } else {
         load(model)
     };
+    #[cfg(feature = "qwen-fast")]
+    if result.is_ok() {
+        status("packing", MODEL_LEN as u32);
+        unsafe { hal_boost_begin() }
+        s.net.reorder_model(model, false);
+        unsafe { hal_boost_end() }
+    }
     #[cfg(feature = "prepack")]
     let result = result.and_then(|()| {
         const _: () = assert!(dev::MODEL_CAP == sfm::pack::LOW_CAP);
@@ -697,7 +760,13 @@ pub fn run() -> ! {
             if !matches!(&buf[..n], b":dev info" | b":dev caps") {
                 s.prefix.begin();
             }
-            if let Err(e) = update.request(&buf[..n], file, &mut out) {
+            if let Err(e) = update.request(
+                &buf[..n],
+                file,
+                &mut out,
+                #[cfg(feature = "qwen-fast")]
+                &mut s.net,
+            ) {
                 if !cancelled() {
                     say!(&mut out, "DEV error {e}\r\n");
                 }

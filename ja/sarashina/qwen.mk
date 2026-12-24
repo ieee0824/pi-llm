@@ -2,8 +2,15 @@
 QW := build/qwen
 QW_SRC := build/asm-comparison/qwen-0.5b
 QW_FLAGS := -DSARASHINA -DSARA_DEV -DQWEN
-QW_FEATURES ?= qwen-shared
 QW_FOLD ?= 0
+# QW_FOLD selects the historical Y1 schedule unless features are explicit.
+QW_FEATURES ?= $(if $(filter 1,$(QW_FOLD)),qwen-shared,qwen-fast)
+ifneq ($(findstring qwen-fast,$(QW_FEATURES)),)
+QW_FLAGS += -DQWEN_FAST
+endif
+ifneq ($(findstring qwen-counters,$(QW_FEATURES)),)
+QW_FLAGS += -DSARA_STRIDE_PROBE
+endif
 QW_HAL := -DSARA_INPUT_REUSE $(if $(filter 1,$(QW_FOLD)),-DSARA_FOLD_TMU) -DSARA_QPU -DSARA_PITCH -DSARA_EP0 -DSARA_DIRECT -DSARA_PAIR_Q4 -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_TMU_AHEAD
 .PHONY: qwen-zero qwen-test qwen-kernel qwen-compare qwen-refine qwen-fetch
 qwen-fetch: build/qwenpack

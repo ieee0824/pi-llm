@@ -1,0 +1,83 @@
+go version go1.27.5 darwin/arm64
+rustc 1.95.0-nightly (7057231bd 2026-02-11)
+Homebrew clang version 23.1.4
+QEMU emulator version 11.1.2
+vc4asm 80ab48de58ca6db3c0c52fbc93b6ed3e77177297
+fc020935a85de79e5e4a6e4c461ad0bbe38333ebdff60222d4987dd2f678b9e7  build/qwen-5tps/base.img
+98eb235a0def78fe92acb79a8bdf33f6038d940138b5e630d07a543b2d317f5c  build/qwen-5tps/tight.img
+79b41a0a81974a36d692b6b78138445591e6129c8daaddbdcd80f65aaf020717  build/qwen/boot/kernel.img
+a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf  build/qwen/boot/model.sfm
+ 37c9020  37c9020        0     1 __runtime_end = .
+   text	   data	    bss	    dec	    hex	filename
+5199016	     20	53252088	58451124	37be4b4	build/qwen/kernel.elf
+
+make qwen-test (QWEN_VERIFY_MODEL=build/qwen/boot/model.sfm)
+test net::sample::tests::history_penalty_once ... ok
+test net::sample::tests::command ... ok
+test net::tests::rope_halves ... ok
+test accel::tests::distribution ... ok
+test net::sample::tests::bounds_and_order ... ok
+test net::tests::top_two_keeps_strict_order ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test prefix::tests::prefix_protocol ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test net::vector::softmax_boundary_and_tail ... ok
+test sfm::tests::reject_other_formats ... ok
+test text::tests::known_prompt ... ok
+test net::tests::split_attention_matches_full_rows ... ok
+test text::tests::text_limits ... ok
+test sfm::stripe::tests::strip_mapping ... ok
+test net::tests::split_activation ... ok
+test net::vector::gate_matches_scalar ... ok
+test net::tests::last_position_and_restart ... ok
+test net::vector::seven_queries_match_scalar ... ok
+test sfm::stripe::tests::model_round_trip ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+ok  	github.com/ieee0824/pi-llm/internal/qwen	(cached)
+ok  	github.com/ieee0824/pi-llm/cmd/qwenpack	(cached)
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	(cached)
+
+cargo test --locked --release --features qwen-fast (with full model)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+make qwen-sim-test (ARM CPU, simulated clock)
+        ERROR context
+        PREFIX 0
+        RESULT tokens=2 first_us=43237418 decode_us=2654850 total_us=45892268 wall_first_us=43238250 wall_us=45893723 tok_s=0.37667 text="2"
+        PREFIX 24
+        RESULT tokens=8 first_us=19534093 decode_us=18322045 total_us=37856138 wall_first_us=19534929 wall_us=37857425 tok_s=0.38205 text="```c\n#include <stdio.h>\n\n"
+        PREFIX 40
+        RESULT tokens=8 first_us=2614086 decode_us=18339977 total_us=20954063 wall_first_us=2615032 wall_us=20955377 tok_s=0.38168 text="```c\n#include <stdio.h>\n\n"
+--- PASS: TestQwenSim (106.86s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	107.329s
+
+go test -count=1 -buildvcs=false ./...
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	3.145s
+ok  	github.com/ieee0824/pi-llm/cmd/qwenpack	0.201s
+ok  	github.com/ieee0824/pi-llm/cmd/wmcompress	0.656s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-fmatrix-review	0.358s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-qpu	0.597s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-sarashina-stride/pairs	0.639s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-22-usb-reload	0.752s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	3.758s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-24-sarashina-attention-next	1.215s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-24-sarashina-k8v7-fast	1.240s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-24-sarashina-language-board	0.910s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-24-sarashina-y-bottleneck	1.004s
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-25-qwen-5tps	1.017s
+ok  	github.com/ieee0824/pi-llm/internal/prepare	3.040s
+ok  	github.com/ieee0824/pi-llm/internal/qwen	0.789s
+ok  	github.com/ieee0824/pi-llm/internal/replay	1.252s
+ok  	github.com/ieee0824/pi-llm/internal/saralog	0.867s
+ok  	github.com/ieee0824/pi-llm/internal/train	5.224s
+
+vc4asm -V and exact byte comparison
+35b6682c4b3e86cbe3e8109bc4f441a0f1aea1cc9ab1c21740cb8744e0b3d503  ja/sarashina/gemv4qwen.inc
+575ef262144e6359ec54a61570b337b52f0ae6d641685db7bc782689a9ed4e21  ja/sarashina/gemv4qwenpair.inc
+893990d194ffa73197fb0cbd4dac24c14ac7e9c579bfde8f9fefc46ec5959c74  ja/sarashina/gemv4qwenquad.inc
+
+bash experiments/2026-12-25-qwen-5tps/arm-check.sh
+PASS ARM1176 VFP: 16 GQA lengths (1..4096), 7 heads, normalization, residual and gate
+PASS checked output: 192 non-finite injections, finite copy and multiply, FPSCR length/stride

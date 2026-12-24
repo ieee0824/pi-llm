@@ -1,0 +1,29 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=12687fb4 model=be34a60c layout=qw41
+入力受付まで 1.953 秒（Mac上の実時間）
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 1 17 41636a50 16 415d01b8 43945903
+PIECE 1 17 32
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 2 151645 416d8d26 10 414e997a 46465275
+PIECE 2 151645 -
+TEXT 2
+STATS tokens=2 eos=1 first_us=43945903 decode_us=2519372 total_us=46465275 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=1622942 v3d=4294967295 jobs=0 gpu_us=0 cycles=0 stall=0 quads=0 miss=0 l2hit=0 l2miss=0 submit=0 during=0 wait=0 invalidate=0 collect=0 query=186 dot=9932 softmax=2379 value=10873 p_misc=68326 p_qkv=2900243 p_attn=514054 p_out=2270570 p_ff=25132621 p_down=12381791 p_head=675077 p_top=965 d_misc=2199 d_qkv=125707 d_attn=24233 d_out=98329 d_ff=1074430 d_down=517021 d_head=676204 d_top=848
+[done]
+RESULT tokens=2 first_us=43945903 decode_us=2519372 total_us=46465275 wall_first_us=43947654 wall_us=46469082 tok_s=0.39692 text="2"

@@ -1,0 +1,2873 @@
+diff --git a/cache.S b/cache.S
+index b99a7d8..fcbb463 100644
+--- a/cache.S
++++ b/cache.S
+@@ -3,7 +3,7 @@
+ .section .bss
+ .balign 16384
+ table:
+-#ifdef SARA_PREPACK
++#if defined(SARA_PREPACK) || defined(QWEN_LANES)
+     @ The HAL writes at most 60 XN descriptors after it has checked
+     @ the actual ARM allocation returned by VideoCore.
+     .global sara_upper_descriptors
+diff --git a/experiments/2026-12-23-sarashina-q4-gpu/qpu/kernel_test.go b/experiments/2026-12-23-sarashina-q4-gpu/qpu/kernel_test.go
+index 0a43458..172e4cc 100644
+--- a/experiments/2026-12-23-sarashina-q4-gpu/qpu/kernel_test.go
++++ b/experiments/2026-12-23-sarashina-q4-gpu/qpu/kernel_test.go
+@@ -37,14 +37,17 @@ func program(t *testing.T, name string) []instruction {
+ }
+
+ type lane struct {
+-	r                    [6]uint32
+-	a, b                 [32]uint32
+-	fifo                 [3]uint32
+-	requests             []uint32
+-	queued               int
+-	locked, zero, hasVPM bool
+-	vpm, id, uniform     uint32
+-	memory, output       map[uint32]uint32
++	r                                      [6]uint32
++	a, b                                   [32]uint32
++	fifo                                   [4]uint32
++	maxReads                               int
++	vc4Byte                                bool
++	requests                               []uint32
++	queued                                 int
++	locked, zero                           bool
++	vpm                                    [4]uint32
++	written, rows, start, gap, id, uniform uint32
++	memory, output                         map[uint32]uint32
+ }
+
+ func (s *lane) load(p uint32) uint32 {
+@@ -93,32 +96,58 @@ func (s *lane) store(n, v uint32, b bool) {
+ 	switch n {
+ 	case 32, 33, 34, 35:
+ 		s.r[n-32] = v
+-	case 39, 49:
++	case 39:
+ 	case 40:
+ 		s.uniform = v
+ 	case 48:
++		if !s.locked || s.written >= 4 {
++			panic("unlocked or overflowing VPM")
++		}
++		s.vpm[s.written] = v
++		s.written++
++	case 49:
+ 		if !s.locked {
+-			panic("unlocked VPM")
++			panic("unlocked DMA setup")
++		}
++		switch v >> 30 {
++		case 0:
++			if v != 0x1a00 || s.written != 0 {
++				panic("unexpected horizontal VPM setup")
++			}
++		case 2:
++			s.rows = v >> 23 & 127
++			s.start = v >> 7 & 127
++			if v&0x007fc07f != 0x104000 || s.rows < 1 || s.rows > 4 {
++				panic("unexpected DMA store")
++			}
++		case 3:
++			if v != 0xc0000000 && v != 0xc00000c0 {
++				panic("unexpected DMA stride")
++			}
++			s.gap = v & 0xffff
++		default:
++			panic("unexpected DMA mode")
+ 		}
+-		s.vpm = v
+-		s.hasVPM = true
+ 	case 50:
+-		if !s.locked || !s.hasVPM {
+-			panic("empty VPM")
++		if !s.locked || s.rows == 0 || s.written != s.start+s.rows {
++			panic("invalid VPM span")
+ 		}
+-		off := v + s.id*4
+-		if _, ok := s.output[off]; ok {
+-			panic("duplicate store")
++		for i := uint32(0); i < s.rows; i++ {
++			off := v + s.id*4 + (64+s.gap)*i
++			if _, ok := s.output[off]; ok {
++				panic("duplicate store")
++			}
++			s.output[off] = s.vpm[s.start+i]
+ 		}
+-		s.output[off] = s.vpm
+-		s.hasVPM = false
++		s.written = 0
++		s.rows = 0
+ 	case 51:
+ 		if !s.locked {
+ 			panic("mutex not held")
+ 		}
+ 		s.locked = false
+ 	case 56:
+-		if s.queued >= len(s.fifo) {
++		if s.queued >= s.maxReads {
+ 			panic("too many TMU requests")
+ 		}
+ 		s.requests = append(s.requests, v)
+@@ -147,6 +176,8 @@ func aluAdd(op, x, y uint32) uint32 {
+ 		return 0
+ 	case 1:
+ 		return math.Float32bits(math.Float32frombits(x) + math.Float32frombits(y))
++	case 2:
++		return math.Float32bits(math.Float32frombits(x) - math.Float32frombits(y))
+ 	case 8:
+ 		return math.Float32bits(float32(int32(y)))
+ 	case 12:
+@@ -185,7 +216,7 @@ func (s *lane) execute(code []instruction) (int, int) {
+ 	conversions := 0
+ 	for step := 0; step < 8000000; step++ {
+ 		if pc == stop {
+-			if s.locked || s.queued != 0 || s.hasVPM {
++			if s.locked || s.queued != 0 || s.written != 0 {
+ 				panic("unfinished transaction")
+ 			}
+ 			return step, conversions
+@@ -231,6 +262,15 @@ func (s *lane) execute(code []instruction) (int, int) {
+ 					panic("unsupported unpack")
+ 				}
+ 				a = a >> (8 * (unpack - 4)) & 255
++				if (l>>29 == 1 && ((l>>3)&7 == 6 || l&7 == 6)) || ((l>>24&31 == 1 || l>>24&31 == 2) && ((l>>9)&7 == 6 || (l>>6)&7 == 6)) {
++					if s.vc4Byte {
++						// Three byte replicas. For n=0..15 this gives the
++						// same products with 0x437f0001 as the board sweep.
++						a = math.Float32bits(float32(a) * 0x1.0101p-8)
++					} else {
++						a = math.Float32bits(float32(a) / 255)
++					}
++				}
+ 			}
+ 			src := [8]uint32{s.r[0], s.r[1], s.r[2], s.r[3], s.r[4], s.r[5], a, b}
+ 			sum = aluAdd(l>>24&31, src[l>>9&7], src[l>>6&7])
+@@ -274,6 +314,7 @@ func TestQPU4(t *testing.T) {
+ 		{"gemv4", 1}, {"gemv4dual", 1}, {"gemv4pair", 2},
+ 		{"gemv4look", 1}, {"gemv4lookpair", 2}, {"gemv4quad", 4},
+ 		{"gemv4slot", 1}, {"gemv4fold", 1},
++		{"gemv4lanes", 1}, {"gemv4pipe", 1}, {"gemv4byte", 1}, {"gemv4p4", 1}, {"gemv4b4", 1},
+ 	} {
+ 		t.Run(p.name, func(t *testing.T) {
+ 			testProgram(t, program(t, p.name), p.width, p.name)
+@@ -292,6 +333,11 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
+ 			cases = append(cases, config{48, 160, 64, n, n % 4 * 16})
+ 		}
+ 	}
++	four := name == "gemv4p4" || name == "gemv4b4"
++	lanes := four || name == "gemv4lanes" || name == "gemv4pipe" || name == "gemv4byte"
++	if lanes {
++		cases = []config{{48, 896, 32, 1, 48}, {32, 4864, 32, 1, 32}}
++	}
+ 	for _, tc := range cases {
+ 		t.Run(fmt.Sprintf("%dx%d_g%d_n%d_cut%d", tc.rows, tc.k, tc.group, tc.batch, tc.split), func(t *testing.T) {
+ 			m, k, g, n, cut := tc.rows, tc.k, tc.group, tc.batch, tc.split
+@@ -311,6 +357,15 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
+ 				delta = tail - head - cut*k/2
+ 			}
+ 			u := []uint32{m / 16, y, first, scales, x, 4, 4 * stride, n, 4 * k, 4 * m, stride, g / 32, (k - (stride-1)*g) / 32, k * 8, 64 * stride, jump, delta}
++			scaleAt := func(r, b uint32) uint32 {
++				if lanes {
++					return scales + 4*(r/16*16*stride+b*16+r%16)
++				}
++				return scales + 4*(r*stride+b)
++			}
++			if lanes {
++				u[6] = 4
++			}
+ 			live := n
+ 			if width > 1 {
+ 				n = (n + width - 1) / width * width
+@@ -330,7 +385,7 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
+ 					mem[ptr] |= weight(i, j) << ((j%4)*8 + (j%8)/4*4)
+ 				}
+ 				for b := range stride {
+-					mem[scales+4*(i*stride+b)] = math.Float32bits(factor(i, b))
++					mem[scaleAt(i, b)] = math.Float32bits(factor(i, b))
+ 				}
+ 			}
+ 			for a := range n {
+@@ -343,8 +398,14 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
+ 				}
+ 			}
+ 			for id := range uint32(16) {
+-				s := lane{uniform: uniform, id: id, memory: mem, output: out}
++				s := lane{maxReads: 3, uniform: uniform, id: id, memory: mem, output: out}
++				if four {
++					s.maxReads = 4
++				}
+ 				steps, conversions := s.execute(code)
++				if lanes && id == 0 {
++					t.Logf("%d instructions for %d groups", steps, u[0]*stride)
++				}
+ 				// Independent of the nested branch analysis in the Y timing
+ 				// study. Use the actual lane trace, including partial groups.
+ 				var expected uint32
+@@ -382,7 +443,7 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
+ 							for col := group * g; col < min(k, (group+1)*g); col += 8 {
+ 								checkRead(base + 4*id + 64*(col/8))
+ 							}
+-							checkRead(scales + 4*(row*stride+group))
++							checkRead(scaleAt(row, group))
+ 						}
+ 					}
+ 				}
+diff --git a/ja/sarashina/Cargo.toml b/ja/sarashina/Cargo.toml
+index 2acbad5..72ad9b2 100644
+--- a/ja/sarashina/Cargo.toml
++++ b/ja/sarashina/Cargo.toml
+@@ -10,6 +10,17 @@ crate-type = ["staticlib"]
+ [features]
+ qwen = ["pitch", "sd-8", "verify-8"]
+ qwen-shared = ["qwen"]
++qwen-clock = ["qwen"]
++qwen-counters = ["qwen-clock"]
++qwen-sweep = ["qwen-clock"]
++qwen-stripes = ["qwen-clock"]
++qwen-lanes = ["qwen"]
++qwen-collect = ["qwen"]
++qwen-striped = ["qwen"]
++qwen-vector = ["qwen"]
++qwen-bulk = ["qwen-vector"]
++qwen-prepare = ["qwen"]
++qwen-overlap = ["qwen-collect", "qwen-shared"]
+ kv-eval = []
+ kv-k8v7 = ["prefix-cache", "scale-words", "attn-clock"]
+ kv-probe = ["kv-k8v7"]
+diff --git a/ja/sarashina/gemv4.qasm b/ja/sarashina/gemv4.qasm
+index e043621..c694c34 100644
+--- a/ja/sarashina/gemv4.qasm
++++ b/ja/sarashina/gemv4.qasm
+@@ -55,8 +55,18 @@ mov rb10, unif
+     mov rb11, unif
+ .endif
+ ldi rb8, 0x0f0f0f0f
++.ifset QW_STRIPE
++    ldi rb6, 256
++    ldi rb7, 1280
++    ldi rb18, 512
++.else
+ mov rb6, 64
+-mov rb7, 4
++.ifset SCALE_LANES
++    mov rb7, 64
++.else
++    mov rb7, 4
++.endif
++.endif
+ mul24 r0, elem_num, rb0
+ mul24 r1, elem_num, rb1
+ add ra2, ra2, r0
+@@ -137,7 +147,11 @@ mov ra23, 0
+     shr r1, r4, 4
+     and ra19, r1, rb8
+     .if i < 1
+-        add r0, r0, rb6; mov t0s, r0
++        .ifset QW_STRIPE
++            add r0, r0, rb18; mov t0s, r0
++        .else
++            add r0, r0, rb6; mov t0s, r0
++        .endif
+     .endif
+     .ifset TMU_AHEAD
+         .if i == 1
+diff --git a/ja/sarashina/hal.c b/ja/sarashina/hal.c
+index 19ef126..7da1460 100644
+--- a/ja/sarashina/hal.c
++++ b/ja/sarashina/hal.c
+@@ -55,7 +55,7 @@ u32 hal_arm_bytes(void) {
+   return (len >= (384u << 20) && len <= (512u << 20) && !(len & 0xfffff)) ? len : 0;
+ }
+ #endif
+-#ifdef SARA_PREPACK
++#if defined(SARA_PREPACK) || defined(QWEN_LANES)
+ extern volatile u32 sara_upper_descriptors[60];
+ // No descriptors are installed unless the whole range belongs to ARM.
+ // Keep the top 4 MiB and everything owned by VideoCore unmapped.
+diff --git a/ja/sarashina/qpu.h b/ja/sarashina/qpu.h
+index 56e74fe..9c355fe 100644
+--- a/ja/sarashina/qpu.h
++++ b/ja/sarashina/qpu.h
+@@ -16,6 +16,9 @@ struct QJobs {
+   u32 count, bundles[QMaxWorkers];
+ #ifdef SARA_INPUT_REUSE
+   u32 reuse_input;
++#ifdef QWEN_LANES
++  u32 lanes;
++#endif
+ #endif
+ };
+ static const u32 QALIGN q_code[] = {
+@@ -23,7 +26,12 @@ static const u32 QALIGN q_code[] = {
+ };
+ #ifdef SARA_DIRECT
+ static const u32 QALIGN q_code4[] = {
+-#ifdef SARA_FOLD_TMU
++#ifdef QWEN_STRIPED
++#ifndef QWEN_STRIPE_KERNEL
++#define QWEN_STRIPE_KERNEL "gemv4stripe.inc"
++#endif
++#include QWEN_STRIPE_KERNEL
++#elif defined(SARA_FOLD_TMU)
+ #include "gemv4fold.inc"
+ #elif defined(SARA_FILL_BRANCH)
+ #include "gemv4slot.inc"
+@@ -35,14 +43,28 @@ static const u32 QALIGN q_code4[] = {
+ #include "gemv4.inc"
+ #endif
+ };
++#ifdef QWEN_LANES
++static const u32 QALIGN q_code4_lanes[] = {
++#ifndef QWEN_KERNEL
++#define QWEN_KERNEL "gemv4lanes.inc"
++#endif
++#include QWEN_KERNEL
++};
++#endif
+ #ifdef SARA_QUAD_Q4
+ static const u32 QALIGN q_code4_quad[] = {
++#ifdef QWEN_STRIPED
++#include "gemv4compactquad.inc"
++#else
+ #include "gemv4quad.inc"
++#endif
+ };
+ #endif
+ #ifdef SARA_PAIR_Q4
+ static const u32 QALIGN q_code4_pair[] = {
+-#ifdef SARA_TMU_AHEAD
++#ifdef QWEN_STRIPED
++#include "gemv4compactpair.inc"
++#elif defined(SARA_TMU_AHEAD)
+ #include "gemv4lookpair.inc"
+ #else
+ #include "gemv4pair.inc"
+@@ -175,6 +197,9 @@ u32 hal_q_init(void) {
+   clean(q_code, sizeof q_code);
+ #ifdef SARA_DIRECT
+   clean(q_code4, sizeof q_code4);
++#ifdef QWEN_LANES
++  clean(q_code4_lanes, sizeof q_code4_lanes);
++#endif
+ #ifdef SARA_PAIR_Q4
+   clean(q_code4_pair, sizeof q_code4_pair);
+ #ifdef SARA_QUAD_Q4
+@@ -233,6 +258,23 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
+   const int reuse_input = jobs && jobs->reuse_input;
+ #else
+   const int reuse_input = 0;
++#endif
++#ifdef QWEN_PREPARE
++  if (n==1) {
++    if (!reuse_input) {
++      const float *src=x;
++      float *dst=q_input;
++      u32 count=k;
++      // Every projection has a positive width divisible by 32.
++      __asm__ volatile(
++          "1: pld [%0,#128]\n"
++          "vldmia %0!,{s0-s15}\n"
++          "subs %2,%2,#16\n"
++          "vstmia %1!,{s0-s15}\n"
++          "bne 1b" : "+&r"(src),"+&r"(dst),"+&r"(count)
++          : : "cc","memory","d0","d1","d2","d3","d4","d5","d6","d7");
++    }
++  } else
+ #endif
+   q_prepare_input(q_input, x, n, k, input_stride, paired, quad, reuse_input);
+   const u32 workers = jobs ? jobs->count : QWorkers;
+@@ -248,6 +290,9 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
+     u[4] = q_shared(q_input);
+     u[5] = pitch;
+     u[6] = 4*stride;
++#ifdef QWEN_LANES
++    if (jobs && jobs->lanes) u[6] = 4;
++#endif
+     u[7] = n;
+     u[8] = 4*k;
+     u[9] = 4*m;
+@@ -278,6 +323,19 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
+         u[9] = 4*width*m;
+         u[17] = 4*m;
+       }
++#endif
++#ifdef QWEN_STRIPED
++      // Four adjacent workers read the same 64-row strip. The next
++      // group's scales sit immediately after four 256-byte code spans.
++      if (workers%4 || group!=32 || head_bytes!=m*k/2 ||
++          u[0]!=jobs->bundles[i & ~3u]) return 12;
++      u32 lane=i%4, r=row-lane*16*u[0];
++      if (r%64 || r+64*u[0]>m) return 12;
++      u[1]=q_shared(q_result+r+lane*16);
++      u[2]=q_shared(codes+r*(k*5/8)+lane*64);
++      u[3]=u[2]+1024;
++      u[6]=4;
++      u[13]=u[14]=k*40;
+ #endif
+       if (first < head_bytes && head_bytes < end) {
+         u[15] = (end-head_bytes)/step;
+@@ -288,8 +346,27 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
+     row += 16*u[0];
+   }
+   if (row != m) return 12;
++#ifdef QWEN_PREPARE
++  // Poison every output before publishing it. 0xffffffff is a quiet NaN.
++  float *dst=q_result;
++  u32 count=m*n;
++  static const u32 QALIGN nan_bits[16]={[0 ... 15]=0xffffffffu};
++  __asm__ volatile(
++      "vldmia %2,{s0-s15}\n"
++      "1: vstmia %0!,{s0-s15}\n"
++      "subs %1,%1,#16\n"
++      "bne 1b" : "+&r"(dst),"+&r"(count)
++      : "r"(nan_bits) : "cc","memory","d0","d1","d2","d3","d4","d5","d6","d7");
++#else
+   for (u32 i=0;i<m*n;i++) q_result[i] = __builtin_nanf("");
++#endif
+   q_publish();
++#ifdef QWEN_LANES
++  if (jobs && jobs->lanes && n == 1) {
++    q_start(q_code4_lanes,workers);
++    return 0;
++  }
++#endif
+ #ifdef SARA_QUAD_Q4
+   if (quad) {
+     q_start(q_code4_quad,workers);
+@@ -364,3 +441,41 @@ u32 hal_q_count_stop(u32 *counts) {
+   return 1;
+ }
+ #endif
++
++#ifdef QWEN_SWEEP
++static const u32 QALIGN q_scan[] = {
++#include "gemv4scan.inc"
++};
++static u32 q_matches[7], q_exact[7];
++u32 hal_q_scan(void) {
++    if (!q_initialized || q_error || q_pending) return 1;
++    clean(q_scan,sizeof q_scan);
++    for(u32 i=0;i<7*256;i++) q_result[i]=__builtin_nanf("");
++    q_uniforms[0][0]=q_shared(q_result);
++    q_publish();
++    q_start(q_scan,1);
++    if(hal_q_wait()) return 2;
++    const float *out=hal_q_output(7*256);
++    if(!out) return 3;
++    for(u32 i=0;i<7;i++) {
++        u32 block=0, first=0;
++        for(u32 b=0;b<16;b++) {
++            u32 ok=0;
++            for(u32 k=0;k<16;k++) {
++                u32 code=b*16+k;
++                if(out[i*256+code]==(float)code) ok|=1u<<k;
++            }
++            if (ok==65535) block|=1u<<b;
++            if (!b) first=ok;
++        }
++        q_matches[i]=block;
++        q_exact[i]=first;
++    }
++    return 0;
++}
++u32 hal_q_masks(u32 i) {return i<7 ? (q_matches[i]<<16)|q_exact[i]:0;}
++#endif
++
++#ifdef QWEN_STRIPES
++#include "../../experiments/2026-12-25-qwen-5tps/stripes.h"
++#endif
+diff --git a/ja/sarashina/qwen.mk b/ja/sarashina/qwen.mk
+index da6ab77..9823abd 100644
+--- a/ja/sarashina/qwen.mk
++++ b/ja/sarashina/qwen.mk
+@@ -3,6 +3,26 @@ QW := build/qwen
+ QW_SRC := build/asm-comparison/qwen-0.5b
+ QW_FLAGS := -DSARASHINA -DSARA_DEV -DQWEN
+ QW_FEATURES ?= qwen-shared
++ifneq ($(findstring qwen-lanes,$(QW_FEATURES)),)
++QW_KERNEL ?= gemv4lanes
++QW_FLAGS += -DQWEN_LANES -DQWEN_KERNEL='"$(QW_KERNEL).inc"'
++endif
++ifneq ($(findstring qwen-counters,$(QW_FEATURES)),)
++QW_FLAGS += -DSARA_STRIDE_PROBE
++endif
++ifneq ($(findstring qwen-sweep,$(QW_FEATURES)),)
++QW_FLAGS += -DQWEN_SWEEP
++endif
++ifneq ($(findstring qwen-stripes,$(QW_FEATURES)),)
++QW_FLAGS += -DQWEN_STRIPES
++endif
++ifneq ($(findstring qwen-striped,$(QW_FEATURES)),)
++QW_STRIPE_KERNEL ?= gemv4stripe
++QW_FLAGS += -DQWEN_STRIPED -DQWEN_STRIPE_KERNEL='"$(QW_STRIPE_KERNEL).inc"'
++endif
++ifneq ($(findstring qwen-prepare,$(QW_FEATURES)),)
++QW_FLAGS += -DQWEN_PREPARE
++endif
+ QW_FOLD ?= 0
+ QW_HAL := -DSARA_INPUT_REUSE $(if $(filter 1,$(QW_FOLD)),-DSARA_FOLD_TMU) -DSARA_QPU -DSARA_PITCH -DSARA_EP0 -DSARA_DIRECT -DSARA_PAIR_Q4 -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_TMU_AHEAD
+ .PHONY: qwen-zero qwen-test qwen-kernel qwen-compare qwen-refine qwen-fetch
+diff --git a/ja/sarashina/src/dev.rs b/ja/sarashina/src/dev.rs
+index 0c46863..cc6f284 100644
+--- a/ja/sarashina/src/dev.rs
++++ b/ja/sarashina/src/dev.rs
+@@ -486,6 +486,15 @@ impl Update {
+                 wait_idle()?;
+                 say!(out, "DEV go {crc:08x}\r\n");
+                 wait_idle()?;
++                #[cfg(feature="qwen-striped")]
++                if self.valid {
++                    // A new model clears valid on its first write. Only
++                    // the original CRC-checked image needs restoration.
++                    status("packing",MODEL_LEN as u32);
++                    unsafe {hal_boost_begin()}
++                    sfm::stripe::convert(&mut file[..MODEL_LEN],true);
++                    unsafe {hal_boost_end()}
++                }
+                 unsafe { dev_jump(self.len as u32, crc, u32::from(self.packed.is_some())) }
+             }
+             _ => return Err("command"),
+diff --git a/ja/sarashina/src/qwen/accel.rs b/ja/sarashina/src/qwen/accel.rs
+index 2f6e006..5366483 100644
+--- a/ja/sarashina/src/qwen/accel.rs
++++ b/ja/sarashina/src/qwen/accel.rs
+@@ -9,6 +9,10 @@ use crate::{
+ #[cfg(target_os = "none")]
+ use core::fmt::Write;
+
++#[cfg(feature = "qwen-lanes")]
++#[path = "lanes.rs"]
++mod lanes;
++
+ #[cfg(target_os = "none")]
+ core::arch::global_asm!(
+     ".set q4_double, 0",
+@@ -21,6 +25,8 @@ struct Jobs {
+     count: u32,
+     bundles: [u32; 12],
+     reuse_input: u32,
++    #[cfg(feature = "qwen-lanes")]
++    lanes: u32,
+ }
+
+ #[cfg(target_os = "none")]
+@@ -42,6 +48,12 @@ extern "C" {
+         jobs: *const Jobs,
+     ) -> u32;
+     fn hal_q_wait() -> u32;
++    #[cfg(feature = "qwen-counters")]
++    fn hal_q_count_start();
++    #[cfg(feature = "qwen-counters")]
++    fn hal_q_count_stop(v: *mut u32) -> u32;
++    #[cfg(feature = "qwen-counters")]
++    fn hal_q_max_us() -> u32;
+     fn hal_q_output(count: u32) -> *const f32;
+ }
+
+@@ -49,6 +61,8 @@ extern "C" {
+ pub struct Matrix<'a> {
+     codes: &'a [u8],
+     scales: &'a [f32],
++    #[cfg(feature = "qwen-lanes")]
++    lane_start: usize,
+     pub rows: usize,
+     cols: usize,
+ }
+@@ -61,16 +75,67 @@ pub fn floats(b: &[u8]) -> &[f32] {
+     v
+ }
+
++// q_result is disjoint and 32-bit aligned. A non-finite float has
++// (bits << 1) >= 0xff000000. Check every lane while copying it once.
++#[cfg(all(target_os="none",feature="qwen-collect"))]
++core::arch::global_asm!(r#"
++    .text
++    .balign 32
++    .global qw_copy_checked
++    .type qw_copy_checked, %function
++qw_copy_checked:
++    push {r4-r10,lr}
++    mov r12,#0xff000000
++2:
++    pld [r0,#96]
++    ldmia r0!, {r3-r10}
++    cmp r12,r3,lsl #1
++    cmphi r12,r4,lsl #1
++    cmphi r12,r5,lsl #1
++    cmphi r12,r6,lsl #1
++    cmphi r12,r7,lsl #1
++    cmphi r12,r8,lsl #1
++    cmphi r12,r9,lsl #1
++    cmphi r12,r10,lsl #1
++    bls 3f
++    stmia r1!, {r3-r10}
++    subs r2,r2,#8
++    bne 2b
++3:
++    mov r0,r2
++    pop {r4-r10,pc}
++    .size qw_copy_checked,.-qw_copy_checked
++"#,options(raw));
++
++#[cfg(all(target_os="none",feature="qwen-collect"))]
++fn copy_checked(src: &[f32], dst: &mut [f32]) -> bool {
++    extern "C" {fn qw_copy_checked(src:*const f32, dst:*mut f32,n:usize)->usize;}
++    assert!(src.len()==dst.len() && !src.is_empty() && src.len()%8==0);
++    // SAFETY: exactly 8 words are read and written per iteration.
++    // Early exit leaves n positive. The caller rejects the entire result.
++    unsafe {qw_copy_checked(src.as_ptr(),dst.as_mut_ptr(),src.len())==0}
++}
++
+ impl<'a> Matrix<'a> {
+     pub fn read(b: &mut &'a [u8], rows: usize, cols: usize) -> Self {
+         let n = rows * cols;
++        #[cfg(feature = "qwen-lanes")]
++        let lane_start = (crate::MODEL_LEN - b.len()) / 320 * 16;
+         assert!(rows.is_multiple_of(128) && cols.is_multiple_of(32) && cols <= F);
++        #[cfg(feature="qwen-striped")]
++        let (codes, tail)=b.split_at(n*5/8);
++        #[cfg(feature="qwen-striped")]
++        let scales=codes;
++        #[cfg(not(feature="qwen-striped"))]
+         let (codes, tail) = b.split_at(n / 2);
++        #[cfg(not(feature="qwen-striped"))]
+         let (scales, tail) = tail.split_at(n / 8);
+         *b = tail;
+         Self {
+             codes,
+             scales: floats(scales),
++            #[cfg(feature = "qwen-lanes")]
++            lane_start,
+             rows,
+             cols,
+         }
+@@ -78,21 +143,31 @@ impl<'a> Matrix<'a> {
+     fn rows(self, start: usize, n: usize) -> Self {
+         assert!(start.is_multiple_of(16) && n.is_multiple_of(16));
+         let (a, b) = (start * self.cols, (start + n) * self.cols);
++        #[cfg(feature="qwen-striped")]
++        assert!(start%64==0 && n%64==0);
++        #[cfg(feature="qwen-striped")]
++        let (codes,scales)=(&self.codes[a*5/8..b*5/8],&self.scales[a*5/32..b*5/32]);
++        #[cfg(not(feature="qwen-striped"))]
++        let (codes,scales)=(&self.codes[a/2..b/2],&self.scales[a/32..b/32]);
+         Self {
+-            codes: &self.codes[a / 2..b / 2],
+-            scales: &self.scales[a / 32..b / 32],
++            codes,scales,
++            #[cfg(feature = "qwen-lanes")]
++            lane_start: self.lane_start + a / 32,
+             rows: n,
+             cols: self.cols,
+         }
+     }
+     fn word(&self, r: usize, c: usize) -> usize {
+-        r / 16 * (self.cols * 8) + c / 8 * 64 + r % 16 * 4
++        if cfg!(feature="qwen-striped"){(r/64*(self.cols/32)+c/32)*1280+(c%32/8)*256+r%64*4}else{r / 16 * (self.cols * 8) + c / 8 * 64 + r % 16 * 4}
++    }
++    fn scale(self,r:usize,g:usize)->f32{
++        if cfg!(feature="qwen-striped"){self.scales[(r/64*(self.cols/32)+g)*320+256+r%64]}else{self.scales[r*(self.cols/32)+g]}
+     }
+     pub fn extract(&self, r: usize, dst: &mut [f32]) {
+         assert_eq!(dst.len(), self.cols);
+         for (j, chunk) in dst.chunks_exact_mut(8).enumerate() {
+             let t = self.word(r, j * 8);
+-            let s = self.scales[(r * self.cols + j * 8) / 32];
++            let s = self.scale(r,j/4);
+             for i in 0..4 {
+                 let b = self.codes[t + i];
+                 chunk[i] = s * ((b & 15) as i32 - 8) as f32;
+@@ -158,6 +233,7 @@ impl<'a> Matrix<'a> {
+         // per-output FP32 accumulation order is unchanged.
+         for row in (0..self.rows).step_by(16) {
+             let mut sum = [[0f32; BATCH]; 16];
++            #[cfg(not(feature="qwen-striped"))]
+             let bundle = row * (k / 2);
+             for (g, offset) in offsets[..groups].iter().enumerate() {
+                 if g % 32 == 0 {
+@@ -167,9 +243,23 @@ impl<'a> Matrix<'a> {
+                     }
+                 }
+                 let panel = &inputs.0[g * n * 32..(g + 1) * n * 32];
++                #[cfg(not(feature="qwen-striped"))]
+                 let tile = &self.codes[bundle + g * 256..bundle + (g + 1) * 256];
++                #[cfg(feature="qwen-striped")]
++                let tile={
++                    #[repr(align(4))]
++                    struct Strip([u8;256]);
++                    let mut data=Strip([0;256]);
++                    let base=self.word(row,g*32);
++                    for (w,d) in data.0.chunks_exact_mut(64).enumerate(){
++                        d.copy_from_slice(&self.codes[base+w*256..][..64]);
++                    }
++                    data
++                };
++                #[cfg(feature="qwen-striped")]
++                let tile=&tile.0;
+                 for (lane, sums) in sum.iter_mut().enumerate() {
+-                    let scale = self.scales[(row + lane) * groups + g];
++                    let scale = self.scale(row+lane,g);
+                     // Four aligned loads separated by 64 bytes per lane.
+                     // Each pair consumes 64 i32s, or 32 for an odd final input.
+                     let p = tile[lane * 4..].as_ptr();
+@@ -224,18 +314,31 @@ impl<'a> Matrix<'a> {
+                 && stride >= self.rows
+                 && y.len() >= (n - 1) * stride + self.rows
+         );
++        #[cfg(feature="qwen-counters")]
++        let mut last=stamp();
+         let mut jobs = jobs(self.rows);
+         jobs.reuse_input = reuse as u32;
+         let p = self.codes.as_ptr();
++        let scales = self.scales.as_ptr();
++        #[cfg(feature = "qwen-lanes")]
++        let scales = match lanes::get(self, n) {
++            Some(addr) => {
++                jobs.lanes = 1;
++                addr
++            }
++            None => scales,
++        };
+         // The job never crosses a bank. The HAL borrows p and the scale
+         // plane read-only. The first job copies x, subsequent jobs may
+         // reuse that copy. It owns the output until wait.
++        #[cfg(feature = "qwen-counters")]
++        unsafe { hal_q_count_start() }
+         let err = unsafe {
+             hal_q_submit_direct(
+                 p,
+                 p,
+-                self.codes.len() as u32,
+-                self.scales.as_ptr(),
++                (self.rows * self.cols / 2) as u32,
++                scales,
+                 x.as_ptr(),
+                 self.rows as u32,
+                 self.cols as u32,
+@@ -250,24 +353,49 @@ impl<'a> Matrix<'a> {
+         }
+         // This callback can only touch a disjoint, completed gate.
+         // Wait even if service() observed a USB cancellation.
++        #[cfg(feature="qwen-counters")]
++        record(8,&mut last);
+         during();
++        #[cfg(feature="qwen-counters")]
++        record(9,&mut last);
+         let err = unsafe { hal_q_wait() };
++        #[cfg(feature = "qwen-counters")]
++        unsafe {
++            let mut c = [0u32; 6];
++            if hal_q_count_stop(c.as_mut_ptr()) != 0 {
++                COUNTS[0] += 1;
++                COUNTS[1] += hal_q_max_us() as u64;
++                for (i, v) in c.into_iter().enumerate() {
++                    COUNTS[i+2] += u64::from(v);
++                }
++            }
++        }
+         if err != 0 {
+             return Err(err);
+         }
++        #[cfg(feature="qwen-counters")]
++        record(10,&mut last);
+         let len = n * self.rows;
+         let out = unsafe { hal_q_output(len as u32) };
+         if out.is_null() {
+             return Err(13);
+         }
++        #[cfg(feature="qwen-counters")]
++        record(11,&mut last);
+         // Do not retain this slice past the next synchronous submission.
+         let values = unsafe { core::slice::from_raw_parts(out, len) };
+         for (a, src) in values.chunks_exact(self.rows).enumerate() {
+-            if src.iter().any(|v| !v.is_finite()) {
+-                return Err(14);
++            let dst=&mut y[a * stride..a * stride + self.rows];
++            #[cfg(feature="qwen-collect")]
++            if !copy_checked(src,dst) { return Err(14); }
++            #[cfg(not(feature="qwen-collect"))]
++            {
++                if src.iter().any(|v| !v.is_finite()) { return Err(14); }
++                dst.copy_from_slice(src);
+             }
+-            y[a * stride..a * stride + self.rows].copy_from_slice(src);
+         }
++        #[cfg(feature="qwen-counters")]
++        record(12,&mut last);
+         Ok(())
+     }
+
+@@ -291,6 +419,33 @@ impl<'a> Matrix<'a> {
+         }
+     }
+
++    #[cfg(all(target_os="none",feature="qwen-overlap"))]
++    pub fn head(self,x:&[f32],y:&mut [f32])->Option<crate::net::Prediction> {
++        use crate::net::Prediction;
++        if !active(){return None;}
++        const TILE:usize=3840;
++        assert!(self.rows==VOCAB&&self.cols==D&&x.len()==D&&y.len()==VOCAB);
++        let mut best=Prediction{best:0,second:0,score:f32::NEG_INFINITY,runner:f32::NEG_INFINITY};
++        let mut rank=|start:usize,completed:&[f32]|{
++            let part=Prediction::ranked(completed);
++            best.insert(start+part.best,part.score);
++            best.insert(start+part.second,part.runner);
++        };
++        let mut prev=0;
++        for r in (0..self.rows).step_by(TILE) {
++            crate::service();
++            if usb::cancelled()||failed() {return None;}
++            let m=self.rows(r,TILE.min(self.rows-r));
++            let (done,next)=y.split_at_mut(r);
++            if let Err(e)=m.gpu(x,1,next,self.rows,r!=0,||{
++                if r!=0 {rank(prev,&done[prev..])}
++            }){fail(e);return None;}
++            prev=r;
++        }
++        rank(prev,&y[prev..crate::text::PIECES]);
++        Some(best)
++    }
++
+     pub fn apply(self, x: &[f32], y: &mut [f32]) {
+         let n = x.len() / self.cols;
+         assert!(n > 0 && n <= BATCH && x.len() == n * self.cols && y.len() == self.rows * n);
+@@ -335,6 +490,8 @@ fn jobs(rows: usize) -> Jobs {
+         count: k as u32,
+         bundles: [0; 12],
+         reuse_input: 0,
++        #[cfg(feature = "qwen-lanes")]
++        lanes: 0,
+     };
+     for i in 0..k {
+         j.bundles[i] = (n / k + usize::from(i < n % k)) as u32
+@@ -342,6 +499,18 @@ fn jobs(rows: usize) -> Jobs {
+     j
+ }
+
++#[cfg(all(feature="qwen-counters",target_os="none"))]
++pub(crate) static mut COUNTS: [u64; 17] = [0; 17];
++
++#[cfg(all(feature="qwen-counters",target_os="none"))]
++pub(crate) fn stamp()->u32 { unsafe { core::ptr::read_volatile(0x2000_3004 as *const u32) } }
++#[cfg(all(feature="qwen-counters",target_os="none"))]
++pub(crate) fn record(bucket:usize,last:&mut u32){
++    let t=stamp();
++    unsafe { COUNTS[bucket]+=t.wrapping_sub(*last) as u64; }
++    *last=t;
++}
++
+ // The bare-metal USB loop owns these flags, with interrupts disabled.
+ // No poll callback changes accelerator state.
+ #[cfg(target_os = "none")]
+@@ -385,6 +554,62 @@ pub fn diagnostic(out: &mut impl Write) {
+     let _ = write!(out, "FAULT qwen qpu={}\r\n", unsafe { FAULT });
+ }
+
++// The normalized VC4 .8*f unpack and its compensating multiplier
++// must recover the exact integer, not just a close approximation.
++// Exercise both nibbles in each byte of all four words, two groups,
++// and every lane using a one-hot input. The probe remains valid even
++// if a timed-out job is still reading from it.
++#[cfg(all(target_os="none",feature="qwen-striped"))]
++fn check_codes(out: &mut impl Write) -> Result<usize, &'static str> {
++    const M:usize=128;
++    const K:usize=64;
++    #[repr(align(64))]
++    struct Probe([u8; M*K*5/8]);
++    const fn nibble(row:usize,col:usize)->u8{
++        ((row + row / 16 * 3 + 7 * col + col / 32) & 15) as u8
++    }
++    static PROBE:Probe={
++        let mut p=Probe([0; M*K*5/8]);
++        let mut r=0;
++        while r<M {
++            let mut j=0;
++            while j<K {
++                let base=(r/64*(K/32)+j/32)*1280+r%64*4;
++                let b=base+(j%32/8)*256+j%4;
++                p.0[b]|=nibble(r,j) << ((j/4%2)*4);
++                let scale=if j<32{1f32}else{-1f32};
++                p.0[base+1024+j%4]=scale.to_le_bytes()[j%4];
++                j+=1;
++            }
++            r+=1;
++        }
++        p
++    };
++    let matrix=Matrix::read(&mut &PROBE.0[..],M,K);
++    let mut x=[0f32; K];
++    let mut y=[0f32; M];
++    for c in 0..K {
++        crate::service();
++        if usb::cancelled() {return Err("dropped");}
++        x[c]=1.;
++        if let Err(e)=matrix.gpu(&x,1,&mut y,M,false,||{}){
++            fail(e);
++            diagnostic(out);
++            return Err("gpu-probe");
++        }
++        x[c]=0.;
++        for (r,&v) in y.iter().enumerate() {
++            let want=(nibble(r,c) as i32-8) as f32*if c<32{1.0}else{-1.0};
++            if v!=want {
++                let _=write!(out,"FAULT q4 row={r} col={c} want={:08x} got={:08x}\r\n",want.to_bits(),v.to_bits());
++                fail(16);
++                return Err("gpu-unpack");
++            }
++        }
++    }
++    Ok(M*K)
++}
++
+ #[cfg(target_os = "none")]
+ pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
+     unsafe {
+@@ -398,6 +623,18 @@ pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
+         diagnostic(out);
+         return Err("gpu-init");
+     }
++    #[cfg(feature="qwen-sweep")]
++    {
++        extern "C" {fn hal_q_scan()->u32;}
++        if unsafe{hal_q_scan()}!=0 {return Err("scan");}
++    }
++    #[cfg(feature="qwen-stripes")]
++    {
++        extern "C" {fn hal_q_stripes(data:*const u8)->u32;}
++        if unsafe{hal_q_stripes(file[64..].as_ptr())}!=0 {return Err("stripes");}
++    }
++    #[cfg(feature = "qwen-lanes")]
++    lanes::prepare(file);
+     let mut blob = &file[64..];
+     let embed = Matrix::read(&mut blob, VOCAB, D);
+     let mut blob = &blob[4 * (4 * D + 2 * KV)..]; // final RMS, two layer RMS and Q/K/V biases
+@@ -411,6 +648,9 @@ pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
+     for (i, v) in x.iter_mut().enumerate() {
+         *v = ((i * 71 + i / 13 + 31) % 251) as f32 / 128. - 0.9375
+     }
++    #[cfg(feature="qwen-striped")]
++    let mut count=check_codes(out)?;
++    #[cfg(not(feature="qwen-striped"))]
+     let mut count = 0;
+     let mut worst = 0f32;
+     for (m, n) in [
+diff --git a/ja/sarashina/src/qwen/net.rs b/ja/sarashina/src/qwen/net.rs
+index a0b22b3..6f68e59 100644
+--- a/ja/sarashina/src/qwen/net.rs
++++ b/ja/sarashina/src/qwen/net.rs
+@@ -25,6 +25,10 @@ include!("../activation.rs");
+ #[path = "sample.rs"]
+ pub(crate) mod sample;
+
++#[cfg(any(test,feature="qwen-vector"))]
++#[path="vector.rs"]
++mod vector;
++
+ type History = [[[u16; HEAD]; CTX]; KV / HEAD];
+ struct Cache {
+     k: History,
+@@ -33,7 +37,30 @@ struct Cache {
+ struct Attn {
+     scores: [[f32; CTX]; REPEAT],
+ }
++// The optional timer counts only work inside advance(), in microseconds.
++// The hardware timer wraps at 2^32; individual intervals are much shorter.
++#[derive(Default)]
++pub struct Clock {
++    #[cfg(all(feature = "qwen-clock", target_os = "none"))]
++    start: u32,
++    #[cfg(all(feature = "qwen-clock", target_os = "none"))]
++    pub sums: [u64; 8],
++}
++impl Clock {
++    #[inline(always)]
++    fn mark(&mut self, _section: usize) {
++        #[cfg(all(feature = "qwen-clock", target_os = "none"))]
++        {
++            let t = unsafe { core::ptr::read_volatile(0x2000_3004 as *const u32) };
++            if _section < 8 {
++                self.sums[_section] += t.wrapping_sub(self.start) as u64;
++            }
++            self.start = t;
++        }
++    }
++}
+ pub struct Network {
++    pub clock: Clock,
+     cache: [Cache; LAYERS],
+     attn: Attn,
+     x: [f32; D * BATCH],
+@@ -60,11 +87,22 @@ fn norm(src: &[f32], weight: &[f32], dst: &mut [f32]) {
+     for (x, z) in src.chunks_exact(D).zip(dst.chunks_exact_mut(D)) {
+         let s = x.iter().fold(0.0f64, |s, &x| s + (x as f64) * (x as f64));
+         let inv = (1. / sqrt(s / D as f64 + 1e-6)) as f32;
++        #[cfg(all(target_arch="arm",feature="qwen-bulk"))]
++        vector::rescale(x,weight,z,inv);
++        #[cfg(not(all(target_arch="arm",feature="qwen-bulk")))]
+         for j in 0..D {
+             z[j] = x[j] * inv * weight[j]
+         }
+     }
+ }
++fn combine<const MUL:bool>(dst:&mut [f32],src:&[f32]){
++    #[cfg(all(target_arch="arm",feature="qwen-bulk"))]
++    vector::combine::<MUL>(dst,src);
++    #[cfg(not(all(target_arch="arm",feature="qwen-bulk")))]
++    for (v,&r) in dst.iter_mut().zip(src) {
++        if MUL{*v*=r}else{*v+=r}
++    }
++}
+ fn rotate(qk: &mut [f32], pos: usize) {
+     for i in 0..HEAD / 2 {
+         let p = (pos * (HEAD / 2) + i) * 8;
+@@ -105,6 +143,16 @@ impl Attn {
+             let start = h * HEAD * REPEAT;
+             let queries = q[start..start + HEAD * REPEAT].as_chunks::<HEAD>().0;
+             let dest = y[start..start + HEAD * REPEAT].as_chunks_mut::<HEAD>().0;
++            #[cfg(feature="qwen-vector")]
++            vector::mix(&keys[..=pos],&values[..=pos],queries,dest,&mut self.scores);
++            #[cfg(not(feature="qwen-vector"))]
++            self.scalar(&keys[..=pos],&values[..=pos],queries,dest);
++        }
++    }
++
++    #[cfg(any(test,not(feature="qwen-vector")))]
++    fn scalar(&mut self, keys:&[[u16;HEAD]],values:&[[u16;HEAD]],queries:&[[f32;HEAD]],dest:&mut[[f32;HEAD]]) {
++            let pos=keys.len()-1;
+             let mut peaks = [f32::NEG_INFINITY; REPEAT];
+             for (t, k) in keys[..=pos].iter().enumerate() {
+                 if t % 128 == 0 {
+@@ -148,13 +196,18 @@ impl Attn {
+                     }
+                 }
+             }
+-        }
+     }
+ }
+
+ pub(crate) fn activate(gate: &mut [f32], start: usize, len: usize) {
+     assert!(len.is_multiple_of(4) && start + len <= F);
+     for row in gate.chunks_exact_mut(F) {
++        #[cfg(feature="qwen-vector")]
++        if len%8==0 {
++            for p in row[start..start+len].as_chunks_mut::<8>().0{vector::gate8(p);}
++            crate::service();
++            continue;
++        }
+         for p in row[start..start + len].as_chunks_mut::<4>().0 {
+             activate_block(p)
+         }
+@@ -173,6 +226,71 @@ fn interrupted() -> bool {
+     }
+ }
+
++impl Prediction {
++    #[cfg(any(test,not(feature = "qwen-collect")))]
++    fn reference(scores: &[f32]) -> Self {
++        let mut p = Prediction {
++            best: 0,
++            score: f32::NEG_INFINITY,
++            second: 0,
++            runner: f32::NEG_INFINITY,
++        };
++        for (id, &v) in scores.iter().enumerate() {
++            if v > p.score {
++                p.second = p.best;
++                p.runner = p.score;
++                p.best = id;
++                p.score = v
++            } else if v > p.runner {
++                p.second = id;
++                p.runner = v
++            }
++        }
++
++        p
++    }
++
++    // The caller visits tiles in vocabulary order and candidates within
++    // each tile in decreasing score, breaking ties by increasing token id.
++    #[cfg(any(test,feature="qwen-overlap"))]
++    pub(crate) fn insert(&mut self,id:usize,v:f32) {
++        if v>self.score {
++            self.second=self.best;
++            self.runner=self.score;
++            self.best=id;
++            self.score=v;
++        } else if v>self.runner {
++            self.second=id;
++            self.runner=v;
++        }
++    }
++    // Compare normal finite scores as signed integers. Negatives are
++    // reversed. Both signs of zero compare equal, ties keep the first id.
++    #[cfg(any(test,feature = "qwen-collect"))]
++    pub(crate) fn ranked(scores: &[f32]) -> Self {
++        let mut best = 0;
++        let mut second = 0;
++        let mut high = i32::MIN;
++        let mut next = i32::MIN;
++        for (id,&v) in scores.iter().enumerate() {
++            let bits = v.to_bits() as i32;
++            let order = if bits < 0 { i32::MIN.wrapping_sub(bits) } else {bits};
++            if order > next {
++                if order > high {
++                    second=best;
++                    next=high;
++                    high=order;
++                    best=id;
++                } else {
++                    next=order;
++                    second=id;
++                }
++            }
++        }
++        Self{best,second,score:scores[best],runner:scores[second]}
++    }
++}
++
+ impl Network {
+     pub fn advance(
+         &mut self,
+@@ -182,6 +300,7 @@ impl Network {
+         last: bool,
+         mut progress: impl FnMut(usize),
+     ) -> Option<Prediction> {
++        self.clock.mark(8);
+         let n = ids.len();
+         assert!(n > 0 && n <= BATCH && n + past <= CTX);
+         let mut b = &file[64..];
+@@ -201,7 +320,9 @@ impl Network {
+             let post = vector(&mut b, D);
+             let bias = vector(&mut b, QKV);
+             norm(x, pre, a);
++            self.clock.mark(0);
+             Matrix::read(&mut b, QKV, D).apply(a, qkv);
++            self.clock.mark(1);
+             if interrupted() {
+                 return None;
+             }
+@@ -214,30 +335,30 @@ impl Network {
+                     &mut a[i * D..(i + 1) * D],
+                 );
+             }
++            self.clock.mark(2);
+             Matrix::read(&mut b, D, D).apply(a, tmp);
+-            for (v, &r) in x.iter_mut().zip(tmp.iter()) {
+-                *v += r
+-            }
++            self.clock.mark(3);
++            combine::<false>(x,tmp);
+             norm(x, post, a);
+             let gate_matrix = Matrix::read(&mut b, F, D);
+             let up_matrix = Matrix::read(&mut b, F, D);
++            self.clock.mark(0);
+             gate_matrix.gate_up(up_matrix, a, gate, up);
++            self.clock.mark(4);
+             if interrupted() {
+                 return None;
+             }
+             for (block, row) in gate.chunks_exact_mut(F).zip(up.chunks_exact(F)) {
+-                for (v, &r) in block.iter_mut().zip(row) {
+-                    *v *= r
+-                }
++                combine::<true>(block,row);
+                 crate::service();
+             }
++            self.clock.mark(0);
+             Matrix::read(&mut b, D, F).apply(gate, tmp);
++            self.clock.mark(5);
+             if interrupted() {
+                 return None;
+             }
+-            for (v, &r) in x.iter_mut().zip(tmp.iter()) {
+-                *v += r
+-            }
++            combine::<false>(x,tmp);
+             if (l + 1) % 6 == 0 {
+                 progress(l + 1)
+             }
+@@ -247,29 +368,26 @@ impl Network {
+             return None;
+         }
+         norm(&x[(n - 1) * D..], final_norm, &mut a[..D]);
+-        embed.apply(&a[..D], &mut self.logits);
++        self.clock.mark(0);
++        #[cfg(all(target_os="none",feature="qwen-overlap"))]
++        let merged=embed.head(&a[..D],&mut self.logits);
++        #[cfg(not(all(target_os="none",feature="qwen-overlap")))]
++        let merged:Option<Prediction>=None;
++        if merged.is_none() && !interrupted() {
++            embed.apply(&a[..D], &mut self.logits);
++        }
++        self.clock.mark(6);
+         if interrupted() {
+             return None;
+         }
+         // The final padded vocabulary rows have no token bytes.
+-        let mut p = Prediction {
+-            best: 0,
+-            score: f32::NEG_INFINITY,
+-            second: 0,
+-            runner: f32::NEG_INFINITY,
+-        };
+-        for (id, &v) in self.logits[..crate::text::PIECES].iter().enumerate() {
+-            if v > p.score {
+-                p.second = p.best;
+-                p.runner = p.score;
+-                p.best = id;
+-                p.score = v
+-            } else if v > p.runner {
+-                p.second = id;
+-                p.runner = v
+-            }
+-        }
++        let scores=&self.logits[..crate::text::PIECES];
++        #[cfg(not(feature = "qwen-collect"))]
++        let p=Prediction::reference(scores);
++        #[cfg(feature = "qwen-collect")]
++        let p=merged.unwrap_or_else(||Prediction::ranked(scores));
+         assert!(p.score.is_finite() && p.runner.is_finite());
++        self.clock.mark(7);
+         Some(p)
+     }
+ }
+@@ -277,6 +395,22 @@ impl Network {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    #[test]
++    fn top_two_keeps_strict_order() {
++        let mut v=vec![-f32::MAX,-1.,-0.,0.,-0.,1.2,1.2,f32::MAX,f32::MAX];
++        v.extend((0u32..2048).map(|i| f32::from_bits(i.wrapping_mul(0x9e3779b9))).filter(|x|x.is_finite()));
++        for s in v.windows(5) {
++            let a=Prediction::reference(s);
++            let b=Prediction::ranked(s);
++            assert_eq!((a.best,a.second),(b.best,b.second));
++            let mut tiles=Prediction::ranked(&s[..2]);
++            let last=Prediction::ranked(&s[2..]);
++            tiles.insert(last.best+2,last.score);
++            tiles.insert(last.second+2,last.runner);
++            assert_eq!((a.best,a.second),(tiles.best,tiles.second));
++        }
++    }
++
+     #[test]
+     fn split_activation() {
+         let mut v = (0..F * BATCH)
+diff --git a/ja/sarashina/src/qwen/sfm.rs b/ja/sarashina/src/qwen/sfm.rs
+index 4025f94..d1d9a24 100644
+--- a/ja/sarashina/src/qwen/sfm.rs
++++ b/ja/sarashina/src/qwen/sfm.rs
+@@ -1,5 +1,8 @@
+ //! QW41: a fixed, contiguous image in the RAM loader envelope.
+ pub(crate) use crate::checksum::crc32;
++#[cfg(feature="qwen-striped")]
++#[path="stripe.rs"]
++pub(crate) mod stripe;
+ use crate::{CTX, MODEL_CRC, MODEL_LEN};
+
+ pub fn u32at(b: &[u8], p: usize) -> u32 {
+diff --git a/ja/sarashina/src/usb.rs b/ja/sarashina/src/usb.rs
+index 92d1cb8..463fa84 100644
+--- a/ja/sarashina/src/usb.rs
++++ b/ja/sarashina/src/usb.rs
+@@ -444,7 +444,13 @@ fn infer(
+     let mut count = 0;
+     let mut end = n;
+     let mut eos = false;
++    #[cfg(feature = "qwen-clock")]
++    let mut prefill = [0u64; 8];
+     'decode: for i in 0..limit {
++        #[cfg(feature = "qwen-clock")]
++        if i < 2 {
++            s.net.clock.sums.fill(0);
++        }
+         #[cfg(all(feature = "qpu", not(feature = "qwen")))]
+         crate::accel::clear();
+         let pred = loop {
+@@ -477,6 +483,13 @@ fn infer(
+             crate::accel::report(out, i + 1);
+         }
+         if count == 0 {
++            #[cfg(feature = "qwen-clock")]
++            {
++                #[cfg(feature="qwen-counters")]
++                unsafe { crate::accel::COUNTS=[0;17] }
++                prefill = s.net.clock.sums;
++                s.net.clock.sums.fill(0);
++            }
+             first = elapsed;
+         }
+         last = elapsed;
+@@ -541,7 +554,37 @@ fn infer(
+             LOAD_US,
+         )
+     };
+-    say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}\r\n",eos as u8,last-first);
++    say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}",eos as u8,last-first);
++    #[cfg(feature = "qwen-clock")]
++    {
++        extern "C" {
++            fn hal_q_v3d() -> u32;
++        }
++        say!(out, " v3d={}", unsafe { hal_q_v3d() });
++        #[cfg(feature="qwen-stripes")]
++        {
++            extern "C"{fn hal_q_cost(i:u32)->u32;}
++            for i in 0..24 {say!(out," s{i}={}",unsafe{hal_q_cost(i)});}
++        }
++        #[cfg(feature="qwen-sweep")]
++        {
++            extern "C"{fn hal_q_masks(i:u32)->u32;}
++            for i in 0..7 {say!(out," sweep{i}={}",unsafe{hal_q_masks(i)});}
++        }
++        #[cfg(feature="qwen-counters")]
++        for (k,v) in ["jobs","gpu_us","cycles","stall","quads","miss","l2hit","l2miss","submit","during","wait","invalidate","collect","query","dot","softmax","value"].into_iter().zip(unsafe {crate::accel::COUNTS}) {
++            say!(out, " {k}={v}");
++        }
++        for (label, row) in [("p", &prefill), ("d", &s.net.clock.sums)] {
++            for (name, &us) in ["misc", "qkv", "attn", "out", "ff", "down", "head", "top"]
++                .iter()
++                .zip(row)
++            {
++                say!(out, " {label}_{name}={us}");
++            }
++        }
++    }
++    say!(out, "\r\n");
+     #[cfg(any(feature = "prefix-cache", feature = "qwen"))]
+     if !cancelled() {
+         s.prefix.commit(session, _mode, &ids[..n]);
+@@ -639,6 +682,13 @@ pub fn run() -> ! {
+     } else {
+         load(model)
+     };
++    #[cfg(feature="qwen-striped")]
++    if result.is_ok() {
++        status("packing",MODEL_LEN as u32);
++        unsafe {hal_boost_begin()}
++        sfm::stripe::convert(model,false);
++        unsafe {hal_boost_end()}
++    }
+     #[cfg(feature = "prepack")]
+     let result = result.and_then(|()| {
+         const _: () = assert!(dev::MODEL_CAP == sfm::pack::LOW_CAP);
+diff --git a/ja/sarashina/gemv4b4.qasm b/ja/sarashina/gemv4b4.qasm
+new file mode 100644
+index 0000000..a9dcd45
+--- /dev/null
++++ b/ja/sarashina/gemv4b4.qasm
+@@ -0,0 +1,2 @@
++.set FOUR_READS, 1
++.include "gemv4byte.qasm"
+diff --git a/ja/sarashina/gemv4byte.qasm b/ja/sarashina/gemv4byte.qasm
+new file mode 100644
+index 0000000..f7b8571
+--- /dev/null
++++ b/ja/sarashina/gemv4byte.qasm
+@@ -0,0 +1,2 @@
++.set BYTE_FLOAT, 1
++.include "gemv4pipe.qasm"
+diff --git a/ja/sarashina/gemv4compact.qasm b/ja/sarashina/gemv4compact.qasm
+new file mode 100644
+index 0000000..105e926
+--- /dev/null
++++ b/ja/sarashina/gemv4compact.qasm
+@@ -0,0 +1,113 @@
++# Interleaved QW41. Four consecutive workers read a strip of 64 rows.
++# Each group has four words of eight nibbles, then the FP32 scale.
++# r0 corrects the VC4 normalized byte to the exact nibble. QPU self
++# test checks all sixteen values before inference.
++mov ra0, unif
++mov ra1, unif
++mov ra2, unif
++mov ra3, unif
++mov ra4, unif
++mov rb0, unif
++.rep i, 4
++    mov -, unif
++.endr
++sub ra6, unif, 1
++ldi rb8, 0x0f0f0f0f
++ldi rb6, 256
++ldi rb11, 1280
++ldi rb12, 512
++ldi r0, 0x437f0001
++ldi ra7, 0x41000000
++ldi rb16, 0x41000000
++mov rb7, 1
++mul24 r1, elem_num, rb0
++add ra2, ra2, r1
++add ra3, ra3, r1
++:bundle
++mov unif_addr, ra4
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra14, ra6
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra15, 0
++add ra2, ra2, rb6; mov t0s, ra2
++:group
++.rep tail, 2
++    .if tail == 0
++        sub.setf ra14, ra14, rb7; ldtmu0
++    .else
++        ldtmu0
++    .endif
++    .rep word, 4
++        # Drain the oldest read before refilling the 3-entry window.
++        and ra18, r4, rb8
++        .if word == 0
++            add ra2, ra2, rb12; mov t0s, ra2
++        .elseif word == 1
++            add ra3, ra3, rb11; mov t0s, ra3
++        .elseif tail == 0
++            add ra2, ra2, rb6; mov t0s, ra2
++        .else
++            nop
++        .endif
++        shr r1, r4, 4; fmul r2, ra18.8af, r0
++        and ra19, r1, rb8
++        fsub r3, r2, rb16; fmul r2, ra18.8bf, r0
++        # Product j is multiplied as j+1 is centered. On the first
++        # word the first four products initialize the accumulators.
++        .if word == 0
++            fsub r3, r2, ra7; fmul rb20, r3, unif
++            fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul rb21, r3, unif
++            fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul rb22, r3, unif
++            fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul rb23, r3, unif
++            fmul r2, ra19.8bf, r0
++        .else
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb20, rb20, r1; fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb21, rb21, r1; fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb22, rb22, r1; fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb23, rb23, r1; fmul r2, ra19.8bf, r0
++        .endif
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb20, rb20, r1; fmul r2, ra19.8cf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb21, rb21, r1; fmul r2, ra19.8df, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb22, rb22, r1; fmul r1, r3, unif
++        fadd rb23, rb23, r1; ldtmu0
++    .endr
++    mov r1, rb20
++    mov r2, rb22
++    .if tail == 0
++        add ra2, ra2, rb6; mov t0s, ra2
++    .endif
++    fadd r1, r1, rb21
++    fadd r2, r2, rb23
++    .if tail == 0
++        brr.anynz -, :group
++    .endif
++    fadd r1, r1, r2
++    fmul r2, r1, r4
++    fadd ra15, ra15, r2
++.endr
++mov -, mutex_acq
++mov vw_setup, vpm_setup(0, 1, h32(0))
++mov vpm, ra15
++mov vw_setup, vdw_setup_1(0)
++mov vw_setup, vdw_setup_0(1, 16, dma_h32(0,0))
++mov vw_addr, ra1
++mov -, vw_wait
++mov mutex_rel, 0
++sub.setf ra0, ra0, 1
++brr.anynz -, :bundle
++add ra1, ra1, rb6
++nop
++nop
++thrend
++nop
++nop
+diff --git a/ja/sarashina/gemv4compactpair.qasm b/ja/sarashina/gemv4compactpair.qasm
+new file mode 100644
+index 0000000..09c775c
+--- /dev/null
++++ b/ja/sarashina/gemv4compactpair.qasm
+@@ -0,0 +1,2 @@
++.set WIDTH, 2
++.include "gemv4prefill.qasm"
+diff --git a/ja/sarashina/gemv4compactquad.qasm b/ja/sarashina/gemv4compactquad.qasm
+new file mode 100644
+index 0000000..addde22
+--- /dev/null
++++ b/ja/sarashina/gemv4compactquad.qasm
+@@ -0,0 +1,2 @@
++.set WIDTH, 4
++.include "gemv4prefill.qasm"
+diff --git a/ja/sarashina/gemv4dma.qasm b/ja/sarashina/gemv4dma.qasm
+new file mode 100644
+index 0000000..a3cd17f
+--- /dev/null
++++ b/ja/sarashina/gemv4dma.qasm
+@@ -0,0 +1,138 @@
++# Interleaved QW41. Four consecutive workers read a strip of 64 rows.
++# Each group has four words of eight nibbles, then the FP32 scale.
++# r0 corrects the VC4 normalized byte to the exact nibble. QPU self
++# test checks all sixteen values before inference.
++mov ra0, unif
++mov ra1, unif
++mov ra2, unif
++mov ra3, unif
++mov ra4, unif
++mov rb0, unif
++.rep i, 4
++    mov -, unif
++.endr
++sub ra6, unif, 1
++ldi rb8, 0x0f0f0f0f
++ldi rb6, 256
++ldi rb11, 1280
++ldi rb12, 512
++ldi r0, 0x437f0001
++ldi ra7, 0x41000000
++ldi rb16, 0x41000000
++mov rb7, 1
++mul24 r1, elem_num, rb0
++add ra2, ra2, r1
++add ra3, ra3, r1
++ldi ra12, vdw_setup_0(4, 16, dma_h32(0,0))
++ldi rb13, 0x007fff80
++ldi rb15, 1024
++mov ra9, 0
++mov ra10, 0
++mov ra11, 0
++mov ra13, 4
++:bundle
++mov unif_addr, ra4
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra14, ra6
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra15, 0
++add ra2, ra2, rb6; mov t0s, ra2
++:group
++.rep tail, 2
++    .if tail == 0
++        sub.setf ra14, ra14, rb7; ldtmu0
++    .else
++        ldtmu0
++    .endif
++    .rep word, 4
++        # Drain the oldest read before refilling the 3-entry window.
++        and ra18, r4, rb8
++        .if word == 0
++            add ra2, ra2, rb12; mov t0s, ra2
++        .elseif word == 1
++            add ra3, ra3, rb11; mov t0s, ra3
++        .elseif tail == 0
++            add ra2, ra2, rb6; mov t0s, ra2
++        .else
++            nop
++        .endif
++        shr r1, r4, 4; fmul r2, ra18.8af, r0
++        and ra19, r1, rb8
++        fsub r3, r2, rb16; fmul r2, ra18.8bf, r0
++        # Product j is multiplied as j+1 is centered. On the first
++        # word the first four products initialize the accumulators.
++        .if word == 0
++            fsub r3, r2, ra7; fmul rb20, r3, unif
++            fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul rb21, r3, unif
++            fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul rb22, r3, unif
++            fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul rb23, r3, unif
++            fmul r2, ra19.8bf, r0
++        .else
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb20, rb20, r1; fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb21, rb21, r1; fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb22, rb22, r1; fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb23, rb23, r1; fmul r2, ra19.8bf, r0
++        .endif
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb20, rb20, r1; fmul r2, ra19.8cf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb21, rb21, r1; fmul r2, ra19.8df, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb22, rb22, r1; fmul r1, r3, unif
++        fadd rb23, rb23, r1; ldtmu0
++    .endr
++    mov r1, rb20
++    mov r2, rb22
++    .if tail == 0
++        add ra2, ra2, rb6; mov t0s, ra2
++    .endif
++    fadd r1, r1, rb21
++    fadd r2, r2, rb23
++    .if tail == 0
++        brr.anynz -, :group
++    .endif
++    fadd r1, r1, r2
++    fmul r2, r1, r4
++    fadd ra15, ra15, r2
++.endr
++# Save the last four successive 16-row bundles. If either the tile
++# or the queue is finished, flush the populated suffix of VPM rows 0:4.
++sub.setf ra0, ra0, 1
++sub ra13, ra13, 1
++mov r2, 0
++mov.ifnz r2, ra13
++mov ra8, ra9
++sub.setf -, r2, 0
++brr.anynz -, :bundle
++mov ra9, ra10
++mov ra10, ra11
++mov ra11, ra15
++# Each unused row reduces UNITS by 1 and increases starting Y by 1.
++mul24 r2, ra13, rb13
++sub r2, ra12, r2
++mov -, mutex_acq
++mov vw_setup, vpm_setup(0, 1, h32(0))
++mov vpm, ra8
++mov vpm, ra9
++mov vpm, ra10
++mov vpm, ra11
++mov vw_setup, vdw_setup_1(192)
++mov vw_setup, r2
++mov vw_addr, ra1
++mov -, vw_wait
++mov mutex_rel, 0
++sub.setf -, ra0, 0
++brr.anynz -, :bundle
++add ra1, ra1, rb15
++mov ra13, 4
++nop
++thrend
++nop
++nop
+diff --git a/ja/sarashina/gemv4exact.qasm b/ja/sarashina/gemv4exact.qasm
+new file mode 100644
+index 0000000..0431cca
+--- /dev/null
++++ b/ja/sarashina/gemv4exact.qasm
+@@ -0,0 +1,2 @@
++.set BYTE_EXACT, 1
++.include "gemv4byte.qasm"
+diff --git a/ja/sarashina/gemv4lanes.qasm b/ja/sarashina/gemv4lanes.qasm
+new file mode 100644
+index 0000000..c0038c1
+--- /dev/null
++++ b/ja/sarashina/gemv4lanes.qasm
+@@ -0,0 +1,2 @@
++.set SCALE_LANES, 1
++.include "gemv4look.qasm"
+diff --git a/ja/sarashina/gemv4p4.qasm b/ja/sarashina/gemv4p4.qasm
+new file mode 100644
+index 0000000..1f6ab40
+--- /dev/null
++++ b/ja/sarashina/gemv4p4.qasm
+@@ -0,0 +1,2 @@
++.set FOUR_READS, 1
++.include "gemv4pipe.qasm"
+diff --git a/ja/sarashina/gemv4pipe.qasm b/ja/sarashina/gemv4pipe.qasm
+new file mode 100644
+index 0000000..ce00801
+--- /dev/null
++++ b/ja/sarashina/gemv4pipe.qasm
+@@ -0,0 +1,162 @@
++# Single-position QW41, transposed scales. Each 32-wide group is
++# exactly four code lines and one scale line. 3 outstanding reads.
++.macro prod8, lo, hi
++    .ifset BYTE_FLOAT
++        fmul r2, lo.8af, r0
++        fsub r3, r2, ra7
++        fmul r2, lo.8bf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb20, rb20, r1; fmul r2, lo.8cf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb21, rb21, r1; fmul r2, lo.8df, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb22, rb22, r1; fmul r2, hi.8af, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb23, rb23, r1; fmul r2, hi.8bf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb20, rb20, r1; fmul r2, hi.8cf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb21, rb21, r1; fmul r2, hi.8df, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb22, rb22, r1; fmul r1, r3, unif
++        fadd rb23, rb23, r1
++    .else
++        sub r2, lo.8ai, 8
++        itof r2, r2
++        fmul r1, r2, unif
++        sub r2, lo.8bi, 8
++        itof r2, r2
++        fadd rb20, rb20, r1; fmul r1, r2, unif
++        sub r2, lo.8ci, 8
++        itof r2, r2
++        fadd rb21, rb21, r1; fmul r1, r2, unif
++        sub r2, lo.8di, 8
++        itof r2, r2
++        fadd rb22, rb22, r1; fmul r1, r2, unif
++        sub r2, hi.8ai, 8
++        itof r2, r2
++        fadd rb23, rb23, r1; fmul r1, r2, unif
++        sub r2, hi.8bi, 8
++        itof r2, r2
++        fadd rb20, rb20, r1; fmul r1, r2, unif
++        sub r2, hi.8ci, 8
++        itof r2, r2
++        fadd rb21, rb21, r1; fmul r1, r2, unif
++        sub r2, hi.8di, 8
++        itof r2, r2
++        fadd rb22, rb22, r1; fmul r1, r2, unif
++        fadd rb23, rb23, r1
++    .endif
++.endm
++
++mov ra0, unif
++mov ra1, unif
++mov ra2, unif
++mov ra3, unif
++mov ra4, unif
++mov rb0, unif
++.rep i, 4
++    mov -, unif
++.endr
++sub ra6, unif, 1
++ldi rb8, 0x0f0f0f0f
++.ifset QW_STRIPE
++    ldi rb6, 256
++    ldi rb11, 1280
++    ldi rb12, 512
++    .set scl_step, rb11
++    .set last_step, rb12
++.else
++    mov rb6, 64
++    .set scl_step, rb6
++    .set last_step, rb6
++.endif
++.ifset BYTE_EXACT
++    # VC4's unsigned normalized byte conversion is below n/255.
++    # The first float above 255 restores all Q4 codes on this chip.
++    ldi r0, 0x437f0001
++.else
++    ldi r0, 0x437f0000
++.endif
++ldi ra7, 0x41000000
++mul24 r1, elem_num, rb0
++add ra2, ra2, r1
++add ra3, ra3, r1
++:bundle
++mov unif_addr, ra4
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra14, ra6
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra15, 0
++add ra2, ra2, rb6; mov t0s, ra2
++.ifset FOUR_READS
++    nop
++    add ra2, ra2, rb6; mov t0s, ra2
++.endif
++:group
++.rep tail, 2
++    .if tail == 0
++        sub.setf ra14, ra14, 1
++    .endif
++    mov rb20, 0
++    mov rb21, 0
++    mov rb22, 0
++    mov rb23, 0
++    .rep word, 4
++        ldtmu0
++        and ra18, r4, rb8
++        shr r1, r4, 4
++        and ra19, r1, rb8
++        .ifset FOUR_READS
++            .if word == 0
++                add ra3, ra3, scl_step; mov t0s, ra3
++            .else
++                .if tail == 0
++                    add ra2, ra2, rb6; mov t0s, ra2
++                .endif
++            .endif
++        .else
++        .if word == 1
++            add ra3, ra3, scl_step; mov t0s, ra3
++        .else
++            .if word == 0
++                add ra2, ra2, last_step; mov t0s, ra2
++            .else
++                .if tail == 0
++                    add ra2, ra2, rb6; mov t0s, ra2
++                .endif
++            .endif
++        .endif
++        .endif
++        prod8 ra18, ra19
++    .endr
++    mov r1, rb20; ldtmu0
++    mov r2, rb22
++    .if tail == 0
++        add ra2, ra2, rb6; mov t0s, ra2
++    .endif
++    fadd r1, r1, rb21
++    fadd r2, r2, rb23
++    .if tail == 0
++        brr.anynz -, :group
++    .endif
++    fadd r1, r1, r2
++    fmul r2, r1, r4
++    fadd ra15, ra15, r2
++.endr
++mov -, mutex_acq
++mov vw_setup, vpm_setup(0, 1, h32(0))
++mov vpm, ra15
++mov vw_setup, vdw_setup_1(0)
++mov vw_setup, vdw_setup_0(1, 16, dma_h32(0,0))
++mov vw_addr, ra1
++mov -, vw_wait
++mov mutex_rel, 0
++sub.setf ra0, ra0, 1
++brr.anynz -, :bundle
++add ra1, ra1, rb6
++nop
++nop
++thrend
++nop
++nop
+diff --git a/ja/sarashina/gemv4prefill.qasm b/ja/sarashina/gemv4prefill.qasm
+new file mode 100644
+index 0000000..90ef0d2
+--- /dev/null
++++ b/ja/sarashina/gemv4prefill.qasm
+@@ -0,0 +1,144 @@
++# Interleaved QW41 prefill. Two or four adjacent input positions share
++# the same weight. The final four accumulators of each dot live in B.
++# r3 and r2 alternate: center the next coefficient on the add unit as
++# the previous one is multiplied on the mul unit.
++.macro dot_byte, word, part, current, next, following
++    .if word == 0 && part < 4
++        fsub next, next, ra7; fmul rb16+part, current, unif
++        .rep a, WIDTH-1
++            fmul rb20+4*a+part, current, unif
++        .endr
++        fmul current, following, r0
++    .else
++        .if part == 7
++            fmul r1, current, unif
++        .else
++            fsub next, next, ra7; fmul r1, current, unif
++        .endif
++        .rep a, WIDTH-1
++            fadd rb16+4*a+part%4, rb16+4*a+part%4, r1; fmul r1, current, unif
++        .endr
++        .if part < 6
++            fadd rb12+4*WIDTH+part%4, rb12+4*WIDTH+part%4, r1; fmul current, following, r0
++        .elseif part == 6
++            fadd rb12+4*WIDTH+2, rb12+4*WIDTH+2, r1
++        .else
++            fadd rb12+4*WIDTH+3, rb12+4*WIDTH+3, r1; ldtmu0
++        .endif
++    .endif
++.endm
++mov ra0, unif
++mov ra1, unif
++mov ra2, unif
++mov ra3, unif
++mov ra4, unif
++mov rb0, unif
++mov -, unif
++mov ra5, unif
++mov rb2, unif
++mov rb3, unif
++sub ra6, unif, 1
++mov -, unif
++mov -, unif
++mov rb4, unif
++mov rb5, unif
++mov -, unif
++mov -, unif
++mov rb11, unif
++ldi rb8, 0x0f0f0f0f
++ldi rb6, 256
++ldi rb9, 1280
++ldi rb10, 512
++ldi r0, 0x437f0001
++ldi ra7, 0x41000000
++ldi rb14, 0x41000000
++mov rb7, 1
++mul24 r1, elem_num, rb0
++add ra2, ra2, r1
++add ra3, ra3, r1
++:bundle
++mov ra10, ra4
++mov ra11, ra1
++mov ra12, ra5
++:batch
++mov unif_addr, ra10
++mov ra13, ra2
++mov ra14, ra3
++add ra13, ra13, rb6; mov t0s, ra13
++mov ra15, ra6
++add ra13, ra13, rb6; mov t0s, ra13
++.rep a, WIDTH
++    mov ra20+a, 0
++.endr
++add ra13, ra13, rb6; mov t0s, ra13
++:group
++.rep tail, 2
++    .if tail == 0
++        sub.setf ra15, ra15, rb7; ldtmu0
++    .else
++        ldtmu0
++    .endif
++    .rep word, 4
++        and ra18, r4, rb8
++        .if word == 0
++            add ra13, ra13, rb10; mov t0s, ra13
++        .elseif word == 1
++            add ra14, ra14, rb9; mov t0s, ra14
++        .elseif tail == 0
++            add ra13, ra13, rb6; mov t0s, ra13
++        .else
++            nop
++        .endif
++        shr r1, r4, 4; fmul r2, ra18.8af, r0
++        and ra19, r1, rb8
++        fsub r3, r2, rb14; fmul r2, ra18.8bf, r0
++        dot_byte word, 0, r3, r2, ra18.8cf
++        dot_byte word, 1, r2, r3, ra18.8df
++        dot_byte word, 2, r3, r2, ra19.8af
++        dot_byte word, 3, r2, r3, ra19.8bf
++        dot_byte word, 4, r3, r2, ra19.8cf
++        dot_byte word, 5, r2, r3, ra19.8df
++        dot_byte word, 6, r3, r2, ra19
++        dot_byte word, 7, r2, r3, ra19
++    .endr
++    .if tail == 0
++        add ra13, ra13, rb6; mov t0s, ra13
++    .endif
++    .rep a, WIDTH
++        mov r1, rb16+4*a
++        mov r2, rb18+4*a
++        fadd r1, r1, rb17+4*a
++        fadd r2, r2, rb19+4*a
++        .if tail == 0 && a == WIDTH-1
++            brr.anynz -, :group
++        .endif
++        fadd r1, r1, r2
++        fmul r2, r1, r4
++        fadd ra20+a, ra20+a, r2
++    .endr
++.endr
++mov r3, ra11
++mov -, mutex_acq
++.rep a, WIDTH
++    mov vw_setup, vpm_setup(0, 1, h32(0))
++    mov vpm, ra20+a
++    mov vw_setup, vdw_setup_1(0)
++    mov vw_setup, vdw_setup_0(1, 16, dma_h32(0,0))
++    mov vw_addr, r3
++    add r3, r3, rb11
++    mov -, vw_wait
++.endr
++mov mutex_rel, 0
++sub.setf ra12, ra12, 1
++brr.anynz -, :batch
++add ra10, ra10, rb2
++add ra11, ra11, rb3
++nop
++sub.setf ra0, ra0, 1
++brr.anynz -, :bundle
++add ra1, ra1, rb6
++add ra2, ra2, rb4
++add ra3, ra3, rb5
++thrend
++nop
++nop
+diff --git a/ja/sarashina/gemv4scan.qasm b/ja/sarashina/gemv4scan.qasm
+new file mode 100644
+index 0000000..6ac9868
+--- /dev/null
++++ b/ja/sarashina/gemv4scan.qasm
+@@ -0,0 +1,33 @@
++# Probe conversion of the 256 possible normalized bytes at 7 scales.
++mov ra0, unif
++ldi ra1, 0x437efffd
++mov rb0, 64
++mov rb1, 16
++mov ra2, 7
++:scale
++mov ra3, elem_num
++mov ra4, 16
++mov r0, ra1
++:row
++fmul r1, ra3.8af, r0
++mov -, mutex_acq
++mov vw_setup, vpm_setup(0, 1, h32(0))
++mov vpm, r1
++mov vw_setup, vdw_setup_1(0)
++mov vw_setup, vdw_setup_0(1, 16, dma_h32(0,0))
++mov vw_addr, ra0
++mov -, vw_wait
++mov mutex_rel, 0
++sub.setf ra4, ra4, 1
++brr.anynz -, :row
++add ra0, ra0, rb0
++add ra3, ra3, rb1
++nop
++sub.setf ra2, ra2, 1
++brr.anynz -, :scale
++add ra1, ra1, 1
++nop
++nop
++thrend
++nop
++nop
+diff --git a/ja/sarashina/gemv4stripe.qasm b/ja/sarashina/gemv4stripe.qasm
+new file mode 100644
+index 0000000..f4ef90d
+--- /dev/null
++++ b/ja/sarashina/gemv4stripe.qasm
+@@ -0,0 +1,2 @@
++.set QW_STRIPE, 1
++.include "gemv4exact.qasm"
+diff --git a/ja/sarashina/gemv4stripepair.qasm b/ja/sarashina/gemv4stripepair.qasm
+new file mode 100644
+index 0000000..f7d11e3
+--- /dev/null
++++ b/ja/sarashina/gemv4stripepair.qasm
+@@ -0,0 +1,2 @@
++.set QW_STRIPE, 1
++.include "gemv4lookpair.qasm"
+diff --git a/ja/sarashina/gemv4stripequad.qasm b/ja/sarashina/gemv4stripequad.qasm
+new file mode 100644
+index 0000000..974330c
+--- /dev/null
++++ b/ja/sarashina/gemv4stripequad.qasm
+@@ -0,0 +1,2 @@
++.set QW_STRIPE, 1
++.include "gemv4quad.qasm"
+diff --git a/ja/sarashina/gemv4tight.qasm b/ja/sarashina/gemv4tight.qasm
+new file mode 100644
+index 0000000..f055305
+--- /dev/null
++++ b/ja/sarashina/gemv4tight.qasm
+@@ -0,0 +1,118 @@
++# Interleaved QW41. Four consecutive workers read a strip of 64 rows.
++# Each group has four words of eight nibbles, then the FP32 scale.
++# r0 corrects the VC4 normalized byte to the exact nibble. QPU self
++# test checks all sixteen values before inference.
++mov ra0, unif
++mov ra1, unif
++mov ra2, unif
++mov ra3, unif
++mov ra4, unif
++mov rb0, unif
++.rep i, 4
++    mov -, unif
++.endr
++sub ra6, unif, 1
++ldi rb8, 0x0f0f0f0f
++ldi rb6, 256
++ldi rb11, 1280
++ldi rb12, 512
++ldi r0, 0x437f0001
++ldi ra7, 0x41000000
++ldi rb16, 0x41000000
++mul24 r1, elem_num, rb0
++add ra2, ra2, r1
++add ra3, ra3, r1
++:bundle
++mov unif_addr, ra4
++add ra2, ra2, rb6; mov t0s, ra2
++mov rb14, ra6
++add ra2, ra2, rb6; mov t0s, ra2
++mov ra15, 0
++add ra2, ra2, rb6; mov t0s, ra2
++ldtmu0
++:group
++.rep tail, 2
++    .rep word, 4
++        # Drain the oldest read before refilling the 3-entry window.
++        and ra18, r4, rb8
++        .if word == 0
++            add ra2, ra2, rb12; mov t0s, ra2
++        .elseif word == 1
++            add ra3, ra3, rb11; mov t0s, ra3
++        .elseif tail == 0
++            add ra2, ra2, rb6; mov t0s, ra2
++        .else
++            nop
++        .endif
++        shr r1, r4, 4; fmul r2, ra18.8af, r0
++        and ra19, r1, rb8
++        fsub r3, r2, rb16; fmul r2, ra18.8bf, r0
++        # Product j is multiplied as j+1 is centered. On the first
++        # word the first four products initialize the accumulators.
++        .if word == 0
++            fsub r3, r2, ra7; fmul rb20, r3, unif
++            mov r1, 1; fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul rb21, r3, unif
++            sub.setf rb14, rb14, r1; fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul rb22, r3, unif
++            fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul rb23, r3, unif
++            fmul r2, ra19.8bf, r0
++        .else
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb20, rb20, r1; fmul r2, ra18.8cf, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb21, rb21, r1; fmul r2, ra18.8df, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb22, rb22, r1; fmul r2, ra19.8af, r0
++            fsub r3, r2, ra7; fmul r1, r3, unif
++            fadd rb23, rb23, r1; fmul r2, ra19.8bf, r0
++        .endif
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb20, rb20, r1; fmul r2, ra19.8cf, r0
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        .if word == 3
++            fadd ra21, rb21, r1; fmul r2, ra19.8df, r0
++        .else
++            fadd rb21, rb21, r1; fmul r2, ra19.8df, r0
++        .endif
++        fsub r3, r2, ra7; fmul r1, r3, unif
++        fadd rb22, rb22, r1; fmul r1, r3, unif
++        .if word == 3
++            fadd ra23, rb23, r1; ldtmu0
++        .else
++            fadd rb23, rb23, r1; ldtmu0
++        .endif
++    .endr
++    .if tail == 0
++        add ra2, ra2, rb6; mov t0s, ra2
++    .endif
++    fadd r1, rb20, ra21
++    fadd r2, rb22, ra23
++    .if tail == 0
++        brr.anynz -, :group
++    .endif
++    fadd r1, r1, r2
++    fmul r2, r1, r4
++    .if tail == 0
++        fadd ra15, ra15, r2; ldtmu0
++    .else
++        fadd ra15, ra15, r2
++    .endif
++.endr
++mov -, mutex_acq
++mov vw_setup, vpm_setup(0, 1, h32(0))
++mov vpm, ra15
++mov vw_setup, vdw_setup_1(0)
++mov vw_setup, vdw_setup_0(1, 16, dma_h32(0,0))
++mov vw_addr, ra1
++mov -, vw_wait
++mov mutex_rel, 0
++sub.setf ra0, ra0, 1
++brr.anynz -, :bundle
++add ra1, ra1, rb6
++nop
++nop
++thrend
++nop
++nop
+diff --git a/ja/sarashina/src/qwen/lanes.rs b/ja/sarashina/src/qwen/lanes.rs
+new file mode 100644
+index 0000000..e85f6a3
+--- /dev/null
++++ b/ja/sarashina/src/qwen/lanes.rs
+@@ -0,0 +1,71 @@
++//! One optional read-only copy of the 32-wide QW41 scales. A bundle
++//! of 16 rows occupies 320 bytes per group in QW41 (256 data + 64 scale).
++//! Scaling the matrix's start offset by 64/320 and rounding down to a
++//! cache line leaves non-overlapping slots, even with intervening biases.
++use super::{Matrix, D, F, KV, VOCAB};
++use crate::MODEL_LEN;
++const WORDS: usize = MODEL_LEN.div_ceil(320) * 16;
++const _: () = assert!(WORDS * 4 <= 60 << 20);
++
++fn pack(file: &[u8], dst: &mut [f32]) {
++    let mut cursor = 0;
++    let mut copy = |m: Matrix<'_>| {
++        let groups = m.cols / 32;
++        assert!(cursor <= m.lane_start);
++        cursor = m.lane_start + m.scales.len();
++        let out = &mut dst[m.lane_start..cursor];
++        for (i, (src, d)) in m.scales.chunks_exact(16 * groups)
++            .zip(out.chunks_exact_mut(16 * groups)).enumerate()
++        {
++            if i % 32 == 0 {
++                crate::service();
++            }
++            for (g, group) in d.chunks_exact_mut(16).enumerate() {
++                for (lane, v) in group.iter_mut().enumerate() {
++                    *v = src[lane * groups + g];
++                }
++            }
++        }
++    };
++    let mut b = &file[64..];
++    copy(Matrix::read(&mut b, VOCAB, D));
++    b = &b[D * 4..];
++    for _ in 0..24 {
++        b = &b[4 * (3 * D + 2 * KV)..];
++        for (m, k) in [(D + 2 * KV, D), (D, D), (F, D), (F, D), (D, F)] {
++            copy(Matrix::read(&mut b, m, k));
++        }
++    }
++    assert!(b.is_empty());
++}
++
++// Firmware is single-threaded. The USB poll hook never swaps images.
++// The upper region is owned exclusively from mapping to the next boot.
++#[cfg(target_os = "none")]
++static mut READY: bool = false;
++#[cfg(target_os = "none")]
++const HIGH: usize = 384 << 20;
++
++#[cfg(target_os = "none")]
++pub fn prepare(file: &[u8]) {
++    extern "C" {
++        fn hal_map_weights(bytes: u32) -> i32;
++    }
++    if unsafe { READY || hal_map_weights((WORDS * 4) as u32) != 1 } {
++        return;
++    }
++    let out = unsafe { core::slice::from_raw_parts_mut(HIGH as *mut f32, WORDS) };
++    pack(file, out);
++    // q_publish will clean the remaining dirty cache lines before
++    // the first launch. No writer can change these scales afterward.
++    unsafe { READY = true }
++}
++
++#[cfg(target_os = "none")]
++pub fn get(m: Matrix<'_>, n: usize) -> Option<*const f32> {
++    if n != 1 || !unsafe { READY } {
++        return None;
++    }
++    assert!(m.lane_start + m.scales.len() <= WORDS);
++    Some((HIGH + m.lane_start * 4) as *const f32)
++}
+diff --git a/ja/sarashina/src/qwen/stripe.rs b/ja/sarashina/src/qwen/stripe.rs
+new file mode 100644
+index 0000000..0f7fa83
+--- /dev/null
++++ b/ja/sarashina/src/qwen/stripe.rs
+@@ -0,0 +1,141 @@
++//! In-place QW41 layout conversion. Every 64 rows form four adjacent
++//! SIMD vectors. Each 32-column group has four 256B words followed by
++//! one 256B plane of unmodified FP32 scales. The file on disk stays QW41.
++use crate::{net::{D,F,KV,VOCAB},MODEL_LEN};
++
++const SCALE_BYTES:usize=VOCAB*D/8;
++const STRIP:usize=64;
++const TILE:usize=STRIP*F/2;
++
++struct Scratch {
++    scales:[u8;SCALE_BYTES],
++    tile:[u8;TILE],
++}
++
++impl Scratch {
++    fn matrix(&mut self, data:&mut [u8], cols:usize, reverse:bool){
++        // On expansion collect the scale plane before overwriting it,
++        // then work backwards. On contraction visit strips forwards.
++        let groups=cols/32;
++        let pitch=STRIP*cols/2;
++        let count=data.len()/(pitch+pitch/4);
++        let split=count*pitch;
++        assert_eq!(data.len(),split+split/4);
++        let scales=&mut self.scales[..split/4];
++        if !reverse {
++            for (d,s) in scales.chunks_mut(65536).zip(data[split..].chunks(65536)){
++                d.copy_from_slice(s);
++                crate::service();
++            }
++        }
++        let tile=&mut self.tile[..pitch];
++        for pass in 0..count {
++            if pass%4==0 {crate::service();}
++            let block=if reverse{pass}else{count-1-pass};
++            let original=block*pitch;
++            let packed=original+original/4;
++            if !reverse{tile.copy_from_slice(&data[original..original+pitch]);}
++            for g in 0..groups {
++                let group=&mut data[packed+g*1280..][..1280];
++                for worker in 0..4 {
++                    for word in 0..4 {
++                        let i=(worker*groups*4+g*4+word)*64;
++                        let j=(word*4+worker)*64;
++                        if reverse{tile[i..i+64].copy_from_slice(&group[j..j+64]);}
++                        else {group[j..j+64].copy_from_slice(&tile[i..i+64]);}
++                    }
++                }
++                for row in 0..STRIP {
++                    let i=((block*STRIP+row)*groups+g)*4;
++                    let j=1024+row*4;
++                    if reverse{scales[i..i+4].copy_from_slice(&group[j..j+4]);}
++                    else{group[j..j+4].copy_from_slice(&scales[i..i+4]);}
++                }
++            }
++            if reverse{data[original..original+pitch].copy_from_slice(tile);}
++        }
++        if reverse {
++            for (d,s) in data[split..].chunks_mut(65536).zip(scales.chunks(65536)){
++                d.copy_from_slice(s);
++                crate::service();
++            }
++        }
++    }
++
++    fn convert(&mut self,file:&mut [u8],reverse:bool){
++        assert_eq!(file.len(),MODEL_LEN);
++        let emb=VOCAB*D*5/8;
++        self.matrix(&mut file[64..64+emb],D,reverse);
++        let mut pos=64+emb+4*D;
++        for _ in 0..24{
++            pos+=4*(3*D+2*KV);
++            for (m,k) in [(D+2*KV,D),(D,D),(F,D),(F,D),(D,F)] {
++                let size=m*k*5/8;
++                self.matrix(&mut file[pos..pos+size],k,reverse);
++                pos+=size;
++            }
++        }
++        assert_eq!(pos,file.len());
++    }
++}
++
++#[cfg(target_os="none")]
++pub(crate) fn convert(file:&mut [u8],reverse:bool) {
++    #[link_section=".sara_work"]
++    static mut WORK:core::mem::MaybeUninit<Scratch>=core::mem::MaybeUninit::uninit();
++    // Boot and hand-off are mutually exclusive. No projection or command
++    // can run until this function returns. Only the USB poll hook runs.
++    let tmp=unsafe{
++        let p=core::ptr::addr_of_mut!(WORK).cast::<Scratch>();
++        for i in (0..core::mem::size_of::<Scratch>()).step_by(65536) {
++            p.cast::<u8>().add(i).write_bytes(0,(core::mem::size_of::<Scratch>()-i).min(65536));
++            crate::service();
++        }
++        &mut *p
++    };
++    tmp.convert(file,reverse);
++}
++
++#[cfg(test)]
++mod tests{
++    use super::*;
++    fn scratch()->Box<Scratch>{
++        let mut buf=Box::<Scratch>::new_uninit();
++        unsafe { buf.as_mut_ptr().write_bytes(0,1);buf.assume_init() }
++    }
++    #[test]
++    fn strip_mapping(){
++        let mut scratch=scratch();
++        for k in [D,F]{
++            let mut data=(0..(192*k*5/8)).map(|i| (i.wrapping_mul(7919).wrapping_add(i/191)+i/43) as u8).collect::<Vec<_>>();
++            let old=data.clone();
++            scratch.matrix(&mut data,k,false);
++            for r in 0..192 {
++                for g in 0..k/32 {
++                    let off=(r/64*k/32+g)*1280+(r%64)*4;
++                    let ref_s=192*k/2+(r*k/32+g)*4;
++                    assert_eq!(&data[off+1024..off+1028],&old[ref_s..ref_s+4]);
++                    for w in 0..4{
++                        let ref_w=r/16*k*8+g*256+w*64+r%16*4;
++                        let pos=off+w*256;
++                        assert_eq!(&data[pos..pos+4],&old[ref_w..ref_w+4]);
++                    }
++                }
++            }
++            scratch.matrix(&mut data,k,true);
++            assert_eq!(old,data);
++        }
++    }
++
++    #[test]
++    fn model_round_trip(){
++        let Some(path)=std::env::var_os("QWEN_VERIFY_MODEL") else {return;};
++        let original=std::fs::read(path).unwrap();
++        let mut work=original.clone();
++        let mut scratch=scratch();
++        scratch.convert(&mut work,false);
++        assert!(original != work);
++        scratch.convert(&mut work,true);
++        assert!(original == work);
++    }
++}
+diff --git a/ja/sarashina/src/qwen/vector.rs b/ja/sarashina/src/qwen/vector.rs
+new file mode 100644
+index 0000000..888b472
+--- /dev/null
++++ b/ja/sarashina/src/qwen/vector.rs
+@@ -0,0 +1,369 @@
++//! Qwen GQA. Four independent partial sums, seven queries per KV head.
++//! The eighth lane is padding. The two signs of zero have the same rank.
++use super::{expand,exp,CTX, HEAD,REPEAT};
++const _: () = assert!(HEAD==64 && REPEAT==7 && CTX==4096);
++type Queries = [[[f32;4];HEAD];2];
++type Vector = [f32;HEAD];
++
++// Expand two adjacent little-endian BF16 values from each word. Using
++// an explicit loop avoids an unrolled map with 64 halfword spills.
++#[cfg(target_arch="arm")]
++core::arch::global_asm!(r#"
++    .text
++    .balign 32
++    .global qw_bf16_row
++    .type qw_bf16_row,%function
++qw_bf16_row:
++    push {r4-r10,lr}
++    mov r12,#0xff000000
++    orr r12,r12,#0x00ff0000
++    .rept 4
++    pld [r0,#128]
++    .rept 2
++    ldmia r0!,{r3,r5,r7,r9}
++    mov r2,r3,lsl #16
++    and r3,r3,r12
++    mov r4,r5,lsl #16
++    and r5,r5,r12
++    mov r6,r7,lsl #16
++    and r7,r7,r12
++    mov r8,r9,lsl #16
++    and r9,r9,r12
++    stmia r1!,{r2-r9}
++    .endr
++    .endr
++    pop {r4-r10,pc}
++    .size qw_bf16_row,.-qw_bf16_row
++"#,options(raw));
++
++#[inline(always)]
++fn unpack(src:&[u16;HEAD],dst:&mut Vector) {
++    #[cfg(target_arch="arm")]
++    if (src.as_ptr() as usize)%4==0{
++        extern "C" {fn qw_bf16_row(src:*const u16,dst:*mut f32);}
++        // SAFETY: word-aligned, disjoint 128-byte input and 256-byte
++        // output. The 8 iterations consume exactly these lengths.
++        unsafe {qw_bf16_row(src.as_ptr(),dst.as_mut_ptr())};
++        return;
++    }
++    for (d,&s) in dst.iter_mut().zip(src){*d=expand(s);}
++}
++
++
++
++#[inline(always)]
++fn exp8(dst:&mut [f32;8],r:&[f32;8],scales:&[f32;8]) {
++    let mut p=r.map(|x|1./720.+x*(1.0f32/5040.));
++    for c in [1./120.,1./24.,1./6.,0.5,1.,1.] {
++        for i in 0..8 {p[i]=c+r[i]*p[i]}
++    }
++    for i in 0..8 {dst[i]=scales[i]*p[i]}
++}
++
++pub(super) fn gate8(row:&mut [f32;8]){
++    // Avoid eight calls to fminf on each ordinary block. The exceptional
++    // path retains the reference code's two clamps and NaN handling.
++    if row.iter().any(|v|(v.to_bits() & 0x7fff_ffff) > 80f32.to_bits()){
++        super::activate_block(row);
++        return;
++    }
++    let mut scales=[0f32;8];
++    let mut r=[0f32;8];
++    for i in 0..8 {
++        let x=-row[i];
++        let offset=f32::from_bits(0.5f32.to_bits() | (x.to_bits() & 0x8000_0000));
++        let n=(x*core::f32::consts::LOG2_E+offset) as i32;
++        r[i]=(x-n as f32*0.6933594)+n as f32*0.00021219444;
++        scales[i]=f32::from_bits(((127+n) as u32)<<23);
++    }
++    let mut tmp=[0f32;8];
++    exp8(&mut tmp,&r,&scales);
++    for i in 0..8 {row[i]/=1.+tmp[i]}
++}
++
++#[test]
++fn gate_matches_scalar(){
++    for g in 0..32768 {
++        let mut fast=core::array::from_fn(|i| ((g*8+i) as f32-131072.)/1600.);
++        let mut reference=fast;
++        super::activate_block(&mut reference);
++        gate8(&mut fast);
++        assert_eq!(reference.map(f32::to_bits),fast.map(f32::to_bits));
++    }
++}
++
++fn softmax(row: &mut [f32]) {
++    let order=|x:i32| if x<0 {i32::MIN.wrapping_sub(x)}else{x};
++    let high=row.iter().map(|v|order(v.to_bits() as i32)).max().unwrap();
++    let peak=f32::from_bits(order(high) as u32);
++    let mut sum=0.0f32;
++    let (blocks,tail)=row.as_chunks_mut::<8>();
++    for b in blocks {
++        let mut scales=[0f32;8];
++        let mut r=[0f32;8];
++        for i in 0..8 {
++            let x=b[i]-peak;
++            if x>=-80.0 {
++                let n=(x*core::f32::consts::LOG2_E-0.5) as i32;
++                r[i]=(x-n as f32*0.6933594)+n as f32*0.00021219444;
++                scales[i]=f32::from_bits(((127+n) as u32)<<23);
++            }
++        }
++        // For this FP32 polynomial with |r| <= 0.35 the last bit after
++        // Horner evaluation is identical. See the exhaustive range check
++        // in experiments/2026-12-24-competitive-softmax.
++        exp8(b,&r,&scales);
++        for &v in b.iter() {sum+=v}
++    }
++    for z in tail { *z=exp(*z-peak);sum+=*z; }
++    let inv=1./sum;
++    for v in row {*v*=inv}
++}
++
++#[inline(never)]
++pub(super) fn mix(keys:&[[u16;HEAD]],values:&[[u16;HEAD]],queries:&[Vector],dest:&mut [Vector],scores:&mut [[f32;CTX];REPEAT]) {
++    assert_eq!(keys.len(),values.len());
++    #[cfg(all(feature="qwen-counters",target_os="none"))]
++    let mut last=crate::accel::stamp();
++    let mut q=[[[0f32;4];HEAD];2];
++    for (a,row) in queries.iter().enumerate() {
++        for (j,&v) in row.iter().enumerate() {q[a/4][j][a%4]=v;}
++    }
++    #[cfg(all(feature="qwen-counters",target_os="none"))]
++    crate::accel::record(13,&mut last);
++    let mut key=[0f32;HEAD];
++    for (t,k) in keys.iter().enumerate() {
++        if t%128==0 {crate::service();}
++        unpack(k,&mut key);
++        let p=dot(&q,&key);
++        for a in 0..REPEAT {scores[a][t]=p[a]}
++    }
++    #[cfg(all(feature="qwen-counters",target_os="none"))]
++    crate::accel::record(14,&mut last);
++    for s in scores.iter_mut() {softmax(&mut s[..keys.len()]);}
++    #[cfg(all(feature="qwen-counters",target_os="none"))]
++    crate::accel::record(15,&mut last);
++    let mut tile=[[0f32; HEAD];8];
++    let mut out=[[0f32; HEAD];8];
++    let mut weights=[[0f32;8];8];
++    for (i,rows) in values.chunks(8).enumerate(){
++        if i%16==0 {crate::service();}
++        for (d,s) in tile.iter_mut().zip(rows){unpack(s,d);}
++        for d in &mut tile[rows.len()..] {d.fill(0.)}
++        for (a,s) in scores.iter().enumerate() {
++            weights[a][..rows.len()].copy_from_slice(&s[i*8..i*8+rows.len()]);
++            weights[a][rows.len()..].fill(0.);
++        }
++        add(&mut out,&tile,&weights);
++    }
++    dest.copy_from_slice(&out[..REPEAT]);
++    #[cfg(all(feature="qwen-counters",target_os="none"))]
++    crate::accel::record(16,&mut last);
++}
++
++#[cfg(not(target_arch="arm"))]
++fn dot(q:&Queries,k:&Vector)->[f32;8]{
++    core::array::from_fn(|a| {
++        let mut p=[0.;4];
++        for j in 0..HEAD {p[j%4]+=k[j]*q[a/4][j][a%4]}
++        ((p[0]+p[1])+(p[2]+p[3]))*0.125
++    })
++}
++
++#[cfg(not(target_arch="arm"))]
++fn add(out:&mut [Vector;8],v:&[Vector;8],weight:&[[f32;8];8]){
++    for a in 0..8 {for t in 0..8 {for j in 0..HEAD {out[a][j]+=weight[a][t]*v[t][j]}}}
++}
++
++// ARM1176 VFPv2 uses a non-fused multiply and accumulate. No call or
++// interrupt can intervene between the two FPSCR writes. Each iteration
++// reads 64 keys and 64 vectors of four queries and writes four results.
++#[cfg(target_arch="arm")]
++#[inline(never)]
++fn dot(q:&Queries,k:&Vector)->[f32;8]{
++    let mut out=[0f32;8];
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {tmp},{save},#0x30000",
++            "vmsr fpscr,{tmp}",
++            ".rept 2",
++            "mov {key},{k}",
++            "vldmia {zero},{{s16-s31}}",
++            ".rept 8",
++            "vldmia {key}!,{{s0-s7}}",
++            "vldmia {q}!,{{s8-s15}}",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s20,s12,s1",
++            "vldmia {q}!,{{s8-s15}}",
++            "vmla.f32 s24,s8,s2",
++            "vmla.f32 s28,s12,s3",
++            "vldmia {q}!,{{s8-s15}}",
++            "vmla.f32 s16,s8,s4",
++            "vmla.f32 s20,s12,s5",
++            "vldmia {q}!,{{s8-s15}}",
++            "vmla.f32 s24,s8,s6",
++            "vmla.f32 s28,s12,s7",
++            ".endr",
++            "vmov s0,{inv}",
++            "vadd.f32 s16,s16,s20",
++            "vadd.f32 s24,s24,s28",
++            "vadd.f32 s16,s16,s24",
++            "vmul.f32 s16,s16,s0",
++            "vstmia {d}!,{{s16-s19}}",
++            ".endr",
++            "vmsr fpscr,{save}",
++            save=out(reg)_,tmp=out(reg)_,key=out(reg)_,k=in(reg)k.as_ptr(),
++            q=inout(reg)q.as_ptr()=>_,d=inout(reg)out.as_mut_ptr()=>_,
++            inv=in(reg)0.125f32.to_bits(),zero=in(reg)[0f32;16].as_ptr(),
++            out("d0")_,out("d1")_,out("d2")_,out("d3")_,
++            out("d4")_,out("d5")_,out("d6")_,out("d7")_,
++            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
++            out("d12")_,out("d13")_,out("d14")_,out("d15")_,
++            options(nostack),
++        );
++    }
++    out
++}
++
++// The 8x64 value tile has zero padding beyond the last live time.
++// Each pair of query heads shares one vector load, in time order.
++#[cfg(target_arch="arm")]
++#[inline(never)]
++fn add(out:&mut [Vector;8],v:&[Vector;8],weight:&[[f32;8];8]){
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {b},{save},#0x70000",
++            "vmsr fpscr,{b}",
++            "2:",
++            "add {b},{a},#256",
++            "mov {count},#8",
++            "3:",
++            "vldmia {a},{{s16-s23}}",
++            "vldmia {b},{{s24-s31}}",
++            ".rept 2",
++            "vldmia {w}!,{{s0-s3}}",
++            "add {w},{w},#16",
++            "vldmia {w},{{s4-s7}}",
++            "sub {w},{w},#16",
++            "vldmia {p},{{s8-s15}}",
++            "add {p},{p},#256",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {p},{{s8-s15}}",
++            "add {p},{p},#256",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {p},{{s8-s15}}",
++            "add {p},{p},#256",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {p},{{s8-s15}}",
++            "add {p},{p},#256",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            ".endr",
++            "sub {p},{p},#2048",
++            "add {p},{p},#32",
++            "sub {w},{w},#32",
++            "vstmia {a}!,{{s16-s23}}",
++            "vstmia {b}!,{{s24-s31}}",
++            "subs {count},{count},#1",
++            "bne 3b",
++            "sub {p},{p},#256",
++            "add {a},{a},#256",
++            "add {w},{w},#64",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmsr fpscr,{save}",
++            save=out(reg)_,b=out(reg)_, count=out(reg)_,a=inout(reg)out.as_mut_ptr()=>_,
++            w=inout(reg)weight.as_ptr()=>_,p=inout(reg)v.as_ptr()=>_,n=inout(reg)4usize=>_,
++            out("d0")_,out("d1")_,out("d2")_,out("d3")_,
++            out("d4")_,out("d5")_,out("d6")_,out("d7")_,
++            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
++            out("d12")_,out("d13")_,out("d14")_,out("d15")_,
++            options(nostack),
++        );
++    }
++}
++
++#[test]
++fn seven_queries_match_scalar() {
++    use super::Attn;
++    let mut rng=1234567u32;
++    let mut val=||{rng=rng.wrapping_mul(1664525).wrapping_add(1013904223);(rng as i32 as f32)*2e-9};
++    let mut rows=|| (0..CTX).map(|_|core::array::from_fn(|_|super::bf(val()))).collect::<Vec<_>>();
++    let (k,v)=(rows(),rows());
++    let q:[Vector;REPEAT]=core::array::from_fn(|_|core::array::from_fn(|_|val()));
++    let mut attn=Attn{scores:[[0.;CTX];REPEAT]};
++    for n in [1,2,7,8,9,15,16,17,46,73,129,CTX] {
++        let mut a=[[0f32; HEAD];REPEAT];
++        let mut b=a;
++        attn.scalar(&k[..n],&v[..n],&q,&mut a);
++        mix(&k[..n],&v[..n],&q,&mut b,&mut attn.scores);
++        assert_eq!(a,b,"length {n}");
++    }
++}
++
++// The bare-metal loop runs with interrupts masked. Only the instructions
++// enclosed by the FPSCR save/restore use short-vector mode. The operands
++// below are always whole, non-empty blocks of eight aligned floats.
++#[cfg(all(target_arch="arm",feature="qwen-bulk"))]
++#[inline(never)]
++pub(super) fn combine<const MUL:bool>(dst:&mut [f32],src:&[f32]){
++    assert!(dst.len()==src.len() && !dst.is_empty() && dst.len()%8==0);
++    unsafe{
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {tmp},{save},#0x70000",
++            "vmsr fpscr,{tmp}",
++            "2:",
++            "vldmia {x},{{s8-s15}}",
++            "vldmia {y}!,{{s16-s23}}",
++            ".if {multiply}",
++            "vmul.f32 s24,s8,s16",
++            ".else",
++            "vadd.f32 s24,s8,s16",
++            ".endif",
++            "subs {n},{n},#8",
++            "vstmia {x}!,{{s24-s31}}",
++            "bne 2b",
++            "vmsr fpscr,{save}",
++            multiply=const MUL as usize,
++            save=out(reg)_,tmp=out(reg)_,x=inout(reg)dst.as_mut_ptr()=>_,y=inout(reg)src.as_ptr()=>_,n=inout(reg)dst.len()=>_,
++            out("d4")_,out("d5")_,out("d6")_,out("d7")_,
++            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
++            out("d12")_,out("d13")_,out("d14")_,out("d15")_,
++            options(nostack),
++        );
++    }
++}
++
++#[cfg(all(target_arch="arm",feature="qwen-bulk"))]
++#[inline(never)]
++pub(super) fn rescale(x:&[f32],weight:&[f32],z:&mut [f32],inv:f32){
++    assert!(x.len()==weight.len()&&x.len()==z.len()&&!x.is_empty()&&x.len()%8==0);
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {tmp},{save},#0x70000",
++            "vmsr fpscr,{tmp}",
++            "2:",
++            "vldmia {x}!,{{s8-s15}}",
++            "vmul.f32 s24,s8,s0",
++            "vldmia {w}!,{{s16-s23}}",
++            "vmul.f32 s24,s24,s16",
++            "subs {n},{n},#8",
++            "vstmia {z}!,{{s24-s31}}",
++            "bne 2b",
++            "vmsr fpscr,{save}",
++            save=out(reg)_,tmp=out(reg)_,x=inout(reg)x.as_ptr()=>_,w=inout(reg)weight.as_ptr()=>_,
++            z=inout(reg)z.as_mut_ptr()=>_,n=inout(reg)x.len()=>_,
++            in("s0")inv,out("d4")_,out("d5")_,out("d6")_,out("d7")_,
++            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
++            out("d12")_,out("d13")_,out("d14")_,out("d15")_,
++            options(nostack),
++        );
++    }
++}
+diff --git a/experiments/2026-12-23-sarashina-q4-gpu/qpu/stripe_test.go b/experiments/2026-12-23-sarashina-q4-gpu/qpu/stripe_test.go
+new file mode 100644
+index 0000000..111e1cd
+--- /dev/null
++++ b/experiments/2026-12-23-sarashina-q4-gpu/qpu/stripe_test.go
+@@ -0,0 +1,85 @@
++package qpu
++
++import (
++	"fmt"
++	"math"
++	"testing"
++)
++
++// Four adjacent workers own 64 rows and share five interleaved streams.
++// Every lane's typed memory map omits any inaccessible source word.
++func TestQwenStriped(t *testing.T) {
++	for _, p := range []struct {
++		name  string
++		width uint32
++	}{{"gemv4compact", 1}, {"gemv4dma", 1}, {"gemv4tight", 1}, {"gemv4compactpair", 2}, {"gemv4compactquad", 4}, {"gemv4stripe", 1}, {"gemv4stripepair", 2}, {"gemv4stripequad", 4}} {
++		code := program(t, p.name)
++		for _, k := range []uint32{896, 4864} {
++			cases := []uint32{128}
++			if p.name == "gemv4dma" {
++				cases = []uint32{64, 128, 192, 256, 320, 384, 448, 512}
++			}
++			for _, m := range cases {
++				t.Run(fmt.Sprint(p.name, "/", k, "/", m), func(t *testing.T) {
++					const U, H, X, Y uint32 = 0x41000000, 0x45000000, 0x42000000, 0x43000000
++
++					groups := k / 32
++					n := p.width * 2
++					if p.width == 1 {
++						n = 1
++					}
++					weight := func(r, j uint32) uint32 { return (r*5 + j*3 + j/9 + r/23) & 15 }
++					x := func(a, j uint32) float32 { return float32(int((a*5+j*17+j/31)%67)-33) / 64 }
++					scale := func(r, g uint32) float32 { return float32(int((r*11+g*3)%27)-13) / 32 }
++					out := map[uint32]uint32{}
++					for id := range uint32(64) {
++						first := H + id/16*64
++						u := []uint32{m / 64, Y + id/16*64, first, first + 1024, X, 4, 4, n / p.width, 4 * k * p.width, 4 * m * p.width, groups, 1, 1, k * 40, k * 40, 0, 0, 4 * m}
++						mem := map[uint32]uint32{}
++						for i, v := range u {
++							mem[U+uint32(i)*4] = v
++						}
++						for a := range n {
++							for j := range k {
++								mem[X+4*((a/p.width)*k*p.width+j*p.width+a%p.width)] = math.Float32bits(x(a, j))
++							}
++						}
++						for r := id; r < m; r += 64 {
++							for j := range k {
++								pos := H + 1280*(r/64*groups+j/32) + 256*(j/8%4) + 4*(r%64)
++								mem[pos] |= weight(r, j) << ((j%4)*8 + j%8/4*4)
++							}
++							for g := range groups {
++								mem[H+1280*(r/64*groups+g)+1024+4*(r%64)] = math.Float32bits(scale(r, g))
++							}
++						}
++						s := lane{vc4Byte: true, maxReads: 3, uniform: U, id: id % 16, memory: mem, output: out}
++						s.execute(code)
++						if len(s.requests) != int(m/64*groups*5*n/p.width) {
++							t.Fatal("unexpected TMU reads")
++						}
++					}
++					if len(out) != int(n*m) {
++						t.Fatal("missing output")
++					}
++					for a := range n {
++						for r := range m {
++							var want float32
++							for g := range groups {
++								var sums [4]float32
++								for j := g * 32; j < (g+1)*32; j++ {
++									sums[j%4] += float32(int(weight(r, j))-8) * x(a, j)
++								}
++								want += ((sums[0] + sums[1]) + (sums[2] + sums[3])) * scale(r, g)
++							}
++							got, ok := out[Y+4*(a*m+r)]
++							if !ok || math.Float32frombits(got) != want {
++								t.Fatalf("a=%d r=%d got=%g want=%g", a, r, math.Float32frombits(got), want)
++							}
++						}
++					}
++				})
++			}
++		}
++	}
++}

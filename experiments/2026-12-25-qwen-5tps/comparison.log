@@ -1,0 +1,61 @@
+experiments/2026-12-25-qwen-5tps/base.log
+  1 input=49  min/median/max 2.59167 2.59235 2.59459
+  2 input=62  min/median/max 2.50846 2.50960 2.50985
+  3 input=50  min/median/max 2.58531 2.58623 2.58673
+  9 runs  423/165093394 us  2.562186 tok/s  host-decode 2.561446  mean-first 8.0623s  total 237.6538s  host 237.7087s  overall 1.81777 tok/s  peak-temp 61.07 C
+experiments/2026-12-25-qwen-5tps/final.log
+  1 input=49  min/median/max 6.43406 6.43652 6.43801
+  2 input=62  min/median/max 6.34676 6.34831 6.35160
+  3 input=50  min/median/max 6.42294 6.42507 6.42771
+  9 runs  423/66060670 us  6.403205 tok/s  host-decode 6.398377  mean-first 4.5236s  total 106.7728s  host 106.8272s  overall 4.04597 tok/s  peak-temp 70.21 C
+  selected=432 alternative-id=432 both-score-bits=432 out of 432  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/base-pair.log
+  1 input=41  min/median/max 2.59302 2.59302 2.59302
+  2 input=45  min/median/max 2.57954 2.57954 2.57954
+  2 runs  122/47168227 us  2.586487 tok/s  host-decode 2.585884  mean-first 6.4114s  total 59.9911s  host 60.0034s  overall 2.06697 tok/s  peak-temp 58.38 C
+experiments/2026-12-25-qwen-5tps/final-pair.log
+  1 input=41  min/median/max 6.43206 6.43206 6.43206
+  2 input=45  min/median/max 6.41760 6.41760 6.41760
+  2 runs  122/18988155 us  6.425058 tok/s  host-decode 6.421386  mean-first 3.7416s  total 26.4714s  host 26.4834s  overall 4.68430 tok/s  peak-temp 71.29 C
+  selected=124 alternative-id=124 both-score-bits=124 out of 124  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/base-long.log
+  segments (tok/s) 2-64=2.4267 65-128=2.1095 129-192=1.8638 193-256=1.6682
+  1 input=68  min/median/max 1.97667 1.97667 1.97667
+  1 runs  255/129004708 us  1.976672 tok/s  host-decode 1.976581  mean-first 10.5076s  total 139.5123s  host 139.5191s  overall 1.83496 tok/s  peak-temp 59.99 C
+experiments/2026-12-25-qwen-5tps/final-long.log
+  segments (tok/s) 2-64=6.2587 65-128=5.8766 129-192=5.5378 193-256=5.2226
+  1 input=68  min/median/max 5.69602 5.69602 5.69602
+  1 runs  255/44768082 us  5.696022 tok/s  host-decode 5.695271  mean-first 5.7146s  total 50.4827s  host 50.4897s  overall 5.07105 tok/s  peak-temp 71.83 C
+  selected=256 alternative-id=256 both-score-bits=256 out of 256  max-selected-diff=0
+experiments/2026-12-24-qwen-coder-zero/pi-sample42.log
+  1 input=41  min/median/max 2.67183 2.67366 2.67366
+  2 runs  46/17210764 us  2.672746 tok/s  host-decode 2.671038  mean-first 3.2333s  total 23.6774s  host 23.6895s  overall 2.02725 tok/s  peak-temp 59.99 C
+experiments/2026-12-25-qwen-5tps/final-sample42.log
+  1 input=41  min/median/max 6.28099 6.28618 6.28618
+  2 runs  46/7320658 us  6.283588 tok/s  host-decode 6.274242  mean-first 1.8695s  total 11.0597s  host 11.0718s  overall 4.34009 tok/s  peak-temp 70.21 C
+  selected=48 alternative-id=48 both-score-bits=48 out of 48  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/profile.log
+  1 input=41  min/median/max 2.78878 2.78878 2.78878
+  1 runs  7/2510057 us  2.788781 tok/s  host-decode 2.782731  mean-first 6.0957s  total 8.6057s  host 8.6119s  overall 0.92961 tok/s  peak-temp 57.84 C
+experiments/2026-12-25-qwen-5tps/borrow.log
+  1 input=41  min/median/max 6.62484 6.62484 6.62484
+  1 runs  7/1056630 us  6.624836 tok/s  host-decode 6.591151  mean-first 3.5698s  total 4.6264s  host 4.6323s  overall 1.72920 tok/s  peak-temp 57.30 C
+  selected=8 alternative-id=8 both-score-bits=8 out of 8  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/y1-again.log
+  1 input=41  min/median/max 2.79571 2.79571 2.79571
+  1 runs  7/2503838 us  2.795708 tok/s  host-decode 2.790070  mean-first 6.0887s  total 8.5926s  host 8.5983s  overall 0.93104 tok/s  peak-temp 56.76 C
+  selected=8 alternative-id=8 both-score-bits=8 out of 8  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/restore.log
+  1 input=41  min/median/max 6.62059 6.62059 6.62059
+  1 runs  7/1057307 us  6.620594 tok/s  host-decode 6.587938  mean-first 3.5701s  total 4.6274s  host 4.6333s  overall 1.72883 tok/s  peak-temp 63.76 C
+  selected=8 alternative-id=8 both-score-bits=8 out of 8  max-selected-diff=0
+experiments/2026-12-25-qwen-5tps/base-512.log
+  segments (tok/s) 2-64=2.4246 65-128=2.1077 129-192=1.8631 193-256=1.6675 257-320=1.5097 321-384=1.3791 385-448=1.2695 449-512=1.1757
+  1 input=68  min/median/max 1.58338 1.58338 1.58338
+  1 runs  511/322727325 us  1.583380 tok/s  host-decode 1.583348  mean-first 10.5103s  total 333.2376s  host 333.2452s  overall 1.53644 tok/s  peak-temp 61.60 C
+experiments/2026-12-25-qwen-5tps/final-512.log
+  segments (tok/s) 2-64=6.2581 65-128=5.8721 129-192=5.5372 193-256=5.2196 257-320=4.9522 321-384=4.7008 385-448=4.4767 449-512=4.2671
+  1 input=68  min/median/max 5.07859 5.07859 5.07859
+  1 runs  511/100618439 us  5.078592 tok/s  host-decode 5.078239  mean-first 5.7142s  total 106.3327s  host 106.3405s  overall 4.81508 tok/s  peak-temp 72.36 C
+  selected=512 alternative-id=512 both-score-bits=512 out of 512  max-selected-diff=0
+512 run: prompt and first 256 selections, runners and both scores verified
