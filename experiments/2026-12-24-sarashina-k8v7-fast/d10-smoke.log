@@ -1,0 +1,63 @@
+=== RUN   TestDevKVFast
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=ce702b53 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVREAD width=84 end=2047 rep=0 mode=0 us=11039
+KVREAD width=84 end=2047 rep=0 mode=1 us=4160
+KVREAD width=84 end=2047 rep=0 mode=2 us=5774
+KVREAD width=84 end=2047 rep=1 mode=1 us=5395
+KVREAD width=84 end=2047 rep=1 mode=2 us=16595
+KVREAD width=84 end=2047 rep=1 mode=0 us=26787
+KVREAD width=84 end=2047 rep=2 mode=2 us=18792
+KVREAD width=84 end=2047 rep=2 mode=0 us=26928
+KVREAD width=84 end=2047 rep=2 mode=1 us=12130
+KVREAD width=84 end=2047 rep=3 mode=0 us=28357
+KVREAD width=84 end=2047 rep=3 mode=1 us=10247
+KVREAD width=84 end=2047 rep=3 mode=2 us=13154
+KVREAD width=84 end=2047 rep=4 mode=1 us=13315
+KVREAD width=84 end=2047 rep=4 mode=2 us=13196
+KVREAD width=84 end=2047 rep=4 mode=0 us=26671
+KVREAD width=84 end=2047 rep=5 mode=2 us=7753
+KVREAD width=84 end=2047 rep=5 mode=0 us=11278
+KVREAD width=84 end=2047 rep=5 mode=1 us=3795
+KVREAD width=74 end=2047 rep=0 mode=0 us=12376
+KVREAD width=74 end=2047 rep=0 mode=1 us=5862
+KVREAD width=74 end=2047 rep=0 mode=2 us=6708
+KVREAD width=74 end=2047 rep=1 mode=1 us=6771
+KVREAD width=74 end=2047 rep=1 mode=2 us=6484
+KVREAD width=74 end=2047 rep=1 mode=0 us=12751
+KVREAD width=74 end=2047 rep=2 mode=2 us=6321
+KVREAD width=74 end=2047 rep=2 mode=0 us=12159
+KVREAD width=74 end=2047 rep=2 mode=1 us=6598
+KVREAD width=74 end=2047 rep=3 mode=0 us=11417
+KVREAD width=74 end=2047 rep=3 mode=1 us=6809
+KVREAD width=74 end=2047 rep=3 mode=2 us=6249
+KVREAD width=74 end=2047 rep=4 mode=1 us=5656
+KVREAD width=74 end=2047 rep=4 mode=2 us=7366
+KVREAD width=74 end=2047 rep=4 mode=0 us=11655
+KVREAD width=74 end=2047 rep=5 mode=2 us=6328
+KVREAD width=74 end=2047 rep=5 mode=0 us=12361
+KVREAD width=74 end=2047 rep=5 mode=1 us=5655
+KVFAST end=129 n=1 rep=0 case=0 timed=1 us=7456 put=932 zero=230 poll=79 qk=2220 sm=1013 pv=2872 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=1 timed=1 us=5205 put=838 zero=61 poll=57 qk=1392 sm=975 pv=1803 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=31 timed=1 us=5681 put=824 zero=62 poll=78 qk=1680 sm=957 pv=1973 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=32 timed=1 us=7527 put=826 zero=68 poll=134 qk=3169 sm=1034 pv=2212 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=33 timed=1 us=5636 put=906 zero=78 poll=96 qk=1577 sm=979 pv=1907 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=34 timed=1 us=6675 put=866 zero=41 poll=103 qk=1927 sm=1285 pv=2352 crc=1136526991
+KVFAST end=129 n=3 rep=0 case=0 timed=1 us=14263 put=916 zero=186 poll=33 qk=4449 sm=2781 pv=5889 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=1 timed=1 us=17467 put=1534 zero=226 poll=109 qk=4672 sm=3181 pv=7636 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=31 timed=1 us=15457 put=1594 zero=237 poll=145 qk=5055 sm=2693 pv=5623 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=32 timed=1 us=14786 put=1518 zero=230 poll=79 qk=4007 sm=2795 pv=6058 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=33 timed=1 us=15091 put=1502 zero=229 poll=78 qk=5070 sm=2823 pv=5281 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=34 timed=1 us=15252 put=1524 zero=246 poll=112 qk=5130 sm=2745 pv=5407 crc=4190437967
+KVFAST end=129 n=16 rep=0 case=0 timed=1 us=81037 put=5014 zero=221 poll=85 qk=28042 sm=21231 pv=26434 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=1 timed=1 us=66419 put=6059 zero=228 poll=71 qk=23290 sm=14270 pv=22484 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=31 timed=1 us=61288 put=5377 zero=231 poll=54 qk=19446 sm=13912 pv=22261 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=32 timed=1 us=65010 put=5117 zero=209 poll=66 qk=21376 sm=14662 pv=23571 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=33 timed=1 us=60988 put=5116 zero=230 poll=44 qk=20223 sm=13209 pv=22158 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=34 timed=1 us=62137 put=5295 zero=235 poll=72 qk=20873 sm=13343 pv=22310 crc=2560408395
+[done]
+--- PASS: TestDevKVFast (7.68s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	10.404s

@@ -1,0 +1,8 @@
+b62625296dc25791295d104f8b7464ad428afaf98d00a584ae459714b5deb035 experiments/2026-12-24-competitive-softmax/range_check.py
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444 ja/sarashina/src/net.rs
+abc02ae36f81bc88f164af76306d3116207e43cced46ca73c05cf162df2d6d90 experiments/2026-12-24-competitive-softmax/range_check.rs
+tiny endpoints ±2^-22 after first sum agree with 3ab60b61
+negative=true start=34800000 end=3eb33333 n=171127604 term_diff=28185577 first_sum_diff=102052 poly_diff=0 witnesses=0 first_poly(r,ref,mul)=None first_exp(x,r,ref,mul)=None
+negative=true start=3eb33334 end=3f000000 n=5033165 term_diff=801353 first_sum_diff=48386 poly_diff=1 witnesses=0 first_poly(r,ref,mul)=Some((beddd7dc, 3f25fbd8, 3f25fbd7)) first_exp(x,r,ref,mul)=None
+negative=false start=34800000 end=3eb33333 n=171127604 term_diff=28185577 first_sum_diff=102052 poly_diff=0 witnesses=0 first_poly(r,ref,mul)=None first_exp(x,r,ref,mul)=None
+negative=false start=3eb33334 end=3f000000 n=5033165 term_diff=801353 first_sum_diff=48386 poly_diff=0 witnesses=0 first_poly(r,ref,mul)=None first_exp(x,r,ref,mul)=None

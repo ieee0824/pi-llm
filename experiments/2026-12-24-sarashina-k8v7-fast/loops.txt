@@ -1,0 +1,110 @@
+fast_single_QK pad=0 start=1bf7c branch=1bfac
+   1bf7c: e7d47002     	ldrb	r7, [r4, r2]
+   1bf80: ed933a00     	vldr	s6, [r3]
+   1bf84: ed134a50     	vldr	s8, [r3, #-320]
+   1bf88: e2833004     	add	r3, r3, #4
+   1bf8c: e2822001     	add	r2, r2, #1
+   1bf90: e7907107     	ldr	r7, [r0, r7, lsl #2]
+   1bf94: e0015fc7     	and	r5, r1, r7, asr #31
+   1bf98: e08550e7     	add	r5, r5, r7, ror #1
+   1bf9c: ee025a10     	vmov	s4, r5
+   1bfa0: ee031a02     	vmla.f32	s2, s6, s4
+   1bfa4: ee040a02     	vmla.f32	s0, s8, s4
+   1bfa8: e3520054     	cmp	r2, #84
+   1bfac: 1afffff2     	bne	0x1bf7c
+fast_single_QK pad=128 start=1bffc branch=1c02c
+   1bffc: e7d47002     	ldrb	r7, [r4, r2]
+   1c000: ed933a00     	vldr	s6, [r3]
+   1c004: ed134a50     	vldr	s8, [r3, #-320]
+   1c008: e2833004     	add	r3, r3, #4
+   1c00c: e2822001     	add	r2, r2, #1
+   1c010: e7907107     	ldr	r7, [r0, r7, lsl #2]
+   1c014: e0015fc7     	and	r5, r1, r7, asr #31
+   1c018: e08550e7     	add	r5, r5, r7, ror #1
+   1c01c: ee025a10     	vmov	s4, r5
+   1c020: ee031a02     	vmla.f32	s2, s6, s4
+   1c024: ee040a02     	vmla.f32	s0, s8, s4
+   1c028: e3520054     	cmp	r2, #84
+   1c02c: 1afffff2     	bne	0x1bffc
+reference_QK pad=0 start=e65c branch=e68c
+    e65c: e0827001     	add	r7, r2, r1
+    e660: e0854001     	add	r4, r5, r1
+    e664: e0830001     	add	r0, r3, r1
+    e668: ed902a00     	vldr	s4, [r0]
+    e66c: ed943a00     	vldr	s6, [r4]
+    e670: ed974a00     	vldr	s8, [r7]
+    e674: e2811004     	add	r1, r1, #4
+    e678: e3510d05     	cmp	r1, #320
+    e67c: ee232a02     	vmul.f32	s4, s6, s4
+    e680: ee243a03     	vmul.f32	s6, s8, s6
+    e684: ee311a02     	vadd.f32	s2, s2, s4
+    e688: ee300a03     	vadd.f32	s0, s0, s6
+    e68c: 1afffff2     	bne	0xe65c
+reference_QK pad=384 start=e7dc branch=e80c
+    e7dc: e0827001     	add	r7, r2, r1
+    e7e0: e0854001     	add	r4, r5, r1
+    e7e4: e0830001     	add	r0, r3, r1
+    e7e8: ed902a00     	vldr	s4, [r0]
+    e7ec: ed943a00     	vldr	s6, [r4]
+    e7f0: ed974a00     	vldr	s8, [r7]
+    e7f4: e2811004     	add	r1, r1, #4
+    e7f8: e3510d05     	cmp	r1, #320
+    e7fc: ee232a02     	vmul.f32	s4, s6, s4
+    e800: ee243a03     	vmul.f32	s6, s8, s6
+    e804: ee311a02     	vadd.f32	s2, s2, s4
+    e808: ee300a03     	vadd.f32	s0, s0, s6
+    e80c: 1afffff2     	bne	0xe7dc
+reference_PV pad=0 start=e978 branch=e9b0
+    e978: e0851000     	add	r1, r5, r0
+    e97c: ed912a00     	vldr	s4, [r1]
+    e980: e0831000     	add	r1, r3, r0
+    e984: ed914a00     	vldr	s8, [r1]
+    e988: ee203a02     	vmul.f32	s6, s0, s4
+    e98c: ee212a02     	vmul.f32	s4, s2, s4
+    e990: ee343a03     	vadd.f32	s6, s8, s6
+    e994: ed813a00     	vstr	s6, [r1]
+    e998: e0861000     	add	r1, r6, r0
+    e99c: ed913a00     	vldr	s6, [r1]
+    e9a0: e2800004     	add	r0, r0, #4
+    e9a4: e3500d05     	cmp	r0, #320
+    e9a8: ee322a03     	vadd.f32	s4, s4, s6
+    e9ac: ed812a00     	vstr	s4, [r1]
+    e9b0: 1afffff0     	bne	0xe978
+reference_PV pad=640 start=ebf8 branch=ec30
+    ebf8: e0851000     	add	r1, r5, r0
+    ebfc: ed912a00     	vldr	s4, [r1]
+    ec00: e0831000     	add	r1, r3, r0
+    ec04: ed914a00     	vldr	s8, [r1]
+    ec08: ee203a02     	vmul.f32	s6, s0, s4
+    ec0c: ee212a02     	vmul.f32	s4, s2, s4
+    ec10: ee343a03     	vadd.f32	s6, s8, s6
+    ec14: ed813a00     	vstr	s6, [r1]
+    ec18: e0861000     	add	r1, r6, r0
+    ec1c: ed913a00     	vldr	s6, [r1]
+    ec20: e2800004     	add	r0, r0, #4
+    ec24: e3500d05     	cmp	r0, #320
+    ec28: ee322a03     	vadd.f32	s4, s4, s6
+    ec2c: ed812a00     	vstr	s4, [r1]
+    ec30: 1afffff0     	bne	0xebf8
+fast_batch_QK pad=0 start=19464 branch=19488
+   19464: e0814005     	add	r4, r1, r5
+   19468: e0837005     	add	r7, r3, r5
+   1946c: e2855004     	add	r5, r5, #4
+   19470: ed942a00     	vldr	s4, [r4]
+   19474: ed974a00     	vldr	s8, [r7]
+   19478: ed143a50     	vldr	s6, [r4, #-320]
+   1947c: ee021a04     	vmla.f32	s2, s4, s8
+   19480: ee030a04     	vmla.f32	s0, s6, s8
+   19484: e3550d05     	cmp	r5, #320
+   19488: 1afffff5     	bne	0x19464
+fast_batch_QK pad=896 start=197e4 branch=19808
+   197e4: e0814005     	add	r4, r1, r5
+   197e8: e0837005     	add	r7, r3, r5
+   197ec: e2855004     	add	r5, r5, #4
+   197f0: ed942a00     	vldr	s4, [r4]
+   197f4: ed974a00     	vldr	s8, [r7]
+   197f8: ed143a50     	vldr	s6, [r4, #-320]
+   197fc: ee021a04     	vmla.f32	s2, s4, s8
+   19800: ee030a04     	vmla.f32	s0, s6, s8
+   19804: e3550d05     	cmp	r5, #320
+   19808: 1afffff5     	bne	0x197e4

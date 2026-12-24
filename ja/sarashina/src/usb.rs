@@ -194,7 +194,9 @@ pub fn service() {
     if unsafe { RX.ping } {
         let (s, n) = unsafe { STATUS };
         let mut p = Ping { buf: [0; 63], n: 0 };
-        #[cfg(feature = "prefix-cache")]
+        #[cfg(feature = "kv-k8v7")]
+        let _ = write!(&mut p, "Pi-LLM ready sara-dev9 {s} {n:08x}\r\n");
+        #[cfg(all(feature = "prefix-cache", not(feature = "kv-k8v7")))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev8 {s} {n:08x}\r\n");
         #[cfg(all(feature = "scale-lut", not(feature = "prefix-cache")))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev7 {s} {n:08x}\r\n");
@@ -281,6 +283,27 @@ fn infer(
     let start = now();
     #[cfg(feature = "prefix-cache")]
     let old = s.prefix.begin();
+    #[cfg(feature = "kv-fast-bench")]
+    if let Some(which) = line.strip_prefix(b":kvfast ") {
+        unsafe { hal_boost_begin() }
+        let result = crate::net::kv_eval::fast_bench::run(&mut s.net, which, out);
+        unsafe { hal_boost_end() }
+        return result;
+    }
+    #[cfg(feature = "kv-format-probe")]
+    if line == b":kvformat" {
+        unsafe { hal_boost_begin() }
+        let result = crate::net::kv_eval::format::run(&mut s.net, out);
+        unsafe { hal_boost_end() }
+        return result;
+    }
+    #[cfg(feature = "kv-probe")]
+    if line == b":kvprobe" {
+        unsafe { hal_boost_begin() }
+        let result = crate::net::kv_eval::probe::run(&mut s.net, out);
+        unsafe { hal_boost_end() }
+        return result;
+    }
     #[cfg(feature = "rans-probe")]
     if let Some(param) = line.strip_prefix(b":rans ") {
         unsafe { hal_boost_begin() }

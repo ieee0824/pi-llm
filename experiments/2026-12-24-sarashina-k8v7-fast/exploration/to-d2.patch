@@ -1,0 +1,40 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -125,17 +124,0 @@
+-    }
+-}
+-
+-// VFPv2 VMLA rounds the multiply before the addition, as in the reference.
+-// Do not substitute a fused multiply-add (including Rust's mul_add).
+-#[inline(always)]
+-fn mac(mut acc: f32, x: f32, y: f32) -> f32 {
+-    #[cfg(target_arch = "arm")]
+-    // SAFETY: this ARM1176 build enables VFP before inference. Only scalar
+-    // registers are used, without pointers or a change to the VFP mode.
+-    unsafe {
+-        core::arch::asm!("vmla.f32 {acc}, {x}, {y}", acc=inout(sreg) acc,
+-            x=in(sreg) x, y=in(sreg) y, options(pure,nomem,nostack));
+-    }
+-    #[cfg(not(target_arch = "arm"))]
+-    {
+-        acc += x * y;
+@@ -143 +125,0 @@
+-    acc
+@@ -166,2 +148,2 @@
+-                a[r] = mac(a[r], left, rows[r][j]);
+-                b[r] = mac(b[r], right, rows[r][j]);
++                a[r] += left * rows[r][j];
++                b[r] += right * rows[r][j];
+@@ -199,2 +181,2 @@
+-                left = mac(left, a[r], rows[r][j]);
+-                right = mac(right, b[r], rows[r][j]);
++                left += a[r] * rows[r][j];
++                right += b[r] * rows[r][j];
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -141,2 +140,0 @@
+-        6 => tiled!(1, 2),
+-        7 => tiled!(2, 2),
+@@ -171 +169 @@
+-        b"dev" => (&[2047], &[1, BATCH], &[0, 3, 4, 5, 6, 7], 6, false),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 1, 2, 3, 4, 5], 6, false),

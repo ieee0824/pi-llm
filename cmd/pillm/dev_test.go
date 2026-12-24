@@ -158,11 +158,11 @@ func TestDevReuse(t *testing.T) {
 	}
 }
 func TestDevProtocol(t *testing.T) {
-	for _, protocol := range []string{"sara-dev1", "sara-dev2", "sara-dev3", "sara-dev4", "sara-dev5", "sara-dev6", "sara-dev7", "sara-dev8"} {
+	for _, protocol := range []string{"sara-dev1", "sara-dev2", "sara-dev3", "sara-dev4", "sara-dev5", "sara-dev6", "sara-dev7", "sara-dev8", "sara-dev9"} {
 		var w bytes.Buffer
 		d := device{&w, bufio.NewReader(strings.NewReader("Pi-LLM ready " + protocol + " ready 96b9bf49\n" + devTestInfo + "\n"))}
 		v, err := d.devWait(io.Discard)
-		if err != nil || !v.valid || v.fast != (protocol != "sara-dev1") || v.caps != (protocol >= "sara-dev3") || v.delta != (protocol >= "sara-dev4") || v.stream != (protocol >= "sara-dev5") || v.quoted != (protocol >= "sara-dev6") || v.extra != (protocol >= "sara-dev7") || v.prefix != (protocol == "sara-dev8") || w.String() != "!:dev info\n" {
+		if err != nil || !v.valid || v.fast != (protocol != "sara-dev1") || v.caps != (protocol >= "sara-dev3") || v.delta != (protocol >= "sara-dev4") || v.stream != (protocol >= "sara-dev5") || v.quoted != (protocol >= "sara-dev6") || v.extra != (protocol >= "sara-dev7") || v.prefix != (protocol >= "sara-dev8") || (v.window == saraKV2048) != (protocol == "sara-dev9") || w.String() != "!:dev info\n" {
 			t.Fatal(protocol, w.String(), v, err)
 		}
 		if err := d.saraWait("Pi-LLM ready "+protocol+" ready 96b9bf49", io.Discard); err != nil {

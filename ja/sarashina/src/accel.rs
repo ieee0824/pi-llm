@@ -57,6 +57,10 @@ struct Stats {
     collect: u64,
     #[cfg(feature = "attn-clock")]
     attention: u64,
+    #[cfg(feature = "kv-probe")]
+    kv: [u64; 6],
+    #[cfg(feature = "kv-probe")]
+    proj: [u64; 8],
     #[cfg(feature = "gate-clock")]
     gate: u64,
     #[cfg(feature = "gate-overlap")]
@@ -172,6 +176,38 @@ pub fn attention_time(t: u32) {
     let dt = since(t);
     update(|s| s.attention += u64::from(dt))
 }
+#[cfg(feature = "kv-probe")]
+pub fn kv_time(us: &[u32; 8]) {
+    update(|s| {
+        for (total, &dt) in s.kv.iter_mut().zip(us) {
+            *total += u64::from(dt);
+        }
+    })
+}
+// Inclusive wall time by projection. This is an alternative view of
+// unpack/CPU or prep/wait/collect, never an extra serial cost.
+#[cfg(feature = "kv-probe")]
+pub fn linear_time(t: u32, f: &Frame) {
+    let dt = since(t);
+    let pos =
+        (f as *const Frame as usize - FRAMES.as_ptr() as usize) / core::mem::size_of::<Frame>();
+    assert!(core::ptr::eq(f, &FRAMES[pos]));
+    let slot = if pos >= FRAMES.len() - VOCAB / 4096 {
+        7
+    } else {
+        match (pos - crate::EMB_FRAMES) % 12 {
+            1 => 0,
+            2 => 1,
+            3 => 2,
+            4 => 3,
+            6 => 4,
+            8 => 5,
+            10 => 6,
+            _ => unreachable!(),
+        }
+    };
+    update(|s| s.proj[slot] += u64::from(dt))
+}
 #[cfg(feature = "gate-clock")]
 pub fn gate_time(t: u32) {
     let dt = since(t);
@@ -224,6 +260,12 @@ pub fn report(out: &mut impl Write, num: usize) {
     let _ = write!(out, " attention={}", s.attention);
     #[cfg(feature = "gate-clock")]
     let _ = write!(out, " gate={}", s.gate);
+    #[cfg(feature = "kv-probe")]
+    {
+        let [put, zero, poll, qk, soft, pv] = s.kv;
+        let [q, k, v, o, gate, up, down, head] = s.proj;
+        let _ = write!(out," kv_put={put} kv_zero={zero} kv_poll={poll} kv_qk={qk} kv_soft={soft} kv_pv={pv} proj_q={q} proj_k={k} proj_v={v} proj_o={o} proj_gate={gate} proj_up={up} proj_down={down} proj_head={head}");
+    }
     #[cfg(feature = "gate-overlap")]
     let _ = write!(
         out,

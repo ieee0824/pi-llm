@@ -40,21 +40,26 @@ func devSimEntry(crc uint32, prepack bool) []byte {
 	return b
 }
 
-// Keep options after -- as literal prompt text.
 func devSimFlags(args []string) ([]string, bool, error) {
+	return takeDevFlag(args, "--prepack")
+}
+
+// Keep options after -- as literal prompt text, and never treat a length
+// value as a flag. Used before either chat or single-prompt parsing.
+func takeDevFlag(args []string, flag string) ([]string, bool, error) {
 	out := make([]string, 0, len(args))
-	prepack := false
+	found := false
 	for len(args) > 0 {
 		v := args[0]
 		if v == "--" || !strings.HasPrefix(v, "--") {
-			return append(out, args...), prepack, nil
+			return append(out, args...), found, nil
 		}
 		args = args[1:]
-		if v == "--prepack" {
-			if prepack {
-				return nil, false, fmt.Errorf("duplicate --prepack")
+		if v == flag {
+			if found {
+				return nil, false, fmt.Errorf("duplicate %s", flag)
 			}
-			prepack = true
+			found = true
 			continue
 		}
 		out = append(out, v)
@@ -63,17 +68,21 @@ func devSimFlags(args []string) ([]string, bool, error) {
 			args = args[1:]
 		}
 	}
-	return out, prepack, nil
+	return out, found, nil
 }
 
 func devSimOptions(args []string) (limit int, reuse bool, frame string, err error) {
-	if o, e := chatOptions(args); e == nil && !o.ram && !o.keepOpen {
+	return saraBase.simOptions(args)
+}
+
+func (s saraWindow) simOptions(args []string) (limit int, reuse bool, frame string, err error) {
+	if o, e := s.chatOptions(args); e == nil && !o.ram && !o.keepOpen {
 		return o.limit, o.reuse, "", nil
 	}
-	if q, ram, e := devAskOptions(args); e == nil && !ram {
+	if q, ram, e := s.askOptions(args); e == nil && !ram {
 		return 0, false, q, nil
 	}
-	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--prepack] [--length 1..1020] [--reuse | [--] PROMPT]")
+	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
 }
 
 // Keep one emulated Pi across prompts, including code-only updates. No
@@ -88,11 +97,30 @@ type devSimGuest struct {
 }
 
 func devSimPair() (devImage, *os.File, error) {
-	k, err := openDevImage(devKernelPath)
-	if err != nil {
-		return k, nil, fmt.Errorf("make sarashina-dev でビルドしてください: %w", err)
+	return saraBase.simPair()
+}
+
+func (s saraWindow) simPair() (devImage, *os.File, error) {
+	return s.simBuild(false)
+}
+
+func (s saraWindow) simBuild(fast bool) (devImage, *os.File, error) {
+	path, target := devKernelPath, "sarashina-dev"
+	if s == saraKV2048 {
+		path, target = devKVKernelPath, "sarashina-dev-kv2048"
 	}
-	model, err := openDevModel(filepath.Join(filepath.Dir(devKernelPath), "model.sfm"), k.model)
+	modelDir := filepath.Dir(path)
+	if fast {
+		if s != saraKV2048 {
+			return devImage{}, nil, fmt.Errorf("K8V7 requires the 2048-token window")
+		}
+		path, target = devKVFastSimKernelPath, "sarashina-dev-kv-fast-sim"
+	}
+	k, err := openDevImage(path)
+	if err != nil {
+		return k, nil, fmt.Errorf("make %s でビルドしてください: %w", target, err)
+	}
+	model, err := openDevModel(filepath.Join(modelDir, "model.sfm"), k.model)
 	return k, model, err
 }
 
@@ -200,7 +228,7 @@ func devSimCommand(ctx context.Context, bin, dir string, prepack bool) *exec.Cmd
 	return cmd
 }
 
-func startDevSim(parent context.Context, bin string, k devImage, model *os.File, reuse, prepack bool, w io.Writer) (*devSimGuest, error) {
+func startDevSim(parent context.Context, bin string, k devImage, model *os.File, reuse, prepack bool, w io.Writer, extraArgs ...string) (*devSimGuest, error) {
 	ctx, cancel := context.WithCancel(parent)
 	started := false
 	defer func() {
@@ -225,6 +253,7 @@ func startDevSim(parent context.Context, bin string, k devImage, model *os.File,
 		return nil, err
 	}
 	cmd := devSimCommand(ctx, bin, dir, prepack)
+	cmd.Args = append(cmd.Args, extraArgs...)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -323,7 +352,11 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 	if err != nil {
 		return err
 	}
-	limit, reuse, frame, err := devSimOptions(args)
+	args, window, fast, err := devWindow(args)
+	if err != nil {
+		return err
+	}
+	limit, reuse, frame, err := window.simOptions(args)
 	if err != nil {
 		return err
 	}
@@ -332,7 +365,7 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 		return fmt.Errorf("qemu-system-arm が必要です: %w", err)
 	}
 	started := time.Now()
-	k, model, err := devSimPair()
+	k, model, err := window.simBuild(fast)
 	if err != nil {
 		return err
 	}
@@ -348,11 +381,14 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 		session = "@" + chatSession()
 	}
 	ask := func(q string) error {
+		if err := window.checkDevice(g.info); err != nil {
+			return err
+		}
 		prefix := ":"
 		if g.info.stream {
 			prefix += "~"
 		}
-		_, e := g.saraGenerate(prefix+session+"F"+q[1:], w, false)
+		_, e := g.saraGenerateWindow(prefix+session+"F"+q[1:], w, false, g.info.window)
 		return e
 	}
 	if frame != "" {
@@ -363,7 +399,7 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 			return devUpdateCommand(devConnected(g.device), []string{"status"}, w)
 		}
 		updating := time.Now()
-		next, m, e := devSimPair()
+		next, m, e := window.simBuild(fast)
 		if e != nil {
 			fmt.Fprintf(w, "ビルドを確認できないため、現在のQEMUを使い続けます。%v\n", e)
 			return nil
@@ -388,7 +424,7 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 			fmt.Fprintf(w, "モデルの切り替えに %.3f 秒（Mac上の実時間）\n", time.Since(updating).Seconds())
 			return nil
 		}
-		// devSimPair has already read and verified the complete local
+		// simPair has already read and verified the complete local
 		// archive. In this branch the guest has the same verified model.
 		next.ifChanged, next.planOnly = true, action == "plan"
 		timer := time.AfterFunc(6*time.Minute, g.cancel)
@@ -404,5 +440,6 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 	if f, ok := input.(*os.File); ok && f == os.Stdin {
 		input = simTerminal{ctx}
 	}
-	return devChatLoop(input, w, limit, ask, update)
+	chat := chatInput{limit: limit, window: window}
+	return chat.loop(input, w, ask, update)
 }

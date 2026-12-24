@@ -1,0 +1,143 @@
+=== RUN   TestDevKVFastBoard
+source=ram image_crc=b9202fba model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1716845 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=b9202fba model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+KVROUTE B
+TRIAL tag=prime input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=32743 embed=5442 cpu=0 prep=100619 wait=860248 collect=92926 gpu_lo=888119 gpu_hi=888160 overlap_lo=27637 overlap_hi=27637 calls=265 ahead=264 v3d=300000000 attention=121563 gate=198419
+TOKEN 1 2988 4165bb93 313 41575172 1476971
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31156 embed=1023 cpu=0 prep=17479 wait=233740 collect=14661 gpu_lo=258985 gpu_hi=264710 overlap_lo=25022 overlap_hi=30655 calls=265 ahead=264 v3d=300000000 attention=24365 gate=24679
+TOKEN 2 302 418a9319 56700 41861a97 1839189
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=1476971 decode_us=362218 total_us=1839189 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=42236 flags=0 sd_mode=0 load_us=1725404
+[done]
+RESULT tokens=2 first_us=1476971 decode_us=362218 total_us=1839189 wall_first_us=1477538 wall_us=1845136 tok_s=2.76077 text="雨は"
+SUMMARY input=8 reused=0 outputs=2 wall_us=1845136
+KVROUTE A
+TRIAL tag=warmA input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31041 embed=765 cpu=0 prep=17616 wait=233504 collect=14679 gpu_lo=258923 gpu_hi=264643 overlap_lo=25189 overlap_hi=30824 calls=265 ahead=264 v3d=300000000 attention=39534 gate=24692
+TOKEN 1 2988 4165bb93 313 41575172 381562
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31247 embed=1023 cpu=0 prep=17618 wait=233549 collect=14688 gpu_lo=258966 gpu_hi=264676 overlap_lo=25153 overlap_hi=30783 calls=265 ahead=264 v3d=300000000 attention=41417 gate=24690
+TOKEN 2 302 418a9319 56700 41861a97 760967
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=381562 decode_us=379405 total_us=760967 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=42774 flags=0 sd_mode=0 load_us=1725404
+[done]
+RESULT tokens=2 first_us=381562 decode_us=379405 total_us=760967 wall_first_us=382141 wall_us=766928 tok_s=2.63571 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=766928
+KVROUTE B
+TRIAL tag=warmB input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=30895 embed=768 cpu=0 prep=17486 wait=233798 collect=14663 gpu_lo=259032 gpu_hi=264773 overlap_lo=24995 overlap_hi=30641 calls=265 ahead=264 v3d=300000000 attention=22678 gate=24675
+TOKEN 1 2988 4165bb93 313 41575172 364642
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31153 embed=1024 cpu=0 prep=17481 wait=233837 collect=14666 gpu_lo=259071 gpu_hi=264793 overlap_lo=24997 overlap_hi=30637 calls=265 ahead=264 v3d=300000000 attention=24365 gate=24677
+TOKEN 2 302 418a9319 56700 41861a97 726926
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=364642 decode_us=362284 total_us=726926 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=43312 flags=0 sd_mode=0 load_us=1725404
+[done]
+RESULT tokens=2 first_us=364642 decode_us=362284 total_us=726926 wall_first_us=365175 wall_us=732917 tok_s=2.76027 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=732917
+KVROUTE A
+TRIAL tag=pair1.0A input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31005 embed=766 cpu=0 prep=17664 wait=233949 collect=14670 gpu_lo=259341 gpu_hi=265067 overlap_lo=25153 overlap_hi=30795 calls=265 ahead=264 v3d=300000000 attention=39544 gate=24694
+TOKEN 1 2988 4165bb93 313 41575172 382029
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31286 embed=1024 cpu=0 prep=17646 wait=233554 collect=14680 gpu_lo=258961 gpu_hi=264708 overlap_lo=25153 overlap_hi=30801 calls=265 ahead=264 v3d=300000000 attention=41416 gate=24690
+TOKEN 2 302 418a9319 56700 41861a97 761480
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=382029 decode_us=379451 total_us=761480 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=43312 flags=0 sd_mode=0 load_us=1725404
+[done]
+RESULT tokens=2 first_us=382029 decode_us=379451 total_us=761480 wall_first_us=382608 wall_us=767333 tok_s=2.63539 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=767333
+KVROUTE B
+TRIAL tag=pair1.0B input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=30889 embed=765 cpu=0 prep=17481 wait=233711 collect=14667 gpu_lo=259156 gpu_hi=264692 overlap_lo=25204 overlap_hi=30662 calls=265 ahead=264 v3d=300000000 attention=22676 gate=24676
+TOKEN 1 2988 4165bb93 313 41575172 364534
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31097 embed=1024 cpu=0 prep=17485 wait=233627 collect=14658 gpu_lo=258844 gpu_hi=264578 overlap_lo=24977 overlap_hi=30612 calls=265 ahead=264 v3d=300000000 attention=24353 gate=24680
+TOKEN 2 302 418a9319 56700 41861a97 726566
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=364534 decode_us=362032 total_us=726566 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=44388 flags=0 sd_mode=0 load_us=1725404
+[done]
+RESULT tokens=2 first_us=364534 decode_us=362032 total_us=726566 wall_first_us=364965 wall_us=732436 tok_s=2.76219 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=732436
+PAIRED pair1.0 ok
+source=ram image_crc=b9202fba model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1716845 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestDevKVFastBoard (10.31s)
+PASS

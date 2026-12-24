@@ -1,0 +1,224 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -528,3 +528,6 @@
+-        fn sweep<const W: usize>(bits: usize) {
+-            let mut storage = [0xa5; 88];
+-            let bytes: &mut [u8; W] = (&mut storage[2..2 + W]).try_into().unwrap();
++        fn sweep<const W: usize>(bits: usize, offset: usize) {
++            #[repr(align(4))]
++            struct Aligned([u8; 92]);
++            let mut tmp = Aligned([0xa5; 92]);
++            let storage = &mut tmp.0;
++            let bytes: &mut [u8; W] = (&mut storage[offset..offset + W]).try_into().unwrap();
+@@ -548 +551 @@
+-                    fast::read::<W>(bytes, &mut got);
++                    fast::read::<W, 1>(bytes, &mut got);
+@@ -559,2 +562,2 @@
+-            assert_eq!(&storage[..2], &[0xa5; 2]);
+-            assert!(storage[2 + W..].iter().all(|&x| x == 0xa5));
++            assert!(storage[..offset].iter().all(|&x| x == 0xa5));
++            assert!(storage[offset + W..].iter().all(|&x| x == 0xa5));
+@@ -562,2 +565,4 @@
+-        sweep::<84>(8);
+-        sweep::<74>(7);
++        for offset in 1..=4 {
++            sweep::<84>(8, offset);
++            sweep::<74>(7, offset);
++        }
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -69,0 +70,53 @@
++    }
++
++    // Four packed unsigned codes. 7 bits per V, 8 per K.
++    #[inline(always)]
++    fn four<const SCHED: u8>(&self, packed: u32) -> [f32; 4] {
++        let width = C.trailing_zeros();
++        #[cfg(target_arch = "arm")]
++        if SCHED == 1 {
++            const {
++                assert!(C == 128 || C == 256);
++            }
++            let (a, b, c, d): (u32, u32, u32, u32);
++            // SAFETY: address offsets are multiples of 4 below C * 4. Read
++            // four entries before consuming any, so register dependencies
++            // do not immediately follow an LDR. No FP or flag changes.
++            unsafe {
++                core::arch::asm!(
++                    "mov {tmp}, #{mask4}",
++                    "and {a}, {q}, #{mask}",
++                    "and {b}, {tmp}, {q}, lsr #{bshift}",
++                    "and {c}, {tmp}, {q}, lsr #{cshift}",
++                    "and {d}, {tmp}, {q}, lsr #{dshift}",
++                    "ldr {a}, [{base}, {a}, lsl #2]",
++                    "ldr {b}, [{base}, {b}]",
++                    "ldr {c}, [{base}, {c}]",
++                    "ldr {d}, [{base}, {d}]",
++                    "and {tmp}, {bias}, {a}, asr #31",
++                    "add {a}, {tmp}, {a}, ror #1",
++                    "and {tmp}, {bias}, {b}, asr #31",
++                    "add {b}, {tmp}, {b}, ror #1",
++                    "and {tmp}, {bias}, {c}, asr #31",
++                    "add {c}, {tmp}, {c}, ror #1",
++                    "and {tmp}, {bias}, {d}, asr #31",
++                    "add {d}, {tmp}, {d}, ror #1",
++                    a=out(reg) a, b=out(reg) b, c=out(reg) c,d=out(reg) d,tmp=out(reg) _,
++                    q=in(reg) packed, base=in(reg) self.row.as_ptr(), bias=in(reg) self.bias,
++                    mask=const C-1, mask4=const (C-1)*4,
++                    bshift=const C.trailing_zeros()-2,
++                    cshift=const C.trailing_zeros()*2-2,
++                    dshift=const C.trailing_zeros()*3-2,
++                    options(pure, readonly, nostack, preserves_flags),
++                );
++            }
++            return [a, b, c, d].map(f32::from_bits);
++        }
++        core::array::from_fn(|i| self.value((packed >> (i as u32 * width)) as usize & (C - 1)))
++    }
++
++    #[inline(always)]
++    fn emit<const SCHED: u8>(&self, word: u32, at: usize, emit: &mut impl FnMut(usize, f32)) {
++        for (i, x) in self.four::<SCHED>(word).into_iter().enumerate() {
++            emit(at + i, x)
++        }
+@@ -111 +164 @@
+-fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++fn keys<const SCHED: u8>(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
+@@ -115,0 +169,10 @@
++    // SAFETY: every bit pattern is a valid u32. Use only a completely
++    // aligned payload, otherwise continue with the byte fallback.
++    if SCHED > 0 {
++        if let ([], words, []) = unsafe { src[4..].align_to::<u32>() } {
++            for (j, &w) in words.iter().enumerate() {
++                lut.emit::<SCHED>(u32::from_le(w), j * 4, &mut emit);
++            }
++            return;
++        }
++    }
+@@ -122 +185 @@
+-fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++fn values<const SCHED: u8>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -128,0 +192,15 @@
++    // SAFETY: all u16 are valid, with at most two-byte alignment. Seven
++    // halfwords contain exactly sixteen codes. No final-row padding needed.
++    if SCHED > 0 {
++        if let ([], words, []) = unsafe { src[4..].align_to::<u16>() } {
++            for (j, p) in words.as_chunks::<7>().0.iter().enumerate() {
++                let [a, b, c, d, e, f, g] = p.map(|x| u32::from(u16::from_le(x)));
++                let i = j * 16;
++                lut.emit::<SCHED>(a | (b << 16), i, &mut emit);
++                lut.emit::<SCHED>((b >> 12) | (c << 4) | (d << 20), i + 4, &mut emit);
++                lut.emit::<SCHED>((d >> 8) | (e << 8) | (f << 24), i + 8, &mut emit);
++                lut.emit::<SCHED>((f >> 4) | (g << 12), i + 12, &mut emit);
++            }
++            return;
++        }
++    }
+@@ -147 +225 @@
+-pub(super) fn read<const W: usize>(src: &[u8; W], out: &mut Vector) {
++pub(super) fn read<const W: usize, const SCHED: u8>(src: &[u8; W], out: &mut Vector) {
+@@ -152 +230 @@
+-        keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        keys::<SCHED>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -154 +232 @@
+-        values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        values::<SCHED>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -215 +293 @@
+-fn compute<const CAP: usize>(
++pub(super) fn compute<const CAP: usize, const SK: u8, const SV: u8>(
+@@ -263 +341 @@
+-                keys(key, |j, x| {
++                keys::<SK>(key, |j, x| {
+@@ -272 +350 @@
+-                keys(key, |j, x| row[j] = x);
++                keys::<SK>(key, |j, x| row[j] = x);
+@@ -299 +377 @@
+-                values(val, |j, x| {
++                values::<SV>(val, |j, x| {
+@@ -306 +384 @@
+-                values(val, |j, x| row[j] = x);
++                values::<SV>(val, |j, x| row[j] = x);
+@@ -328 +406 @@
+-        compute::<1>(
++        compute::<1, { cfg!(test) as u8 }, { cfg!(test) as u8 }>(
+@@ -339 +417 @@
+-        compute::<BATCH>(
++        compute::<BATCH, { cfg!(test) as u8 }, { cfg!(test) as u8 }>(
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,2 +34,2 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
++// 0 is the existing implementation, 1 the four-way scheduling experiment,
++// 2 the current optimized implementation.
+@@ -41,22 +41 @@
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
++        fast::read::<W, 1>(src, out);
+@@ -64 +43 @@
+-        fast::read::<W>(src, out);
++        fast::read::<W, 0>(src, out);
+@@ -153,0 +133,9 @@
++    macro_rules! tuned {
++        ($k:expr,$v:expr) => {
++            if n == 1 {
++                fast::compute::<1, $k, $v>(cache, used, q, k, v, z, &mut trace)
++            } else {
++                fast::compute::<BATCH, $k, $v>(cache, used, q, k, v, z, &mut trace)
++            }
++        };
++    }
+@@ -161,0 +150,4 @@
++        31 => tuned!(1, 0),
++        32 => tuned!(0, 1),
++        33 => tuned!(1, 1),
++        34 => tuned!(2, 2),
+@@ -188,3 +180,3 @@
+-    let (ends, timed): (&[usize], bool) = match which {
+-        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
+-        b"stages" => (&[2047], true),
++    let (ends, ns, cases, reps): (&[usize], &[usize], &[usize], usize) = match which {
++        b"smoke" => (&[129], &[1, 3, BATCH], &[0, 1, 31, 32, 33, 34], 1),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 1, 31, 32, 33, 34], 6),
+@@ -193,3 +185 @@
+-    // Reserved input for the locked pair. Initialize rows before the
+-    // standalone decoder test and before every independent layer shape.
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
++    let (history, seed_q) = (0x127a_41d9, 0x7243_1212);
+@@ -201 +191 @@
+-        for n in [1, BATCH] {
++        for &n in ns {
+@@ -203,3 +193,3 @@
+-            for rep in 0..6 {
+-                for step in 0..2 {
+-                    let case = (step + rep) % 2;
++            for rep in 0..reps {
++                for step in 0..cases.len() {
++                    let case = cases[(step + rep) % cases.len()];
+@@ -214,5 +204 @@
+-                    if !timed {
+-                        trial::<0>(net, out, p)?
+-                    } else {
+-                        trial::<1>(net, out, p)?
+-                    }
++                    trial::<1>(net, out, p)?

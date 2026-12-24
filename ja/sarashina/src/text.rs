@@ -8,8 +8,13 @@ const HASHES: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/hashes.bin")
 #[cfg(all(target_os = "none", feature = "dev-fast"))]
 pub(crate) const TABLES: [&[u8]; 4] = [NAMES, OFFSETS, SCORES, HASHES];
 const SPACE: &str = "▁";
-pub const INPUT: usize = 4096;
+pub const INPUT: usize = if cfg!(feature = "kv-k8v7") {
+    16384
+} else {
+    4096
+};
 const BUFFER: usize = 3 * INPUT;
+const _: () = assert!(BUFFER <= u16::MAX as usize);
 
 fn name(id: usize) -> &'static [u8] {
     let start = u32at(OFFSETS, id * 4) as usize;
@@ -135,7 +140,7 @@ mod tests {
     use super::*;
     #[test]
     fn utf8_and_fallback_round_trip() {
-        let mut tok: Tokenizer = unsafe { core::mem::zeroed() };
+        let mut tok = unsafe { Box::<Tokenizer>::new_zeroed().assume_init() };
         let mut ids = [0; CTX];
         for s in ["日本語でテスト", "  東京 A\u{10ffff}  ", "🍣\t。"] {
             let n = tok.encode(s, &mut ids).unwrap();
@@ -146,6 +151,15 @@ mod tests {
             assert_eq!(out, s.as_bytes());
         }
         assert_eq!(tok.encode("▁", &mut ids), Err("prompt"));
+        #[cfg(feature = "kv-k8v7")]
+        {
+            let long = "猫。".repeat(1022);
+            assert!(long.len() > 4096);
+            assert_eq!(tok.encode(&long, &mut ids), Ok(2047));
+            assert_eq!(tok.encode(&(long + "猫。"), &mut ids), Err("context"));
+            assert_eq!(tok.encode(&" ".repeat(INPUT), &mut ids), Err("context"));
+            assert_eq!(tok.encode(&" ".repeat(INPUT + 1), &mut ids), Err("prompt"));
+        }
         // U+10FFFF falls back to four byte IDs. A chat turn reserves
         // three more IDs. Exercise both sides of the configured limit.
         let prefix = "\u{10ffff}".repeat((CTX - 3) / 4);

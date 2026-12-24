@@ -1,0 +1,267 @@
+script 9b5349beef026f3eb545a6b5d9b37b6722bc7455e5b95e2e0613d0b5de6bfd66 patch 969ce71bceab03167afc15261207781620f1d69157978bcb7573518e534a6d29
+features attn-2 attn-4 attn-clock collect collect-words dev dev-fast direct dual-lut dual-q4 eager gate-2 gate-4 gate-clock gqa kv-fast kv-k8v7 kv-vfp pack-lanes pair-q4 pitch prefix-cache prepack qpu quad-q4 row-index scale-ahead scale-banks scale-cache scale-lut scale-words sd-4 sd-8 tmu-ahead unpack-4 usb verify-arm verify-pld workers-12
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustc 1.95.0-nightly (7057231bd 2026-02-11)
+33ff76d1d18ca7bf3fe96ee67234845fefe410736955080dcd4c492201713870 accel.rs
+3b45507fc1b69f5f6a747d2c6be5820527f1711165d009e353fa67755ec33460 card.rs
+583fcf78328e2915bb5699cc26eb6b9a7ab2c503b1b2996b0a275164b7f1876b collect.rs
+5aac516b833b6e4e941f32b922c58f634b7729cae83fdf30f1def2ac9525905b console.rs
+9a83cca154bd6e2d95b92c4219d556febb6f4c7b00c051b8f590a11575a15a01 dev.rs
+9d37b322e4969ab1d3d0f41d232c4fa98e218c8f75f343cfcc4c9676d60c7228 direct.rs
+9b1e2161ecbe5fd49493a2829bbcc414a537dd3cb6bf6509da0671d707325f67 embed_index.rs
+25d7efbf658f80ad7adbf6f6e88ed274c74778bbd522a2a7ee4e697902a142a3 journal.rs
+5b2835bdaa5bd69e6cfffee980725f7fc778195d808048f78af2500935f67186 kv_eval.rs
+bd1464a339f32f867318aecfaebe6c412907ab7a41fc30e6f1d49f2ac594d838 kv_fast.rs
+df5c2235f4a2b22ceac43c445da8cc2a9ac78927ce6e484d58ee8c456856e372 kv_fast_bench.rs
+041dcfc6adeb0f7c8393029713e2216a6d0f43d0918595eac451b1b4ba446c21 kv_format.rs
+6db5c3e9c245fad788b8ec33a48d3b510026e59f1a1e4031b2243476869e5e8c kv_probe.rs
+57e351f35be3166c875beccebace581171e5c39236d34fcd6fa14065f81bd84f kv_vfp.rs
+cd50a60b893c392c6fcc921afaccd42837ba61c210722b1016f43ebcc24910ed lib.rs
+4d085e64e9946b352c2862691a3792025edd42d9ce6911835526cad845f5c3c7 matmul.rs
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444 net.rs
+d2b5737e4117447f6faf5892c16542df011638c9d2a69727108c675bd882b1c4 prefix.rs
+b3d28cfd8f3d6152c2ed01326c65e1d509b0a7218ec3c5c7591b0a0b682e12e7 prepack.rs
+40831c4655fdc8ae45e4f228ebd9c23e81a033f1d5bcd05efac6795fa47f5ff5 rans_pair.rs
+b26d5d213922ab33d9249a6609b71fdb2e59135d7794cb47c4911d0d2f91f320 rans_probe.rs
+291105ba9cc1388cc1874f73129ea62f85ddfef951894633ad29742f10a0ce53 record.rs
+b187b1c4f62757b17810b5ef2fac0808c263f69093e29b190cab9c353ef5f98b scale_cache.rs
+e3a94aa7205d3e4eb2d37d6dd5ec13b2ae6fa63244e011d29ceca94aca8b4cec scales.rs
+f0accfa009e5cd6c525f4ee519d7d5518248d1727e9adfb45b72cacd1c175816 sd_extent.rs
+cfece9f429f9655b3c472402451b07d61bbb13e23df301664bc7ba4adb9496f1 sfm.rs
+38c6148d65a0895b28ee36a46d468127c4faa49fd83f3bccc5309c4928f44e10 stride.rs
+debafa0a62f3cc0f2516d9a585d490b153ceba6e16c506e34137f9c0bec7276b text.rs
+7357ca4cf4065e4921371af6a1c1b755134676ef174292009ceb3771ab0b4577 uart.rs
+03720885efbc6c14b0927250db2c9cc47402cc389c3f877fa23c597a4142a315 usb.rs
+original cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444
+
+running 39 tests
+test collect::tests::all_model_projections ... ok
+test collect::tests::finite_and_ordered ... ok
+test collect::tests::require_full_row_stripes ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test net::kv_eval::tests::check_mask_grouping_and_incremental_append ... ok
+test net::kv_eval::tests::device_rows_match_evaluator_at_context_end_and_after_restart ... ok
+test net::kv_eval::tests::fast_kv_all_codes_and_bf16_peaks ... ok
+test net::kv_eval::tests::fast_kv_every_batch_and_edited_prefix ... ok
+test net::kv_eval::tests::last_slot_is_live_for_all_formats ... ok
+test net::kv_eval::tests::roundtrip_against_independent_scalar ... ok
+test net::tests::every_history_element_round_trips ... ok
+test net::tests::exp_relative_error ... ok
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test net::tests::last_position_and_restart ... ok
+test net::tests::layout_is_complete ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test prefix::tests::prefix_protocol ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test sfm::cache::tests::both_banks_preserve_embedding_row ... ok
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::embed_index::tests::all_embedding_rows ... ignored
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::pack::tests::original_archive_all_banks ... ignored
+test sfm::pack::worker_partitions ... ok
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+
+test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+warning: constant `TIMES` is never used
+  --> src/net.rs:18:7
+   |
+18 | const TIMES: usize = if cfg!(feature = "attn-4") { 4 } else { 2 };
+   |       ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: type alias `History` is never used
+  --> src/net.rs:28:6
+   |
+28 | type History = [[[u16; HEAD]; GROUPS]; CTX];
+   |      ^^^^^^^
+
+warning: function `history` is never used
+  --> src/net.rs:34:4
+   |
+34 | fn history(data: &History, t: usize, h: usize) -> &[u16; HEAD] {
+   |    ^^^^^^^
+
+warning: function `append_at` is never used
+  --> src/net.rs:47:4
+   |
+47 | fn append_at(data: &mut History, pos: usize, src: &[f32]) {
+   |    ^^^^^^^^^
+
+warning: struct `Cache` is never constructed
+  --> src/net.rs:92:8
+   |
+92 | struct Cache {
+   |        ^^^^^
+
+warning: methods `attention`, `attend`, and `attend_pair` are never used
+   --> src/net.rs:261:8
+    |
+260 | impl Cache {
+    | ---------- methods in this implementation
+261 |     fn attention(&mut self, used: usize, q: &mut [f32], k: &mut [f32], v: &[f32], z: &mut [f32]) {
+    |        ^^^^^^^^^
+...
+275 |     fn attend(&mut self, pos: usize, q: &mut [f32], k: &mut [f32], v: &[f32], out: &mut [f32]) {
+    |        ^^^^^^
+...
+322 |     fn attend_pair(&self, pos: usize, q: &[f32], out: &mut [f32]) {
+    |        ^^^^^^^^^^^
+
+warning: struct `Layer` is never constructed
+   --> src/kv_eval.rs:137:19
+    |
+137 | pub(super) struct Layer<'a> {
+    |                   ^^^^^
+
+warning: methods `attention` and `compute` are never used
+   --> src/kv_eval.rs:151:19
+    |
+144 | impl Layer<'_> {
+    | -------------- methods in this implementation
+...
+151 |     pub(super) fn attention(
+    |                   ^^^^^^^^^
+...
+175 |     fn compute(
+    |        ^^^^^^^
+
+warning: 8 warnings emitted
+
+ARM original vdiv.f32 static=32
+ARM original vmul.f32 static=313
+ARM original vdiv.f64 static=2
+ARM original vfma.f32 static=0
+ARM original asm bytes=13652504
+patching file 'ja/sarashina/src/net.rs'
+candidate a2a0a13f3636f85e6faf7e1af5a5312e3da84fb301434a138d700ee3c29e057c
+
+running 39 tests
+test collect::tests::all_model_projections ... ok
+test collect::tests::finite_and_ordered ... ok
+test collect::tests::require_full_row_stripes ... ok
+test matmul::tests::exact_product_and_tail ... ok
+test net::kv_eval::tests::check_mask_grouping_and_incremental_append ... ok
+test net::kv_eval::tests::device_rows_match_evaluator_at_context_end_and_after_restart ... ok
+test net::kv_eval::tests::fast_kv_all_codes_and_bf16_peaks ... ok
+test net::kv_eval::tests::fast_kv_every_batch_and_edited_prefix ... ok
+test net::kv_eval::tests::last_slot_is_live_for_all_formats ... ok
+test net::kv_eval::tests::roundtrip_against_independent_scalar ... ok
+test net::tests::every_history_element_round_trips ... ok
+test net::tests::exp_relative_error ... ok
+test net::tests::grouped_attention_preserves_both_queries ... ok
+test net::tests::last_position_and_restart ... ok
+test net::tests::layout_is_complete ... ok
+test net::tests::parallel_gate_preserves_rounding ... ok
+test prefix::tests::only_the_previous_input_of_the_same_session_and_mode ... ok
+test prefix::tests::prefix_protocol ... ok
+test sd_extent::tests::never_expand_on_invalid_tail_or_disagreeing_fats ... ok
+test sd_extent::tests::stop_at_first_gap_or_requested_byte_limit ... ok
+test sfm::cache::tests::both_banks_preserve_embedding_row ... ok
+test sfm::cache::tests::complete_disjoint_ranges ... ok
+test sfm::cache::tests::other_decoder_role_prevents_stale_reuse ... ok
+test sfm::embed_index::tests::all_embedding_rows ... ignored
+test sfm::embed_index::tests::raw_offsets_and_last_row ... ok
+test sfm::pack::scale_pack_exact_and_invalid ... ok
+test sfm::pack::tests::code_pairs_and_invalid_symbols ... ok
+test sfm::pack::tests::fused_lanes_match_reference_and_check_every_nibble ... ok
+test sfm::pack::tests::groups_of_four_preserve_order_and_padding ... ok
+test sfm::pack::tests::original_archive_all_banks ... ignored
+test sfm::pack::worker_partitions ... ok
+test sfm::scales::tests::all_bfloat_values ... ok
+test sfm::scales::tests::grouped_loads_and_unaligned_fallback ... ok
+test sfm::tests::bf16_ties_to_even ... ok
+test sfm::tests::crc ... ok
+test sfm::tests::crc_splits_and_alignment ... ok
+test sfm::tests::pitched_raw_and_rans_leave_gaps_untouched ... ok
+test sfm::tests::rans_raw_and_full_freq ... ok
+test text::tests::utf8_and_fallback_round_trip ... ok
+
+test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+warning: constant `TIMES` is never used
+  --> src/net.rs:18:7
+   |
+18 | const TIMES: usize = if cfg!(feature = "attn-4") { 4 } else { 2 };
+   |       ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: type alias `History` is never used
+  --> src/net.rs:28:6
+   |
+28 | type History = [[[u16; HEAD]; GROUPS]; CTX];
+   |      ^^^^^^^
+
+warning: function `history` is never used
+  --> src/net.rs:34:4
+   |
+34 | fn history(data: &History, t: usize, h: usize) -> &[u16; HEAD] {
+   |    ^^^^^^^
+
+warning: function `append_at` is never used
+  --> src/net.rs:47:4
+   |
+47 | fn append_at(data: &mut History, pos: usize, src: &[f32]) {
+   |    ^^^^^^^^^
+
+warning: struct `Cache` is never constructed
+  --> src/net.rs:92:8
+   |
+92 | struct Cache {
+   |        ^^^^^
+
+warning: methods `attention`, `attend`, and `attend_pair` are never used
+   --> src/net.rs:264:8
+    |
+263 | impl Cache {
+    | ---------- methods in this implementation
+264 |     fn attention(&mut self, used: usize, q: &mut [f32], k: &mut [f32], v: &[f32], z: &mut [f32]) {
+    |        ^^^^^^^^^
+...
+278 |     fn attend(&mut self, pos: usize, q: &mut [f32], k: &mut [f32], v: &[f32], out: &mut [f32]) {
+    |        ^^^^^^
+...
+325 |     fn attend_pair(&self, pos: usize, q: &[f32], out: &mut [f32]) {
+    |        ^^^^^^^^^^^
+
+warning: struct `Layer` is never constructed
+   --> src/kv_eval.rs:137:19
+    |
+137 | pub(super) struct Layer<'a> {
+    |                   ^^^^^
+
+warning: methods `attention` and `compute` are never used
+   --> src/kv_eval.rs:151:19
+    |
+144 | impl Layer<'_> {
+    | -------------- methods in this implementation
+...
+151 |     pub(super) fn attention(
+    |                   ^^^^^^^^^
+...
+175 |     fn compute(
+    |        ^^^^^^^
+
+warning: 8 warnings emitted
+
+ARM candidate vdiv.f32 static=24
+ARM candidate vmul.f32 static=321
+ARM candidate vdiv.f64 static=2
+ARM candidate vfma.f32 static=0
+ARM candidate asm bytes=13652504

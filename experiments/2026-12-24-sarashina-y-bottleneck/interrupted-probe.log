@@ -1,0 +1,722 @@
+=== RUN   TestDevKVProbe
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=60b6182a model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVCAL pairs=8192 us=2057
+KVPROBE n=1 end=16 rep=0 mode=0 us=2062 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1383517620
+KVPROBE n=1 end=16 rep=0 mode=1 us=2218 put=890 zero=227 poll=64 qk=358 sm=214 pv=403 kget=0 vget=0 crc=1383517620
+KVPROBE n=1 end=16 rep=0 mode=2 us=2304 put=881 zero=183 poll=70 qk=399 sm=210 pv=533 kget=46 vget=117 crc=1383517620
+KVPROBE n=1 end=16 rep=1 mode=1 us=944 put=259 zero=136 poll=9 qk=217 sm=102 pv=219 kget=0 vget=0 crc=1383517620
+KVPROBE n=1 end=16 rep=1 mode=2 us=940 put=238 zero=131 poll=10 qk=215 sm=103 pv=242 kget=12 vget=16 crc=1383517620
+KVPROBE n=1 end=16 rep=1 mode=0 us=897 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1383517620
+KVPROBE n=1 end=16 rep=2 mode=2 us=1007 put=226 zero=133 poll=9 qk=248 sm=118 pv=272 kget=15 vget=15 crc=1383517620
+KVPROBE n=1 end=16 rep=2 mode=0 us=932 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1383517620
+KVPROBE n=1 end=16 rep=2 mode=1 us=922 put=235 zero=135 poll=9 qk=216 sm=105 pv=219 kget=0 vget=0 crc=1383517620
+KVPROBE n=16 end=16 rep=0 mode=0 us=7296 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2914959505
+KVPROBE n=16 end=16 rep=0 mode=1 us=7334 put=3670 zero=179 poll=11 qk=1293 sm=906 pv=1273 kget=0 vget=0 crc=2914959505
+KVPROBE n=16 end=16 rep=0 mode=2 us=7375 put=3609 zero=193 poll=9 qk=1366 sm=868 pv=1329 kget=12 vget=15 crc=2914959505
+KVPROBE n=16 end=16 rep=1 mode=1 us=7308 put=3655 zero=179 poll=9 qk=1268 sm=892 pv=1304 kget=0 vget=0 crc=2914959505
+KVPROBE n=16 end=16 rep=1 mode=2 us=7320 put=3563 zero=192 poll=10 qk=1339 sm=898 pv=1317 kget=13 vget=16 crc=2914959505
+KVPROBE n=16 end=16 rep=1 mode=0 us=7253 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2914959505
+KVPROBE n=16 end=16 rep=2 mode=2 us=7385 put=3623 zero=193 poll=9 qk=1337 sm=880 pv=1342 kget=14 vget=13 crc=2914959505
+KVPROBE n=16 end=16 rep=2 mode=0 us=7249 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2914959505
+KVPROBE n=16 end=16 rep=2 mode=1 us=7267 put=3693 zero=178 poll=9 qk=1260 sm=865 pv=1260 kget=0 vget=0 crc=2914959505
+KVPROBE n=1 end=64 rep=0 mode=0 us=2481 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3315126617
+KVPROBE n=1 end=64 rep=0 mode=1 us=2464 put=227 zero=141 poll=9 qk=842 sm=386 pv=857 kget=0 vget=0 crc=3315126617
+KVPROBE n=1 end=64 rep=0 mode=2 us=2616 put=235 zero=134 poll=8 qk=867 sm=395 pv=976 kget=51 vget=50 crc=3315126617
+KVPROBE n=1 end=64 rep=1 mode=1 us=2483 put=229 zero=138 poll=9 qk=849 sm=387 pv=869 kget=0 vget=0 crc=3315126617
+KVPROBE n=1 end=64 rep=1 mode=2 us=2627 put=236 zero=136 poll=9 qk=866 sm=399 pv=980 kget=52 vget=48 crc=3315126617
+KVPROBE n=1 end=64 rep=1 mode=0 us=2409 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3315126617
+KVPROBE n=1 end=64 rep=2 mode=2 us=2606 put=234 zero=134 poll=9 qk=866 sm=390 pv=973 kget=53 vget=56 crc=3315126617
+KVPROBE n=1 end=64 rep=2 mode=0 us=2400 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3315126617
+KVPROBE n=1 end=64 rep=2 mode=1 us=2481 put=227 zero=137 poll=9 qk=846 sm=382 pv=878 kget=0 vget=0 crc=3315126617
+KVPROBE n=16 end=64 rep=0 mode=0 us=25772 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2404350362
+KVPROBE n=16 end=64 rep=0 mode=1 us=25465 put=3584 zero=182 poll=10 qk=7938 sm=5502 pv=8248 kget=0 vget=0 crc=2404350362
+KVPROBE n=16 end=64 rep=0 mode=2 us=25948 put=3509 zero=194 poll=9 qk=8425 sm=5506 pv=8303 kget=51 vget=51 crc=2404350362
+KVPROBE n=16 end=64 rep=1 mode=1 us=25508 put=3583 zero=180 poll=11 qk=8016 sm=5472 pv=8244 kget=0 vget=0 crc=2404350362
+KVPROBE n=16 end=64 rep=1 mode=2 us=25917 put=3512 zero=192 poll=12 qk=8472 sm=5474 pv=8255 kget=48 vget=49 crc=2404350362
+KVPROBE n=16 end=64 rep=1 mode=0 us=25914 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2404350362
+KVPROBE n=16 end=64 rep=2 mode=2 us=25984 put=3584 zero=202 poll=9 qk=8499 sm=5346 pv=8342 kget=50 vget=49 crc=2404350362
+KVPROBE n=16 end=64 rep=2 mode=0 us=27232 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2404350362
+KVPROBE n=16 end=64 rep=2 mode=1 us=26785 put=3859 zero=197 poll=20 qk=8501 sm=5794 pv=8410 kget=0 vget=0 crc=2404350362
+KVPROBE n=1 end=128 rep=0 mode=0 us=4529 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=578989536
+KVPROBE n=1 end=128 rep=0 mode=1 us=4574 put=238 zero=144 poll=9 qk=1686 sm=767 pv=1727 kget=0 vget=0 crc=578989536
+KVPROBE n=1 end=128 rep=0 mode=2 us=4739 put=236 zero=136 poll=11 qk=1685 sm=778 pv=1892 kget=89 vget=98 crc=578989536
+KVPROBE n=1 end=128 rep=1 mode=1 us=4530 put=257 zero=142 poll=8 qk=1672 sm=753 pv=1697 kget=0 vget=0 crc=578989536
+KVPROBE n=1 end=128 rep=1 mode=2 us=4757 put=238 zero=136 poll=9 qk=1714 sm=767 pv=1892 kget=101 vget=102 crc=578989536
+KVPROBE n=1 end=128 rep=1 mode=0 us=4599 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=578989536
+KVPROBE n=1 end=128 rep=2 mode=2 us=4740 put=233 zero=136 poll=9 qk=1690 sm=755 pv=1915 kget=101 vget=100 crc=578989536
+KVPROBE n=1 end=128 rep=2 mode=0 us=4479 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=578989536
+KVPROBE n=1 end=128 rep=2 mode=1 us=4512 put=238 zero=143 poll=8 qk=1666 sm=754 pv=1701 kget=0 vget=0 crc=578989536
+KVPROBE n=16 end=128 rep=0 mode=0 us=50421 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=968969066
+KVPROBE n=16 end=128 rep=0 mode=1 us=49750 put=3622 zero=186 poll=12 qk=17032 sm=11763 pv=17132 kget=0 vget=0 crc=968969066
+KVPROBE n=16 end=128 rep=0 mode=2 us=51093 put=3595 zero=193 poll=11 qk=17792 sm=11314 pv=18186 kget=96 vget=106 crc=968969066
+KVPROBE n=16 end=128 rep=1 mode=1 us=49691 put=3606 zero=188 poll=12 qk=16921 sm=11381 pv=17581 kget=0 vget=0 crc=968969066
+KVPROBE n=16 end=128 rep=1 mode=2 us=50925 put=3554 zero=194 poll=11 qk=18165 sm=11383 pv=17617 kget=94 vget=98 crc=968969066
+KVPROBE n=16 end=128 rep=1 mode=0 us=50500 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=968969066
+KVPROBE n=16 end=128 rep=2 mode=2 us=51322 put=3587 zero=193 poll=11 qk=18074 sm=11829 pv=17626 kget=100 vget=103 crc=968969066
+KVPROBE n=16 end=128 rep=2 mode=0 us=50747 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=968969066
+KVPROBE n=16 end=128 rep=2 mode=1 us=49863 put=3611 zero=187 poll=15 qk=16941 sm=11516 pv=17590 kget=0 vget=0 crc=968969066
+KVPROBE n=1 end=192 rep=0 mode=0 us=6522 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2149219114
+KVPROBE n=1 end=192 rep=0 mode=1 us=6726 put=275 zero=175 poll=9 qk=2557 sm=1136 pv=2572 kget=0 vget=0 crc=2149219114
+KVPROBE n=1 end=192 rep=0 mode=2 us=6899 put=234 zero=140 poll=9 qk=2523 sm=1133 pv=2860 kget=150 vget=150 crc=2149219114
+KVPROBE n=1 end=192 rep=1 mode=1 us=6765 put=229 zero=154 poll=11 qk=2600 sm=1167 pv=2602 kget=0 vget=0 crc=2149219114
+KVPROBE n=1 end=192 rep=1 mode=2 us=6910 put=230 zero=138 poll=9 qk=2554 sm=1143 pv=2835 kget=156 vget=151 crc=2149219114
+KVPROBE n=1 end=192 rep=1 mode=0 us=6634 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2149219114
+KVPROBE n=1 end=192 rep=2 mode=2 us=6873 put=227 zero=138 poll=6 qk=2550 sm=1124 pv=2828 kget=148 vget=145 crc=2149219114
+KVPROBE n=1 end=192 rep=2 mode=0 us=6485 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2149219114
+KVPROBE n=1 end=192 rep=2 mode=1 us=6805 put=236 zero=148 poll=10 qk=2568 sm=1170 pv=2671 kget=0 vget=0 crc=2149219114
+KVPROBE n=16 end=192 rep=0 mode=0 us=76945 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1179987179
+KVPROBE n=16 end=192 rep=0 mode=1 us=74591 put=3667 zero=193 poll=15 qk=26414 sm=17807 pv=26492 kget=0 vget=0 crc=1179987179
+KVPROBE n=16 end=192 rep=0 mode=2 us=76007 put=3578 zero=196 poll=15 qk=27500 sm=17594 pv=27122 kget=144 vget=145 crc=1179987179
+KVPROBE n=16 end=192 rep=1 mode=1 us=74274 put=3591 zero=193 poll=14 qk=26433 sm=17560 pv=26480 kget=0 vget=0 crc=1179987179
+KVPROBE n=16 end=192 rep=1 mode=2 us=75878 put=3587 zero=195 poll=9 qk=27408 sm=17460 pv=27216 kget=144 vget=158 crc=1179987179
+KVPROBE n=16 end=192 rep=1 mode=0 us=83011 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1179987179
+KVPROBE n=16 end=192 rep=2 mode=2 us=76466 put=3518 zero=194 poll=15 qk=27347 sm=17543 pv=27847 kget=138 vget=159 crc=1179987179
+KVPROBE n=16 end=192 rep=2 mode=0 us=75366 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1179987179
+KVPROBE n=16 end=192 rep=2 mode=1 us=74611 put=3617 zero=194 poll=14 qk=26254 sm=17985 pv=26544 kget=0 vget=0 crc=1179987179
+KVPROBE n=1 end=256 rep=0 mode=0 us=8821 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2075968295
+KVPROBE n=1 end=256 rep=0 mode=1 us=8749 put=243 zero=152 poll=9 qk=3362 sm=1511 pv=3468 kget=0 vget=0 crc=2075968295
+KVPROBE n=1 end=256 rep=0 mode=2 us=9133 put=255 zero=145 poll=10 qk=3403 sm=1517 pv=3801 kget=200 vget=200 crc=2075968295
+KVPROBE n=1 end=256 rep=1 mode=1 us=8760 put=232 zero=151 poll=10 qk=3379 sm=1530 pv=3456 kget=0 vget=0 crc=2075968295
+KVPROBE n=1 end=256 rep=1 mode=2 us=9085 put=237 zero=139 poll=9 qk=3400 sm=1496 pv=3804 kget=202 vget=196 crc=2075968295
+KVPROBE n=1 end=256 rep=1 mode=0 us=8537 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2075968295
+KVPROBE n=1 end=256 rep=2 mode=2 us=9085 put=236 zero=141 poll=8 qk=3390 sm=1526 pv=3784 kget=199 vget=197 crc=2075968295
+KVPROBE n=1 end=256 rep=2 mode=0 us=8623 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2075968295
+KVPROBE n=1 end=256 rep=2 mode=1 us=8700 put=271 zero=153 poll=9 qk=3362 sm=1515 pv=3388 kget=0 vget=0 crc=2075968295
+KVPROBE n=16 end=256 rep=0 mode=0 us=100465 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3284637778
+KVPROBE n=16 end=256 rep=0 mode=1 us=98551 put=3632 zero=195 poll=15 qk=35518 sm=23676 pv=35512 kget=0 vget=0 crc=3284637778
+KVPROBE n=16 end=256 rep=0 mode=2 us=100728 put=3546 zero=206 poll=15 qk=36735 sm=23650 pv=36572 kget=188 vget=197 crc=3284637778
+KVPROBE n=16 end=256 rep=1 mode=1 us=99138 put=3658 zero=196 poll=15 qk=35597 sm=23509 pv=36161 kget=0 vget=0 crc=3284637778
+KVPROBE n=16 end=256 rep=1 mode=2 us=101314 put=3610 zero=196 poll=12 qk=37053 sm=23569 pv=36863 kget=201 vget=204 crc=3284637778
+KVPROBE n=16 end=256 rep=1 mode=0 us=100359 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3284637778
+KVPROBE n=16 end=256 rep=2 mode=2 us=101553 put=3614 zero=194 poll=10 qk=37036 sm=23832 pv=36866 kget=197 vget=216 crc=3284637778
+KVPROBE n=16 end=256 rep=2 mode=0 us=100350 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3284637778
+KVPROBE n=16 end=256 rep=2 mode=1 us=99258 put=3654 zero=195 poll=18 qk=35744 sm=23748 pv=35893 kget=0 vget=0 crc=3284637778
+KVPROBE n=1 end=512 rep=0 mode=0 us=16914 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2440615335
+KVPROBE n=1 end=512 rep=0 mode=1 us=17195 put=250 zero=178 poll=13 qk=6775 sm=3059 pv=6918 kget=0 vget=0 crc=2440615335
+KVPROBE n=1 end=512 rep=0 mode=2 us=17928 put=243 zero=182 poll=11 qk=6832 sm=3002 pv=7657 kget=389 vget=396 crc=2440615335
+KVPROBE n=1 end=512 rep=1 mode=1 us=17054 put=231 zero=160 poll=13 qk=6760 sm=3035 pv=6852 kget=0 vget=0 crc=2440615335
+KVPROBE n=1 end=512 rep=1 mode=2 us=17893 put=243 zero=151 poll=11 qk=6759 sm=3040 pv=7689 kget=378 vget=389 crc=2440615335
+KVPROBE n=1 end=512 rep=1 mode=0 us=16722 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2440615335
+KVPROBE n=1 end=512 rep=2 mode=2 us=18251 put=231 zero=152 poll=12 qk=6951 sm=3108 pv=7795 kget=402 vget=403 crc=2440615335
+KVPROBE n=1 end=512 rep=2 mode=0 us=16961 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2440615335
+KVPROBE n=1 end=512 rep=2 mode=1 us=17259 put=242 zero=161 poll=16 qk=6813 sm=3068 pv=6957 kget=0 vget=0 crc=2440615335
+KVPROBE n=16 end=512 rep=0 mode=0 us=199634 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1349619121
+KVPROBE n=16 end=512 rep=0 mode=1 us=197136 put=3644 zero=204 poll=16 qk=71994 sm=48308 pv=72968 kget=0 vget=0 crc=1349619121
+KVPROBE n=16 end=512 rep=0 mode=2 us=201512 put=3657 zero=202 poll=16 qk=75102 sm=47978 pv=74555 kget=380 vget=417 crc=1349619121
+KVPROBE n=16 end=512 rep=1 mode=1 us=196719 put=3690 zero=204 poll=17 qk=71818 sm=48161 pv=72826 kget=0 vget=0 crc=1349619121
+KVPROBE n=16 end=512 rep=1 mode=2 us=200819 put=3605 zero=200 poll=16 qk=74663 sm=47761 pv=74573 kget=419 vget=402 crc=1349619121
+KVPROBE n=16 end=512 rep=1 mode=0 us=200641 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1349619121
+KVPROBE n=16 end=512 rep=2 mode=2 us=202894 put=3678 zero=218 poll=37 qk=75742 sm=48051 pv=75166 kget=424 vget=413 crc=1349619121
+KVPROBE n=16 end=512 rep=2 mode=0 us=200351 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1349619121
+KVPROBE n=16 end=512 rep=2 mode=1 us=197690 put=3627 zero=206 poll=18 qk=72489 sm=48169 pv=73173 kget=0 vget=0 crc=1349619121
+KVPROBE n=1 end=1024 rep=0 mode=0 us=33557 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1102807971
+KVPROBE n=1 end=1024 rep=0 mode=1 us=34208 put=238 zero=167 poll=13 qk=13754 sm=6106 pv=13928 kget=0 vget=0 crc=1102807971
+KVPROBE n=1 end=1024 rep=0 mode=2 us=35556 put=237 zero=168 poll=10 qk=13749 sm=6028 pv=15363 kget=798 vget=791 crc=1102807971
+KVPROBE n=1 end=1024 rep=1 mode=1 us=33967 put=234 zero=167 poll=14 qk=13666 sm=6075 pv=13809 kget=0 vget=0 crc=1102807971
+KVPROBE n=1 end=1024 rep=1 mode=2 us=35525 put=236 zero=167 poll=12 qk=13671 sm=6107 pv=15330 kget=835 vget=804 crc=1102807971
+KVPROBE n=1 end=1024 rep=1 mode=0 us=33562 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1102807971
+KVPROBE n=1 end=1024 rep=2 mode=2 us=35461 put=244 zero=165 poll=13 qk=13676 sm=6037 pv=15325 kget=804 vget=797 crc=1102807971
+KVPROBE n=1 end=1024 rep=2 mode=0 us=33469 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=1102807971
+KVPROBE n=1 end=1024 rep=2 mode=1 us=33911 put=235 zero=171 poll=10 qk=13700 sm=6136 pv=13655 kget=0 vget=0 crc=1102807971
+KVPROBE n=16 end=1024 rep=0 mode=0 us=404230 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2047607267
+KVPROBE n=16 end=1024 rep=0 mode=1 us=393912 put=3604 zero=235 poll=22 qk=145660 sm=97111 pv=147275 kget=0 vget=0 crc=2047607267
+KVPROBE n=16 end=1024 rep=0 mode=2 us=403497 put=3566 zero=216 poll=24 qk=152162 sm=96673 pv=150853 kget=811 vget=847 crc=2047607267
+KVPROBE n=16 end=1024 rep=1 mode=1 us=539997 put=3823 zero=208 poll=41 qk=175044 sm=101267 pv=259610 kget=0 vget=0 crc=2047607267
+KVPROBE n=16 end=1024 rep=1 mode=2 us=506350 put=4153 zero=243 poll=280 qk=176765 sm=116508 pv=208397 kget=1079 vget=1245 crc=2047607267
+KVPROBE n=16 end=1024 rep=1 mode=0 us=409598 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2047607267
+KVPROBE n=16 end=1024 rep=2 mode=2 us=449367 put=3688 zero=198 poll=81 qk=166387 sm=107178 pv=171832 kget=900 vget=1050 crc=2047607267
+KVPROBE n=16 end=1024 rep=2 mode=0 us=555455 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2047607267
+KVPROBE n=16 end=1024 rep=2 mode=1 us=573164 put=4240 zero=224 poll=169 qk=196287 sm=141795 pv=230440 kget=0 vget=0 crc=2047607267
+KVPROBE n=1 end=1536 rep=0 mode=0 us=84537 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4124565596
+KVPROBE n=1 end=1536 rep=0 mode=1 us=97095 put=1021 zero=453 poll=95 qk=32353 sm=14795 pv=48370 kget=0 vget=0 crc=4124565596
+KVPROBE n=1 end=1536 rep=0 mode=2 us=85341 put=740 zero=379 poll=74 qk=32736 sm=13782 pv=37624 kget=1815 vget=2481 crc=4124565596
+KVPROBE n=1 end=1536 rep=1 mode=1 us=78232 put=497 zero=315 poll=168 qk=30281 sm=12275 pv=34690 kget=0 vget=0 crc=4124565596
+KVPROBE n=1 end=1536 rep=1 mode=2 us=80752 put=548 zero=180 poll=72 qk=32694 sm=13976 pv=33278 kget=1874 vget=1893 crc=4124565596
+KVPROBE n=1 end=1536 rep=1 mode=0 us=67852 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4124565596
+KVPROBE n=1 end=1536 rep=2 mode=2 us=95013 put=589 zero=342 poll=91 qk=39903 sm=17942 pv=36143 kget=2859 vget=2210 crc=4124565596
+KVPROBE n=1 end=1536 rep=2 mode=0 us=129706 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4124565596
+KVPROBE n=1 end=1536 rep=2 mode=1 us=106555 put=891 zero=1813 poll=93 qk=49173 sm=14743 pv=39835 kget=0 vget=0 crc=4124565596
+KVPROBE n=16 end=1536 rep=0 mode=0 us=677144 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3287650357
+KVPROBE n=16 end=1536 rep=0 mode=1 us=598229 put=3773 zero=210 poll=48 qk=224750 sm=146832 pv=222613 kget=0 vget=0 crc=3287650357
+KVPROBE n=16 end=1536 rep=0 mode=2 us=694179 put=3699 zero=210 poll=59 qk=252948 sm=159600 pv=277660 kget=1392 vget=1573 crc=3287650357
+KVPROBE n=16 end=1536 rep=1 mode=1 us=700446 put=6082 zero=367 poll=77 qk=260912 sm=181896 pv=251109 kget=0 vget=0 crc=3287650357
+KVPROBE n=16 end=1536 rep=1 mode=2 us=606309 put=3588 zero=211 poll=46 qk=229753 sm=145620 pv=227089 kget=1258 vget=1330 crc=3287650357
+KVPROBE n=16 end=1536 rep=1 mode=0 us=597042 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3287650357
+KVPROBE n=16 end=1536 rep=2 mode=2 us=603132 put=3688 zero=204 poll=38 qk=228062 sm=145044 pv=226094 kget=1223 vget=1271 crc=3287650357
+KVPROBE n=16 end=1536 rep=2 mode=0 us=596877 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=3287650357
+KVPROBE n=16 end=1536 rep=2 mode=1 us=590280 put=3663 zero=210 poll=23 qk=218534 sm=145868 pv=221977 kget=0 vget=0 crc=3287650357
+KVPROBE n=1 end=2047 rep=0 mode=0 us=68445 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2888698475
+KVPROBE n=1 end=2047 rep=0 mode=1 us=70466 put=246 zero=174 poll=32 qk=28418 sm=12407 pv=29186 kget=0 vget=0 crc=2888698475
+KVPROBE n=1 end=2047 rep=0 mode=2 us=72420 put=246 zero=173 poll=24 qk=28399 sm=12512 pv=31064 kget=1704 vget=1651 crc=2888698475
+KVPROBE n=1 end=2047 rep=1 mode=1 us=67569 put=245 zero=171 poll=19 qk=26971 sm=12129 pv=28032 kget=0 vget=0 crc=2888698475
+KVPROBE n=1 end=2047 rep=1 mode=2 us=70914 put=239 zero=168 poll=17 qk=27730 sm=12404 pv=30354 kget=1644 vget=1626 crc=2888698475
+KVPROBE n=1 end=2047 rep=1 mode=0 us=66859 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2888698475
+KVPROBE n=1 end=2047 rep=2 mode=2 us=70740 put=237 zero=165 poll=18 qk=27313 sm=12154 pv=30851 kget=1586 vget=1645 crc=2888698475
+KVPROBE n=1 end=2047 rep=2 mode=0 us=67132 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=2888698475
+KVPROBE n=1 end=2047 rep=2 mode=1 us=67603 put=245 zero=168 poll=18 qk=27438 sm=12421 pv=27309 kget=0 vget=0 crc=2888698475
+KVPROBE n=16 end=2047 rep=0 mode=0 us=831542 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4162907108
+KVPROBE n=16 end=2047 rep=0 mode=1 us=789883 put=3768 zero=229 poll=45 qk=294165 sm=194922 pv=296750 kget=0 vget=0 crc=4162907108
+KVPROBE n=16 end=2047 rep=0 mode=2 us=806728 put=3597 zero=209 poll=43 qk=306424 sm=194258 pv=302194 kget=1617 vget=1675 crc=4162907108
+KVPROBE n=16 end=2047 rep=1 mode=1 us=813135 put=3640 zero=210 poll=58 qk=307217 sm=204248 pv=297759 kget=0 vget=0 crc=4162907108
+KVPROBE n=16 end=2047 rep=1 mode=2 us=805261 put=3573 zero=209 poll=38 qk=305717 sm=193832 pv=301890 kget=1653 vget=1666 crc=4162907108
+KVPROBE n=16 end=2047 rep=1 mode=0 us=797448 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4162907108
+KVPROBE n=16 end=2047 rep=2 mode=2 us=800083 put=3653 zero=306 poll=41 qk=302923 sm=193190 pv=299968 kget=1601 vget=1618 crc=4162907108
+KVPROBE n=16 end=2047 rep=2 mode=0 us=799115 put=0 zero=0 poll=0 qk=0 sm=0 pv=0 kget=0 vget=0 crc=4162907108
+KVPROBE n=16 end=2047 rep=2 mode=1 us=791409 put=3572 zero=210 poll=45 qk=293715 sm=196610 pv=297253 kget=0 vget=0 crc=4162907108
+[done]
+TRIAL label=capital bytes=36 limit=6
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+PREFIX 0
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=401037 embed=1504 cpu=6637835 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=65049 gate=201507 kv_put=39612 kv_zero=4609 kv_poll=201 kv_qk=7749 kv_soft=4574 kv_pv=8009 proj_q=548428 proj_k=353416 proj_v=451299 proj_o=577712 proj_gate=1556722 proj_up=1704424 proj_down=1588806 proj_head=346352
+TOKEN 1 1791 4180e3ae 11410 4145612c 7417509
+PIECE 1 1791 e697a5e69cace381ae
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=380175 embed=307 cpu=1348371 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17622 gate=29205 kv_put=5903 kv_zero=4079 kv_poll=195 kv_qk=3027 kv_soft=1296 kv_pv=3019 proj_q=112136 proj_k=71649 proj_v=90236 proj_o=117562 proj_gate=322662 proj_up=355912 proj_down=326952 proj_head=345334
+TOKEN 2 31072 4194810f 2855 414dfa42 9217787
+PIECE 2 31072 e9a696e983bd
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=378074 embed=53 cpu=1336789 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18574 gate=28359 kv_put=5829 kv_zero=4186 kv_poll=197 kv_qk=3402 kv_soft=1481 kv_pv=3363 proj_q=111065 proj_k=70383 proj_v=88983 proj_o=117007 proj_gate=321595 proj_up=351861 proj_down=320584 proj_head=347220
+TOKEN 3 302 41999e55 42616 41468a5a 11003599
+PIECE 3 302 e381af
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=378278 embed=281 cpu=1334957 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19156 gate=28460 kv_put=5833 kv_zero=4086 kv_poll=201 kv_qk=3704 kv_soft=1567 kv_pv=3644 proj_q=111300 proj_k=70261 proj_v=88874 proj_o=116918 proj_gate=321245 proj_up=351435 proj_down=321609 proj_head=345258
+TOKEN 4 1077 415b4ea4 275 414e6a58 12788656
+PIECE 4 1077 e69db1e4baac
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=381301 embed=144 cpu=1344045 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20135 gate=29204 kv_put=5846 kv_zero=4090 kv_poll=189 kv_qk=4081 kv_soft=1737 kv_pv=4069 proj_q=112744 proj_k=71577 proj_v=89112 proj_o=117284 proj_gate=324796 proj_up=355278 proj_down=322746 proj_head=345637
+TOKEN 5 355 4194ed16 317 414e14fa 14587373
+PIECE 5 355 e381a7e38199
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=381184 embed=120 cpu=1342389 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20873 gate=28995 kv_put=5815 kv_zero=4080 kv_poll=195 kv_qk=4404 kv_soft=1886 kv_pv=4348 proj_q=111704 proj_k=71155 proj_v=89821 proj_o=117861 proj_gate=323503 proj_up=353785 proj_down=323535 proj_head=346084
+TOKEN 6 278 41cdcef2 297 417023e4 16384808
+PIECE 6 278 e38082
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=7417509 decode_us=8967299 total_us=16384808 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=6 first_us=7417509 decode_us=8967299 total_us=16384808 wall_first_us=7419432 wall_us=16387165 tok_s=0.55758 text="日本の首都は東京です。"
+SUMMARY input=7 reused=0 outputs=6 wall_us=16387165
+TRIAL label=animal bytes=33 limit=6
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 18617 5626 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=381788 embed=1416 cpu=7545630 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=75173 gate=229258 kv_put=44829 kv_zero=4666 kv_poll=198 kv_qk=9646 kv_soft=5760 kv_pv=9811 proj_q=618444 proj_k=400622 proj_v=511865 proj_o=650396 proj_gate=1774812 proj_up=1920881 proj_down=1805337 proj_head=345340
+TOKEN 1 3018 4168dd9e 313 416287b8 8355414
+PIECE 1 3018 e78cab
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=377958 embed=223 cpu=1338804 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18483 gate=28494 kv_put=5826 kv_zero=4079 kv_poll=206 kv_qk=3407 kv_soft=1456 kv_pv=3383 proj_q=111184 proj_k=70005 proj_v=89107 proj_o=117124 proj_gate=321430 proj_up=353617 proj_down=322750 proj_head=345346
+TOKEN 2 297 415911d1 605 415757fd 10143710
+PIECE 2 297 28
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 3 frames=265 unpack=378018 embed=204 cpu=1332102 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19238 gate=28473 kv_put=5766 kv_zero=4142 kv_poll=195 kv_qk=3721 kv_soft=1585 kv_pv=3673 proj_q=110262 proj_k=70283 proj_v=88524 proj_o=116889 proj_gate=320806 proj_up=351651 proj_down=321054 proj_head=344367
+TOKEN 3 11764 414c5641 14648 414a01e6 11925961
+PIECE 3 11764 e3838de382b3
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 4 frames=265 unpack=378968 embed=111 cpu=1335118 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19920 gate=28694 kv_put=5800 kv_zero=4057 kv_poll=192 kv_qk=4032 kv_soft=1721 kv_pv=4021 proj_q=110712 proj_k=70701 proj_v=89535 proj_o=117006 proj_gate=321629 proj_up=352319 proj_down=321329 proj_head=344674
+TOKEN 4 293 4184abd7 275 4179d58e 13712781
+PIECE 4 293 29
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 5 frames=265 unpack=380848 embed=143 cpu=1342239 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20905 gate=28842 kv_put=5848 kv_zero=4083 kv_poll=202 kv_qk=4396 kv_soft=1915 kv_pv=4363 proj_q=112635 proj_k=71061 proj_v=89563 proj_o=118254 proj_gate=322825 proj_up=353930 proj_down=322674 proj_head=345887
+TOKEN 5 302 4194e937 728 4165f6b7 15509664
+PIECE 5 302 e381af
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE F 6 frames=265 unpack=377591 embed=303 cpu=1337373 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21911 gate=29092 kv_put=5787 kv_zero=4222 kv_poll=197 kv_qk=4811 kv_soft=2046 kv_pv=4697 proj_q=110582 proj_k=70595 proj_v=88786 proj_o=117233 proj_gate=320943 proj_up=352804 proj_down=321699 proj_head=346132
+TOKEN 6 275 416caabb 90749 4121b231 17299846
+PIECE 6 275 e38081
+TEXT 猫(ネコ)は、
+STATS tokens=6 eos=0 first_us=8355414 decode_us=8944432 total_us=17299846 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=6 first_us=8355414 decode_us=8944432 total_us=17299846 wall_first_us=8356649 wall_us=17301339 tok_s=0.55901 text="猫(ネコ)は、"
+SUMMARY input=8 reused=0 outputs=6 wall_us=17301339
+TRIAL label=cat6 bytes=36 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 0
+LAYER 15 6
+LAYER 15 12
+LAYER 15 18
+LAYER 15 24
+PROFILE F 1 frames=265 unpack=386776 embed=2589 cpu=13747496 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=166518 gate=433362 kv_put=82994 kv_zero=5296 kv_poll=236 kv_qk=29616 kv_soft=18288 kv_pv=29909 proj_q=1126770 proj_k=728312 proj_v=930905 proj_o=1185895 proj_gate=3205740 proj_up=3506474 proj_down=3296064 proj_head=344702
+TOKEN 1 313 413c946c 3570 412d11c5 14961395
+PIECE 1 313 e3808c
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+PROFILE F 2 frames=265 unpack=379530 embed=216 cpu=1336657 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=24093 gate=28801 kv_put=5773 kv_zero=4059 kv_poll=197 kv_qk=5767 kv_soft=2447 kv_pv=5740 proj_q=111081 proj_k=70289 proj_v=88904 proj_o=117364 proj_gate=320008 proj_up=358948 proj_down=320542 proj_head=342846
+TOKEN 2 3018 41389fec 661 4123f01a 16754438
+PIECE 2 3018 e78cab
+LAYER 17 6
+LAYER 17 12
+LAYER 17 18
+LAYER 17 24
+PROFILE F 3 frames=265 unpack=378490 embed=224 cpu=1332210 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=25244 gate=28678 kv_put=5888 kv_zero=4139 kv_poll=202 kv_qk=6157 kv_soft=2651 kv_pv=6112 proj_q=110759 proj_k=71126 proj_v=88978 proj_o=116640 proj_gate=321163 proj_up=351071 proj_down=320087 proj_head=344367
+TOKEN 3 316 41865888 278 4159c7d0 18542741
+PIECE 3 316 e3808d
+LAYER 18 6
+LAYER 18 12
+LAYER 18 18
+LAYER 18 24
+PROFILE F 4 frames=265 unpack=379993 embed=251 cpu=1335454 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=25730 gate=29072 kv_put=5844 kv_zero=4046 kv_poll=199 kv_qk=6434 kv_soft=2747 kv_pv=6336 proj_q=111008 proj_k=71384 proj_v=89510 proj_o=121530 proj_gate=320302 proj_up=350911 proj_down=319551 proj_head=344950
+TOKEN 4 478 41698807 302 415d2a43 20337018
+PIECE 4 478 e381a8e38184e38186
+TEXT 「猫」という
+STATS tokens=4 eos=0 first_us=14961395 decode_us=5375623 total_us=20337018 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=14961395 decode_us=5375623 total_us=20337018 wall_first_us=14962578 wall_us=20338594 tok_s=0.55807 text="「猫」という"
+SUMMARY input=15 reused=0 outputs=4 wall_us=20338594
+TRIAL label=cat30 bytes=180 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 13
+LAYER 29 6
+LAYER 29 12
+LAYER 29 18
+LAYER 29 24
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+LAYER 61 6
+LAYER 61 12
+LAYER 61 18
+LAYER 61 24
+LAYER 63 6
+LAYER 63 12
+LAYER 63 18
+LAYER 63 24
+PROFILE F 1 frames=985 unpack=1310637 embed=8651 cpu=45242738 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=1477676 gate=1436835 kv_put=275333 kv_zero=20046 kv_poll=1032 kv_qk=450063 kv_soft=279451 kv_pv=450995 proj_q=3763697 proj_k=2439572 proj_v=3120971 proj_o=3969816 proj_gate=10765506 proj_up=11725841 proj_down=11041617 proj_head=350130
+TOKEN 1 501 413b9e60 1435 412da22e 50198971
+PIECE 1 501 e3819de381ae
+LAYER 64 6
+LAYER 64 12
+LAYER 64 18
+LAYER 64 24
+PROFILE F 2 frames=265 unpack=377561 embed=148 cpu=1339829 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=63121 gate=28784 kv_put=5769 kv_zero=4035 kv_poll=215 kv_qk=21924 kv_soft=9289 kv_pv=21774 proj_q=110581 proj_k=70432 proj_v=88648 proj_o=117007 proj_gate=321787 proj_up=353895 proj_down=322486 proj_head=346366
+TOKEN 2 59089 4119a36e 10769 41161d09 52032755
+PIECE 2 59089 e9809fe5baa6e381af
+LAYER 65 6
+LAYER 65 12
+LAYER 65 18
+LAYER 65 24
+PROFILE F 3 frames=265 unpack=378099 embed=74 cpu=1334016 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=64024 gate=28774 kv_put=5790 kv_zero=4149 kv_poll=210 kv_qk=22195 kv_soft=9393 kv_pv=22178 proj_q=111022 proj_k=70264 proj_v=88857 proj_o=116666 proj_gate=321890 proj_up=350961 proj_down=320500 proj_head=345912
+TOKEN 3 275 41251dff 2552 412417e2 53861837
+PIECE 3 275 e38081
+LAYER 66 6
+LAYER 66 12
+LAYER 66 18
+LAYER 66 24
+PROFILE F 4 frames=265 unpack=380257 embed=111 cpu=1341993 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=65137 gate=28815 kv_put=5884 kv_zero=4090 kv_poll=201 kv_qk=22761 kv_soft=9597 kv_pv=22498 proj_q=111511 proj_k=70429 proj_v=89331 proj_o=117297 proj_gate=322382 proj_up=353681 proj_down=321540 proj_head=350062
+TOKEN 4 2552 4131cbd8 7065 4125a658 55702333
+PIECE 4 2552 e4babae99693
+TEXT その速度は、人間
+STATS tokens=4 eos=0 first_us=50198971 decode_us=5503362 total_us=55702333 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=50198971 decode_us=5503362 total_us=55702333 wall_first_us=50201277 wall_us=55704839 tok_s=0.54512 text="その速度は、人間"
+SUMMARY input=63 reused=13 outputs=4 wall_us=55704839
+TRIAL label=cat62 bytes=372 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 61
+LAYER 77 6
+LAYER 77 12
+LAYER 77 18
+LAYER 77 24
+LAYER 93 6
+LAYER 93 12
+LAYER 93 18
+LAYER 93 24
+LAYER 109 6
+LAYER 109 12
+LAYER 109 18
+LAYER 109 24
+LAYER 125 6
+LAYER 125 12
+LAYER 125 18
+LAYER 125 24
+LAYER 127 6
+LAYER 127 12
+LAYER 127 18
+LAYER 127 24
+PROFILE F 1 frames=1225 unpack=1684088 embed=11484 cpu=60766837 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=4208393 gate=1940372 kv_put=366390 kv_zero=25752 kv_poll=1679 kv_qk=1454014 kv_soft=912438 kv_pv=1447294 proj_q=4991203 proj_k=3236959 proj_v=4154301 proj_o=5297521 proj_gate=14349263 proj_up=16242879 proj_down=14681573 proj_head=347946
+TOKEN 1 501 41463c2a 1435 412cbcc6 69589820
+PIECE 1 501 e3819de381ae
+LAYER 128 6
+LAYER 128 12
+LAYER 128 18
+LAYER 128 24
+PROFILE F 2 frames=265 unpack=378309 embed=161 cpu=1332112 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=115846 gate=28711 kv_put=5812 kv_zero=4078 kv_poll=212 kv_qk=43563 kv_soft=18498 kv_pv=43577 proj_q=110838 proj_k=70478 proj_v=89313 proj_o=117142 proj_gate=319892 proj_up=351984 proj_down=320372 proj_head=344048
+TOKEN 2 10769 4111a3cf 22079 410ffa71 71468706
+PIECE 2 10769 e6a798e5ad90
+LAYER 129 6
+LAYER 129 12
+LAYER 129 18
+LAYER 129 24
+PROFILE F 3 frames=265 unpack=378717 embed=73 cpu=1338117 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=117007 gate=28704 kv_put=5967 kv_zero=4150 kv_poll=222 kv_qk=44310 kv_soft=18718 kv_pv=43529 proj_q=111388 proj_k=71326 proj_v=89415 proj_o=116959 proj_gate=322437 proj_up=352650 proj_down=322354 proj_head=343964
+TOKEN 3 302 41526021 11126 414e4015 73355171
+PIECE 3 302 e381af
+LAYER 130 6
+LAYER 130 12
+LAYER 130 18
+LAYER 130 24
+PROFILE F 4 frames=265 unpack=379291 embed=296 cpu=1337854 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=117285 gate=28957 kv_put=5810 kv_zero=4124 kv_poll=205 kv_qk=44411 kv_soft=18728 kv_pv=43900 proj_q=111087 proj_k=71276 proj_v=88971 proj_o=117962 proj_gate=322371 proj_up=351117 proj_down=321438 proj_head=346569
+TOKEN 4 7065 4162640d 275 4158828c 75242382
+PIECE 4 7065 e381bee3828be381a7
+TEXT その様子はまるで
+STATS tokens=4 eos=0 first_us=69589820 decode_us=5652562 total_us=75242382 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=69589820 decode_us=5652562 total_us=75242382 wall_first_us=69593260 wall_us=75246253 tok_s=0.53073 text="その様子はまるで"
+SUMMARY input=127 reused=61 outputs=4 wall_us=75246253
+TRIAL label=cat94 bytes=564 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 125
+LAYER 141 6
+LAYER 141 12
+LAYER 141 18
+LAYER 141 24
+LAYER 157 6
+LAYER 157 12
+LAYER 157 18
+LAYER 157 24
+LAYER 173 6
+LAYER 173 12
+LAYER 173 18
+LAYER 173 24
+LAYER 189 6
+LAYER 189 12
+LAYER 189 18
+LAYER 189 24
+LAYER 191 6
+LAYER 191 12
+LAYER 191 18
+LAYER 191 24
+PROFILE F 1 frames=1225 unpack=1626759 embed=11501 cpu=59671468 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=6688504 gate=1902089 kv_put=362566 kv_zero=25412 kv_poll=1657 kv_qk=2403507 kv_soft=1508556 kv_pv=2385807 proj_q=4964702 proj_k=3215537 proj_v=4114124 proj_o=5238243 proj_gate=14187027 proj_up=15488996 proj_down=14558998 proj_head=349583
+TOKEN 1 501 4149d4cd 1435 412f5304 70847299
+PIECE 1 501 e3819de381ae
+LAYER 192 6
+LAYER 192 12
+LAYER 192 18
+LAYER 192 24
+PROFILE F 2 frames=265 unpack=384934 embed=150 cpu=1348969 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=169969 gate=29383 kv_put=5963 kv_zero=4130 kv_poll=270 kv_qk=66212 kv_soft=28004 kv_pv=65285 proj_q=114028 proj_k=71837 proj_v=90457 proj_o=119149 proj_gate=325831 proj_up=356688 proj_down=325040 proj_head=344973
+TOKEN 2 22079 411b02c3 11186 4117377c 72804818
+PIECE 2 22079 e5bcb7e38195
+LAYER 193 6
+LAYER 193 12
+LAYER 193 18
+LAYER 193 24
+PROFILE F 3 frames=265 unpack=391739 embed=288 cpu=1377067 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=172855 gate=29298 kv_put=6085 kv_zero=4284 kv_poll=253 kv_qk=67230 kv_soft=28564 kv_pv=66322 proj_q=115028 proj_k=73010 proj_v=92822 proj_o=120694 proj_gate=330449 proj_up=362206 proj_down=331039 proj_head=357733
+TOKEN 3 317 41819b66 275 41687a42 74800986
+PIECE 3 317 e381a8
+LAYER 194 6
+LAYER 194 12
+LAYER 194 18
+LAYER 194 24
+PROFILE F 4 frames=265 unpack=391948 embed=271 cpu=1366499 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=173538 gate=29261 kv_put=5951 kv_zero=4107 kv_poll=246 kv_qk=67675 kv_soft=28730 kv_pv=66667 proj_q=116158 proj_k=72137 proj_v=91381 proj_o=120879 proj_gate=329219 proj_up=361521 proj_down=329391 proj_head=352060
+TOKEN 4 63838 4123248c 77914 4118ccbe 76787175
+PIECE 4 63838 e5bf8de88090
+TEXT その強さと忍耐
+STATS tokens=4 eos=0 first_us=70847299 decode_us=5939876 total_us=76787175 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=70847299 decode_us=5939876 total_us=76787175 wall_first_us=70851599 wall_us=76791760 tok_s=0.50506 text="その強さと忍耐"
+SUMMARY input=191 reused=125 outputs=4 wall_us=76791760
+TRIAL label=cat126 bytes=756 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 189
+LAYER 205 6
+LAYER 205 12
+LAYER 205 18
+LAYER 205 24
+LAYER 221 6
+LAYER 221 12
+LAYER 221 18
+LAYER 221 24
+LAYER 237 6
+LAYER 237 12
+LAYER 237 18
+LAYER 237 24
+LAYER 253 6
+LAYER 253 12
+LAYER 253 18
+LAYER 253 24
+LAYER 255 6
+LAYER 255 12
+LAYER 255 18
+LAYER 255 24
+PROFILE F 1 frames=1225 unpack=1624349 embed=11779 cpu=59672765 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=9229747 gate=1893097 kv_put=364280 kv_zero=25524 kv_poll=1788 kv_qk=3368017 kv_soft=2115279 kv_pv=3354013 proj_q=4960495 proj_k=3215028 proj_v=4176153 proj_o=5256365 proj_gate=14196158 proj_up=15444900 proj_down=14519475 proj_head=345608
+TOKEN 1 501 414d78cf 1435 4131d446 73377964
+PIECE 1 501 e3819de381ae
+LAYER 256 6
+LAYER 256 12
+LAYER 256 18
+LAYER 256 24
+PROFILE F 2 frames=265 unpack=378657 embed=153 cpu=1336151 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=220704 gate=29044 kv_put=5869 kv_zero=4090 kv_poll=239 kv_qk=87242 kv_soft=36964 kv_pv=86142 proj_q=111106 proj_k=70477 proj_v=88698 proj_o=116975 proj_gate=322171 proj_up=351863 proj_down=321344 proj_head=345865
+TOKEN 2 22079 41244cca 11186 411d27ae 75366576
+PIECE 2 22079 e5bcb7e38195
+LAYER 257 6
+LAYER 257 12
+LAYER 257 18
+LAYER 257 24
+PROFILE F 3 frames=265 unpack=383766 embed=281 cpu=1342461 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=220858 gate=29197 kv_put=5847 kv_zero=4091 kv_poll=226 kv_qk=87540 kv_soft=37147 kv_pv=85912 proj_q=112160 proj_k=71421 proj_v=90330 proj_o=118754 proj_gate=320977 proj_up=354567 proj_down=322709 proj_head=348729
+TOKEN 3 317 4181615c 275 416a1653 77366473
+PIECE 3 317 e381a8
+LAYER 258 6
+LAYER 258 12
+LAYER 258 18
+LAYER 258 24
+PROFILE F 4 frames=265 unpack=380118 embed=267 cpu=1336627 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=221485 gate=28534 kv_put=5797 kv_zero=4027 kv_poll=224 kv_qk=87644 kv_soft=37145 kv_pv=86553 proj_q=111188 proj_k=70453 proj_v=88730 proj_o=117158 proj_gate=321802 proj_up=352772 proj_down=321065 proj_head=346993
+TOKEN 4 63838 412790ef 21334 4113d692 79356932
+PIECE 4 63838 e5bf8de88090
+TEXT その強さと忍耐
+STATS tokens=4 eos=0 first_us=73377964 decode_us=5978968 total_us=79356932 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=73377964 decode_us=5978968 total_us=79356932 wall_first_us=73382987 wall_us=79362370 tok_s=0.50176 text="その強さと忍耐"
+SUMMARY input=255 reused=189 outputs=4 wall_us=79362370
+TRIAL label=cat254 bytes=1524 limit=4
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 3018 278 2 8
+PREFIX 253
+LAYER 269 6
+LAYER 269 12
+LAYER 269 18
+LAYER 269 24
+LAYER 285 6
+LAYER 285 12
+LAYER 285 18
+LAYER 285 24
+LAYER 301 6
+LAYER 301 12
+LAYER 301 18
+LAYER 301 24
+LAYER 317 6
+LAYER 317 12
+LAYER 317 18
+LAYER 317 24
+LAYER 333 6
+LAYER 333 12
+LAYER 333 18
+LAYER 333 24
+LAYER 349 6
+LAYER 349 12
+LAYER 349 18
+LAYER 349 24
+LAYER 365 6
+LAYER 365 12
+LAYER 365 18
+LAYER 365 24
+LAYER 381 6
+LAYER 381 12
+LAYER 381 18
+LAYER 381 24
+LAYER 397 6
+LAYER 397 12
+LAYER 397 18
+LAYER 397 24
+LAYER 413 6
+LAYER 413 12
+LAYER 413 18
+LAYER 413 24
+LAYER 429 6
+LAYER 429 12
+LAYER 429 18
+LAYER 429 24
+LAYER 445 6
+LAYER 445 12
+LAYER 445 18
+LAYER 445 24
+LAYER 461 6
+LAYER 461 12
+LAYER 461 18
+LAYER 461 24
+LAYER 477 6
+LAYER 477 12
+LAYER 477 18
+LAYER 477 24
+LAYER 493 6
+LAYER 493 12
+LAYER 493 18
+LAYER 493 24
+LAYER 509 6
+LAYER 509 12
+LAYER 509 18
+LAYER 509 24
+LAYER 511 6
+LAYER 511 12
+LAYER 511 18
+LAYER 511 24
+PROFILE F 1 frames=4105 unpack=6217313 embed=49184 cpu=4734976400 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=245667680 gate=8180447 kv_put=1590560 kv_zero=101631 kv_poll=9358 kv_qk=25574641 kv_soft=16061644 kv_pv=202326441 proj_q=21515910 proj_k=13936826 proj_v=17869119 proj_o=1668360015 proj_gate=2237288690 proj_up=722047703 proj_down=63097666 proj_head=618472
+TOKEN 1 501 414cb800 1435 41380f44 4999172281
+PIECE 1 501 e3819de381ae
+LAYER 512 6
+LAYER 512 12
+LAYER 512 18
+LAYER 512 24
+PROFILE F 2 frames=265 unpack=709622 embed=245 cpu=2489189 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=783594 gate=53536 kv_put=10879 kv_zero=7521 kv_poll=463 kv_qk=317865 kv_soft=134376 kv_pv=312256 proj_q=204424 proj_k=128249 proj_v=162560 proj_o=213244 proj_gate=587785 proj_up=655215 proj_down=593611 proj_head=678772
+TOKEN 2 22079 41208c61 4451 411d89f7 5003252635
+PIECE 2 22079 e5bcb7e38195
+LAYER 513 6
+LAYER 513 12
+LAYER 513 18
+LAYER 513 24
+PROFILE F 3 frames=265 unpack=747498 embed=576 cpu=2613149 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=844744 gate=56924 kv_put=11831 kv_zero=8166 kv_poll=504 kv_qk=342758 kv_soft=144722 kv_pv=336501 proj_q=218416 proj_k=138740 proj_v=174842 proj_o=230924 proj_gate=629743 proj_up=689601 proj_down=628792 proj_head=676167
+TOKEN 3 317 4185c361 275 41666d5a 5007561668
+PIECE 3 317 e381a8
+LAYER 514 6
+LAYER 514 12
+LAYER 514 18
+LAYER 514 24
+PROFILE F 4 frames=265 unpack=721928 embed=558 cpu=2524860 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=808096 gate=53796 kv_put=11198 kv_zero=7591 kv_poll=475 kv_qk=327742 kv_soft=138532 kv_pv=322299 proj_q=208460 proj_k=131480 proj_v=166093 proj_o=222545 proj_gate=603890 proj_up=662989 proj_down=600352 proj_head=676367
+TOKEN 4 63838 41383c3a 46571 4118bc67 5011715461
+PIECE 4 63838 e5bf8de88090
+TEXT その強さと忍耐
+STATS tokens=4 eos=0 first_us=4999172281 decode_us=12543180 total_us=5011715461 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=4 first_us=4999172281 decode_us=12543180 total_us=5011715461 wall_first_us=346715306 wall_us=359255724 tok_s=0.23917 text="その強さと忍耐"
+SUMMARY input=511 reused=253 outputs=4 wall_us=359255724
+TRIAL label=animal2 bytes=33 limit=6
+pi-llm / sarashina2.2 SFM2
+INPUT 9 3018 18617 5626 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=598629 embed=2882 cpu=12569761 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=130289 gate=385829 kv_put=77477 kv_zero=8107 kv_poll=362 kv_qk=16799 kv_soft=9968 kv_pv=17253 proj_q=1060109 proj_k=686831 proj_v=893549 proj_o=1140279 proj_gate=2989210 proj_up=3259010 proj_down=2956172 proj_head=351376
+TOKEN 1 3018 4168dd9e 313 416287b8 13887978
+PIECE 1 3018 e78cab
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=33104421 embed=234 cpu=1634912 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=32053 gate=45121 kv_put=6329 kv_zero=7176 kv_poll=323 kv_qk=9317 kv_soft=2300 kv_pv=6478 proj_q=173531 proj_k=94696 proj_v=97526 proj_o=126168 proj_gate=33005934 proj_up=463548 proj_down=444536 proj_head=351135
+TOKEN 2 297 415911d1 605 415757fd 48732832
+PIECE 2 297 28
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 3 frames=265 unpack=379187 embed=210 cpu=1343778 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19257 gate=28543 kv_put=5811 kv_zero=4139 kv_poll=197 kv_qk=3754 kv_soft=1593 kv_pv=3684 proj_q=110582 proj_k=70501 proj_v=89213 proj_o=116409 proj_gate=319069 proj_up=349242 proj_down=318706 proj_head=362684
+TOKEN 3 11764 414c5641 14648 414a01e6 50527122
+PIECE 3 11764 e3838de382b3
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 4 frames=265 unpack=409855 embed=127 cpu=1446641 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21283 gate=30589 kv_put=6129 kv_zero=4405 kv_poll=212 kv_qk=4312 kv_soft=1856 kv_pv=4266 proj_q=118398 proj_k=77121 proj_v=93119 proj_o=123563 proj_gate=357523 proj_up=404727 proj_down=347754 proj_head=348916
+TOKEN 4 293 4184abd7 275 4179d58e 52460224
+PIECE 4 293 29
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 5 frames=265 unpack=375110 embed=143 cpu=1318933 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20616 gate=28606 kv_put=5676 kv_zero=4017 kv_poll=185 kv_qk=4369 kv_soft=1860 kv_pv=4333 proj_q=109544 proj_k=69917 proj_v=88286 proj_o=115942 proj_gate=315797 proj_up=346465 proj_down=316081 proj_head=345409
+TOKEN 5 302 4194e937 728 4165f6b7 54227114
+PIECE 5 302 e381af
+LAYER 13 6
+LAYER 13 12
+LAYER 13 18
+LAYER 13 24
+PROFILE F 6 frames=265 unpack=405055 embed=290 cpu=1430108 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22820 gate=30463 kv_put=6056 kv_zero=4342 kv_poll=209 kv_qk=5015 kv_soft=2123 kv_pv=4935 proj_q=117956 proj_k=74997 proj_v=94485 proj_o=123895 proj_gate=338950 proj_up=372633 proj_down=340045 proj_head=386666
+TOKEN 6 275 416caabb 90749 4121b231 56141532
+PIECE 6 275 e38081
+TEXT 猫(ネコ)は、
+STATS tokens=6 eos=0 first_us=13887978 decode_us=42253554 total_us=56141532 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=6 first_us=13887978 decode_us=42253554 total_us=56141532 wall_first_us=13887805 wall_us=23654455 tok_s=0.11833 text="猫(ネコ)は、"
+SUMMARY input=8 reused=0 outputs=6 wall_us=23654455
+TRIAL label=capital2 bytes=36 limit=6
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1791 31072 91101 278 2 8
+PREFIX 0
+LAYER 7 6
+LAYER 7 12
+LAYER 7 18
+LAYER 7 24
+PROFILE F 1 frames=265 unpack=415775 embed=1358 cpu=7397204 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=70206 gate=238593 kv_put=42282 kv_zero=4997 kv_poll=228 kv_qk=8662 kv_soft=5040 kv_pv=8847 proj_q=616940 proj_k=388233 proj_v=494636 proj_o=638919 proj_gate=1769972 proj_up=1865700 proj_down=1781829 proj_head=353769
+TOKEN 1 1791 4180e3ae 11410 4145612c 8242444
+PIECE 1 1791 e697a5e69cace381ae
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 2 frames=265 unpack=388653 embed=316 cpu=1358745 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=17531 gate=28611 kv_put=5820 kv_zero=4063 kv_poll=196 kv_qk=3026 kv_soft=1311 kv_pv=3032 proj_q=111359 proj_k=70801 proj_v=89954 proj_o=118036 proj_gate=323277 proj_up=352980 proj_down=323164 proj_head=371179
+TOKEN 2 31072 4194810f 2855 414dfa42 10060143
+PIECE 2 31072 e9a696e983bd
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 3 frames=265 unpack=403873 embed=74 cpu=1500024 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19599 gate=30517 kv_put=6265 kv_zero=4340 kv_poll=220 kv_qk=3531 kv_soft=1545 kv_pv=3584 proj_q=117816 proj_k=76905 proj_v=94938 proj_o=124128 proj_gate=339710 proj_up=373366 proj_down=339006 proj_head=452405
+TOKEN 3 302 41999e55 42616 41468a5a 12039189
+PIECE 3 302 e381af
+LAYER 10 6
+LAYER 10 12
+LAYER 10 18
+LAYER 10 24
+PROFILE F 4 frames=265 unpack=390777 embed=298 cpu=1417892 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19506 gate=28817 kv_put=5956 kv_zero=4134 kv_poll=200 kv_qk=3770 kv_soft=1616 kv_pv=3728 proj_q=115694 proj_k=73816 proj_v=92694 proj_o=118285 proj_gate=322908 proj_up=352343 proj_down=403116 proj_head=343562
+TOKEN 4 1077 415b4ea4 275 414e6a58 13920126
+PIECE 4 1077 e69db1e4baac
+LAYER 11 6
+LAYER 11 12
+LAYER 11 18
+LAYER 11 24
+PROFILE F 5 frames=265 unpack=383141 embed=166 cpu=1340203 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20140 gate=28648 kv_put=5839 kv_zero=4098 kv_poll=206 kv_qk=4063 kv_soft=1741 kv_pv=4104 proj_q=111930 proj_k=71638 proj_v=90132 proj_o=119976 proj_gate=323603 proj_up=353725 proj_down=321552 proj_head=344324
+TOKEN 5 355 4194ed16 317 414e14fa 15715952
+PIECE 5 355 e381a7e38199
+LAYER 12 6
+LAYER 12 12
+LAYER 12 18
+LAYER 12 24
+PROFILE F 6 frames=265 unpack=383592 embed=119 cpu=1339928 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=20997 gate=29041 kv_put=5832 kv_zero=4100 kv_poll=204 kv_qk=4429 kv_soft=1916 kv_pv=4420 proj_q=111955 proj_k=71528 proj_v=89318 proj_o=117619 proj_gate=323199 proj_up=353785 proj_down=322681 proj_head=347017
+TOKEN 6 278 41cdcef2 297 417023e4 17513072
+PIECE 6 278 e38082
+TEXT 日本の首都は東京です。
+STATS tokens=6 eos=0 first_us=8242444 decode_us=9270628 total_us=17513072 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=811789
+[done]
+RESULT tokens=6 first_us=8242444 decode_us=9270628 total_us=17513072 wall_first_us=8243270 wall_us=17514085 tok_s=0.53934 text="日本の首都は東京です。"
+SUMMARY input=7 reused=0 outputs=6 wall_us=17514085
+--- PASS: TestDevKVProbe (769.29s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	772.574s

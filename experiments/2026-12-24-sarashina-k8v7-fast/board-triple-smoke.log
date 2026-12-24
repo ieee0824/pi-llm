@@ -1,0 +1,191 @@
+=== RUN   TestDevKVFastBoard
+source=ram image_crc=e8bb2d12 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717274 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=e8bb2d12 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+KVROUTE C
+TRIAL tag=prime input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=32905 embed=5322 cpu=0 prep=100921 wait=860312 collect=92947 gpu_lo=888569 gpu_hi=888609 overlap_lo=28005 overlap_hi=28005 calls=265 ahead=264 v3d=300000000 attention=119198 gate=197240
+TOKEN 1 1642 416a8c17 313 415e232a 1475140
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31205 embed=899 cpu=0 prep=17714 wait=233364 collect=14711 gpu_lo=259018 gpu_hi=264561 overlap_lo=25426 overlap_hi=30881 calls=265 ahead=264 v3d=300000000 attention=22284 gate=24549
+TOKEN 2 302 41993992 56700 4185709f 1835345
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1475140 decode_us=360205 total_us=1835345 run_arm=1000000000 end_arm=1000000000 idle_arm=699998000 boost_error=0 temp_mc=43312 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=1475140 decode_us=360205 total_us=1835345 wall_first_us=1475627 wall_us=1841211 tok_s=2.77620 text="海は"
+SUMMARY input=8 reused=0 outputs=2 wall_us=1841211
+KVROUTE A
+TRIAL tag=warmA input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31110 embed=768 cpu=0 prep=17527 wait=233552 collect=14692 gpu_lo=259229 gpu_hi=264782 overlap_lo=25434 overlap_hi=30900 calls=265 ahead=264 v3d=300000000 attention=38678 gate=24537
+TOKEN 1 1642 416a8c17 313 415e232a 380696
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31217 embed=899 cpu=0 prep=17498 wait=233547 collect=14700 gpu_lo=259004 gpu_hi=264750 overlap_lo=25229 overlap_hi=30878 calls=265 ahead=264 v3d=300000000 attention=40501 gate=24536
+TOKEN 2 302 41993992 56700 4185709f 758976
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=380696 decode_us=378280 total_us=758976 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44388 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=380696 decode_us=378280 total_us=758976 wall_first_us=381177 wall_us=764898 tok_s=2.64354 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=764898
+KVROUTE B
+TRIAL tag=warmB input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31011 embed=764 cpu=0 prep=17550 wait=233596 collect=14703 gpu_lo=258957 gpu_hi=264701 overlap_lo=25140 overlap_hi=30798 calls=265 ahead=264 v3d=300000000 attention=22724 gate=24538
+TOKEN 1 1642 416a8c17 313 415e232a 364727
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31120 embed=898 cpu=0 prep=17554 wait=233679 collect=14691 gpu_lo=259226 gpu_hi=264779 overlap_lo=25317 overlap_hi=30779 calls=265 ahead=264 v3d=300000000 attention=24400 gate=24538
+TOKEN 2 302 41993992 56700 4185709f 726991
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=364727 decode_us=362264 total_us=726991 run_arm=999998000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=44925 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=364727 decode_us=362264 total_us=726991 wall_first_us=365312 wall_us=732897 tok_s=2.76042 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=732897
+KVROUTE C
+TRIAL tag=warmC input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31149 embed=766 cpu=0 prep=17643 wait=233688 collect=14708 gpu_lo=259227 gpu_hi=264965 overlap_lo=25297 overlap_hi=30950 calls=265 ahead=264 v3d=300000000 attention=20331 gate=24546
+TOKEN 1 1642 416a8c17 313 415e232a 362722
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31326 embed=898 cpu=0 prep=17701 wait=233542 collect=14717 gpu_lo=259132 gpu_hi=264869 overlap_lo=25332 overlap_hi=30983 calls=265 ahead=264 v3d=300000000 attention=22290 gate=24551
+TOKEN 2 302 41993992 56700 4185709f 723229
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=362722 decode_us=360507 total_us=723229 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=45464 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=362722 decode_us=360507 total_us=723229 wall_first_us=363432 wall_us=729224 tok_s=2.77387 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=729224
+KVROUTE A
+TRIAL tag=triple1A input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31155 embed=766 cpu=0 prep=17508 wait=233542 collect=14699 gpu_lo=259265 gpu_hi=264820 overlap_lo=25469 overlap_hi=30948 calls=265 ahead=264 v3d=300000000 attention=38677 gate=24536
+TOKEN 1 1642 416a8c17 313 415e232a 380712
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31252 embed=894 cpu=0 prep=17525 wait=233715 collect=14695 gpu_lo=259382 gpu_hi=264948 overlap_lo=25432 overlap_hi=30901 calls=265 ahead=264 v3d=300000000 attention=40495 gate=24532
+TOKEN 2 302 41993992 56700 4185709f 759206
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=380712 decode_us=378494 total_us=759206 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46002 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=380712 decode_us=378494 total_us=759206 wall_first_us=381320 wall_us=765122 tok_s=2.64205 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=765122
+KVROUTE B
+TRIAL tag=triple1B input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31072 embed=765 cpu=0 prep=17576 wait=233553 collect=14690 gpu_lo=258955 gpu_hi=264703 overlap_lo=25178 overlap_hi=30833 calls=265 ahead=264 v3d=300000000 attention=22724 gate=24539
+TOKEN 1 1642 416a8c17 313 415e232a 364702
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31124 embed=898 cpu=0 prep=17548 wait=233393 collect=14692 gpu_lo=258938 gpu_hi=264509 overlap_lo=25304 overlap_hi=30782 calls=265 ahead=264 v3d=300000000 attention=24417 gate=24530
+TOKEN 2 302 41993992 56700 4185709f 726702
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=364702 decode_us=362000 total_us=726702 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=364702 decode_us=362000 total_us=726702 wall_first_us=365267 wall_us=732581 tok_s=2.76243 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=732581
+KVROUTE C
+TRIAL tag=triple1C input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE Y 1 frames=265 unpack=31091 embed=766 cpu=0 prep=17669 wait=233381 collect=14703 gpu_lo=258842 gpu_hi=264584 overlap_lo=25238 overlap_hi=30883 calls=265 ahead=264 v3d=299999000 attention=20341 gate=24549
+TOKEN 1 1642 416a8c17 313 415e232a 362370
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE Y 2 frames=265 unpack=31270 embed=896 cpu=0 prep=17719 wait=233408 collect=14716 gpu_lo=258915 gpu_hi=264653 overlap_lo=25265 overlap_hi=30912 calls=265 ahead=264 v3d=299999000 attention=22281 gate=24549
+TOKEN 2 302 41993992 56700 4185709f 722652
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=362370 decode_us=360282 total_us=722652 run_arm=1000000000 end_arm=999998000 idle_arm=700000000 boost_error=0 temp_mc=46540 flags=0 sd_mode=0 load_us=1725847
+[done]
+RESULT tokens=2 first_us=362370 decode_us=360282 total_us=722652 wall_first_us=362922 wall_us=728612 tok_s=2.77560 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=728612
+TRIPLE 1 ABC
+source=ram image_crc=e8bb2d12 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717274 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestDevKVFastBoard (11.75s)
+PASS

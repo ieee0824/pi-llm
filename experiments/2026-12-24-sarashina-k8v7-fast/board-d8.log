@@ -1,0 +1,132 @@
+=== RUN   TestDevKVFastBoard
+source=ram image_crc=d961fa6d model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717013 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=d961fa6d model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVREAD width=84 end=2047 rep=0 mode=0 us=45469
+KVREAD width=84 end=2047 rep=0 mode=1 us=38096
+KVREAD width=84 end=2047 rep=0 mode=2 us=35471
+KVREAD width=84 end=2047 rep=1 mode=1 us=38087
+KVREAD width=84 end=2047 rep=1 mode=2 us=35460
+KVREAD width=84 end=2047 rep=1 mode=0 us=45398
+KVREAD width=84 end=2047 rep=2 mode=2 us=35482
+KVREAD width=84 end=2047 rep=2 mode=0 us=45394
+KVREAD width=84 end=2047 rep=2 mode=1 us=38089
+KVREAD width=84 end=2047 rep=3 mode=0 us=45393
+KVREAD width=84 end=2047 rep=3 mode=1 us=38084
+KVREAD width=84 end=2047 rep=3 mode=2 us=35478
+KVREAD width=84 end=2047 rep=4 mode=1 us=38088
+KVREAD width=84 end=2047 rep=4 mode=2 us=35483
+KVREAD width=84 end=2047 rep=4 mode=0 us=45392
+KVREAD width=84 end=2047 rep=5 mode=2 us=35448
+KVREAD width=84 end=2047 rep=5 mode=0 us=45393
+KVREAD width=84 end=2047 rep=5 mode=1 us=38097
+KVREAD width=74 end=2047 rep=0 mode=0 us=21792
+KVREAD width=74 end=2047 rep=0 mode=1 us=27742
+KVREAD width=74 end=2047 rep=0 mode=2 us=21840
+KVREAD width=74 end=2047 rep=1 mode=1 us=27725
+KVREAD width=74 end=2047 rep=1 mode=2 us=21848
+KVREAD width=74 end=2047 rep=1 mode=0 us=21272
+KVREAD width=74 end=2047 rep=2 mode=2 us=21835
+KVREAD width=74 end=2047 rep=2 mode=0 us=21275
+KVREAD width=74 end=2047 rep=2 mode=1 us=27756
+KVREAD width=74 end=2047 rep=3 mode=0 us=21278
+KVREAD width=74 end=2047 rep=3 mode=1 us=27753
+KVREAD width=74 end=2047 rep=3 mode=2 us=21825
+KVREAD width=74 end=2047 rep=4 mode=1 us=27749
+KVREAD width=74 end=2047 rep=4 mode=2 us=21848
+KVREAD width=74 end=2047 rep=4 mode=0 us=21277
+KVREAD width=74 end=2047 rep=5 mode=2 us=21846
+KVREAD width=74 end=2047 rep=5 mode=0 us=21263
+KVREAD width=74 end=2047 rep=5 mode=1 us=27731
+KVFAST end=2047 n=1 rep=0 case=0 timed=1 us=170003 put=302 zero=689 poll=23 qk=78413 sm=12465 pv=78109 crc=335634732
+KVFAST end=2047 n=1 rep=0 case=6 timed=1 us=142471 put=289 zero=56 poll=24 qk=63229 sm=12886 pv=65986 crc=335634732
+KVFAST end=2047 n=1 rep=0 case=18 timed=1 us=103245 put=289 zero=54 poll=25 qk=41966 sm=12443 pv=48467 crc=335634732
+KVFAST end=2047 n=1 rep=0 case=23 timed=1 us=136935 put=288 zero=54 poll=22 qk=63267 sm=12920 pv=60382 crc=335634732
+KVFAST end=2047 n=1 rep=0 case=24 timed=1 us=113970 put=288 zero=54 poll=24 qk=43280 sm=12428 pv=57893 crc=335634732
+KVFAST end=2047 n=1 rep=0 case=25 timed=1 us=117181 put=288 zero=55 poll=23 qk=43263 sm=12441 pv=61109 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=6 timed=1 us=142464 put=287 zero=55 poll=24 qk=63234 sm=12885 pv=65978 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=18 timed=1 us=103222 put=287 zero=54 poll=23 qk=41977 sm=12442 pv=48437 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=23 timed=1 us=136950 put=286 zero=55 poll=24 qk=63273 sm=12921 pv=60388 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=24 timed=1 us=114051 put=287 zero=54 poll=24 qk=43347 sm=12429 pv=57908 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=25 timed=1 us=117167 put=288 zero=55 poll=22 qk=43255 sm=12438 pv=61107 crc=335634732
+KVFAST end=2047 n=1 rep=1 case=0 timed=1 us=169999 put=302 zero=688 poll=22 qk=78416 sm=12463 pv=78107 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=18 timed=1 us=103243 put=288 zero=55 poll=25 qk=41948 sm=12446 pv=48479 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=23 timed=1 us=136948 put=286 zero=55 poll=23 qk=63268 sm=12917 pv=60397 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=24 timed=1 us=113990 put=288 zero=55 poll=21 qk=43286 sm=12433 pv=57905 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=25 timed=1 us=117163 put=289 zero=55 poll=22 qk=43250 sm=12443 pv=61101 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=0 timed=1 us=170004 put=302 zero=687 poll=20 qk=78418 sm=12464 pv=78111 crc=335634732
+KVFAST end=2047 n=1 rep=2 case=6 timed=1 us=142452 put=290 zero=55 poll=23 qk=63219 sm=12889 pv=65974 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=23 timed=1 us=136975 put=287 zero=55 poll=24 qk=63285 sm=12921 pv=60401 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=24 timed=1 us=113962 put=288 zero=55 poll=21 qk=43273 sm=12431 pv=57892 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=25 timed=1 us=117189 put=288 zero=55 poll=21 qk=43265 sm=12442 pv=61117 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=0 timed=1 us=170004 put=302 zero=688 poll=22 qk=78408 sm=12463 pv=78119 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=6 timed=1 us=142453 put=288 zero=55 poll=25 qk=63217 sm=12885 pv=65981 crc=335634732
+KVFAST end=2047 n=1 rep=3 case=18 timed=1 us=103230 put=289 zero=54 poll=23 qk=41954 sm=12442 pv=48466 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=24 timed=1 us=113960 put=288 zero=54 poll=24 qk=43263 sm=12427 pv=57902 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=25 timed=1 us=117197 put=287 zero=54 poll=21 qk=43270 sm=12441 pv=61123 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=0 timed=1 us=170014 put=302 zero=688 poll=22 qk=78418 sm=12464 pv=78118 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=6 timed=1 us=142485 put=289 zero=55 poll=23 qk=63232 sm=12886 pv=65998 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=18 timed=1 us=103206 put=287 zero=54 poll=24 qk=41959 sm=12446 pv=48434 crc=335634732
+KVFAST end=2047 n=1 rep=4 case=23 timed=1 us=136966 put=287 zero=55 poll=24 qk=63282 sm=12917 pv=60399 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=25 timed=1 us=117167 put=287 zero=55 poll=23 qk=43262 sm=12442 pv=61096 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=0 timed=1 us=170005 put=301 zero=688 poll=21 qk=78417 sm=12466 pv=78110 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=6 timed=1 us=142449 put=289 zero=55 poll=23 qk=63210 sm=12886 pv=65984 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=18 timed=1 us=103243 put=288 zero=55 poll=24 qk=41949 sm=12444 pv=48482 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=23 timed=1 us=136944 put=287 zero=55 poll=23 qk=63265 sm=12914 pv=60398 crc=335634732
+KVFAST end=2047 n=1 rep=5 case=24 timed=1 us=113975 put=288 zero=55 poll=23 qk=43264 sm=12431 pv=57912 crc=335634732
+KVFAST end=2047 n=16 rep=0 case=0 timed=1 us=1784010 put=4629 zero=890 poll=25 qk=573900 sm=199948 pv=1004616 crc=3468123676
+KVFAST end=2047 n=16 rep=0 case=6 timed=1 us=1447945 put=4579 zero=885 poll=23 qk=482317 sm=200466 pv=759673 crc=3468123676
+KVFAST end=2047 n=16 rep=0 case=18 timed=1 us=1180876 put=4558 zero=885 poll=22 qk=329663 sm=200166 pv=645580 crc=3468123676
+KVFAST end=2047 n=16 rep=0 case=23 timed=1 us=1504860 put=4553 zero=885 poll=23 qk=543732 sm=200456 pv=755209 crc=3468123676
+KVFAST end=2047 n=16 rep=0 case=24 timed=1 us=1174579 put=4554 zero=886 poll=24 qk=328466 sm=200170 pv=640477 crc=3468123676
+KVFAST end=2047 n=16 rep=0 case=25 timed=1 us=1291590 put=4571 zero=885 poll=24 qk=329760 sm=200442 pv=755906 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=6 timed=1 us=1448043 put=4584 zero=885 poll=22 qk=482348 sm=200475 pv=759727 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=18 timed=1 us=1180928 put=4561 zero=886 poll=24 qk=329731 sm=200193 pv=645531 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=23 timed=1 us=1504835 put=4555 zero=886 poll=24 qk=543743 sm=200458 pv=755168 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=24 timed=1 us=1174606 put=4555 zero=887 poll=23 qk=328513 sm=200168 pv=640458 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=25 timed=1 us=1291559 put=4569 zero=885 poll=25 qk=329799 sm=200467 pv=755812 crc=3468123676
+KVFAST end=2047 n=16 rep=1 case=0 timed=1 us=1784122 put=4692 zero=886 poll=25 qk=573926 sm=199938 pv=1004653 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=18 timed=1 us=1180735 put=4560 zero=884 poll=24 qk=329587 sm=200184 pv=645494 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=23 timed=1 us=1504823 put=4558 zero=885 poll=24 qk=543764 sm=200473 pv=755117 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=24 timed=1 us=1174628 put=4556 zero=884 poll=26 qk=328519 sm=200174 pv=640467 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=25 timed=1 us=1291422 put=4571 zero=884 poll=25 qk=329662 sm=200487 pv=755792 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=0 timed=1 us=1783986 put=4691 zero=885 poll=24 qk=573902 sm=199942 pv=1004540 crc=3468123676
+KVFAST end=2047 n=16 rep=2 case=6 timed=1 us=1448061 put=4583 zero=886 poll=25 qk=482408 sm=200471 pv=759686 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=23 timed=1 us=1504996 put=4559 zero=888 poll=22 qk=543827 sm=200464 pv=755234 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=24 timed=1 us=1174599 put=4557 zero=885 poll=23 qk=328502 sm=200170 pv=640460 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=25 timed=1 us=1291466 put=4564 zero=885 poll=25 qk=329715 sm=200443 pv=755832 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=0 timed=1 us=1784047 put=4692 zero=886 poll=24 qk=573940 sm=199959 pv=1004544 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=6 timed=1 us=1448032 put=4583 zero=885 poll=23 qk=482364 sm=200451 pv=759724 crc=3468123676
+KVFAST end=2047 n=16 rep=3 case=18 timed=1 us=1180817 put=4559 zero=885 poll=26 qk=329669 sm=200191 pv=645485 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=24 timed=1 us=1174514 put=4556 zero=885 poll=24 qk=328417 sm=200167 pv=640463 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=25 timed=1 us=1291573 put=4565 zero=886 poll=23 qk=329792 sm=200468 pv=755838 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=0 timed=1 us=1784050 put=4688 zero=885 poll=24 qk=573892 sm=199948 pv=1004611 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=6 timed=1 us=1447990 put=4584 zero=884 poll=24 qk=482311 sm=200471 pv=759714 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=18 timed=1 us=1180867 put=4559 zero=885 poll=24 qk=329704 sm=200175 pv=645518 crc=3468123676
+KVFAST end=2047 n=16 rep=4 case=23 timed=1 us=1504861 put=4557 zero=885 poll=22 qk=543778 sm=200471 pv=755146 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=25 timed=1 us=1291613 put=4567 zero=885 poll=24 qk=329769 sm=200447 pv=755919 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=0 timed=1 us=1784049 put=4692 zero=885 poll=22 qk=573855 sm=199973 pv=1004620 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=6 timed=1 us=1447960 put=4582 zero=886 poll=24 qk=482308 sm=200448 pv=759709 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=18 timed=1 us=1180831 put=4554 zero=885 poll=27 qk=329654 sm=200185 pv=645524 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=23 timed=1 us=1504763 put=4558 zero=887 poll=23 qk=543670 sm=200468 pv=755155 crc=3468123676
+KVFAST end=2047 n=16 rep=5 case=24 timed=1 us=1174672 put=4558 zero=886 poll=24 qk=328534 sm=200167 pv=640501 crc=3468123676
+[done]
+source=ram image_crc=d961fa6d model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717013 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestDevKVFastBoard (57.16s)
+PASS

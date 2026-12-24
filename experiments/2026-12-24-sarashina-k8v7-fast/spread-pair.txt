@@ -1,0 +1,10 @@
+Same input. Matched greedy token IDs at 8/8 positions across engines. Scores are compared within an engine only.
+task engine version reps min_ms median_ms max_ms mad_pct span_pct
+continuation_ms_per_token QEMU_F old 6 3610.3667 3846.2545 4575.0996 5.12420 25.08240
+request_wall_ms QEMU_F old 6 28848.6470 31109.2455 37456.7520 4.90217 27.67057
+request_cpu_ms QEMU_F old 6 28610.0000 30785.0000 37180.0000 4.93747 27.83823
+continuation_ms_per_token QEMU_F fast 6 3101.1304 3176.0012 4128.1240 1.38596 32.33606
+request_wall_ms QEMU_F fast 6 24828.7490 25450.4515 32378.4950 1.56287 29.66449
+request_cpu_ms QEMU_F fast 6 24800.0000 25400.0000 31800.0000 1.88976 27.55906
+continuation_ms_per_token Pi_Y old 6 4225.9820 4226.0308 4226.1064 0.00069 0.00294
+continuation_ms_per_token Pi_Y fast 6 3069.3421 3069.3825 3069.5804 0.00101 0.00776

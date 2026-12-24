@@ -11,9 +11,9 @@ import (
 	"unicode/utf8"
 )
 
-// A complete response may have up to 1020 pieces of 24 bytes, each
+// A complete response may have up to 2044 pieces of 24 bytes, each
 // escaped as four characters. Other records are considerably smaller.
-const saraLineLimit = 1024*24*4 + 128
+const saraLineLimit = 2048*24*4 + 128
 
 func saraReadLine(r *bufio.Reader) (string, error) {
 	var b strings.Builder

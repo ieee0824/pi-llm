@@ -1,0 +1,176 @@
+=== RUN   TestDevKVFast
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=e8bb2d12 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+KVROUTE C
+TRIAL tag=prime input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=410779 embed=1725 cpu=8542176 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=101997 gate=275925
+TOKEN 1 1642 4169bccd 313 415fde58 9434317
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=398748 embed=263 cpu=1468751 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18826 gate=33469
+TOKEN 2 302 41992037 56700 41855ae7 11377509
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=9434317 decode_us=1943192 total_us=11377509 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=9434317 decode_us=1943192 total_us=11377509 wall_first_us=9436008 wall_us=11380283 tok_s=0.51462 text="海は"
+SUMMARY input=8 reused=0 outputs=2 wall_us=11380283
+KVROUTE A
+TRIAL tag=warmA input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=431860 embed=196 cpu=1564041 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22073 gate=33601
+TOKEN 1 1642 4169bccd 313 415fde58 2076965
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=408709 embed=331 cpu=1484114 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21916 gate=33860
+TOKEN 2 302 41992037 56700 41855ae7 4049900
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=2076965 decode_us=1972935 total_us=4049900 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=2076965 decode_us=1972935 total_us=4049900 wall_first_us=2080015 wall_us=4050928 tok_s=0.50686 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=4050928
+KVROUTE B
+TRIAL tag=warmB input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=409600 embed=203 cpu=1473756 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15750 gate=34939
+TOKEN 1 1642 4169bccd 313 415fde58 1955430
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=391957 embed=259 cpu=1461212 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15532 gate=33128
+TOKEN 2 302 41992037 56700 41855ae7 3878717
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1955430 decode_us=1923287 total_us=3878717 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=1955430 decode_us=1923287 total_us=3878717 wall_first_us=1956112 wall_us=3879919 tok_s=0.51994 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=3879919
+KVROUTE C
+TRIAL tag=warmC input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=406095 embed=197 cpu=1467402 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16496 gate=33893
+TOKEN 1 1642 4169bccd 313 415fde58 1945370
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=400786 embed=437 cpu=1460843 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16960 gate=33354
+TOKEN 2 302 41992037 56700 41855ae7 3878406
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1945370 decode_us=1933036 total_us=3878406 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=1945370 decode_us=1933036 total_us=3878406 wall_first_us=1946128 wall_us=3879549 tok_s=0.51732 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=3879549
+KVROUTE A
+TRIAL tag=triple1A input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=397409 embed=364 cpu=1454523 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18923 gate=33819
+TOKEN 1 1642 4169bccd 313 415fde58 1925652
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=392229 embed=254 cpu=1467059 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=19870 gate=33528
+TOKEN 2 302 41992037 56700 41855ae7 3859989
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1925652 decode_us=1934337 total_us=3859989 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=1925652 decode_us=1934337 total_us=3859989 wall_first_us=1926352 wall_us=3861045 tok_s=0.51697 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=3861045
+KVROUTE B
+TRIAL tag=triple1B input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=406408 embed=226 cpu=1472962 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=14588 gate=35309
+TOKEN 1 1642 4169bccd 313 415fde58 1950772
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=399543 embed=278 cpu=1458771 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=14725 gate=33670
+TOKEN 2 302 41992037 56700 41855ae7 3878739
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1950772 decode_us=1927967 total_us=3878739 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=1950772 decode_us=1927967 total_us=3878739 wall_first_us=1951608 wall_us=3879971 tok_s=0.51868 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=3879971
+KVROUTE C
+TRIAL tag=triple1C input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 1642 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=419169 embed=188 cpu=1497978 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16843 gate=34688
+TOKEN 1 1642 4169bccd 313 415fde58 1990643
+PIECE 1 1642 e6b5b7
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=410936 embed=372 cpu=1488871 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=18019 gate=34404
+TOKEN 2 302 41992037 56700 41855ae7 3965487
+PIECE 2 302 e381af
+TEXT 海は
+STATS tokens=2 eos=0 first_us=1990643 decode_us=1974844 total_us=3965487 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=967071
+[done]
+RESULT tokens=2 first_us=1990643 decode_us=1974844 total_us=3965487 wall_first_us=1991384 wall_us=3966530 tok_s=0.50637 text="海は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=3966530
+TRIPLE 1 ABC
+--- PASS: TestDevKVFast (39.27s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	39.707s

@@ -1,8 +1,24 @@
-//! Opt-in, CPU-only QEMU evaluator. Reuse the Pi projection kernels and
-//! RoPE table, with a byte-packed KV pool, no allocator and no FP shadow.
+//! Shared packed KV attention. The USB kernel stores its fixed-size rows in
+//! Network. Only the standalone evaluator uses an external variable-size pool.
 use super::*;
 
-fn width(bits: usize) -> usize {
+#[cfg(feature = "kv-fast")]
+#[path = "kv_fast.rs"]
+mod fast;
+
+#[cfg(all(feature = "kv-fast-bench", target_os = "none"))]
+#[path = "kv_fast_bench.rs"]
+pub(crate) mod fast_bench;
+
+#[cfg(feature = "kv-probe")]
+#[path = "kv_probe.rs"]
+pub(crate) mod probe;
+
+#[cfg(all(feature = "kv-format-probe", target_os = "none"))]
+#[path = "kv_format.rs"]
+pub(crate) mod format;
+
+const fn width(bits: usize) -> usize {
     match bits {
         16 => 2 * HEAD,
         4 | 7 | 8 => 4 + HEAD * bits / 8,
@@ -84,18 +100,20 @@ fn get(src: &[u8], bits: usize, dst: &mut [f32; HEAD]) {
     }
 }
 
-pub(super) struct Layer {
-    // None is the valid all-zero state used by the bare-metal startup.
-    data: Option<&'static mut [u8]>,
-    k: usize,
-    v: usize,
-}
+// This is part of USB WORK, below the model at 80 MiB. The evaluator's
+// external pool at 304 MiB would overwrite packed projection weights here.
+#[cfg(feature = "kv-k8v7")]
+#[repr(align(4))]
+pub(super) struct DeviceLayer([u8; (width(8) + width(7)) * GROUPS * CTX]);
 
-impl Layer {
-    fn size(&self) -> usize {
-        (width(self.k) + width(self.v)) * CTX * GROUPS
-    }
+#[cfg(feature = "kv-k8v7")]
+const _: () = {
+    assert!(CTX == 2048 && ROPE.len() == CTX * HEAD * 4);
+    assert!(core::mem::size_of::<[DeviceLayer; LAYERS]>() <= 60 << 20);
+};
 
+#[cfg(feature = "kv-k8v7")]
+impl DeviceLayer {
     pub(super) fn attention(
         &mut self,
         used: usize,
@@ -104,6 +122,67 @@ impl Layer {
         v: &[f32],
         out: &mut [f32],
     ) {
+        #[cfg(feature = "kv-fast")]
+        fast::attention(self, used, q, k, v, out);
+        #[cfg(not(feature = "kv-fast"))]
+        Layer {
+            data: Some(&mut self.0),
+            k: 8,
+            v: 7,
+        }
+        .attention(used, q, k, v, out);
+    }
+}
+
+pub(super) struct Layer<'a> {
+    // None is the valid all-zero state used by the bare-metal startup.
+    data: Option<&'a mut [u8]>,
+    k: usize,
+    v: usize,
+}
+
+impl Layer<'_> {
+    #[cfg(any(test, not(feature = "usb")))]
+    fn size(&self) -> usize {
+        (width(self.k) + width(self.v)) * CTX * GROUPS
+    }
+
+    #[inline]
+    pub(super) fn attention(
+        &mut self,
+        used: usize,
+        q: &mut [f32],
+        k: &mut [f32],
+        v: &[f32],
+        out: &mut [f32],
+    ) {
+        #[cfg(feature = "kv-probe")]
+        let mut trace = probe::Trace::<1>::default();
+        self.compute(
+            used,
+            q,
+            k,
+            v,
+            out,
+            #[cfg(feature = "kv-probe")]
+            &mut trace,
+        );
+        #[cfg(all(feature = "kv-probe", target_os = "none"))]
+        crate::accel::kv_time(&trace.us);
+    }
+
+    #[inline]
+    fn compute(
+        &mut self,
+        used: usize,
+        q: &mut [f32],
+        k: &mut [f32],
+        v: &[f32],
+        out: &mut [f32],
+        #[cfg(feature = "kv-probe")] trace: &mut impl probe::Measure,
+    ) {
+        #[cfg(feature = "kv-probe")]
+        trace.begin();
         let n = q.len() / D;
         assert!(n > 0 && n <= BATCH && used + n <= CTX);
         let (kw, vw) = (width(self.k), width(self.v));
@@ -129,15 +208,26 @@ impl Layer {
         // Decode each vector once per batch for both grouped queries.
         // The first legal query for time t is max(0, t-used). The unused
         // triangular part of the scratch scores is never read.
+        #[cfg(feature = "kv-probe")]
+        trace.mark(probe::APPEND);
         out.fill(0.);
         let mut scratch = [[0f32; CTX]; BATCH * 2];
         let mut vec = [0.; HEAD];
+        #[cfg(feature = "kv-probe")]
+        trace.mark(probe::ZERO);
         for g in 0..GROUPS {
+            crate::service();
+            #[cfg(feature = "kv-probe")]
+            trace.mark(probe::POLL);
             let base = g * CTX;
             let col = g * HEAD * 2;
             for t in 0..used + n {
                 let off = (base + t) * kw;
+                #[cfg(feature = "kv-probe")]
+                let sample = trace.sample(g, t);
                 get(&keys[off..off + kw], self.k, &mut vec);
+                #[cfg(feature = "kv-probe")]
+                trace.stop(probe::KGET, sample);
                 for i in t.saturating_sub(used)..n {
                     let off = i * D + col;
                     let pair = &q[off..off + HEAD * 2];
@@ -150,6 +240,8 @@ impl Layer {
                     scratch[2 * i + 1][t] = b * 0.1118034;
                 }
             }
+            #[cfg(feature = "kv-probe")]
+            trace.mark(probe::QK);
             for (h, row) in scratch[..2 * n].iter_mut().enumerate() {
                 let live = &mut row[..=used + h / 2];
                 let peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
@@ -162,9 +254,15 @@ impl Layer {
                     *z /= den as f32;
                 }
             }
+            #[cfg(feature = "kv-probe")]
+            trace.mark(probe::SOFTMAX);
             for t in 0..used + n {
                 let off = (base + t) * vw;
+                #[cfg(feature = "kv-probe")]
+                let sample = trace.sample(g, t);
                 get(&values[off..off + vw], self.v, &mut vec);
+                #[cfg(feature = "kv-probe")]
+                trace.stop(probe::VGET, sample);
                 for i in t.saturating_sub(used)..n {
                     let (a, b) = (scratch[2 * i][t], scratch[2 * i + 1][t]);
                     let off = i * D + col;
@@ -175,11 +273,13 @@ impl Layer {
                     }
                 }
             }
+            #[cfg(feature = "kv-probe")]
+            trace.mark(probe::PV);
         }
     }
 }
 
-#[cfg(target_os = "none")]
+#[cfg(all(target_os = "none", not(feature = "usb")))]
 pub(crate) fn run() -> ! {
     use crate::{sfm, uart, MODEL_CRC, MODEL_LEN};
     use core::{
@@ -295,7 +395,7 @@ pub(crate) fn run() -> ! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn layer(k: usize, v: usize) -> Layer {
+    fn layer(k: usize, v: usize) -> Layer<'static> {
         let mut l = Layer { data: None, k, v };
         l.data = Some(vec![0u8; l.size()].leak());
         l
@@ -422,9 +522,114 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "kv-fast")]
+    #[test]
+    fn fast_kv_all_codes_and_bf16_peaks() {
+        fn sweep<const W: usize>(bits: usize, offset: usize) {
+            #[repr(align(4))]
+            struct Aligned([u8; 92]);
+            let mut tmp = Aligned([0xa5; 92]);
+            let storage = &mut tmp.0;
+            let bytes: &mut [u8; W] = (&mut storage[offset..offset + W]).try_into().unwrap();
+            let limit = (1 << (bits - 1)) - 1;
+            let mut expected = [0.; HEAD];
+            let mut got = [0.; HEAD];
+            // Exhaust the raw code space, including all-ones (which put()
+            // never emits). Write each bit independently of either decoder.
+            for first in (0..1 << bits).step_by(HEAD) {
+                bytes.fill(0);
+                for j in 0..HEAD {
+                    for k in 0..bits {
+                        let bit = j * bits + k;
+                        bytes[4 + bit / 8] |= ((((first + j) >> k) & 1) << (bit % 8)) as u8;
+                    }
+                }
+                let peaks = (0u32..0x7f80).map(|p| f32::from_bits(p << 16) / limit as f32);
+                for scale in peaks.chain([1., 0.1234567, f32::MIN_POSITIVE, f32::from_bits(1)]) {
+                    bytes[..4].copy_from_slice(&scale.to_le_bytes());
+                    get(bytes, bits, &mut expected);
+                    fast::read::<W>(bytes, &mut got);
+                    for j in 0..HEAD {
+                        assert_eq!(
+                            expected[j].to_bits(),
+                            got[j].to_bits(),
+                            "bits {bits}, scale {scale:?}, code {}",
+                            first + j
+                        );
+                    }
+                }
+            }
+            assert!(storage[..offset].iter().all(|&x| x == 0xa5));
+            assert!(storage[offset + W..].iter().all(|&x| x == 0xa5));
+        }
+        for offset in 1..=4 {
+            sweep::<84>(8, offset);
+            sweep::<74>(7, offset);
+        }
+    }
+
+    #[cfg(feature = "kv-fast")]
+    #[test]
+    fn fast_kv_every_batch_and_edited_prefix() {
+        // DeviceLayer holds bytes only. Avoid a multi-MiB stack allocation.
+        let mut dev = unsafe { Box::<DeviceLayer>::new_zeroed().assume_init() };
+        let mut reference = layer(8, 7);
+        let mut p = 0;
+        let mut rng = 0x1bd3_4065u32;
+        let mut data = |len| -> Vec<f32> {
+            (0..len)
+                .map(|_| {
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    ((rng >> 16) as i32 - 32768) as f32 / 4096.
+                })
+                .collect()
+        };
+        for n in (1..=BATCH).chain([1, 4, 13, BATCH, 1]) {
+            if p >= 136 {
+                p = 11;
+            }
+            let mut q = data(n * D);
+            let mut k = data(n * KV);
+            let v = data(n * KV);
+            let mut got = vec![f32::NAN; n * D];
+            let mut want = got.clone();
+            reference.attention(p, &mut q.clone(), &mut k.clone(), &v, &mut want);
+            dev.attention(p, &mut q, &mut k, &v, &mut got);
+            for (j, (a, b)) in got.iter().zip(&want).enumerate() {
+                assert_eq!(
+                    a.to_bits(),
+                    b.to_bits(),
+                    "position {p}, batch {n}, element {j}"
+                );
+            }
+            assert_eq!(dev.0.as_slice(), reference.data.as_deref().unwrap());
+            p += n;
+        }
+    }
+
+    #[cfg(feature = "kv-k8v7")]
+    #[test]
+    fn device_rows_match_evaluator_at_context_end_and_after_restart() {
+        assert_eq!(core::mem::size_of::<[DeviceLayer; LAYERS]>(), 62_128_128);
+        let mut dev = unsafe { Box::<DeviceLayer>::new_zeroed().assume_init() };
+        let mut reference = layer(8, 7);
+        for (pos, n) in [(CTX - BATCH - 1, BATCH), (CTX - 1, 1), (0, 3), (1, 1)] {
+            let mut q = sample(n * D, 42);
+            let mut k = sample(n * KV, 17);
+            let v = sample(n * KV, 65);
+            let mut got = vec![f32::NAN; n * D];
+            let mut want = got.clone();
+            reference.attention(pos, &mut q.clone(), &mut k.clone(), &v, &mut want);
+            dev.attention(pos, &mut q, &mut k, &v, &mut got);
+            assert_eq!(got, want);
+            assert_eq!(dev.0.as_slice(), reference.data.as_deref().unwrap());
+        }
+    }
+
     // Compare arithmetic independently of emulation, using the actual
     // model index, IDs and QEMU's raw output. No oracle inside the guest.
     #[test]
+    #[cfg(not(feature = "usb"))]
     #[ignore = "requires the SFM2 model and a completed QEMU log"]
     fn exact_guest_log() {
         let prefix = std::env::var("KV_LOG").unwrap();

@@ -1,0 +1,14 @@
+script caa7f76729ccf0c02bf5cfcb5ea093d83b93072d3d826ea421d9a8a2645fbdab
+data requests=67 positions=724
+m=1 d=1 attempts/saved input=218/157 mixed=0/0 generated=20/1
+m=1 d=3 attempts/saved input=122/213 mixed=5/0 generated=9/2
+m=2 d=1 attempts/saved input=156/114 mixed=0/0 generated=1/1
+m=2 d=3 attempts/saved input=86/158 mixed=4/0 generated=0/0
+m=4 d=1 attempts/saved input=81/63 mixed=0/0 generated=0/0
+m=4 d=3 attempts/saved input=45/91 mixed=4/0 generated=0/0
+assumed c2 c4 | sequential | fixed costs for (m,d) 11 13 21 23 41 43 | hindsight | best_possible_saving_pct
+1.00 1.00 | 724 | 566.00 509.00 609.00 566.00 661.00 633.00 | 497.00 | 31.354
+1.25 2.00 | 724 | 625.50 645.00 648.25 656.00 681.25 682.00 | 574.75 | 20.615
+1.50 2.50 | 724 | 685.00 713.00 687.50 701.00 701.50 706.50 | 618.00 | 14.641
+1.75 3.00 | 724 | 744.50 781.00 726.75 746.00 721.75 731.00 | 657.50 | 9.185
+2.00 4.00 | 724 | 804.00 917.00 766.00 836.00 742.00 780.00 | 724.00 | 0.000

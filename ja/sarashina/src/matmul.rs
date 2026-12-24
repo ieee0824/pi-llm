@@ -117,6 +117,8 @@ impl Projector {
 
     #[inline(always)]
     pub fn linear(&mut self, file: &[u8], frames: &[Frame], n: usize, x: &[f32], y: &mut [f32]) {
+        #[cfg(all(target_os = "none", feature = "kv-probe"))]
+        let start = crate::accel::tick();
         self.linear_one(
             file,
             frames,
@@ -125,7 +127,9 @@ impl Projector {
             y,
             #[cfg(feature = "input-reuse")]
             &mut InputTiles::default(),
-        )
+        );
+        #[cfg(all(target_os = "none", feature = "kv-probe"))]
+        crate::accel::linear_time(start, &frames[0]);
     }
 
     fn linear_one(

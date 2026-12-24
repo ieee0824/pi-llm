@@ -1,0 +1,25 @@
+Darwin arm64 rustc 1.100.0 (0ef1bc386 2026-11-09)
+e53b1fa9f67ab86d873939bd9960aff00535340a5826c38167805dc1ede4b248 experiments/2026-12-24-competitive-softmax/run.py
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444 ja/sarashina/src/net.rs
+bd1464a339f32f867318aecfaebe6c412907ab7a41fc30e6f1d49f2ac594d838 ja/sarashina/src/kv_fast.rs
+df52d3093b36d9fe705d59ef4f79b753d42520360e7ac296ec4b9259dfbe30fc experiments/2026-12-24-competitive-softmax/divide.rs
+full d=1 n=8388608 zero=0 fp32_diff=0 wide_diff=0 wide_slow=0 high_diff=0 high_slow=0 ex(a,d,ref,single)=None
+edge d=1 n=2550 zero=2 fp32_diff=0 wide_diff=0 wide_slow=8 high_diff=0 high_slow=8 ex(a,d,ref,single)=None
+full d=3 n=8388608 zero=0 fp32_diff=2796202 wide_diff=0 wide_slow=0 high_diff=0 high_slow=0 ex(a,d,ref,single)=Some((3e800002, 40400000, 3daaaaad, 3daaaaae))
+edge d=3 n=2550 zero=2 fp32_diff=508 wide_diff=0 wide_slow=22 high_diff=0 high_slow=22 ex(a,d,ref,single)=Some((01000000, 40400000, 00555555, 00555556))
+full d=1.9999999 n=8388608 zero=0 fp32_diff=4194303 wide_diff=0 wide_slow=0 high_diff=0 high_slow=0 ex(a,d,ref,single)=Some((3ec00000, 3fffffff, 3e400001, 3e400002))
+edge d=1.9999999 n=2550 zero=2 fp32_diff=1016 wide_diff=0 wide_slow=16 high_diff=0 high_slow=16 ex(a,d,ref,single)=Some((00c00000, 3fffffff, 00600000, 00600001))
+full d=5040 n=8388608 zero=0 fp32_diff=1380330 wide_diff=0 wide_slow=0 high_diff=0 high_slow=26631 ex(a,d,ref,single)=Some((be800001, 459d8000, b8500d02, b8500d03))
+edge d=5040 n=2550 zero=2 fp32_diff=484 wide_diff=0 wide_slow=132 high_diff=0 high_slow=132 ex(a,d,ref,single)=Some((027fffff, 459d8000, 00006806, 00006807))
+len=1 n=128 single_diff=0 wide_slow=0 high_slow=0 min=[0, 0, 0] max=[0, 0, 0] combined_diff=[0, 0, 0]
+len=2 n=256 single_diff=4 wide_slow=0 high_slow=0 min=[0, 0, 0] max=[1, 0, 0] combined_diff=[4, 0, 0]
+len=16 n=2048 single_diff=189 wide_slow=0 high_slow=4 min=[0, 0, 0] max=[10, 0, 1] combined_diff=[189, 0, 0]
+len=129 n=16512 single_diff=1206 wide_slow=0 high_slow=25 min=[0, 0, 0] max=[73, 0, 3] combined_diff=[1206, 0, 0]
+len=513 n=65664 single_diff=3449 wide_slow=0 high_slow=65 min=[0, 0, 0] max=[289, 0, 4] combined_diff=[3449, 0, 0]
+len=1025 n=131200 single_diff=11157 wide_slow=0 high_slow=122 min=[0, 0, 0] max=[643, 0, 10] combined_diff=[11157, 0, 0]
+len=2047 n=262016 single_diff=20415 wide_slow=4064 high_slow=4340 min=[0, 0, 0] max=[1374, 127, 127] combined_diff=[20415, 0, 0]
+len=2048 n=262144 single_diff=15165 wide_slow=4096 high_slow=4401 min=[0, 0, 0] max=[1381, 128, 128] combined_diff=[15165, 0, 0]
+term/5040 n=647677 zero=358976 fp32_diff=46727 wide_diff=0 wide_slow=0 high_diff=0 high_slow=892 ex(a,d,ref,single)=Some((bdc29880, 459d8000, b79e25ca, b79e25cb))
+normalization n=739968 zero=92291 fp32_diff=51585 wide_diff=0 wide_slow=8160 high_diff=0 high_slow=8957 ex(a,d,ref,single)=Some((3bef8d26, 3f80ef8d, 3bedd016, 3bedd015))
+rows=1024 skip_denom_cast_diff=49992 exp_diff=[0, 0, 0] combined_diff=[51585, 0, 0] changed_rows=[290, 0, 0]
+PASS wide and high

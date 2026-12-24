@@ -1,0 +1,28 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -114,0 +115,7 @@
++// Only for the interleaved QEMU experiment. The request loop changes
++// the route between completed prompts. No writes inside attention.
++static REF: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
++pub(crate) fn set_reference(on: bool) {
++    REF.store(on, core::sync::atomic::Ordering::Relaxed);
++}
++
+@@ -125,3 +132,3 @@
+-        #[cfg(feature = "kv-fast")]
+-        fast::attention(self, used, q, k, v, out);
+-        #[cfg(not(feature = "kv-fast"))]
++        if !REF.load(core::sync::atomic::Ordering::Relaxed) {
++            return fast::attention(self, used, q, k, v, out);
++        }
+--- usb.rs
++++ usb.rs
+@@ -282,0 +283,8 @@
++    // Preserve the matched prompt across route changes. The evaluator
++    // and the optimized routine share exactly the same KV layout.
++    if matches!(line, b":kvroute A" | b":kvroute B") {
++        let old = line == b":kvroute A";
++        crate::net::kv_eval::set_reference(old);
++        say!(out, "KVROUTE {}\r\n", if old { "A" } else { "B" });
++        return Ok(());
++    }
