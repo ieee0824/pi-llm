@@ -1,0 +1,253 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -8,2 +8 @@
+-const _: () =
+-    assert!(HEAD == 80 && KEY == 84 && VALUE == 74 && GROUPS * PAIR == D && GROUPS * HEAD == KV);
++const _: () = assert!(HEAD == 80 && KEY == 84 && VALUE == 74);
+@@ -26,11 +25 @@
+-            let product = ((j as i32 - limit as i32) as f32 * scale).to_bits();
+-            rows[i][j] = if product == 0 {
+-                0
+-            } else {
+-                // Nonzero magnitudes lie between 1/127 and 128/63.
+-                // Bias the exponent into 128..136, then rotate the new
+-                // tag to bit 31 and the original sign to bit 0.
+-                let exp = (product >> 23) & 255;
+-                assert!(exp >= 120 && exp <= 128);
+-                product.wrapping_add(8 << 23).rotate_left(1)
+-            };
++            rows[i][j] = ((j as i32 - limit as i32) as f32 * scale).to_bits();
+@@ -66 +55 @@
+-        let bias = (exp << 23).wrapping_sub(135 << 23);
++        let bias = (exp << 23).wrapping_sub(127 << 23);
+@@ -69 +58 @@
+-        (row[limit + 1].rotate_right(1).wrapping_add(bias) == bits).then_some(Self { row, bias })
++        (row[limit + 1].wrapping_add(bias) == bits).then_some(Self { row, bias })
+@@ -74,23 +63,6 @@
+-        // A nonzero value has its top bit set, so the arithmetic
+-        // right shift selects either the entire exponent bias or zero.
+-        let word = self.row[code];
+-        #[cfg(target_arch = "arm")]
+-        {
+-            let adjusted: u32;
+-            // SAFETY: integer registers only, no flags or memory access.
+-            // Explicit instructions keep LLVM from inserting a condition.
+-            unsafe {
+-                core::arch::asm!(
+-                    "and {out}, {bias}, {src}, asr #31",
+-                    "add {out}, {out}, {src}, ror #1",
+-                    out = out(reg) adjusted, bias = in(reg) self.bias, src = in(reg) word,
+-                    options(pure, nomem, nostack, preserves_flags),
+-                );
+-            }
+-            f32::from_bits(adjusted)
+-        }
+-        #[cfg(not(target_arch = "arm"))]
+-        {
+-            let mask = ((word as i32) >> 31) as u32;
+-            f32::from_bits(word.rotate_right(1).wrapping_add(self.bias & mask))
+-        }
++        let bits = self.row[code];
++        f32::from_bits(if bits == 0 {
++            0
++        } else {
++            bits.wrapping_add(self.bias)
++        })
+@@ -122 +94 @@
+-fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++fn values<const SINGLE: bool>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -128 +100,8 @@
+-
++    if SINGLE {
++        for j in 0..HEAD {
++            let bit = j * 7;
++            let w = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
++            emit(j, lut.value(((w >> (bit % 8)) & 127) as usize));
++        }
++        return;
++    }
+@@ -154 +133 @@
+-        values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        values::<false>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -187,2 +166,29 @@
+-fn score_batch(t: usize, col: usize, first: usize, q: &[f32], row: &Vector, scores: &mut [Scores]) {
+-    for (i, s) in scores.iter_mut().enumerate().skip(first) {
++fn score_batch<const TWO: bool>(
++    t: usize,
++    col: usize,
++    first: usize,
++    q: &[f32],
++    row: &Vector,
++    scores: &mut [Scores],
++) {
++    let mut i = first;
++    if TWO {
++        while i + 1 < scores.len() {
++            let off = i * D + col;
++            let pair = &q[off..off + D + PAIR];
++            let (mut a, mut b, mut c, mut d) = (0., 0., 0., 0.);
++            for j in 0..HEAD {
++                let k = row[j];
++                a = mac(a, pair[j], k);
++                b = mac(b, pair[j + HEAD], k);
++                c = mac(c, pair[j + D], k);
++                d = mac(d, pair[j + D + HEAD], k);
++            }
++            scores[i][0][t] = a * 0.1118034;
++            scores[i][1][t] = b * 0.1118034;
++            scores[i + 1][0][t] = c * 0.1118034;
++            scores[i + 1][1][t] = d * 0.1118034;
++            i += 2;
++        }
++    }
++    for (i, s) in scores.iter_mut().enumerate().skip(i) {
+@@ -195 +201 @@
+-fn value_batch(
++fn value_batch<const TWO: bool>(
+@@ -203 +209,18 @@
+-    for (i, s) in scores.iter().enumerate().skip(first) {
++    let mut i = first;
++    if TWO {
++        while i + 1 < scores.len() {
++            let off = i * D + col;
++            let pair = &mut out[off..off + D + PAIR];
++            let (a, b) = (scores[i][0][t], scores[i][1][t]);
++            let (c, d) = (scores[i + 1][0][t], scores[i + 1][1][t]);
++            for j in 0..HEAD {
++                let v = row[j];
++                pair[j] = mac(pair[j], a, v);
++                pair[j + HEAD] = mac(pair[j + HEAD], b, v);
++                pair[j + D] = mac(pair[j + D], c, v);
++                pair[j + D + HEAD] = mac(pair[j + D + HEAD], d, v);
++            }
++            i += 2;
++        }
++    }
++    for (i, s) in scores.iter().enumerate().skip(i) {
+@@ -215 +238 @@
+-fn compute<const CAP: usize>(
++pub(super) fn compute<const CAP: usize, const FUSE_K: bool, const FUSE_V: bool, const ONE: bool>(
+@@ -259 +282 @@
+-        if CAP == 1 {
++        if CAP == 1 && FUSE_K {
+@@ -273 +296 @@
+-                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
++                score_batch::<FUSE_K>(t, col, t.saturating_sub(used), q, &row, scores);
+@@ -295 +318 @@
+-        if CAP == 1 {
++        if CAP == 1 && FUSE_V {
+@@ -299 +322 @@
+-                values(val, |j, x| {
++                values::<ONE>(val, |j, x| {
+@@ -306,2 +329,2 @@
+-                values(val, |j, x| row[j] = x);
+-                value_batch(t, col, t.saturating_sub(used), out, &row, scores);
++                values::<ONE>(val, |j, x| row[j] = x);
++                value_batch::<FUSE_V>(t, col, t.saturating_sub(used), out, &row, scores);
+@@ -315,2 +338 @@
+-#[inline(always)]
+-pub(super) fn dispatch(
++pub(super) fn attention(
+@@ -323 +344,0 @@
+-    #[cfg(feature = "kv-probe")] trace: &mut impl probe::Measure,
+@@ -325,2 +346,2 @@
+-    // The single-query specialization uses 16 KiB for scores rather
+-    // than reserving and clearing the full 256 KiB prefill buffer.
++    #[cfg(feature = "kv-probe")]
++    let mut trace = probe::Trace::<1>::default();
+@@ -328 +349 @@
+-        compute::<1>(
++        compute::<1, true, true, false>(
+@@ -336 +357 @@
+-            trace,
++            &mut trace,
+@@ -339 +360 @@
+-        compute::<BATCH>(
++        compute::<BATCH, false, false, false>(
+@@ -347 +368 @@
+-            trace,
++            &mut trace,
+@@ -350,22 +370,0 @@
+-}
+-
+-pub(super) fn attention(
+-    cache: &mut DeviceLayer,
+-    used: usize,
+-    q: &mut [f32],
+-    k: &mut [f32],
+-    v: &[f32],
+-    out: &mut [f32],
+-) {
+-    #[cfg(feature = "kv-probe")]
+-    let mut trace = probe::Trace::<1>::default();
+-    dispatch(
+-        cache,
+-        used,
+-        q,
+-        k,
+-        v,
+-        out,
+-        #[cfg(feature = "kv-probe")]
+-        &mut trace,
+-    );
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -152,0 +153,9 @@
++    macro_rules! tuned {
++        ($k:expr,$v:expr,$simple:expr) => {
++            if n == 1 {
++                fast::compute::<1, $k, $v, $simple>(cache, used, q, k, v, z, &mut trace)
++            } else {
++                fast::compute::<BATCH, $k, $v, $simple>(cache, used, q, k, v, z, &mut trace)
++            }
++        };
++    }
+@@ -161 +170,11 @@
+-        1 => fast::dispatch(cache, used, q, k, v, z, &mut trace),
++        6 => tuned!(false, false, false),
++        16 => tuned!(true, false, false),
++        17 => tuned!(false, true, false),
++        18 => tuned!(true, true, false),
++        19 => {
++            if n == 1 {
++                tuned!(true, true, true)
++            } else {
++                tuned!(false, false, true)
++            }
++        }
+@@ -188,3 +207,10 @@
+-    let (ends, timed): (&[usize], bool) = match which {
+-        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
+-        b"stages" => (&[2047], true),
++    let (ends, ns, cases, reps, check): (&[usize], &[usize], &[usize], usize, bool) = match which {
++        b"smoke" => (&[129], &[1, 3, BATCH], &[0, 6, 16, 17, 18, 19], 1, false),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 16, 17, 18, 19], 6, false),
++        b"check" => (
++            &[16, 129, 513, 1025, 2047, 2048],
++            &[1, BATCH],
++            &[0, 18],
++            6,
++            true,
++        ),
+@@ -193,3 +219,5 @@
+-    // Reserved input for the locked pair. Initialize rows before the
+-    // standalone decoder test and before every independent layer shape.
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
++    let (history, seed_q) = if check {
++        (0x75e4_c3f1, 0x5168_72ab)
++    } else {
++        (0x127a_41d9, 0x7243_1212)
++    };
+@@ -201,5 +229,4 @@
+-        for n in [1, BATCH] {
+-            seed(&mut net.cache[0], history)?;
+-            for rep in 0..6 {
+-                for step in 0..2 {
+-                    let case = (step + rep) % 2;
++        for &n in ns {
++            for rep in 0..reps {
++                for step in 0..cases.len() {
++                    let case = cases[(step + rep) % cases.len()];
+@@ -214 +241 @@
+-                    if !timed {
++                    if check {

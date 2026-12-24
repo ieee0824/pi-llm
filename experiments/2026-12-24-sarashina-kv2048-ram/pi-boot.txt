@@ -1,0 +1,31 @@
+# 2026-12-24 JST, Pi Zero W, existing SD loader. stdout from two commands.
+$ ./build/pillm dev plan --if-changed --sd-model build/sarashina/dev-kv2048/boot/kernel.img
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+plan only target_image=c626818d target_model=96b9bf49 target_layout=q4x16 resume=false
+kernel bytes=4016984 resume=0 copy_estimate=0 usb_estimate=4016984 usb_max=4016984
+model bytes=290107570 source=ram resume=0 sd=0 usb=0
+payload_usb_estimate=4016984 payload_usb_max=4016984 before_framing=true
+
+$ ./build/pillm dev ask --kv2048 --ram --length 6 '日本の首都はどこですか。'
+source=sd image_crc=00000000 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+kernel bytes=4016984 resume=0
+kernel 4016984/4016984 100.00% elapsed=4.594s 0.874 MB/s sent=4016984 reused=0
+model reused, 0 bytes sent
+waiting for boot
+waiting for checking
+waiting for packing
+source=ram image_crc=c626818d model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=20854142 verify_us=1716952 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=29617028
+GPUとCPUの計算結果を照合中
+入力 7トークンを処理中（CPU+GPU Y）
+日本の首都は東京です。
+first 1.411 s   decode 2.61964 tok/s   total 3.320 s

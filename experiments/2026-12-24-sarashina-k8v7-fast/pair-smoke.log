@@ -1,0 +1,128 @@
+=== RUN   TestDevKVFast
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=b9202fba model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+KVROUTE B
+TRIAL tag=prime input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 0
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=431241 embed=1770 cpu=8813270 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=89890 gate=291059
+TOKEN 1 2988 41668e2e 313 41572e8f 9731583
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=404145 embed=281 cpu=1538282 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16816 gate=36247
+TOKEN 2 302 418ad361 56700 4185f306 11751034
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=9731583 decode_us=2019451 total_us=11751034 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=917774
+[done]
+RESULT tokens=2 first_us=9731583 decode_us=2019451 total_us=11751034 wall_first_us=9732845 wall_us=11752866 tok_s=0.49518 text="雨は"
+SUMMARY input=8 reused=0 outputs=2 wall_us=11752866
+KVROUTE A
+TRIAL tag=warmA input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=411998 embed=202 cpu=1554942 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=24628 gate=37246
+TOKEN 1 2988 41668e2e 313 41572e8f 2051370
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=422036 embed=269 cpu=1598346 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=21674 gate=37616
+TOKEN 2 302 418ad361 56700 4185f306 4154327
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=2051370 decode_us=2102957 total_us=4154327 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=917774
+[done]
+RESULT tokens=2 first_us=2051370 decode_us=2102957 total_us=4154327 wall_first_us=2052111 wall_us=4155732 tok_s=0.47552 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=4155732
+KVROUTE B
+TRIAL tag=warmB input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=439098 embed=205 cpu=1662232 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15173 gate=38842
+TOKEN 1 2988 41668e2e 313 41572e8f 2178620
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=419805 embed=289 cpu=1562993 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15576 gate=36259
+TOKEN 2 302 418ad361 56700 4185f306 4236602
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=2178620 decode_us=2057982 total_us=4236602 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=917774
+[done]
+RESULT tokens=2 first_us=2178620 decode_us=2057982 total_us=4236602 wall_first_us=2179299 wall_us=4237667 tok_s=0.48591 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=4237667
+KVROUTE A
+TRIAL tag=pair1.0A input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=426705 embed=202 cpu=1570355 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22121 gate=38994
+TOKEN 1 2988 41668e2e 313 41572e8f 2081853
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=413575 embed=347 cpu=1557133 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=22302 gate=35625
+TOKEN 2 302 418ad361 56700 4185f306 4133317
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=2081853 decode_us=2051464 total_us=4133317 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=917774
+[done]
+RESULT tokens=2 first_us=2081853 decode_us=2051464 total_us=4133317 wall_first_us=2082813 wall_us=4134371 tok_s=0.48746 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=4134371
+KVROUTE B
+TRIAL tag=pair1.0B input=8 limit=2
+pi-llm / sarashina2.2 SFM2
+INPUT 9 2988 7756 1200 3341 278 2 8
+PREFIX 7
+LAYER 8 6
+LAYER 8 12
+LAYER 8 18
+LAYER 8 24
+PROFILE F 1 frames=265 unpack=409906 embed=198 cpu=1554577 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=15511 gate=35387
+TOKEN 1 2988 41668e2e 313 41572e8f 2038214
+PIECE 1 2988 e99ba8
+LAYER 9 6
+LAYER 9 12
+LAYER 9 18
+LAYER 9 24
+PROFILE F 2 frames=265 unpack=412652 embed=278 cpu=1575408 prep=0 wait=0 collect=0 gpu_lo=0 gpu_hi=0 overlap_lo=0 overlap_hi=0 calls=0 ahead=0 v3d=4294967295 attention=16140 gate=37512
+TOKEN 2 302 418ad361 56700 4185f306 4102875
+PIECE 2 302 e381af
+TEXT 雨は
+STATS tokens=2 eos=0 first_us=2038214 decode_us=2064661 total_us=4102875 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=917774
+[done]
+RESULT tokens=2 first_us=2038214 decode_us=2064661 total_us=4102875 wall_first_us=2038792 wall_us=4103808 tok_s=0.48434 text="雨は"
+SUMMARY input=8 reused=7 outputs=2 wall_us=4103808
+PAIRED pair1.0 ok
+--- PASS: TestDevKVFast (32.33s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	32.611s

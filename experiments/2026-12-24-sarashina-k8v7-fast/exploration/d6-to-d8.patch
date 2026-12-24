@@ -1,0 +1,178 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -16 +16 @@
+-const fn products<const C: usize>() -> [[u32; C]; 128] {
++const fn products<const C: usize, const ROT: bool>() -> [[u32; C]; 128] {
+@@ -25 +25,13 @@
+-            rows[i][j] = ((j as i32 - limit as i32) as f32 * scale).to_bits();
++            let product = ((j as i32 - limit as i32) as f32 * scale).to_bits();
++            rows[i][j] = if !ROT {
++                product
++            } else if product == 0 {
++                0
++            } else {
++                // Nonzero magnitudes lie between 1/127 and 128/63.
++                // Bias the exponent into 128..136, then rotate the new
++                // tag to bit 31 and the original sign to bit 0.
++                let exp = (product >> 23) & 255;
++                assert!(exp >= 120 && exp <= 128);
++                product.wrapping_add(8 << 23).rotate_left(1)
++            };
+@@ -33,2 +45,4 @@
+-static K_PRODUCTS: [[u32; 256]; 128] = products();
+-static V_PRODUCTS: [[u32; 128]; 128] = products();
++static K_PRODUCTS: [[u32; 256]; 128] = products::<256, false>();
++static V_PRODUCTS: [[u32; 128]; 128] = products::<128, false>();
++static K_ROT: [[u32; 256]; 128] = products::<256, true>();
++static V_ROT: [[u32; 128]; 128] = products::<128, true>();
+@@ -36 +50 @@
+-struct Products<const C: usize> {
++struct Products<const C: usize, const ROT: bool> {
+@@ -41 +55 @@
+-impl<const C: usize> Products<C> {
++impl<const C: usize, const ROT: bool> Products<C, ROT> {
+@@ -55 +69 @@
+-        let bias = (exp << 23).wrapping_sub(127 << 23);
++        let bias = (exp << 23).wrapping_sub((if ROT { 135 } else { 127 }) << 23);
+@@ -58 +72,8 @@
+-        (row[limit + 1].wrapping_add(bias) == bits).then_some(Self { row, bias })
++        ((if ROT {
++            row[limit + 1].rotate_right(1)
++        } else {
++            row[limit + 1]
++        })
++        .wrapping_add(bias)
++            == bits)
++            .then_some(Self { row, bias })
+@@ -62,0 +84,25 @@
++        if ROT {
++            // A nonzero value has its top bit set, so the arithmetic
++            // right shift selects either the entire exponent bias or zero.
++            let word = self.row[code];
++            #[cfg(target_arch = "arm")]
++            {
++                let adjusted: u32;
++                // SAFETY: integer registers only, no flags or memory access.
++                // Explicit instructions keep LLVM from inserting a condition.
++                unsafe {
++                    core::arch::asm!(
++                        "and {out}, {bias}, {src}, asr #31",
++                        "add {out}, {out}, {src}, ror #1",
++                        out = out(reg) adjusted, bias = in(reg) self.bias, src = in(reg) word,
++                        options(pure, nomem, nostack, preserves_flags),
++                    );
++                }
++                return f32::from_bits(adjusted);
++            }
++            #[cfg(not(target_arch = "arm"))]
++            {
++                let mask = ((word as i32) >> 31) as u32;
++                return f32::from_bits(word.rotate_right(1).wrapping_add(self.bias & mask));
++            }
++        }
+@@ -83 +129 @@
+-fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++fn keys<const ROT: bool>(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
+@@ -85 +131,2 @@
+-    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
++    let Some(lut) = Products::<256, ROT>::for_scale(if ROT { &K_ROT } else { &K_PRODUCTS }, scale)
++    else {
+@@ -94 +141 @@
+-fn values<const SINGLE: bool>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++fn values<const ROT: bool>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -97 +144,2 @@
+-    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
++    let Some(lut) = Products::<128, ROT>::for_scale(if ROT { &V_ROT } else { &V_PRODUCTS }, scale)
++    else {
+@@ -100,8 +148 @@
+-    if SINGLE {
+-        for j in 0..HEAD {
+-            let bit = j * 7;
+-            let w = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-            emit(j, lut.value(((w >> (bit % 8)) & 127) as usize));
+-        }
+-        return;
+-    }
++
+@@ -126,0 +168,5 @@
++    readopt::<W, true>(src, out)
++}
++#[cfg(any(test, feature = "kv-fast-bench"))]
++#[inline(always)]
++pub(super) fn readopt<const W: usize, const ROT: bool>(src: &[u8; W], out: &mut Vector) {
+@@ -131 +177 @@
+-        keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        keys::<ROT>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -133 +179 @@
+-        values::<false>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        values::<ROT>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -238 +284 @@
+-pub(super) fn compute<const CAP: usize, const FUSE_K: bool, const FUSE_V: bool, const ONE: bool>(
++pub(super) fn compute<const CAP: usize, const FUSE_K: bool, const FUSE_V: bool, const ROT: bool>(
+@@ -286 +332 @@
+-                keys(key, |j, x| {
++                keys::<ROT>(key, |j, x| {
+@@ -295 +341 @@
+-                keys(key, |j, x| row[j] = x);
++                keys::<ROT>(key, |j, x| row[j] = x);
+@@ -322 +368 @@
+-                values::<ONE>(val, |j, x| {
++                values::<ROT>(val, |j, x| {
+@@ -329 +375 @@
+-                values::<ONE>(val, |j, x| row[j] = x);
++                values::<ROT>(val, |j, x| row[j] = x);
+@@ -349 +395 @@
+-        compute::<1, true, true, false>(
++        compute::<1, true, true, true>(
+@@ -360 +406 @@
+-        compute::<BATCH, false, false, false>(
++        compute::<BATCH, false, false, true>(
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,2 +34 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
++// 0 = generic, 1 = ordinary product LUT, 2 = rotated product LUT.
+@@ -41,22 +40 @@
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
++        fast::readopt::<W, false>(src, out);
+@@ -171,2 +148,0 @@
+-        16 => tuned!(true, false, false),
+-        17 => tuned!(false, true, false),
+@@ -174,7 +150,3 @@
+-        19 => {
+-            if n == 1 {
+-                tuned!(true, true, true)
+-            } else {
+-                tuned!(false, false, true)
+-            }
+-        }
++        23 => tuned!(false, false, true),
++        24 => tuned!(true, true, true),
++        25 => tuned!(true, false, true),
+@@ -208,2 +180,2 @@
+-        b"smoke" => (&[129], &[1, 3, BATCH], &[0, 6, 16, 17, 18, 19], 1, false),
+-        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 16, 17, 18, 19], 6, false),
++        b"smoke" => (&[129], &[1, 3, BATCH], &[0, 6, 18, 23, 24, 25], 1, false),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 18, 23, 24, 25], 6, false),

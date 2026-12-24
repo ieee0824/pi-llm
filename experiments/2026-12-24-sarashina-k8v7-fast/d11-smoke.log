@@ -1,0 +1,63 @@
+=== RUN   TestDevKVFast
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=bcccf01a model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVREAD width=84 end=2047 rep=0 mode=0 us=9145
+KVREAD width=84 end=2047 rep=0 mode=1 us=8415
+KVREAD width=84 end=2047 rep=0 mode=2 us=4585
+KVREAD width=84 end=2047 rep=1 mode=1 us=7531
+KVREAD width=84 end=2047 rep=1 mode=2 us=5740
+KVREAD width=84 end=2047 rep=1 mode=0 us=9061
+KVREAD width=84 end=2047 rep=2 mode=2 us=5390
+KVREAD width=84 end=2047 rep=2 mode=0 us=9003
+KVREAD width=84 end=2047 rep=2 mode=1 us=9004
+KVREAD width=84 end=2047 rep=3 mode=0 us=8954
+KVREAD width=84 end=2047 rep=3 mode=1 us=8931
+KVREAD width=84 end=2047 rep=3 mode=2 us=4927
+KVREAD width=84 end=2047 rep=4 mode=1 us=11680
+KVREAD width=84 end=2047 rep=4 mode=2 us=8358
+KVREAD width=84 end=2047 rep=4 mode=0 us=12528
+KVREAD width=84 end=2047 rep=5 mode=2 us=4452
+KVREAD width=84 end=2047 rep=5 mode=0 us=10227
+KVREAD width=84 end=2047 rep=5 mode=1 us=7623
+KVREAD width=74 end=2047 rep=0 mode=0 us=13754
+KVREAD width=74 end=2047 rep=0 mode=1 us=10699
+KVREAD width=74 end=2047 rep=0 mode=2 us=4000
+KVREAD width=74 end=2047 rep=1 mode=1 us=10028
+KVREAD width=74 end=2047 rep=1 mode=2 us=3817
+KVREAD width=74 end=2047 rep=1 mode=0 us=11138
+KVREAD width=74 end=2047 rep=2 mode=2 us=4143
+KVREAD width=74 end=2047 rep=2 mode=0 us=11857
+KVREAD width=74 end=2047 rep=2 mode=1 us=9895
+KVREAD width=74 end=2047 rep=3 mode=0 us=11238
+KVREAD width=74 end=2047 rep=3 mode=1 us=10488
+KVREAD width=74 end=2047 rep=3 mode=2 us=3921
+KVREAD width=74 end=2047 rep=4 mode=1 us=9195
+KVREAD width=74 end=2047 rep=4 mode=2 us=6501
+KVREAD width=74 end=2047 rep=4 mode=0 us=10959
+KVREAD width=74 end=2047 rep=5 mode=2 us=4626
+KVREAD width=74 end=2047 rep=5 mode=0 us=10620
+KVREAD width=74 end=2047 rep=5 mode=1 us=9482
+KVFAST end=129 n=1 rep=0 case=0 timed=1 us=6805 put=1000 zero=296 poll=67 qk=1976 sm=954 pv=2425 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=1 timed=1 us=6010 put=1369 zero=68 poll=76 qk=1429 sm=1010 pv=1986 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=35 timed=1 us=5318 put=881 zero=57 poll=55 qk=1278 sm=942 pv=1999 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=36 timed=1 us=5480 put=828 zero=63 poll=54 qk=1308 sm=925 pv=2224 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=37 timed=1 us=6417 put=1342 zero=52 poll=57 qk=1343 sm=1002 pv=2526 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=38 timed=1 us=5701 put=871 zero=60 poll=50 qk=1992 sm=945 pv=1707 crc=1136526991
+KVFAST end=129 n=3 rep=0 case=0 timed=1 us=14286 put=794 zero=1129 poll=29 qk=4384 sm=2679 pv=5266 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=1 timed=1 us=13535 put=1618 zero=247 poll=71 qk=3979 sm=2603 pv=4916 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=35 timed=1 us=14415 put=1971 zero=215 poll=65 qk=4981 sm=2637 pv=4350 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=36 timed=1 us=12835 put=1788 zero=230 poll=66 qk=3995 sm=2514 pv=4174 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=37 timed=1 us=13501 put=1646 zero=229 poll=73 qk=4318 sm=2645 pv=4520 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=38 timed=1 us=13540 put=1504 zero=199 poll=55 qk=4569 sm=2680 pv=4428 crc=4190437967
+KVFAST end=129 n=16 rep=0 case=0 timed=1 us=55603 put=4636 zero=222 poll=24 qk=19021 sm=12224 pv=19471 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=1 timed=1 us=58443 put=4922 zero=217 poll=38 qk=19200 sm=12346 pv=21710 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=35 timed=1 us=58820 put=5509 zero=237 poll=28 qk=19965 sm=13331 pv=19743 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=36 timed=1 us=57322 put=5221 zero=219 poll=35 qk=18773 sm=12481 pv=20587 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=37 timed=1 us=56914 put=4979 zero=212 poll=39 qk=18210 sm=12459 pv=21007 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=38 timed=1 us=59210 put=5054 zero=226 poll=34 qk=20396 sm=12385 pv=21108 crc=2560408395
+[done]
+--- PASS: TestDevKVFast (6.78s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	7.061s

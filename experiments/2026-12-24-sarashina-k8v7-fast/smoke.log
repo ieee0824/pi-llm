@@ -1,0 +1,63 @@
+=== RUN   TestDevKVFast
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=09e6e121 model=96b9bf49 layout=q4x16
+Macで配置済み  ARMで照合完了  crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVREAD width=84 end=2047 rep=0 mode=0 us=9079
+KVREAD width=84 end=2047 rep=0 mode=1 us=8216
+KVREAD width=84 end=2047 rep=0 mode=2 us=5826
+KVREAD width=84 end=2047 rep=1 mode=1 us=8107
+KVREAD width=84 end=2047 rep=1 mode=2 us=5754
+KVREAD width=84 end=2047 rep=1 mode=0 us=9275
+KVREAD width=84 end=2047 rep=2 mode=2 us=5877
+KVREAD width=84 end=2047 rep=2 mode=0 us=9299
+KVREAD width=84 end=2047 rep=2 mode=1 us=7729
+KVREAD width=84 end=2047 rep=3 mode=0 us=9269
+KVREAD width=84 end=2047 rep=3 mode=1 us=7667
+KVREAD width=84 end=2047 rep=3 mode=2 us=5789
+KVREAD width=84 end=2047 rep=4 mode=1 us=8292
+KVREAD width=84 end=2047 rep=4 mode=2 us=5682
+KVREAD width=84 end=2047 rep=4 mode=0 us=9594
+KVREAD width=84 end=2047 rep=5 mode=2 us=5868
+KVREAD width=84 end=2047 rep=5 mode=0 us=13203
+KVREAD width=84 end=2047 rep=5 mode=1 us=8780
+KVREAD width=74 end=2047 rep=0 mode=0 us=13636
+KVREAD width=74 end=2047 rep=0 mode=1 us=10209
+KVREAD width=74 end=2047 rep=0 mode=2 us=6014
+KVREAD width=74 end=2047 rep=1 mode=1 us=10281
+KVREAD width=74 end=2047 rep=1 mode=2 us=6150
+KVREAD width=74 end=2047 rep=1 mode=0 us=11118
+KVREAD width=74 end=2047 rep=2 mode=2 us=5848
+KVREAD width=74 end=2047 rep=2 mode=0 us=11498
+KVREAD width=74 end=2047 rep=2 mode=1 us=10761
+KVREAD width=74 end=2047 rep=3 mode=0 us=11065
+KVREAD width=74 end=2047 rep=3 mode=1 us=10043
+KVREAD width=74 end=2047 rep=3 mode=2 us=5061
+KVREAD width=74 end=2047 rep=4 mode=1 us=9625
+KVREAD width=74 end=2047 rep=4 mode=2 us=5238
+KVREAD width=74 end=2047 rep=4 mode=0 us=10413
+KVREAD width=74 end=2047 rep=5 mode=2 us=5143
+KVREAD width=74 end=2047 rep=5 mode=0 us=10611
+KVREAD width=74 end=2047 rep=5 mode=1 us=10330
+KVFAST end=129 n=1 rep=0 case=0 timed=1 us=6534 put=925 zero=227 poll=63 qk=1942 sm=905 pv=2371 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=1 timed=1 us=6844 put=860 zero=56 poll=76 qk=2227 sm=1005 pv=2541 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=2 timed=1 us=7142 put=840 zero=83 poll=84 qk=2262 sm=970 pv=2820 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=3 timed=1 us=6391 put=804 zero=54 poll=77 qk=2154 sm=974 pv=2220 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=4 timed=1 us=7006 put=936 zero=86 poll=112 qk=2270 sm=950 pv=2560 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=5 timed=1 us=6576 put=811 zero=77 poll=97 qk=2252 sm=984 pv=2282 crc=1136526991
+KVFAST end=129 n=3 rep=0 case=0 timed=1 us=12367 put=1061 zero=178 poll=14 qk=4038 sm=2466 pv=4608 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=1 timed=1 us=14528 put=1697 zero=230 poll=88 qk=4574 sm=2833 pv=5011 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=2 timed=1 us=17510 put=1563 zero=250 poll=130 qk=6344 sm=2968 pv=6166 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=3 timed=1 us=15249 put=1643 zero=199 poll=176 qk=5152 sm=2567 pv=5406 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=4 timed=1 us=17324 put=1702 zero=277 poll=168 qk=5929 sm=2671 pv=6486 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=5 timed=1 us=16083 put=1753 zero=250 poll=120 qk=5199 sm=2849 pv=5822 crc=4190437967
+KVFAST end=129 n=16 rep=0 case=0 timed=1 us=57480 put=3975 zero=298 poll=41 qk=18972 sm=13385 pv=20804 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=1 timed=1 us=58731 put=5126 zero=221 poll=48 qk=19691 sm=12153 pv=21484 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=2 timed=1 us=67847 put=5900 zero=235 poll=45 qk=25300 sm=13111 pv=23243 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=3 timed=1 us=61114 put=6736 zero=223 poll=84 qk=19629 sm=12946 pv=21489 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=4 timed=1 us=62087 put=5436 zero=224 poll=49 qk=21333 sm=12813 pv=22225 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=5 timed=1 us=60890 put=5525 zero=245 poll=24 qk=20588 sm=12045 pv=22457 crc=2560408395
+[done]
+--- PASS: TestDevKVFast (5.65s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	6.176s

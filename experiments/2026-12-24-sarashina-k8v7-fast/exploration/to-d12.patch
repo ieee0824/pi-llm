@@ -1,0 +1,609 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -528,3 +528,6 @@
+-        fn sweep<const W: usize>(bits: usize) {
+-            let mut storage = [0xa5; 88];
+-            let bytes: &mut [u8; W] = (&mut storage[2..2 + W]).try_into().unwrap();
++        fn sweep<const W: usize>(bits: usize, offset: usize) {
++            #[repr(align(4))]
++            struct Aligned([u8; 92]);
++            let mut tmp = Aligned([0xa5; 92]);
++            let storage = &mut tmp.0;
++            let bytes: &mut [u8; W] = (&mut storage[offset..offset + W]).try_into().unwrap();
+@@ -548 +551 @@
+-                    fast::read::<W>(bytes, &mut got);
++                    fast::read::<W, 1>(bytes, &mut got);
+@@ -559,2 +562,2 @@
+-            assert_eq!(&storage[..2], &[0xa5; 2]);
+-            assert!(storage[2 + W..].iter().all(|&x| x == 0xa5));
++            assert!(storage[..offset].iter().all(|&x| x == 0xa5));
++            assert!(storage[offset + W..].iter().all(|&x| x == 0xa5));
+@@ -562,2 +565,4 @@
+-        sweep::<84>(8);
+-        sweep::<74>(7);
++        for offset in 1..=4 {
++            sweep::<84>(8, offset);
++            sweep::<74>(7, offset);
++        }
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -3,0 +4,4 @@
++#[path = "kv_lanes.rs"]
++mod lanes;
++#[path = "kv_tiles.rs"]
++mod tiles;
+@@ -69,0 +74,46 @@
++    }
++
++    // Four packed unsigned codes. 7 bits per V, 8 per K.
++    #[inline(always)]
++    fn four<const SCHED: u8>(&self, packed: u32) -> [f32; 4] {
++        let width = C.trailing_zeros();
++        #[cfg(target_arch = "arm")]
++        if SCHED == 1 {
++            const {
++                assert!(C == 128 || C == 256);
++            }
++            let (a, b, c, d): (u32, u32, u32, u32);
++            // SAFETY: address offsets are multiples of 4 below C * 4. Read
++            // four entries before consuming any, so register dependencies
++            // do not immediately follow an LDR. No FP or flag changes.
++            unsafe {
++                core::arch::asm!(
++                    "mov {tmp}, #{mask4}",
++                    "and {a}, {q}, #{mask}",
++                    "and {b}, {tmp}, {q}, lsr #{bshift}",
++                    "and {c}, {tmp}, {q}, lsr #{cshift}",
++                    "and {d}, {tmp}, {q}, lsr #{dshift}",
++                    "ldr {a}, [{base}, {a}, lsl #2]",
++                    "ldr {b}, [{base}, {b}]",
++                    "ldr {c}, [{base}, {c}]",
++                    "ldr {d}, [{base}, {d}]",
++                    "and {tmp}, {bias}, {a}, asr #31",
++                    "add {a}, {tmp}, {a}, ror #1",
++                    "and {tmp}, {bias}, {b}, asr #31",
++                    "add {b}, {tmp}, {b}, ror #1",
++                    "and {tmp}, {bias}, {c}, asr #31",
++                    "add {c}, {tmp}, {c}, ror #1",
++                    "and {tmp}, {bias}, {d}, asr #31",
++                    "add {d}, {tmp}, {d}, ror #1",
++                    a=out(reg) a, b=out(reg) b, c=out(reg) c,d=out(reg) d,tmp=out(reg) _,
++                    q=in(reg) packed, base=in(reg) self.row.as_ptr(), bias=in(reg) self.bias,
++                    mask=const C-1, mask4=const (C-1)*4,
++                    bshift=const C.trailing_zeros()-2,
++                    cshift=const C.trailing_zeros()*2-2,
++                    dshift=const C.trailing_zeros()*3-2,
++                    options(pure, readonly, nostack, preserves_flags),
++                );
++            }
++            return [a, b, c, d].map(f32::from_bits);
++        }
++        core::array::from_fn(|i| self.value((packed >> (i as u32 * width)) as usize & (C - 1)))
+@@ -72,0 +123,7 @@
++    fn emit<const SCHED: u8>(&self, word: u32, at: usize, emit: &mut impl FnMut(usize, f32)) {
++        for (i, x) in self.four::<SCHED>(word).into_iter().enumerate() {
++            emit(at + i, x)
++        }
++    }
++
++    #[inline(always)]
+@@ -111 +168 @@
+-fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
++fn keys<const SCHED: u8>(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
+@@ -115,0 +173,10 @@
++    // SAFETY: every bit pattern is a valid u32. Use only a completely
++    // aligned payload, otherwise continue with the byte fallback.
++    if SCHED > 0 {
++        if let ([], words, []) = unsafe { src[4..].align_to::<u32>() } {
++            for (j, &w) in words.iter().enumerate() {
++                lut.emit::<SCHED>(u32::from_le(w), j * 4, &mut emit);
++            }
++            return;
++        }
++    }
+@@ -122 +189 @@
+-fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
++fn values<const SCHED: u8>(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
+@@ -128,0 +196,15 @@
++    // SAFETY: all u16 are valid, with at most two-byte alignment. Seven
++    // halfwords contain exactly sixteen codes. No final-row padding needed.
++    if SCHED > 0 {
++        if let ([], words, []) = unsafe { src[4..].align_to::<u16>() } {
++            for (j, p) in words.as_chunks::<7>().0.iter().enumerate() {
++                let [a, b, c, d, e, f, g] = p.map(|x| u32::from(u16::from_le(x)));
++                let i = j * 16;
++                lut.emit::<SCHED>(a | (b << 16), i, &mut emit);
++                lut.emit::<SCHED>((b >> 12) | (c << 4) | (d << 20), i + 4, &mut emit);
++                lut.emit::<SCHED>((d >> 8) | (e << 8) | (f << 24), i + 8, &mut emit);
++                lut.emit::<SCHED>((f >> 4) | (g << 12), i + 12, &mut emit);
++            }
++            return;
++        }
++    }
+@@ -147 +229 @@
+-pub(super) fn read<const W: usize>(src: &[u8; W], out: &mut Vector) {
++pub(super) fn read<const W: usize, const SCHED: u8>(src: &[u8; W], out: &mut Vector) {
+@@ -152 +234 @@
+-        keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        keys::<SCHED>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -154 +236 @@
+-        values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
++        values::<SCHED>(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+@@ -215 +297 @@
+-fn compute<const CAP: usize>(
++pub(super) fn compute<const CAP: usize, const SK: u8, const SV: u8, const CASE: u8>(
+@@ -259 +341,50 @@
+-        if CAP == 1 {
++        if CASE == 41 || CASE == 42 {
++            let mut panel = [[0.; 8]; HEAD];
++            let mut start = 0;
++            for chunk in keys_live[..=used].chunks_exact(8) {
++                for (l, key) in chunk.iter().enumerate() {
++                    keys::<SK>(key, |j, x| panel[j][l] = x);
++                }
++                for (i, s) in scores.iter_mut().enumerate() {
++                    let at = i * D + col;
++                    let pair = &q[at..at + PAIR];
++                    let result = if CASE == 42 {
++                        lanes::dual(&panel, pair.try_into().unwrap())
++                    } else {
++                        core::array::from_fn(|h| {
++                            lanes::dot(&panel, pair[h * HEAD..(h + 1) * HEAD].try_into().unwrap())
++                        })
++                    };
++                    for h in 0..2 {
++                        s[h][start..start + 8].copy_from_slice(&result[h]);
++                    }
++                }
++                start += 8;
++            }
++            for (t, key) in keys_live.iter().enumerate().skip(start) {
++                keys::<SK>(key, |j, x| row[j] = x);
++                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
++            }
++        } else if (CASE == 39 || CASE == 40) && n == BATCH {
++            let mut panels = [[[0.; 8]; HEAD]; BATCH / 4];
++            for (block, panel) in panels.iter_mut().enumerate() {
++                for (j, dest) in panel.iter_mut().enumerate() {
++                    for (l, x) in dest.iter_mut().enumerate() {
++                        *x = q[(4 * block + l / 2) * D + col + (l % 2) * HEAD + j]
++                    }
++                }
++            }
++            for (t, key) in keys_live.iter().enumerate() {
++                keys::<SK>(key, |j, x| row[j] = x);
++                if t > used {
++                    score_batch(t, col, t - used, q, &row, scores);
++                } else {
++                    for (bi, panel) in panels.iter().enumerate() {
++                        let sum = lanes::dot(panel, &row);
++                        for (j, x) in sum.into_iter().enumerate() {
++                            scores[bi * 4 + j / 2][j % 2][t] = x;
++                        }
++                    }
++                }
++            }
++        } else if CAP == 1 {
+@@ -263 +394 @@
+-                keys(key, |j, x| {
++                keys::<SK>(key, |j, x| {
+@@ -272 +403 @@
+-                keys(key, |j, x| row[j] = x);
++                keys::<SK>(key, |j, x| row[j] = x);
+@@ -295 +426,8 @@
+-        if CAP == 1 {
++        if CASE >= 40 {
++            tiles::add4::<37>(used, col, out, vals_live, scores);
++        } else if CASE == 39 && n > 1 {
++            for (t, val) in vals_live.iter().enumerate() {
++                values::<SV>(val, |j, x| row[j] = x);
++                lanes::add(t, col, t.saturating_sub(used), out, &row, scores);
++            }
++        } else if CAP == 1 {
+@@ -299 +437 @@
+-                values(val, |j, x| {
++                values::<SV>(val, |j, x| {
+@@ -306 +444 @@
+-                values(val, |j, x| row[j] = x);
++                values::<SV>(val, |j, x| row[j] = x);
+@@ -328 +466,12 @@
+-        compute::<1>(
++        compute::<
++            1,
++            { cfg!(test) as u8 },
++            { cfg!(test) as u8 },
++            {
++                if cfg!(test) {
++                    42
++                } else {
++                    1
++                }
++            },
++        >(
+@@ -339 +488,12 @@
+-        compute::<BATCH>(
++        compute::<
++            BATCH,
++            { cfg!(test) as u8 },
++            { cfg!(test) as u8 },
++            {
++                if cfg!(test) {
++                    42
++                } else {
++                    1
++                }
++            },
++        >(
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,2 +34,2 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
++// 0 is the existing implementation, 1 the four-way scheduling experiment,
++// 2 the current optimized implementation.
+@@ -41,22 +41 @@
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
++        fast::read::<W, 1>(src, out);
+@@ -64 +43 @@
+-        fast::read::<W>(src, out);
++        fast::read::<W, 0>(src, out);
+@@ -153,0 +133,9 @@
++    macro_rules! tuned {
++        ($case:expr) => {
++            if n == 1 {
++                fast::compute::<1, 1, 1, $case>(cache, used, q, k, v, z, &mut trace)
++            } else {
++                fast::compute::<BATCH, 1, 1, $case>(cache, used, q, k, v, z, &mut trace)
++            }
++        };
++    }
+@@ -161,0 +150,4 @@
++        39 => tuned!(39),
++        40 => tuned!(40),
++        41 => tuned!(41),
++        42 => tuned!(42),
+@@ -188,3 +180,3 @@
+-    let (ends, timed): (&[usize], bool) = match which {
+-        b"check" => (&[16, 129, 513, 1025, 2047, 2048], false),
+-        b"stages" => (&[2047], true),
++    let (ends, ns, cases, reps): (&[usize], &[usize], &[usize], usize) = match which {
++        b"smoke" => (&[129], &[1, 3, BATCH], &[0, 1, 39, 40, 41, 42], 1),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 1, 39, 40, 41, 42], 6),
+@@ -193,3 +185 @@
+-    // Reserved input for the locked pair. Initialize rows before the
+-    // standalone decoder test and before every independent layer shape.
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
++    let (history, seed_q) = (0x127a_41d9, 0x7243_1212);
+@@ -201 +191 @@
+-        for n in [1, BATCH] {
++        for &n in ns {
+@@ -203,3 +193,3 @@
+-            for rep in 0..6 {
+-                for step in 0..2 {
+-                    let case = (step + rep) % 2;
++            for rep in 0..reps {
++                for step in 0..cases.len() {
++                    let case = cases[(step + rep) % cases.len()];
+@@ -214,5 +204 @@
+-                    if !timed {
+-                        trial::<0>(net, out, p)?
+-                    } else {
+-                        trial::<1>(net, out, p)?
+-                    }
++                    trial::<1>(net, out, p)?
+--- /dev/null
++++ kv_lanes.rs
+@@ -0,0 +1,160 @@
++//! ARM1176 only. start.S runs with LEN=0, STRIDE=0 and IRQ/FIQ masked.
++//! No compiler-generated code can run between entering vector mode and
++//! restoring the original FPSCR. Do not use this code on a different CPU.
++use super::{Scores, Vector, CTX, D, HEAD, PAIR};
++pub(super) type Panel = [[f32; 8]; HEAD];
++
++const _: () = assert!(HEAD == 80 && PAIR == 160 && D == 1280 && CTX == 2048);
++
++#[cfg(target_arch = "arm")]
++#[inline(never)]
++pub(super) fn dot(panel: &Panel, common: &Vector) -> [f32; 8] {
++    let mut output = [0f32; 8];
++    // SAFETY: the scalar stream is 80 floats, the panel has 80 rows
++    // of 8 words. s0 is the scalar for each step, s8..s15 the varying
++    // operand, s16..s23 the outputs. All writes fall within output.
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {tmp},{save},#0x70000",
++            "vmsr fpscr,{tmp}",
++            "vldmia {dest},{{s16-s23}}",
++            "2:",
++            "vldmia {scalar}!,{{s0}}",
++            "vldmia {panel}!,{{s8-s15}}",
++            "vmla.f32 s16,s8,s0",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmul.f32 s16,s16,s1",
++            "vstmia {dest},{{s16-s23}}",
++            "vmsr fpscr,{save}",
++            save=out(reg) _, tmp=out(reg) _,
++            scalar=inout(reg) common.as_ptr()=>_, panel=inout(reg) panel.as_ptr()=>_,
++            dest=in(reg) output.as_mut_ptr(),n=inout(reg) HEAD=>_,
++            in("s1") 0.1118034_f32,out("s0") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            options(nostack)
++        );
++    }
++    output
++}
++
++#[cfg(target_arch = "arm")]
++#[inline(never)]
++pub(super) fn add(
++    t: usize,
++    col: usize,
++    first: usize,
++    out: &mut [f32],
++    row: &Vector,
++    scores: &[Scores],
++) {
++    assert!(t < CTX && first < scores.len() && col + PAIR <= D && out.len() == scores.len() * D);
++    // SAFETY: for each query use the two scores at t, CTX words apart.
++    // The vector loads/stores stay in one adjacent 2-head span. The
++    // endpoints for successive queries are D words apart. s8-s15 hold
++    // values, s16-s23 and s24-s31 accumulate eight columns per head.
++    // A raw pointer from the outer scores slice covers all later rows.
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {j},{save},#0x70000",
++            "vmsr fpscr,{j}",
++            "2:",
++            "vldr s0,[{weights}]",
++            "add {weights},{weights},#8192",
++            "vldr s1,[{weights}]",
++            "add {weights},{weights},#8192",
++            "add {right},{left},#320",
++            "mov {j},#10",
++            "3:",
++            "vldmia {values}!,{{s8-s15}}",
++            "vldmia {left},{{s16-s23}}",
++            "vldmia {right},{{s24-s31}}",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s1",
++            "vstmia {left}!,{{s16-s23}}",
++            "vstmia {right}!,{{s24-s31}}",
++            "subs {j},{j},#1",
++            "bne 3b",
++            "sub {values},{values},#320",
++            "add {left},{left},#4800",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmsr fpscr,{save}",
++            save=out(reg) _,j=out(reg) _,right=out(reg) _,
++            n=inout(reg) scores.len()-first=>_,
++            weights=inout(reg) scores.as_ptr().add(first).cast::<f32>().add(t)=>_,
++            left=inout(reg) out.as_mut_ptr().add(first*D+col)=>_,
++            values=inout(reg) row.as_ptr()=>_,
++            out("d0") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++            options(nostack)
++        );
++    }
++}
++
++// Two heads sharing a key. Each lane accumulates one time position.
++#[cfg(target_arch = "arm")]
++#[inline(never)]
++pub(super) fn dual(panel: &Panel, pair: &[f32; PAIR]) -> [[f32; 8]; 2] {
++    let mut output = [[0f32; 8]; 2];
++    // SAFETY: the two queries are 80 words apart. For every column,
++    // s8..s15 supply the same eight keys to both accumulators. The
++    // panel and result contain exactly 80*8 and 2*8 floats. LEN and
++    // STRIDE are zero on entry. Restore FPSCR before leaving the asm.
++    unsafe {
++        core::arch::asm!(
++            "vmrs {save},fpscr",
++            "orr {tmp},{save},#0x70000",
++            "vmsr fpscr,{tmp}",
++            "vldmia {dest},{{s16-s31}}",
++            "2:",
++            "vldr s0,[{left}]",
++            "vldr s1,[{left},#320]",
++            "add {left},{left},#4",
++            "vldmia {panel}!,{{s8-s15}}",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s1",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmul.f32 s16,s16,s2",
++            "vmul.f32 s24,s24,s2",
++            "vstmia {dest},{{s16-s31}}",
++            "vmsr fpscr,{save}",
++            save=out(reg) _, tmp=out(reg) _,left=inout(reg) pair.as_ptr()=>_,
++            panel=inout(reg) panel.as_ptr()=>_,dest=in(reg) output.as_mut_ptr(),
++            n=inout(reg) HEAD=>_,in("s2") 0.1118034_f32,out("d0") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++            options(nostack)
++        );
++    }
++    output
++}
++
++#[cfg(not(target_arch = "arm"))]
++pub(super) fn dot(panel: &Panel, common: &Vector) -> [f32; 8] {
++    core::array::from_fn(|i| (0..HEAD).fold(0., |a, j| a + panel[j][i] * common[j]) * 0.1118034)
++}
++
++#[cfg(not(target_arch = "arm"))]
++pub(super) fn dual(panel: &Panel, pair: &[f32; PAIR]) -> [[f32; 8]; 2] {
++    core::array::from_fn(|h| dot(panel, pair[h * HEAD..(h + 1) * HEAD].try_into().unwrap()))
++}
++
++#[cfg(not(target_arch = "arm"))]
++pub(super) fn add(
++    t: usize,
++    col: usize,
++    first: usize,
++    out: &mut [f32],
++    row: &Vector,
++    scores: &[Scores],
++) {
++    super::value_batch(t, col, first, out, row, scores)
++}
+--- /dev/null
++++ kv_tiles.rs
+@@ -0,0 +1,129 @@
++//! Exploration. Keep the accumulator order invariant along time.
++//! Only the prefix visible to *all* queries goes through these tiles.
++use super::*;
++
++type Tile = [Vector; 4];
++const _: () = assert!(D == 1280 && HEAD == 80 && CTX == 2048);
++
++#[inline(never)]
++fn scalar<const C: usize>(t: usize, col: usize, out: &mut [f32], rows: &Tile, scores: &[Scores]) {
++    const {
++        assert!(C == 1 || C == 4);
++    }
++    for (i, s) in scores.iter().enumerate() {
++        let at = i * D + col;
++        let pair = &mut out[at..at + PAIR];
++        let (l, r) = pair.split_at_mut(HEAD);
++        let a: &[f32; 4] = s[0][t..t + 4].try_into().unwrap();
++        let b: &[f32; 4] = s[1][t..t + 4].try_into().unwrap();
++        for (j, (x, y)) in l
++            .as_chunks_mut::<C>()
++            .0
++            .iter_mut()
++            .zip(r.as_chunks_mut::<C>().0)
++            .enumerate()
++        {
++            let (mut p, mut q) = (*x, *y);
++            for row in 0..4 {
++                for z in 0..C {
++                    let value = rows[row][j * C + z];
++                    p[z] = mac(p[z], a[row], value);
++                    q[z] = mac(q[z], b[row], value);
++                }
++            }
++            *x = p;
++            *y = q;
++        }
++    }
++}
++
++#[cfg(target_arch = "arm")]
++#[inline(never)]
++fn vector(t: usize, col: usize, out: &mut [f32], rows: &Tile, scores: &[Scores]) {
++    assert!(t <= CTX - 4 && col + PAIR <= D && !scores.is_empty() && out.len() == scores.len() * D);
++    // SAFETY: within a query read four live probabilities per head 8192
++    // bytes apart. Both 80-column outputs use 10 groups of eight floats.
++    // The value cursor advances 3x320 then returns by 928 for each group,
++    // a net 32 bytes. It returns to row zero after 10 groups. No Rust
++    // executes until FPSCR is restored. start.S sets STRIDE=0, LEN=0.
++    unsafe {
++        core::arch::asm!(
++            "vmrs {saved},fpscr",
++            "orr {j},{saved},#0x70000",
++            "vmsr fpscr,{j}",
++            "2:",
++            "vldmia {w},{{s0-s3}}",
++            "add {w},{w},#8192",
++            "vldmia {w},{{s4-s7}}",
++            "add {w},{w},#8192",
++            "add {b},{a},#320",
++            "mov {j},#10",
++            "3:",
++            "vldmia {a},{{s16-s23}}",
++            "vldmia {b},{{s24-s31}}",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s0",
++            "vmla.f32 s24,s8,s4",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s1",
++            "vmla.f32 s24,s8,s5",
++            "vldmia {v},{{s8-s15}}",
++            "add {v},{v},#320",
++            "vmla.f32 s16,s8,s2",
++            "vmla.f32 s24,s8,s6",
++            "vldmia {v},{{s8-s15}}",
++            "sub {v},{v},#928",
++            "vmla.f32 s16,s8,s3",
++            "vmla.f32 s24,s8,s7",
++            "vstmia {a}!,{{s16-s23}}",
++            "vstmia {b}!,{{s24-s31}}",
++            "subs {j},{j},#1",
++            "bne 3b",
++            "sub {v},{v},#320",
++            "add {a},{a},#4800",
++            "subs {n},{n},#1",
++            "bne 2b",
++            "vmsr fpscr,{saved}",
++            saved=out(reg) _, j=out(reg) _, b=out(reg) _,
++            a=inout(reg) out.as_mut_ptr().add(col)=>_,
++            n=inout(reg) scores.len()=>_,
++            w=inout(reg) scores.as_ptr().cast::<f32>().add(t)=>_,
++            v=inout(reg) rows.as_ptr()=>_,
++            out("d0") _,out("d1") _,out("d2") _,out("d3") _,
++            out("d4") _,out("d5") _,out("d6") _,out("d7") _,
++            out("d8") _,out("d9") _,out("d10") _,out("d11") _,
++            out("d12") _,out("d13") _,out("d14") _,out("d15") _,
++            options(nostack),
++        );
++    }
++}
++
++#[inline(never)]
++pub(super) fn add4<const T: usize>(
++    used: usize,
++    col: usize,
++    out: &mut [f32],
++    live: &[[u8; VALUE]],
++    scores: &[Scores],
++) {
++    let mut rows = [[0.; HEAD]; 4];
++    let mut t = 0;
++    for block in live[..=used].chunks_exact(4) {
++        for (row, src) in rows.iter_mut().zip(block) {
++            values::<1>(src, |j, x| row[j] = x);
++        }
++        match T {
++            35 => scalar::<1>(t, col, out, &rows, scores),
++            #[cfg(target_arch = "arm")]
++            37 | 38 => vector(t, col, out, &rows, scores),
++            _ => scalar::<4>(t, col, out, &rows, scores),
++        }
++        t += 4;
++    }
++    for (i, src) in live.iter().enumerate().skip(t) {
++        values::<1>(src, |j, x| rows[0][j] = x);
++        value_batch(i, col, i.saturating_sub(used), out, &rows[0], scores);
++    }
++}

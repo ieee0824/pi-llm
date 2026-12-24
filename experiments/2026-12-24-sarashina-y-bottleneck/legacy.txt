@@ -1,0 +1,25 @@
+Previous Y BF16. Slopes in us per past token; times in ms. No first predictions.
+log input samples first_end last_end mean_ms attention_ms outside_ms wait_ms attention_slope
+round1 5 15 6 20 351.164 13.092 338.073 233.583 644.907
+round1 7 15 8 22 352.363 14.331 338.032 233.571 685.193
+round1 15 15 16 30 357.730 19.680 338.049 233.628 691.529
+round1 29 15 30 44 367.236 29.177 338.059 233.585 641.696
+round1 41 15 42 56 375.261 37.164 338.097 233.573 653.211
+round1 101 15 102 116 415.223 77.225 337.998 233.594 649.596
+round1 pooled slope 668.563
+round2 101 15 102 116 415.171 77.218 337.953 233.535 648.346
+round2 41 15 42 56 375.335 37.166 338.169 233.625 652.682
+round2 29 15 30 44 367.305 29.180 338.125 233.626 641.843
+round2 15 15 16 30 357.768 19.685 338.083 233.628 691.354
+round2 7 15 8 22 352.387 14.334 338.053 233.553 684.621
+round2 5 15 6 20 351.183 13.093 338.091 233.574 645.171
+round2 pooled slope 668.459
+long 15 63 16 78 373.915 35.804 338.111 233.665 669.837
+long pooled slope 669.837
+exact clock readings only: 135 points, pooled slope 668.417
+previous 13 requests 243 points slope_range=641.696..691.529 median=652.682 pooled=668.655
+Positions 8 to 12, same lengths but different questions. Two series of five for each.
+format total_ms attention_ms outside_ms wait_ms unpack_ms slope_us avg_rate
+BF16 348.7643 10.8722 337.8921 233.5504 31.0382 792.9500 2.86727
+K8V7 381.7810 42.3269 339.4541 233.7633 31.1418 1789.0000 2.61930
+difference_ms=33.0167 attention_ms=31.4547 outside_ms=1.5620

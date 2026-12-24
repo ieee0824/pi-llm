@@ -1,0 +1,28 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -9 +8,0 @@
+-#[cfg(all(feature = "kv-fast-bench", target_os = "none"))]
+@@ -119,0 +119,5 @@
++// Diagnostic only. This flag changes between requests, never inside a layer.
++static ROUTE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(b'C');
++pub(crate) fn route(x: u8) {
++    ROUTE.store(x, core::sync::atomic::Ordering::Relaxed);
++}
+@@ -129,3 +133,5 @@
+-        #[cfg(feature = "kv-fast")]
+-        fast::attention(self, used, q, k, v, out);
+-        #[cfg(not(feature = "kv-fast"))]
++        match ROUTE.load(core::sync::atomic::Ordering::Relaxed) {
++            b'B' => return locked::attention(self, used, q, k, v, out),
++            b'C' => return fast::attention(self, used, q, k, v, out),
++            _ => {}
++        }
+--- usb.rs
++++ usb.rs
+@@ -282,0 +283,6 @@
++    if matches!(line, b":kvroute A" | b":kvroute B" | b":kvroute C") {
++        let key = line[line.len() - 1];
++        crate::net::kv_eval::route(key);
++        say!(out, "KVROUTE {}\r\n", key as char);
++        return Ok(());
++    }

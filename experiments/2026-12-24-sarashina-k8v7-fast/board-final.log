@@ -1,0 +1,27 @@
+source=ram image_crc=e8bb2d12 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+kernel bytes=4218316 resume=0
+kernel 4218316/4218316 100.00% elapsed=0.550s 0.672 MB/s sent=369846 reused=3848470
+model reused, 0 bytes sent
+waiting for boot
+waiting for packing
+source=ram image_crc=251c0b76 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=false arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717304 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+RAM ready
+update_total_us=2858839
+GPUとCPUの計算結果を照合中
+入力 7トークンを処理中（CPU+GPU Y）
+日本の首都は東京です。
+first 1.403 s   decode 2.76622 tok/s   total 3.211 s

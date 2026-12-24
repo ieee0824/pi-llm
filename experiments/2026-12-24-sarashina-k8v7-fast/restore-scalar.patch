@@ -1,0 +1,44 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -528,6 +528,3 @@
+-        fn sweep<const W: usize>(bits: usize, offset: usize) {
+-            #[repr(align(4))]
+-            struct Aligned([u8; 92]);
+-            let mut tmp = Aligned([0xa5; 92]);
+-            let storage = &mut tmp.0;
+-            let bytes: &mut [u8; W] = (&mut storage[offset..offset + W]).try_into().unwrap();
++        fn sweep<const W: usize>(bits: usize) {
++            let mut storage = [0xa5; 88];
++            let bytes: &mut [u8; W] = (&mut storage[2..2 + W]).try_into().unwrap();
+@@ -562,2 +559,2 @@
+-            assert!(storage[..offset].iter().all(|&x| x == 0xa5));
+-            assert!(storage[offset + W..].iter().all(|&x| x == 0xa5));
++            assert_eq!(&storage[..2], &[0xa5; 2]);
++            assert!(storage[2 + W..].iter().all(|&x| x == 0xa5));
+@@ -565,4 +562,2 @@
+-        for offset in 1..=4 {
+-            sweep::<84>(8, offset);
+-            sweep::<74>(7, offset);
+-        }
++        sweep::<84>(8);
++        sweep::<74>(7);
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -151,2 +150,0 @@
+-    #[cfg(feature = "kv-vfp")]
+-    use self::vfp::{keys, values};
+@@ -251 +248,0 @@
+-    #[cfg(not(feature = "kv-vfp"))]
+@@ -262,3 +258,0 @@
+-        #[cfg(feature = "kv-vfp")]
+-        vfp::score(used, col, q, keys_live, scores);
+-        #[cfg(not(feature = "kv-vfp"))]
+@@ -301,3 +294,0 @@
+-        #[cfg(feature = "kv-vfp")]
+-        vfp::weighted(used, col, out, vals_live, scores);
+-        #[cfg(not(feature = "kv-vfp"))]
+@@ -384,4 +374,0 @@
+-
+-#[cfg(feature = "kv-vfp")]
+-#[path = "kv_vfp.rs"]
+-mod vfp;

@@ -1,0 +1,51 @@
+--- kv_eval.rs
++++ kv_eval.rs
+@@ -7,0 +8,4 @@
++
++#[cfg(all(feature = "kv-fast-bench", target_os = "none"))]
++#[path = "kv_locked.rs"]
++mod locked;
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -34,2 +34 @@
+-// 0 is the existing implementation, 1 measures unpacking with a small
+-// code table, 2 uses the optimized exponent-adjusted table.
++// 0 is the locked table, 1 the generic decoder, 2 the new candidate.
+@@ -39 +38 @@
+-        get(src, if W == KEY { 8 } else { 7 }, out);
++        locked::read::<W>(src, out);
+@@ -41,22 +40 @@
+-        const NUMBERS: [f32; 256] = {
+-            let mut x = [0.; 256];
+-            let mut i = 0;
+-            while i < 256 {
+-                x[i] = (i as i32 - 127) as f32;
+-                i += 1;
+-            }
+-            x
+-        };
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if W == KEY {
+-            for j in 0..HEAD {
+-                out[j] = NUMBERS[src[j + 4] as usize] * scale;
+-            }
+-        } else {
+-            for j in 0..HEAD {
+-                let bit = j * 7;
+-                let bytes = u16::from_le_bytes([src[4 + bit / 8], src[4 + (bit + 6) / 8]]);
+-                let code = (bytes >> (bit % 8)) & 127;
+-                out[j] = NUMBERS[64 + code as usize] * scale;
+-            }
+-        }
++        get(src, if W == KEY { 8 } else { 7 }, out);
+@@ -155,6 +133 @@
+-        0 => Layer {
+-            data: Some(&mut cache.0),
+-            k: 8,
+-            v: 7,
+-        }
+-        .compute(used, q, k, v, z, &mut trace),
++        0 => locked::dispatch(cache, used, q, k, v, z, &mut trace),
+@@ -195 +168 @@
+-    let (history, seed_q) = (0x75e4_c3f1, 0x5168_72ab);
++    let (history, seed_q) = (0x68b7_d235, 0x29f1_04cb);

@@ -1,0 +1,150 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -77 +77,6 @@
+-fn product_row<const C: usize>(scale: f32, rows: &[[u32; C]; 128]) -> Option<(&[u32; C], u32)> {
++fn table<const W: usize, const C: usize>(
++    src: &[u8; W],
++    scale: f32,
++    dest: &mut Vector,
++    rows: &[[u32; C]; 128],
++) -> bool {
+@@ -87 +92 @@
+-        return None;
++        return false;
+@@ -92,13 +96,0 @@
+-        return None;
+-    }
+-    Some((row, bias))
+-}
+-
+-#[inline(always)]
+-fn table<const W: usize, const C: usize>(
+-    src: &[u8; W],
+-    scale: f32,
+-    dest: &mut Vector,
+-    rows: &[[u32; C]; 128],
+-) -> bool {
+-    let Some((row, bias)) = product_row(scale, rows) else {
+@@ -106 +98 @@
+-    };
++    }
+@@ -167,21 +158,0 @@
+-    if MAP & 16 != 0 && T == 1 && scores.len() == 1 {
+-        let src = &keys[t];
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if let Some((lut, bias)) = product_row(scale, &K_PRODUCTS) {
+-            let (mut a, mut b) = (0f32, 0f32);
+-            let pair = &q[col..col + PAIR];
+-            for j in 0..HEAD {
+-                let bits = lut[src[4 + j] as usize];
+-                let v = f32::from_bits(if bits == 0 {
+-                    0
+-                } else {
+-                    bits.wrapping_add(bias)
+-                });
+-                a = mac(a, pair[j], v);
+-                b = mac(b, pair[j + HEAD], v);
+-            }
+-            scores[0][0][t] = a * 0.1118034;
+-            scores[0][1][t] = b * 0.1118034;
+-            return;
+-        }
+-    }
+@@ -202,8 +173,5 @@
+-        let step = 1 << ((MAP >> 6) & 3);
+-        for base in (0..HEAD).step_by(step) {
+-            for j in base..base + step {
+-                let (left, right) = (pair[j], pair[j + HEAD]);
+-                for r in 0..T {
+-                    a[r] = mac(a[r], left, rows[r][j]);
+-                    b[r] = mac(b[r], right, rows[r][j]);
+-                }
++        for j in 0..HEAD {
++            let (left, right) = (pair[j], pair[j + HEAD]);
++            for r in 0..T {
++                a[r] = mac(a[r], left, rows[r][j]);
++                b[r] = mac(b[r], right, rows[r][j]);
+@@ -229,30 +196,0 @@
+-    if MAP & 32 != 0 && T == 1 && scores.len() == 1 {
+-        let src = &values[t];
+-        let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
+-        if let Some((lut, bias)) = product_row(scale, &V_PRODUCTS) {
+-            let a = scores[0][0][t];
+-            let b = scores[0][1][t];
+-            let pair = &mut out[col..col + PAIR];
+-            for (j, codes) in src[4..].as_chunks::<7>().0.iter().enumerate() {
+-                let lo = u32::from_le_bytes([codes[0], codes[1], codes[2], codes[3]]);
+-                let hi = u32::from_le_bytes([codes[3], codes[4], codes[5], codes[6]]);
+-                for i in 0..8 {
+-                    let c = if i < 4 {
+-                        lo >> (i * 7)
+-                    } else {
+-                        hi >> (4 + (i - 4) * 7)
+-                    };
+-                    let bits = lut[(c & 127) as usize];
+-                    let v = f32::from_bits(if bits == 0 {
+-                        0
+-                    } else {
+-                        bits.wrapping_add(bias)
+-                    });
+-                    let col = j * 8 + i;
+-                    pair[col] = mac(pair[col], a, v);
+-                    pair[col + HEAD] = mac(pair[col + HEAD], b, v);
+-                }
+-            }
+-            return;
+-        }
+-    }
+@@ -273,10 +211,5 @@
+-        let step = 1 << ((MAP >> 6) & 3);
+-        for base in (0..HEAD).step_by(step) {
+-            for j in base..base + step {
+-                let (mut left, mut right) = (pair[j], pair[j + HEAD]);
+-                for r in 0..T {
+-                    left = mac(left, a[r], rows[r][j]);
+-                    right = mac(right, b[r], rows[r][j]);
+-                }
+-                pair[j] = left;
+-                pair[j + HEAD] = right;
++        for j in 0..HEAD {
++            let (mut left, mut right) = (pair[j], pair[j + HEAD]);
++            for r in 0..T {
++                left = mac(left, a[r], rows[r][j]);
++                right = mac(right, b[r], rows[r][j]);
+@@ -283,0 +217,2 @@
++            pair[j] = left;
++            pair[j + HEAD] = right;
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -147,28 +146,0 @@
+-        12 => {
+-            if n == 1 {
+-                tiled!(1, 18)
+-            } else {
+-                tiled!(1, 66)
+-            }
+-        }
+-        13 => {
+-            if n == 1 {
+-                tiled!(1, 34)
+-            } else {
+-                tiled!(1, 130)
+-            }
+-        }
+-        14 => {
+-            if n == 1 {
+-                tiled!(1, 50)
+-            } else {
+-                tiled!(1, 194)
+-            }
+-        }
+-        15 => {
+-            if n == 1 {
+-                tiled!(1, 66)
+-            } else {
+-                tiled!(1, 129)
+-            }
+-        }
+@@ -203 +175 @@
+-        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 12, 13, 14, 15], 6, false),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 8, 9, 10, 11], 6, false),

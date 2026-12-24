@@ -1,0 +1,120 @@
+--- kv_fast.rs
++++ kv_fast.rs
+@@ -4,3 +3,0 @@
+-#[cfg(target_arch = "arm")]
+-#[path = "kv_wide.rs"]
+-mod wide;
+@@ -111 +108 @@
+-        assert!((MAP & 3) <= 2);
++        assert!(MAP <= 2);
+@@ -113 +110 @@
+-    if MAP & 3 == 0 {
++    if MAP == 0 {
+@@ -119 +116 @@
+-        if MAP & 3 == 2 && table(src, scale, dest, &K_PRODUCTS) {
++        if MAP == 2 && table(src, scale, dest, &K_PRODUCTS) {
+@@ -124 +121 @@
+-        if MAP & 3 == 2 && table(src, scale, dest, &V_PRODUCTS) {
++        if MAP == 2 && table(src, scale, dest, &V_PRODUCTS) {
+@@ -165,7 +161,0 @@
+-        #[cfg(target_arch = "arm")]
+-        if T == 1 && MAP & 4 != 0 {
+-            let (a, b) = wide::dot(pair, &rows[0]);
+-            score[0][t] = a * 0.1118034;
+-            score[1][t] = b * 0.1118034;
+-            continue;
+-        }
+@@ -204,5 +193,0 @@
+-        #[cfg(target_arch = "arm")]
+-        if T == 1 && MAP & 8 != 0 {
+-            wide::add(pair, &rows[0], a[t], b[t]);
+-            continue;
+-        }
+--- kv_fast_bench.rs
++++ kv_fast_bench.rs
+@@ -143,4 +142,0 @@
+-        8 => tiled!(1, 6),
+-        9 => tiled!(1, 10),
+-        10 => tiled!(1, 14),
+-        11 => tiled!(1, 13),
+@@ -175 +171 @@
+-        b"dev" => (&[2047], &[1, BATCH], &[0, 6, 8, 9, 10, 11], 6, false),
++        b"dev" => (&[2047], &[1, BATCH], &[0, 3, 4, 5, 6, 7], 6, false),
+--- kv_wide.rs
++++ /dev/null
+@@ -1,75 +0,0 @@
+-//! Four adjacent columns in VFP registers. D registers are just a pair
+-//! of little-endian S registers here, not a change to FP64 arithmetic.
+-use super::{Vector, HEAD, PAIR};
+-
+-#[inline(never)]
+-pub(super) fn dot(pair: &[f32], key: &Vector) -> (f32, f32) {
+-    assert_eq!(pair.len(), PAIR);
+-    let (mut a, mut b) = (0f32, 0f32);
+-    // SAFETY: the three word-aligned inputs contain HEAD floats each.
+-    // Every iteration advances by 16 bytes. d0..d5 alias s0..s11.
+-    unsafe {
+-        core::arch::asm!(
+-            ".p2align 6",
+-            "2:",
+-            "vldmia {k}!, {{d0-d1}}",
+-            "vldmia {l}!, {{d2-d3}}",
+-            "vldmia {r}!, {{d4-d5}}",
+-            "vmla.f32 s12, s4, s0",
+-            "vmla.f32 s13, s8, s0",
+-            "vmla.f32 s12, s5, s1",
+-            "vmla.f32 s13, s9, s1",
+-            "vmla.f32 s12, s6, s2",
+-            "vmla.f32 s13, s10, s2",
+-            "vmla.f32 s12, s7, s3",
+-            "vmla.f32 s13, s11, s3",
+-            "subs {n}, {n}, #1",
+-            "bne 2b",
+-            k=inout(reg) key.as_ptr()=>_,
+-            l=inout(reg) pair.as_ptr()=>_,
+-            r=inout(reg) pair.as_ptr().add(HEAD)=>_,
+-            n=inout(reg) HEAD/4=>_,
+-            inout("s12") a,inout("s13") b,
+-            out("d0") _,out("d1") _,out("d2") _,out("d3") _,out("d4") _,out("d5") _,
+-            options(nostack,readonly,pure)
+-        )
+-    }
+-    (a, b)
+-}
+-
+-#[inline(never)]
+-pub(super) fn add(pair: &mut [f32], value: &Vector, a: f32, b: f32) {
+-    assert_eq!(pair.len(), PAIR);
+-    let dest = pair.as_mut_ptr();
+-    // SAFETY: dest consists of two disjoint HEAD-float arrays. Reads
+-    // and stores advance by exactly four columns at each step. The source
+-    // is exclusively separate and only read. This preserves order in t.
+-    unsafe {
+-        core::arch::asm!(
+-            ".p2align 6",
+-            "2:",
+-            "vldmia {v}!, {{d0-d1}}",
+-            "vldmia {l}, {{d2-d3}}",
+-            "vldmia {r}, {{d4-d5}}",
+-            "vmla.f32 s4, s12, s0",
+-            "vmla.f32 s8, s13, s0",
+-            "vmla.f32 s5, s12, s1",
+-            "vmla.f32 s9, s13, s1",
+-            "vmla.f32 s6, s12, s2",
+-            "vmla.f32 s10, s13, s2",
+-            "vmla.f32 s7, s12, s3",
+-            "vmla.f32 s11, s13, s3",
+-            "vstmia {l}!, {{d2-d3}}",
+-            "vstmia {r}!, {{d4-d5}}",
+-            "subs {n}, {n}, #1",
+-            "bne 2b",
+-            v=inout(reg) value.as_ptr()=>_,
+-            l=inout(reg) dest=>_,
+-            r=inout(reg) dest.add(HEAD)=>_,
+-            n=inout(reg) HEAD/4=>_,
+-            in("s12") a, in("s13") b,
+-            out("d0") _,out("d1") _,out("d2") _,out("d3") _,out("d4") _,out("d5") _,
+-            options(nostack)
+-        );
+-    }
+-}

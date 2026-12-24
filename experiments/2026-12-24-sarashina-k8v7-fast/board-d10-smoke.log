@@ -1,0 +1,78 @@
+=== RUN   TestDevKVFastBoard
+source=ram image_crc=ce702b53 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717393 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+BOARD ready image=ce702b53 model=96b9bf49 layout=q4x16 mode=Y crc=e6d9b407
+pi-llm / sarashina2.2 SFM2
+KVREAD width=84 end=2047 rep=0 mode=0 us=45466
+KVREAD width=84 end=2047 rep=0 mode=1 us=21606
+KVREAD width=84 end=2047 rep=0 mode=2 us=35432
+KVREAD width=84 end=2047 rep=1 mode=1 us=21535
+KVREAD width=84 end=2047 rep=1 mode=2 us=35421
+KVREAD width=84 end=2047 rep=1 mode=0 us=45311
+KVREAD width=84 end=2047 rep=2 mode=2 us=35475
+KVREAD width=84 end=2047 rep=2 mode=0 us=45315
+KVREAD width=84 end=2047 rep=2 mode=1 us=21585
+KVREAD width=84 end=2047 rep=3 mode=0 us=45314
+KVREAD width=84 end=2047 rep=3 mode=1 us=21580
+KVREAD width=84 end=2047 rep=3 mode=2 us=35415
+KVREAD width=84 end=2047 rep=4 mode=1 us=21524
+KVREAD width=84 end=2047 rep=4 mode=2 us=35432
+KVREAD width=84 end=2047 rep=4 mode=0 us=45305
+KVREAD width=84 end=2047 rep=5 mode=2 us=35498
+KVREAD width=84 end=2047 rep=5 mode=0 us=45314
+KVREAD width=84 end=2047 rep=5 mode=1 us=21615
+KVREAD width=74 end=2047 rep=0 mode=0 us=22056
+KVREAD width=74 end=2047 rep=0 mode=1 us=20536
+KVREAD width=74 end=2047 rep=0 mode=2 us=21858
+KVREAD width=74 end=2047 rep=1 mode=1 us=20505
+KVREAD width=74 end=2047 rep=1 mode=2 us=21844
+KVREAD width=74 end=2047 rep=1 mode=0 us=21552
+KVREAD width=74 end=2047 rep=2 mode=2 us=21882
+KVREAD width=74 end=2047 rep=2 mode=0 us=21556
+KVREAD width=74 end=2047 rep=2 mode=1 us=20528
+KVREAD width=74 end=2047 rep=3 mode=0 us=21554
+KVREAD width=74 end=2047 rep=3 mode=1 us=20518
+KVREAD width=74 end=2047 rep=3 mode=2 us=21869
+KVREAD width=74 end=2047 rep=4 mode=1 us=20496
+KVREAD width=74 end=2047 rep=4 mode=2 us=21849
+KVREAD width=74 end=2047 rep=4 mode=0 us=21551
+KVREAD width=74 end=2047 rep=5 mode=2 us=21902
+KVREAD width=74 end=2047 rep=5 mode=0 us=21555
+KVREAD width=74 end=2047 rep=5 mode=1 us=20530
+KVFAST end=129 n=1 rep=0 case=0 timed=1 us=11716 put=308 zero=689 poll=10 qk=4974 sm=770 pv=4963 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=1 timed=1 us=7658 put=285 zero=55 poll=9 qk=2848 sm=770 pv=3689 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=31 timed=1 us=7189 put=285 zero=55 poll=11 qk=2485 sm=766 pv=3586 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=32 timed=1 us=6160 put=285 zero=55 poll=11 qk=2812 sm=772 pv=2222 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=33 timed=1 us=5800 put=285 zero=55 poll=10 qk=2476 sm=769 pv=2204 crc=1136526991
+KVFAST end=129 n=1 rep=0 case=34 timed=1 us=5865 put=285 zero=55 poll=12 qk=2428 sm=770 pv=2313 crc=1136526991
+KVFAST end=129 n=3 rep=0 case=0 timed=1 us=25011 put=880 zero=715 poll=7 qk=8969 sm=2294 pv=12144 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=1 timed=1 us=21025 put=838 zero=711 poll=13 qk=8074 sm=2305 pv=9082 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=31 timed=1 us=19162 put=847 zero=712 poll=10 qk=6263 sm=2303 pv=9025 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=32 timed=1 us=20323 put=846 zero=713 poll=11 qk=7522 sm=2303 pv=8927 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=33 timed=1 us=19015 put=846 zero=713 poll=11 qk=6247 sm=2299 pv=8897 crc=4190437967
+KVFAST end=129 n=3 rep=0 case=34 timed=1 us=19388 put=845 zero=713 poll=13 qk=6416 sm=2303 pv=9096 crc=4190437967
+KVFAST end=129 n=16 rep=0 case=0 timed=1 us=112479 put=4675 zero=886 poll=14 qk=34541 sm=11996 pv=60364 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=1 timed=1 us=95866 put=4559 zero=885 poll=17 qk=33028 sm=12011 pv=45364 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=31 timed=1 us=91051 put=4586 zero=885 poll=16 qk=28189 sm=12009 pv=45364 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=32 timed=1 us=92539 put=4584 zero=908 poll=17 qk=29668 sm=12008 pv=45352 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=33 timed=1 us=90949 put=4583 zero=888 poll=18 qk=28187 sm=12007 pv=45265 crc=2560408395
+KVFAST end=129 n=16 rep=0 case=34 timed=1 us=91383 put=4582 zero=886 poll=16 qk=28412 sm=12010 pv=45475 crc=2560408395
+[done]
+source=ram image_crc=ce702b53 model_bytes=290107570 model_crc=96b9bf49 valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+context=2048 kv=K8V7 input_bytes=16384
+extra_tables=true
+quoted=true
+stream=true
+sd_delta=true
+mode=Y gpu_checked=true arm_mib=448 layout=q4x16
+pack_us=0 verify_us=1717393 low_bytes=310373568 high_bytes=61242368 packed_crc=e6d9b407
+--- PASS: TestDevKVFastBoard (9.67s)
+PASS

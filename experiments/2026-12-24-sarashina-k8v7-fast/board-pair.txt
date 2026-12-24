@@ -1,0 +1,19 @@
+Pi Zero W Y image=b9202fba, A=reference B=fast, matched predictions, IDs, score bits and text. One image and one prefix. No warm-ups in these times.
+Setup with B (excluded): input reused fresh first_s attention_s rest_s attention_pct
+511 0 511 230.601160 147.179446 83.421714 63.82
+1023 509 514 517.228085 433.336415 83.891670 83.78
+1535 1021 514 803.198376 719.295361 83.903015 89.55
+2040 1533 507 1071.134393 988.328822 82.805571 92.27
+Sum of first-response times: 2622.162014 s, attention 2288.140044 s (87.26%).
+rep order following old_s fast_s gain_x old_att_s fast_att_s old_other_s fast_other_s old_total_s fast_total_s max_clock_skew_pct
+1 AB 7 29.582501 21.485993 1.37683 27.214237 19.120946 2.368264 2.365047 33.836759 24.584387 0.04951
+2 BA 7 29.582211 21.487063 1.37675 27.214279 19.121419 2.367932 2.365644 33.836431 24.585243 0.05020
+3 AB 7 29.582220 21.485395 1.37685 27.214167 19.120778 2.368053 2.364617 33.836498 24.583504 0.05008
+4 BA 7 29.582093 21.485666 1.37683 27.214284 19.120939 2.367809 2.364727 33.836592 24.584030 0.04943
+5 AB 7 29.581874 21.485527 1.37683 27.214186 19.120846 2.367688 2.364681 33.836137 24.583585 0.04968
+6 BA 7 29.582745 21.485689 1.37686 27.214407 19.120863 2.368338 2.364826 33.837165 24.583777 0.04993
+following=42 faster=6/6 min_x median_x max_x saved_pct 1.3767 1.3768 1.3769 +27.37
+Same method back to back, absolute relative differences (%): [0.00498 0.00003 0.00126 0.00074 0.00075] median=0.00075 max=0.00498
+Median ratio by order: AB=1.37683 BA=1.37683
+Temperature after timed prompts: 46.540 to 47.615 deg C. ARM run/end 1 GHz, idle 700 MHz, V3D 300 MHz (+/-0.1%).
+Pooled continuation: tok/s 0.23663 -> 0.32580, gain 1.37682x. Per token (ms): total 4226.039 -> 3069.413, attention 3887.751 -> 2731.566, rest 338.288 -> 337.846.
