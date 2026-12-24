@@ -1,0 +1,51 @@
+{
+  "Name": "smart-s4-p00",
+  "ModelSHA": "51c479a384cb36ff00f51e4d248c225bd0c0b98e752c8a3cffdcc2109e5f3cad",
+  "ArchiveSHA": "ec74e0c3d4567f26e97f4514e994f7345514f68ee80a3c5be2240e9a17422bb0",
+  "Bytes": 242110438,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 229832657,
+  "Scales": 12131829,
+  "Parts": {
+    "down": {
+      "Codes": 48342777,
+      "Scales": 2548366
+    },
+    "embedding": {
+      "Codes": 63447776,
+      "Scales": 3114145
+    },
+    "gate": {
+      "Codes": 48722610,
+      "Scales": 2688660
+    },
+    "k": {
+      "Codes": 1279138,
+      "Scales": 99244
+    },
+    "o": {
+      "Codes": 9085737,
+      "Scales": 524260
+    },
+    "q": {
+      "Codes": 8929590,
+      "Scales": 554978
+    },
+    "up": {
+      "Codes": 48769835,
+      "Scales": 2509872
+    },
+    "v": {
+      "Codes": 1255194,
+      "Scales": 92304
+    }
+  },
+  "Choices": {
+    "conditional": 30,
+    "ctx": 101,
+    "pair": 4,
+    "peak": 204
+  }
+}

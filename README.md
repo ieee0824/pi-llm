@@ -105,6 +105,8 @@ make qwen-zero
 ./build/pillm dev chat --qwen --ram --keep-open --reuse --length 128
 ```
 
+標準の高速版は[実機での3問×3回の比較](experiments/2026-12-25-qwen-5tps.md)で、最初のトークンが出た後の生成が2.56から6.40トークン/秒になった。入力を含む応答全体は4.05トークン/秒。長い文脈では速度が落ちる。
+
 Macに変換済みの重みと実行ファイルがある場合は、最後の1行だけで使える。標準はgreedy。`--sample` で毎回異なるシードを使い、`--sample=42` のようにシードを固定することもできる。
 
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す

@@ -1,0 +1,57 @@
+{
+  "Name": "literal-s7",
+  "ModelSHA": "4d43bae00e4c9aef85babe55cbb59286e2f59a6601d259acbdfa6e2608265b7e",
+  "ArchiveSHA": "cd77f5658fc99a09afcb1422323546a8631b40c31c772e99cd9118a22e10c476",
+  "Bytes": 245920816,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 228932475,
+  "Scales": 16842389,
+  "Parts": {
+    "down": {
+      "Codes": 48341143,
+      "Scales": 3541698
+    },
+    "embedding": {
+      "Codes": 62551885,
+      "Scales": 4498849
+    },
+    "gate": {
+      "Codes": 48721388,
+      "Scales": 3600878
+    },
+    "k": {
+      "Codes": 1279012,
+      "Scales": 129368
+    },
+    "o": {
+      "Codes": 9085627,
+      "Scales": 698126
+    },
+    "q": {
+      "Codes": 8929355,
+      "Scales": 694898
+    },
+    "up": {
+      "Codes": 48768897,
+      "Scales": 3557608
+    },
+    "v": {
+      "Codes": 1255168,
+      "Scales": 120964
+    }
+  },
+  "BackrefBytes": 51780,
+  "ReusedBlocks": 34,
+  "ReusedGroups": 68102,
+  "Choices": {
+    "conditional": 25,
+    "ctx": 111,
+    "peak": 203,
+    "scales-128": 14,
+    "scales-129": 88,
+    "scales-130": 203,
+    "scales-3": 34
+  }
+}

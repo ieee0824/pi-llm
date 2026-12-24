@@ -1,0 +1,758 @@
+[
+  {
+    "Name": "Q4",
+    "Zeros": 61154717,
+    "ZeroGroups": 0,
+    "CSR": 1362279816,
+    "Tile": 935369418,
+    "Mask": 340184044,
+    "Hybrid": 310415221,
+    "File": {
+      "Name": "peak-compact",
+      "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+      "ArchiveSHA": "ed55210260f40394561c0eb327ff48a72461c2466dbad18da4e1cab16ce0d141",
+      "Bytes": 278807039,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229938145,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48352015,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48721554,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48769372,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0010",
+    "Zeros": 61429265,
+    "ZeroGroups": 0,
+    "CSR": 1361456172,
+    "Tile": 934820322,
+    "Mask": 340046777,
+    "Hybrid": 310407275,
+    "File": {
+      "Name": "peak-act-0010",
+      "ModelSHA": "4891f1f9004f0d10eae81526cb38be2bdb372a61dd11e2548ad0ef826b37e6b7",
+      "ArchiveSHA": "eb09674e155a5cdf0de52072fe6c39c9db80af7f6a4341ed2e7fa0c585561695",
+      "Bytes": 278801953,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229933059,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48350267,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48719890,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48767698,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0025",
+    "Zeros": 61841143,
+    "ZeroGroups": 0,
+    "CSR": 1360220520,
+    "Tile": 933996566,
+    "Mask": 339840835,
+    "Hybrid": 310387272,
+    "File": {
+      "Name": "peak-act-0025",
+      "ModelSHA": "9b096d8e3a1100c9b2f85e0222f3cce49bed9024cb03f6f0695fb31233539abb",
+      "ArchiveSHA": "ed1a594fdc860f640cced89897485d61e8ae020721655e05d9d1ec662e3476f7",
+      "Bytes": 278787253,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229918359,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48345777,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48714934,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48762444,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0050",
+    "Zeros": 62527602,
+    "ZeroGroups": 0,
+    "CSR": 1358161164,
+    "Tile": 932623648,
+    "Mask": 339497608,
+    "Hybrid": 310350520,
+    "File": {
+      "Name": "peak-act-0050",
+      "ModelSHA": "37d3dba161935a83aff279db83afcca6785fd6e6c7d305f5bd4f5a81ab51ccea",
+      "ArchiveSHA": "cb1014f5e5671e37281d9426974f55150d20b9f519597a0e851a6bc65553b327",
+      "Bytes": 278757459,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229888565,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48336429,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48705466,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48751466,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0100",
+    "Zeros": 63900514,
+    "ZeroGroups": 0,
+    "CSR": 1354042436,
+    "Tile": 929877824,
+    "Mask": 338811153,
+    "Hybrid": 310266092,
+    "File": {
+      "Name": "peak-act-0100",
+      "ModelSHA": "c6b8b68857a98812d7f7a7c464e67fc3ed488cb4eca9c4e76e8cae4c1f9a38e9",
+      "ArchiveSHA": "3e821a160b921182048cb7a67826973f863db94f01ca6cdc8dd0242331fcb9fd",
+      "Bytes": 278680995,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229812101,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48312443,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48680790,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48723664,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0200",
+    "Zeros": 66646349,
+    "ZeroGroups": 0,
+    "CSR": 1345804912,
+    "Tile": 924386154,
+    "Mask": 337438232,
+    "Hybrid": 310063159,
+    "File": {
+      "Name": "peak-act-0200",
+      "ModelSHA": "3974261ad825ef271867e08e980df562b7ab3e6bc4a86dff8c3c5ffd495cf285",
+      "ArchiveSHA": "a450960b88a89a8ecaaec923e2ba3e14ef9383133364563eef545ae7dd6cd20c",
+      "Bytes": 278471797,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229602903,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48247001,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48612120,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48648578,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-0500",
+    "Zeros": 74883847,
+    "ZeroGroups": 0,
+    "CSR": 1321092404,
+    "Tile": 907911158,
+    "Mask": 333319480,
+    "Hybrid": 309274567,
+    "File": {
+      "Name": "peak-act-0500",
+      "ModelSHA": "4e6ff2ca52b5b54c25c419dc09a8663aedb2a5e58682e086bb990370399a6699",
+      "ArchiveSHA": "701507648f33c3d386541bb12d0f8852e1d1e341fb7b46ed3d69969834225815",
+      "Bytes": 277497553,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 228628659,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 47941277,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48287653,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48304525,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-1000",
+    "Zeros": 88613019,
+    "ZeroGroups": 2,
+    "CSR": 1279904900,
+    "Tile": 880452814,
+    "Mask": 326454901,
+    "Hybrid": 307298376,
+    "File": {
+      "Name": "peak-act-1000",
+      "ModelSHA": "12e4790395e5a2007fcb5435b97422b8bbfbb3cb2b2606d0c03712a38777ca29",
+      "ArchiveSHA": "3ac8a045a610f853a62d6b35f3b68fbe824a4a6b30d7d85bff996a80af19a55d",
+      "Bytes": 275021228,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 226152334,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 47162774,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 47455600,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 47438756,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-2000",
+    "Zeros": 116071364,
+    "ZeroGroups": 36,
+    "CSR": 1197529868,
+    "Tile": 825536124,
+    "Mask": 312725728,
+    "Hybrid": 300053056,
+    "File": {
+      "Name": "peak-act-2000",
+      "ModelSHA": "b62770da9a8e1f30fb83d5cf14d2e96a8d3c879bdca6412a2a1464cd00cd2db7",
+      "ArchiveSHA": "8e278f0ab348bde7318e66205ed738f75b6d5ea0d17d1f56dc8f3cd8c0f41efe",
+      "Bytes": 267603517,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 218734623,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 44812695,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 44947229,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 44879495,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-4000",
+    "Zeros": 170988048,
+    "ZeroGroups": 2206,
+    "CSR": 1032779788,
+    "Tile": 715702756,
+    "Mask": 285267377,
+    "Hybrid": 275400342,
+    "File": {
+      "Name": "peak-act-4000",
+      "ModelSHA": "12c8012797fe37d06b55423b9ccb152ccdfca307ac5a659d0dfd9a5113ec123e",
+      "ArchiveSHA": "bfd52a20e485d62af502bc59512f04932785949123473e0f3f7a24f0b6f519fe",
+      "Bytes": 246358822,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 197489928,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 37886657,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 37791018,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 37717049,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-6000",
+    "Zeros": 225904729,
+    "ZeroGroups": 23969,
+    "CSR": 868029764,
+    "Tile": 605869394,
+    "Mask": 257809038,
+    "Hybrid": 248037541,
+    "File": {
+      "Name": "peak-act-6000",
+      "ModelSHA": "a020eaac206decbf7394611885c075a0e5b98e5f4ddae7f85fc70fc70ffbb341",
+      "ArchiveSHA": "86543059936584ae572d80f4e1fb1357a5e021a2417aec2a5b9887315f31607e",
+      "Bytes": 218500158,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 169631264,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 28632058,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 28501851,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 28402151,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "act-8000",
+    "Zeros": 280821413,
+    "ZeroGroups": 194095,
+    "CSR": 703279736,
+    "Tile": 496036026,
+    "Mask": 230350701,
+    "Hybrid": 220583065,
+    "File": {
+      "Name": "peak-act-8000",
+      "ModelSHA": "ca87f5304662abea00dedaa9190a91a0a4530099b13a4a082eb5d64fda23c440",
+      "ArchiveSHA": "9b9abe60025a47949fb3952c9e990caa6feecf03b4717564f90ee012d64d6cae",
+      "Bytes": 182857402,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 133988508,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 16744881,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 16636897,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 16511526,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "mag-0100",
+    "Zeros": 63900514,
+    "ZeroGroups": 0,
+    "CSR": 1354042408,
+    "Tile": 929877824,
+    "Mask": 338811151,
+    "Hybrid": 309997606,
+    "File": {
+      "Name": "peak-mag-0100",
+      "ModelSHA": "ed397b2255773cb67373c1cb8bec09d3790bae0063ca43fe1198a518d20ced92",
+      "ArchiveSHA": "13c0b245743d900482ce51d1594db5a0021049a79438e90026b01b90bab52d5e",
+      "Bytes": 278560513,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 229691619,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 48285531,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48649764,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48661120,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  },
+  {
+    "Name": "mag-0500",
+    "Zeros": 74883847,
+    "ZeroGroups": 1,
+    "CSR": 1321092428,
+    "Tile": 907911158,
+    "Mask": 333319487,
+    "Hybrid": 308074611,
+    "File": {
+      "Name": "peak-mag-0500",
+      "ModelSHA": "51b7f44627505910390d303508eb33bd217fe7647d6c4c090dabda23fc340cf2",
+      "ArchiveSHA": "9a6cdcc15e8039fcb9a21d6822e521acbe660869e6a452b11e608978a536993a",
+      "Bytes": 276904045,
+      "Blocks": 339,
+      "Other": 143104,
+      "Overhead": 2848,
+      "Codes": 228035151,
+      "Scales": 48722942,
+      "Parts": {
+        "down": {
+          "Codes": 47749925,
+          "Scales": 10297744
+        },
+        "embedding": {
+          "Codes": 63513026,
+          "Scales": 13196966
+        },
+        "gate": {
+          "Codes": 48152538,
+          "Scales": 10437140
+        },
+        "k": {
+          "Codes": 1294516,
+          "Scales": 302928
+        },
+        "o": {
+          "Codes": 9086731,
+          "Scales": 1952478
+        },
+        "q": {
+          "Codes": 8930696,
+          "Scales": 1983536
+        },
+        "up": {
+          "Codes": 48037484,
+          "Scales": 10256300
+        },
+        "v": {
+          "Codes": 1270235,
+          "Scales": 295850
+        }
+      }
+    }
+  }
+]

@@ -13,6 +13,9 @@ const HEAD: usize = 64;
 const REPEAT: usize = D / KV;
 const LAYERS: usize = 24;
 const QKV: usize = D + 2 * KV;
+// Six more Q heads can be computed while the last seven attend.
+// The extra seventh head of group 0 is ready with the suffix.
+const CUT: usize = 6 * HEAD;
 const _: () = assert!(
     MODEL_LEN
         == 64
@@ -25,7 +28,12 @@ include!("../activation.rs");
 #[path = "sample.rs"]
 pub(crate) mod sample;
 
+#[cfg(any(test, feature = "qwen-fast"))]
+#[path = "vector.rs"]
+mod vector;
+
 type History = [[[u16; HEAD]; CTX]; KV / HEAD];
+#[repr(C)]
 struct Cache {
     k: History,
     v: History,
@@ -33,7 +41,30 @@ struct Cache {
 struct Attn {
     scores: [[f32; CTX]; REPEAT],
 }
+// The optional timer counts only work inside advance(), in microseconds.
+// The hardware timer wraps at 2^32; individual intervals are much shorter.
+#[derive(Default)]
+pub struct Clock {
+    #[cfg(all(feature = "qwen-clock", target_os = "none"))]
+    start: u32,
+    #[cfg(all(feature = "qwen-clock", target_os = "none"))]
+    pub sums: [u64; 8],
+}
+impl Clock {
+    #[inline(always)]
+    fn mark(&mut self, _section: usize) {
+        #[cfg(all(feature = "qwen-clock", target_os = "none"))]
+        {
+            let t = unsafe { core::ptr::read_volatile(0x2000_3004 as *const u32) };
+            if _section < 8 {
+                self.sums[_section] += t.wrapping_sub(self.start) as u64;
+            }
+            self.start = t;
+        }
+    }
+}
 pub struct Network {
+    pub clock: Clock,
     cache: [Cache; LAYERS],
     attn: Attn,
     x: [f32; D * BATCH],
@@ -58,10 +89,28 @@ fn vector<'a>(bytes: &mut &'a [u8], n: usize) -> &'a [f32] {
 }
 fn norm(src: &[f32], weight: &[f32], dst: &mut [f32]) {
     for (x, z) in src.chunks_exact(D).zip(dst.chunks_exact_mut(D)) {
+        #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
+        let s = vector::squares(x);
+        #[cfg(not(all(target_arch = "arm", feature = "qwen-fast")))]
         let s = x.iter().fold(0.0f64, |s, &x| s + (x as f64) * (x as f64));
         let inv = (1. / sqrt(s / D as f64 + 1e-6)) as f32;
+        #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
+        vector::rescale(x, weight, z, inv);
+        #[cfg(not(all(target_arch = "arm", feature = "qwen-fast")))]
         for j in 0..D {
             z[j] = x[j] * inv * weight[j]
+        }
+    }
+}
+fn combine<const MUL: bool>(dst: &mut [f32], src: &[f32]) {
+    #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
+    vector::combine::<MUL>(dst, src);
+    #[cfg(not(all(target_arch = "arm", feature = "qwen-fast")))]
+    for (v, &r) in dst.iter_mut().zip(src) {
+        if MUL {
+            *v *= r
+        } else {
+            *v += r
         }
     }
 }
@@ -89,63 +138,97 @@ fn expand(x: u16) -> f32 {
 }
 impl Attn {
     fn run(&mut self, cache: &mut Cache, pos: usize, z: &mut [f32], bias: &[f32], y: &mut [f32]) {
+        Self::prepare(z, bias, pos, D + KV);
+        for h in 0..KV / HEAD {
+            self.group(cache, pos, z, h, y)
+        }
+    }
+
+    fn prepare(z: &mut [f32], bias: &[f32], pos: usize, qk: usize) {
         for (v, &b) in z.iter_mut().zip(bias) {
             *v += b
         }
-        rotate(&mut z[..D + KV], pos);
-        let (q, kv) = z.split_at(D);
-        for h in 0..KV / HEAD {
-            let offset = h * HEAD;
-            let keys = &mut cache.k[h];
-            let values = &mut cache.v[h];
-            for j in 0..HEAD {
-                keys[pos][j] = bf(kv[offset + j]);
-                values[pos][j] = bf(kv[KV + offset + j]);
+        rotate(&mut z[..qk], pos);
+    }
+
+    // z contains the suffix ending in K and V, so absolute head offsets
+    // in Q need adjustment when the leading six query heads are in flight.
+    fn group(&mut self, cache: &mut Cache, pos: usize, z: &[f32], h: usize, y: &mut [f32]) {
+        let cut = QKV - z.len();
+        let (q, kv) = z.split_at(D - cut);
+        let offset = h * HEAD;
+        let keys = &mut cache.k[h];
+        let values = &mut cache.v[h];
+        for j in 0..HEAD {
+            keys[pos][j] = bf(kv[offset + j]);
+            values[pos][j] = bf(kv[KV + offset + j]);
+        }
+        let start = h * HEAD * REPEAT;
+        let queries = q[start - cut..start - cut + HEAD * REPEAT]
+            .as_chunks::<HEAD>()
+            .0;
+        let dest = y[start..start + HEAD * REPEAT].as_chunks_mut::<HEAD>().0;
+        #[cfg(feature = "qwen-fast")]
+        vector::mix(
+            &keys[..=pos],
+            &values[..=pos],
+            queries,
+            dest,
+            &mut self.scores,
+        );
+        #[cfg(not(feature = "qwen-fast"))]
+        self.scalar(&keys[..=pos], &values[..=pos], queries, dest);
+    }
+
+    #[cfg(any(test, not(feature = "qwen-fast")))]
+    fn scalar(
+        &mut self,
+        keys: &[[u16; HEAD]],
+        values: &[[u16; HEAD]],
+        queries: &[[f32; HEAD]],
+        dest: &mut [[f32; HEAD]],
+    ) {
+        let pos = keys.len() - 1;
+        let mut peaks = [f32::NEG_INFINITY; REPEAT];
+        for (t, k) in keys[..=pos].iter().enumerate() {
+            if t % 128 == 0 {
+                crate::service()
             }
-            let start = h * HEAD * REPEAT;
-            let queries = q[start..start + HEAD * REPEAT].as_chunks::<HEAD>().0;
-            let dest = y[start..start + HEAD * REPEAT].as_chunks_mut::<HEAD>().0;
-            let mut peaks = [f32::NEG_INFINITY; REPEAT];
-            for (t, k) in keys[..=pos].iter().enumerate() {
-                if t % 128 == 0 {
-                    crate::service()
-                }
-                let k = k.map(expand);
-                for a in 0..REPEAT {
-                    let src = &queries[a];
-                    let mut p = [0f32; 4];
-                    for j in (0..HEAD).step_by(4) {
-                        for l in 0..4 {
-                            p[l] += k[j + l] * src[j + l]
-                        }
-                    }
-                    let score = ((p[0] + p[1]) + (p[2] + p[3])) * (1. / 8.);
-                    self.scores[a][t] = score;
-                    peaks[a] = peaks[a].max(score);
-                }
-            }
+            let k = k.map(expand);
             for a in 0..REPEAT {
-                let mut sum = 0.;
-                for v in &mut self.scores[a][..=pos] {
-                    *v = exp(*v - peaks[a]);
-                    sum += *v
-                }
-                let inv = 1. / sum;
-                for v in &mut self.scores[a][..=pos] {
-                    *v *= inv
-                }
-                dest[a].fill(0.);
-            }
-            for (t, v) in values[..=pos].iter().enumerate() {
-                if t % 128 == 0 {
-                    crate::service()
-                }
-                let v = v.map(expand);
-                for a in 0..REPEAT {
-                    let p = self.scores[a][t];
-                    for (r, &z) in dest[a].iter_mut().zip(&v) {
-                        *r += p * z
+                let src = &queries[a];
+                let mut p = [0f32; 4];
+                for j in (0..HEAD).step_by(4) {
+                    for l in 0..4 {
+                        p[l] += k[j + l] * src[j + l]
                     }
+                }
+                let score = ((p[0] + p[1]) + (p[2] + p[3])) * (1. / 8.);
+                self.scores[a][t] = score;
+                peaks[a] = peaks[a].max(score);
+            }
+        }
+        for a in 0..REPEAT {
+            let mut sum = 0.;
+            for v in &mut self.scores[a][..=pos] {
+                *v = exp(*v - peaks[a]);
+                sum += *v
+            }
+            let inv = 1. / sum;
+            for v in &mut self.scores[a][..=pos] {
+                *v *= inv
+            }
+            dest[a].fill(0.);
+        }
+        for (t, v) in values[..=pos].iter().enumerate() {
+            if t % 128 == 0 {
+                crate::service()
+            }
+            let v = v.map(expand);
+            for a in 0..REPEAT {
+                let p = self.scores[a][t];
+                for (r, &z) in dest[a].iter_mut().zip(&v) {
+                    *r += p * z
                 }
             }
         }
@@ -155,10 +238,21 @@ impl Attn {
 pub(crate) fn activate(gate: &mut [f32], start: usize, len: usize) {
     assert!(len.is_multiple_of(4) && start + len <= F);
     for row in gate.chunks_exact_mut(F) {
-        for p in row[start..start + len].as_chunks_mut::<4>().0 {
-            activate_block(p)
-        }
+        activate_slice(&mut row[start..start + len]);
         crate::service();
+    }
+}
+
+pub(crate) fn activate_slice(slice: &mut [f32]) {
+    #[cfg(feature = "qwen-fast")]
+    if slice.len() % 8 == 0 {
+        for p in slice.as_chunks_mut::<8>().0 {
+            vector::gate8(p);
+        }
+        return;
+    }
+    for p in slice.as_chunks_mut::<4>().0 {
+        activate_block(p)
     }
 }
 
@@ -173,7 +267,108 @@ fn interrupted() -> bool {
     }
 }
 
+impl Prediction {
+    #[cfg(any(test, not(feature = "qwen-fast")))]
+    fn reference(scores: &[f32]) -> Self {
+        let mut p = Prediction {
+            best: 0,
+            score: f32::NEG_INFINITY,
+            second: 0,
+            runner: f32::NEG_INFINITY,
+        };
+        for (id, &v) in scores.iter().enumerate() {
+            if v > p.score {
+                p.second = p.best;
+                p.runner = p.score;
+                p.best = id;
+                p.score = v
+            } else if v > p.runner {
+                p.second = id;
+                p.runner = v
+            }
+        }
+
+        p
+    }
+
+    // The caller visits tiles in vocabulary order and candidates within
+    // each tile in decreasing score, breaking ties by increasing token id.
+    #[cfg(any(test, feature = "qwen-fast"))]
+    pub(crate) fn insert(&mut self, id: usize, v: f32) {
+        if v > self.score {
+            self.second = self.best;
+            self.runner = self.score;
+            self.best = id;
+            self.score = v;
+        } else if v > self.runner {
+            self.second = id;
+            self.runner = v;
+        }
+    }
+    // Compare normal finite scores as signed integers. Negatives are
+    // reversed. Both signs of zero compare equal, ties keep the first id.
+    #[cfg(any(test, feature = "qwen-fast"))]
+    pub(crate) fn ranked(scores: &[f32]) -> Self {
+        let mut best = 0;
+        let mut second = 0;
+        let mut high = i32::MIN;
+        let mut next = i32::MIN;
+        for (id, &v) in scores.iter().enumerate() {
+            let bits = v.to_bits() as i32;
+            let order = if bits < 0 {
+                i32::MIN.wrapping_sub(bits)
+            } else {
+                bits
+            };
+            if order > next {
+                if order > high {
+                    second = best;
+                    next = high;
+                    high = order;
+                    best = id;
+                } else {
+                    next = order;
+                    second = id;
+                }
+            }
+        }
+        Self {
+            best,
+            second,
+            score: scores[best],
+            runner: scores[second],
+        }
+    }
+}
+
 impl Network {
+    // Only at boot (no prefix yet) or immediately before handing control
+    // to the next kernel. Any previous KV prefix must be invalidated first.
+    #[cfg(feature = "qwen-fast")]
+    pub(crate) fn reorder_model(&mut self, file: &mut [u8], reverse: bool) {
+        use crate::sfm::stripe::Scratch;
+        use core::mem::{align_of, size_of};
+        type Storage = [Cache; LAYERS];
+        const _: () = assert!(size_of::<Storage>() == LAYERS * 2 * KV * CTX * 2);
+        const _: () = assert!(
+            size_of::<Storage>() >= size_of::<Scratch>()
+                && align_of::<Storage>() >= align_of::<Scratch>()
+        );
+        // SAFETY: Cache consists solely of contiguous initialized u16s,
+        // Scratch solely of byte arrays. All bit patterns are valid for
+        // both; the exclusive borrow ends before the next cache access.
+        let scratch = unsafe { &mut *core::ptr::addr_of_mut!(self.cache).cast::<Scratch>() };
+        scratch.convert(file, reverse);
+    }
+
+    #[cfg(all(test, feature = "qwen-fast"))]
+    pub(crate) fn poison_cache(&mut self) {
+        for layer in &mut self.cache {
+            layer.k.as_flattened_mut().as_flattened_mut().fill(0xa5a5);
+            layer.v.as_flattened_mut().as_flattened_mut().fill(0xa5a5);
+        }
+    }
+
     pub fn advance(
         &mut self,
         file: &[u8],
@@ -182,6 +377,7 @@ impl Network {
         last: bool,
         mut progress: impl FnMut(usize),
     ) -> Option<Prediction> {
+        self.clock.mark(8);
         let n = ids.len();
         assert!(n > 0 && n <= BATCH && n + past <= CTX);
         let mut b = &file[64..];
@@ -201,43 +397,62 @@ impl Network {
             let post = vector(&mut b, D);
             let bias = vector(&mut b, QKV);
             norm(x, pre, a);
-            Matrix::read(&mut b, QKV, D).apply(a, qkv);
+            self.clock.mark(0);
+            let project = Matrix::read(&mut b, QKV, D);
+            #[cfg(all(target_os = "none", feature = "qwen-fast"))]
+            let overlap = project.split_qkv(a, qkv, CUT, |suffix| {
+                Attn::prepare(suffix, &bias[CUT..], past, D + KV - CUT);
+                self.attn.group(&mut self.cache[l], past, suffix, 1, tmp);
+            });
+            #[cfg(not(all(target_os = "none", feature = "qwen-fast")))]
+            let overlap = false;
+            if !overlap {
+                project.apply(a, qkv);
+            }
+            self.clock.mark(1);
             if interrupted() {
                 return None;
             }
-            for i in 0..n {
-                self.attn.run(
-                    &mut self.cache[l],
-                    past + i,
-                    &mut qkv[i * QKV..(i + 1) * QKV],
-                    bias,
-                    &mut a[i * D..(i + 1) * D],
-                );
+            if overlap {
+                Attn::prepare(&mut qkv[..CUT], &bias[..CUT], past, CUT);
+                self.attn.group(&mut self.cache[l], past, qkv, 0, tmp);
+            } else {
+                for i in 0..n {
+                    self.attn.run(
+                        &mut self.cache[l],
+                        past + i,
+                        &mut qkv[i * QKV..(i + 1) * QKV],
+                        bias,
+                        &mut tmp[i * D..(i + 1) * D],
+                    );
+                }
             }
-            Matrix::read(&mut b, D, D).apply(a, tmp);
-            for (v, &r) in x.iter_mut().zip(tmp.iter()) {
-                *v += r
-            }
+            self.clock.mark(2);
+            Matrix::read(&mut b, D, D).apply(tmp, a);
+            self.clock.mark(3);
+            combine::<false>(x, a);
             norm(x, post, a);
             let gate_matrix = Matrix::read(&mut b, F, D);
             let up_matrix = Matrix::read(&mut b, F, D);
-            gate_matrix.gate_up(up_matrix, a, gate, up);
+            self.clock.mark(0);
+            let fused = gate_matrix.gate_up(up_matrix, a, gate, up);
+            self.clock.mark(4);
             if interrupted() {
                 return None;
             }
-            for (block, row) in gate.chunks_exact_mut(F).zip(up.chunks_exact(F)) {
-                for (v, &r) in block.iter_mut().zip(row) {
-                    *v *= r
+            if !fused {
+                for (block, row) in gate.chunks_exact_mut(F).zip(up.chunks_exact(F)) {
+                    combine::<true>(block, row);
+                    crate::service();
                 }
-                crate::service();
             }
+            self.clock.mark(0);
             Matrix::read(&mut b, D, F).apply(gate, tmp);
+            self.clock.mark(5);
             if interrupted() {
                 return None;
             }
-            for (v, &r) in x.iter_mut().zip(tmp.iter()) {
-                *v += r
-            }
+            combine::<false>(x, tmp);
             if (l + 1) % 6 == 0 {
                 progress(l + 1)
             }
@@ -247,29 +462,26 @@ impl Network {
             return None;
         }
         norm(&x[(n - 1) * D..], final_norm, &mut a[..D]);
-        embed.apply(&a[..D], &mut self.logits);
+        self.clock.mark(0);
+        #[cfg(all(target_os = "none", feature = "qwen-fast"))]
+        let merged = embed.head(&a[..D], &mut self.logits);
+        #[cfg(not(all(target_os = "none", feature = "qwen-fast")))]
+        let merged: Option<Prediction> = None;
+        if merged.is_none() && !interrupted() {
+            embed.apply(&a[..D], &mut self.logits);
+        }
+        self.clock.mark(6);
         if interrupted() {
             return None;
         }
         // The final padded vocabulary rows have no token bytes.
-        let mut p = Prediction {
-            best: 0,
-            score: f32::NEG_INFINITY,
-            second: 0,
-            runner: f32::NEG_INFINITY,
-        };
-        for (id, &v) in self.logits[..crate::text::PIECES].iter().enumerate() {
-            if v > p.score {
-                p.second = p.best;
-                p.runner = p.score;
-                p.best = id;
-                p.score = v
-            } else if v > p.runner {
-                p.second = id;
-                p.runner = v
-            }
-        }
+        let scores = &self.logits[..crate::text::PIECES];
+        #[cfg(not(feature = "qwen-fast"))]
+        let p = Prediction::reference(scores);
+        #[cfg(feature = "qwen-fast")]
+        let p = merged.unwrap_or_else(|| Prediction::ranked(scores));
         assert!(p.score.is_finite() && p.runner.is_finite());
+        self.clock.mark(7);
         Some(p)
     }
 }
@@ -277,6 +489,62 @@ impl Network {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn top_two_keeps_strict_order() {
+        let mut v = vec![-f32::MAX, -1., -0., 0., -0., 1.2, 1.2, f32::MAX, f32::MAX];
+        v.extend(
+            (0u32..2048)
+                .map(|i| f32::from_bits(i.wrapping_mul(0x9e3779b9)))
+                .filter(|x| x.is_finite()),
+        );
+        for s in v.windows(5) {
+            let a = Prediction::reference(s);
+            let b = Prediction::ranked(s);
+            assert_eq!((a.best, a.second), (b.best, b.second));
+            let mut tiles = Prediction::ranked(&s[..2]);
+            let last = Prediction::ranked(&s[2..]);
+            tiles.insert(last.best + 2, last.score);
+            tiles.insert(last.second + 2, last.runner);
+            assert_eq!((a.best, a.second), (tiles.best, tiles.second));
+        }
+    }
+
+    #[test]
+    fn split_attention_matches_full_rows() {
+        fn empty_cache() -> Box<Cache> {
+            let mut c = Box::<Cache>::new_uninit();
+            // Zero bits are valid for all BF16 cells.
+            unsafe {
+                c.as_mut_ptr().write_bytes(0, 1);
+                c.assume_init()
+            }
+        }
+        let mut a = empty_cache();
+        let mut b = empty_cache();
+        let mut attn = Attn {
+            scores: [[0.; CTX]; REPEAT],
+        };
+        let bias: [f32; QKV] = core::array::from_fn(|i| (i % 101) as f32 / 32. - 1.);
+        for t in 0..19 {
+            let mut z: [f32; QKV] =
+                core::array::from_fn(|i| ((i * 73 + t * 257) % 641) as f32 / 128. - 2.);
+            let mut parts = z;
+            let mut y = [0f32; D];
+            let mut out = y;
+            attn.run(&mut a, t, &mut z, &bias, &mut y);
+            Attn::prepare(&mut parts[CUT..], &bias[CUT..], t, D + KV - CUT);
+            attn.group(&mut b, t, &parts[CUT..], 1, &mut out);
+            Attn::prepare(&mut parts[..CUT], &bias[..CUT], t, CUT);
+            attn.group(&mut b, t, &parts, 0, &mut out);
+            assert_eq!(z, parts);
+            assert_eq!(y.map(f32::to_bits), out.map(f32::to_bits));
+            for h in 0..2 {
+                assert_eq!(a.k[h][t], b.k[h][t]);
+                assert_eq!(a.v[h][t], b.v[h][t]);
+            }
+        }
+    }
+
     #[test]
     fn split_activation() {
         let mut v = (0..F * BATCH)

@@ -1,0 +1,31 @@
+32 calibration prompts, 8.816032959s
+Q4: KL 0.000000 NLL 1.625827 top1 395/395
+act rank ready at 19.011812417s
+act-0010: KL 0.000045 NLL 1.624452 top1 393/395
+  dropped 274548 deltaNLL -0.001375 pass true elapsed 27.3s
+act-0025: KL 0.000122 NLL 1.626487 top1 394/395
+  dropped 686426 deltaNLL +0.000660 pass true elapsed 35.6s
+act-0050: KL 0.000302 NLL 1.629961 top1 393/395
+  dropped 1372885 deltaNLL +0.004133 pass true elapsed 44.0s
+act-0100: KL 0.000574 NLL 1.632653 top1 393/395
+  dropped 2745797 deltaNLL +0.006826 pass true elapsed 52.5s
+act-0200: KL 0.001238 NLL 1.625088 top1 385/395
+  dropped 5491632 deltaNLL -0.000739 pass false elapsed 60.8s
+act-0500: KL 0.003790 NLL 1.620642 top1 381/395
+  dropped 13729130 deltaNLL -0.005186 pass false elapsed 69.4s
+act-1000: KL 0.009734 NLL 1.617077 top1 378/395
+  dropped 27458302 deltaNLL -0.008751 pass false elapsed 77.8s
+act-2000: KL 0.028462 NLL 1.639754 top1 371/395
+  dropped 54916647 deltaNLL +0.013927 pass false elapsed 86.5s
+act-4000: KL 0.206691 NLL 1.807337 top1 335/395
+  dropped 109833331 deltaNLL +0.181510 pass false elapsed 95.5s
+act-6000: KL 1.210320 NLL 2.756364 top1 251/395
+  dropped 164750012 deltaNLL +1.130537 pass false elapsed 104.3s
+act-8000: KL 9.423482 NLL 10.523732 top1 6/395
+  dropped 219666696 deltaNLL +8.897905 pass false elapsed 113.0s
+mag rank ready at 1m55.961897334s
+mag-0100: KL 0.003802 NLL 1.612378 top1 384/395
+  dropped 2745797 deltaNLL -0.013450 pass false elapsed 124.3s
+mag-0500: KL 0.017212 NLL 1.640044 top1 367/395
+  dropped 13729130 deltaNLL +0.014217 pass false elapsed 133.2s
+dev took 2m13.932625541s

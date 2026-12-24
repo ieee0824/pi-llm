@@ -1,5 +1,8 @@
 //! QW41: a fixed, contiguous image in the RAM loader envelope.
 pub(crate) use crate::checksum::crc32;
+#[cfg(feature = "qwen-fast")]
+#[path = "stripe.rs"]
+pub(crate) mod stripe;
 use crate::{CTX, MODEL_CRC, MODEL_LEN};
 
 pub fn u32at(b: &[u8], p: usize) -> u32 {

@@ -37,14 +37,15 @@ func program(t *testing.T, name string) []instruction {
 }
 
 type lane struct {
-	r                    [6]uint32
-	a, b                 [32]uint32
-	fifo                 [3]uint32
-	requests             []uint32
-	queued               int
-	locked, zero, hasVPM bool
-	vpm, id, uniform     uint32
-	memory, output       map[uint32]uint32
+	r                                      [6]uint32
+	a, b                                   [32]uint32
+	fifo                                   [3]uint32
+	requests                               []uint32
+	queued                                 int
+	locked, zero                           bool
+	vpm                                    [4]uint32
+	written, rows, start, gap, id, uniform uint32
+	memory, output                         map[uint32]uint32
 }
 
 func (s *lane) load(p uint32) uint32 {
@@ -93,25 +94,51 @@ func (s *lane) store(n, v uint32, b bool) {
 	switch n {
 	case 32, 33, 34, 35:
 		s.r[n-32] = v
-	case 39, 49:
+	case 39:
 	case 40:
 		s.uniform = v
 	case 48:
+		if !s.locked || s.written >= 4 {
+			panic("unlocked or overflowing VPM")
+		}
+		s.vpm[s.written] = v
+		s.written++
+	case 49:
 		if !s.locked {
-			panic("unlocked VPM")
+			panic("unlocked DMA setup")
 		}
-		s.vpm = v
-		s.hasVPM = true
+		switch v >> 30 {
+		case 0:
+			if v != 0x1a00 || s.written != 0 {
+				panic("unexpected horizontal VPM setup")
+			}
+		case 2:
+			s.rows = v >> 23 & 127
+			s.start = v >> 7 & 127
+			if v&0x007fc07f != 0x104000 || s.rows < 1 || s.rows > 4 {
+				panic("unexpected DMA store")
+			}
+		case 3:
+			if v != 0xc0000000 && v != 0xc00000c0 {
+				panic("unexpected DMA stride")
+			}
+			s.gap = v & 0xffff
+		default:
+			panic("unexpected DMA mode")
+		}
 	case 50:
-		if !s.locked || !s.hasVPM {
-			panic("empty VPM")
+		if !s.locked || s.rows == 0 || s.written != s.start+s.rows {
+			panic("invalid VPM span")
 		}
-		off := v + s.id*4
-		if _, ok := s.output[off]; ok {
-			panic("duplicate store")
+		for i := uint32(0); i < s.rows; i++ {
+			off := v + s.id*4 + (64+s.gap)*i
+			if _, ok := s.output[off]; ok {
+				panic("duplicate store")
+			}
+			s.output[off] = s.vpm[s.start+i]
 		}
-		s.output[off] = s.vpm
-		s.hasVPM = false
+		s.written = 0
+		s.rows = 0
 	case 51:
 		if !s.locked {
 			panic("mutex not held")
@@ -147,6 +174,8 @@ func aluAdd(op, x, y uint32) uint32 {
 		return 0
 	case 1:
 		return math.Float32bits(math.Float32frombits(x) + math.Float32frombits(y))
+	case 2:
+		return math.Float32bits(math.Float32frombits(x) - math.Float32frombits(y))
 	case 8:
 		return math.Float32bits(float32(int32(y)))
 	case 12:
@@ -185,7 +214,7 @@ func (s *lane) execute(code []instruction) (int, int) {
 	conversions := 0
 	for step := 0; step < 8000000; step++ {
 		if pc == stop {
-			if s.locked || s.queued != 0 || s.hasVPM {
+			if s.locked || s.queued != 0 || s.written != 0 {
 				panic("unfinished transaction")
 			}
 			return step, conversions
@@ -231,6 +260,12 @@ func (s *lane) execute(code []instruction) (int, int) {
 					panic("unsupported unpack")
 				}
 				a = a >> (8 * (unpack - 4)) & 255
+				if (l>>29 == 1 && ((l>>3)&7 == 6 || l&7 == 6)) || ((l>>24&31 == 1 || l>>24&31 == 2) && ((l>>9)&7 == 6 || (l>>6)&7 == 6)) {
+
+					// Three byte replicas. For n=0..15 this gives the
+					// same products with 0x437f0001 as the board sweep.
+					a = math.Float32bits(float32(a) * 0x1.0101p-8)
+				}
 			}
 			src := [8]uint32{s.r[0], s.r[1], s.r[2], s.r[3], s.r[4], s.r[5], a, b}
 			sum = aluAdd(l>>24&31, src[l>>9&7], src[l>>6&7])

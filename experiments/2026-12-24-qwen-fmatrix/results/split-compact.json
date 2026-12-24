@@ -1,0 +1,45 @@
+{
+  "Name": "split-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "e1d6f5d4f27d1dd787fda7cbabb75f622cef97cea968f0d8f1fac77d65d12a3b",
+  "Bytes": 280740612,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 231871718,
+  "Scales": 48722942,
+  "Parts": {
+    "down": {
+      "Codes": 48881612,
+      "Scales": 10297744
+    },
+    "embedding": {
+      "Codes": 64081298,
+      "Scales": 13196966
+    },
+    "gate": {
+      "Codes": 49114570,
+      "Scales": 10437140
+    },
+    "k": {
+      "Codes": 1284152,
+      "Scales": 302928
+    },
+    "o": {
+      "Codes": 9104588,
+      "Scales": 1952478
+    },
+    "q": {
+      "Codes": 8997546,
+      "Scales": 1983536
+    },
+    "up": {
+      "Codes": 49146142,
+      "Scales": 10256300
+    },
+    "v": {
+      "Codes": 1261810,
+      "Scales": 295850
+    }
+  }
+}

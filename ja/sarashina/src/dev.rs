@@ -394,6 +394,7 @@ impl Update {
         line: &[u8],
         file: &mut [u8],
         out: &mut Reply,
+        #[cfg(feature = "qwen-fast")] net: &mut Network,
     ) -> Result<(), &'static str> {
         let mut parts = core::str::from_utf8(&line[5..])
             .map_err(|_| "command")?
@@ -486,6 +487,15 @@ impl Update {
                 wait_idle()?;
                 say!(out, "DEV go {crc:08x}\r\n");
                 wait_idle()?;
+                #[cfg(feature = "qwen-fast")]
+                if self.valid {
+                    // A new model clears valid on its first write. Only
+                    // the original CRC-checked image needs restoration.
+                    status("packing", MODEL_LEN as u32);
+                    unsafe { hal_boost_begin() }
+                    net.reorder_model(&mut file[..MODEL_LEN], true);
+                    unsafe { hal_boost_end() }
+                }
                 unsafe { dev_jump(self.len as u32, crc, u32::from(self.packed.is_some())) }
             }
             _ => return Err("command"),

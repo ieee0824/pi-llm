@@ -1,0 +1,88 @@
+source=ram image_crc=2fe09a02 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+kernel bytes=5188036 resume=0
+kernel 5188036/5188036 100.00% elapsed=6.430s 0.807 MB/s sent=5188036 reused=0
+model reused, 0 bytes sent
+waiting for boot
+waiting for checking
+source=ram image_crc=def72e29 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+RAM ready
+update_total_us=11846045
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大8トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > GPUとCPUの計算結果を照合中
+Qwen GPU照合 4872点、最大誤差 |差|/(1+|参照|) = 5.5e-06
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419cf8f3 95456 4194e2cb 6058707
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74f1a 10821 419f7e6f 6318158
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab81a6 52917 41734024 6578577
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b06e88 396 419b6f3e 6839879
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b640b2 74483 419250e5 7102340
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c862fc 13149 41a015cb 7365686
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c6166b 1339 415aea51 7630087
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a236c4 397 4196ca4d 7895404
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=6058707 decode_us=1836697 total_us=7895404 run_arm=1000000000 end_arm=1000002000 idle_arm=700000000 boost_error=0 temp_mc=53533 flags=0 sd_mode=0 load_us=4834219 v3d=300000000 jobs=1456 gpu_us=1146195 cycles=2876072640 stall=599196688 quads=540270080 miss=33766880 l2hit=1697405 l2miss=35653772 p_misc=444093 p_qkv=335646 p_attn=935262 p_out=270627 p_ff=2699351 p_down=1306065 p_head=52084 p_top=9245 d_misc=77303 d_qkv=71298 d_attn=328675 d_out=59517 d_ff=596029 d_down=274416 d_head=364326 d_top=64718
+[done]
+RESULT tokens=8 first_us=6058707 decode_us=1836697 total_us=7895404 wall_first_us=6059267 wall_us=7901672 tok_s=3.81119 text="```c\n#include <stdio.h>\n\n"
+あなた > 

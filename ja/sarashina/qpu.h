@@ -23,7 +23,9 @@ static const u32 QALIGN q_code[] = {
 };
 #ifdef SARA_DIRECT
 static const u32 QALIGN q_code4[] = {
-#ifdef SARA_FOLD_TMU
+#ifdef QWEN_FAST
+#include "gemv4qwen.inc"
+#elif defined(SARA_FOLD_TMU)
 #include "gemv4fold.inc"
 #elif defined(SARA_FILL_BRANCH)
 #include "gemv4slot.inc"
@@ -37,12 +39,18 @@ static const u32 QALIGN q_code4[] = {
 };
 #ifdef SARA_QUAD_Q4
 static const u32 QALIGN q_code4_quad[] = {
+#ifdef QWEN_FAST
+#include "gemv4qwenquad.inc"
+#else
 #include "gemv4quad.inc"
+#endif
 };
 #endif
 #ifdef SARA_PAIR_Q4
 static const u32 QALIGN q_code4_pair[] = {
-#ifdef SARA_TMU_AHEAD
+#ifdef QWEN_FAST
+#include "gemv4qwenpair.inc"
+#elif defined(SARA_TMU_AHEAD)
 #include "gemv4lookpair.inc"
 #else
 #include "gemv4pair.inc"
@@ -234,6 +242,23 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
 #else
   const int reuse_input = 0;
 #endif
+#ifdef QWEN_FAST
+  if (n==1) {
+    if (!reuse_input) {
+      const float *src=x;
+      float *dst=q_input;
+      u32 count=k;
+      // Every projection has a positive width divisible by 32.
+      __asm__ volatile(
+          "1: pld [%0,#128]\n"
+          "vldmia %0!,{s0-s15}\n"
+          "subs %2,%2,#16\n"
+          "vstmia %1!,{s0-s15}\n"
+          "bne 1b" : "+&r"(src),"+&r"(dst),"+&r"(count)
+          : : "cc","memory","d0","d1","d2","d3","d4","d5","d6","d7");
+    }
+  } else
+#endif
   q_prepare_input(q_input, x, n, k, input_stride, paired, quad, reuse_input);
   const u32 workers = jobs ? jobs->count : QWorkers;
   if (workers < QWorkers || workers > QMaxWorkers || (!tail && jobs)) return 12;
@@ -279,6 +304,19 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
         u[17] = 4*m;
       }
 #endif
+#ifdef QWEN_FAST
+      // Four adjacent workers read the same 64-row strip. The next
+      // group's scales sit immediately after four 256-byte code spans.
+      if (!jobs || workers%4 || group!=32 || k<64 || head_bytes!=m*k/2 ||
+          u[0]!=jobs->bundles[i & ~3u]) return 12;
+      u32 lane=i%4, r=row-lane*16*u[0];
+      if (r%64 || r+64*u[0]>m) return 12;
+      u[1]=q_shared(q_result+r+lane*16);
+      u[2]=q_shared(codes+r*(k*5/8)+lane*64);
+      u[3]=u[2]+1024;
+      u[6]=4;
+      u[13]=u[14]=k*40;
+#endif
       if (first < head_bytes && head_bytes < end) {
         u[15] = (end-head_bytes)/step;
         u[16] = q_shared(tail) - (q_shared(codes) + head_bytes);
@@ -288,7 +326,20 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
     row += 16*u[0];
   }
   if (row != m) return 12;
+#ifdef QWEN_FAST
+  // Poison every output before publishing it. 0xffffffff is a quiet NaN.
+  float *dst=q_result;
+  u32 count=m*n;
+  static const u32 QALIGN nan_bits[16]={[0 ... 15]=0xffffffffu};
+  __asm__ volatile(
+      "vldmia %2,{s0-s15}\n"
+      "1: vstmia %0!,{s0-s15}\n"
+      "subs %1,%1,#16\n"
+      "bne 1b" : "+&r"(dst),"+&r"(count)
+      : "r"(nan_bits) : "cc","memory","d0","d1","d2","d3","d4","d5","d6","d7");
+#else
   for (u32 i=0;i<m*n;i++) q_result[i] = __builtin_nanf("");
+#endif
   q_publish();
 #ifdef SARA_QUAD_Q4
   if (quad) {
