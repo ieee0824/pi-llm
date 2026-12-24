@@ -1,0 +1,45 @@
+{
+  "Name": "zero-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "8a5fc4adedb8635410f98836d97f1bba1e4144a3888b0cfab746bdd3968149a9",
+  "Bytes": 279403591,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 230534697,
+  "Scales": 48722942,
+  "Parts": {
+    "down": {
+      "Codes": 48485075,
+      "Scales": 10297744
+    },
+    "embedding": {
+      "Codes": 63688448,
+      "Scales": 13196966
+    },
+    "gate": {
+      "Codes": 48843491,
+      "Scales": 10437140
+    },
+    "k": {
+      "Codes": 1296372,
+      "Scales": 302928
+    },
+    "o": {
+      "Codes": 9107158,
+      "Scales": 1952478
+    },
+    "q": {
+      "Codes": 8949146,
+      "Scales": 1983536
+    },
+    "up": {
+      "Codes": 48892492,
+      "Scales": 10256300
+    },
+    "v": {
+      "Codes": 1272515,
+      "Scales": 295850
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "Name": "fm-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "d58e884980a2d1e56a371f22c62a9e97ed022cdb4ab73f2f0c2c6be35509e9e8",
+  "Bytes": 287907630,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 239038736,
+  "Scales": 48722942,
+  "Parts": {
+    "down": {
+      "Codes": 49363364,
+      "Scales": 10297744
+    },
+    "embedding": {
+      "Codes": 65720454,
+      "Scales": 13196966
+    },
+    "gate": {
+      "Codes": 50762848,
+      "Scales": 10437140
+    },
+    "k": {
+      "Codes": 1687280,
+      "Scales": 302928
+    },
+    "o": {
+      "Codes": 9582470,
+      "Scales": 1952478
+    },
+    "q": {
+      "Codes": 9465614,
+      "Scales": 1983536
+    },
+    "up": {
+      "Codes": 50793000,
+      "Scales": 10256300
+    },
+    "v": {
+      "Codes": 1663706,
+      "Scales": 295850
+    }
+  }
+}

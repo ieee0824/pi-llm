@@ -1,0 +1,54 @@
+{
+  "Name": "smart-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "5addf18033ffd01aa9abc086fd7e7b60fc2ba3c7ac3a922cfb29fa4e8a402bf0",
+  "Bytes": 277699933,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 229826750,
+  "Scales": 47727231,
+  "Parts": {
+    "down": {
+      "Codes": 48341067,
+      "Scales": 10078902
+    },
+    "embedding": {
+      "Codes": 63446464,
+      "Scales": 13019509
+    },
+    "gate": {
+      "Codes": 48721169,
+      "Scales": 10138142
+    },
+    "k": {
+      "Codes": 1279040,
+      "Scales": 301400
+    },
+    "o": {
+      "Codes": 9085633,
+      "Scales": 1902348
+    },
+    "q": {
+      "Codes": 8929422,
+      "Scales": 1899122
+    },
+    "up": {
+      "Codes": 48768787,
+      "Scales": 10094814
+    },
+    "v": {
+      "Codes": 1255168,
+      "Scales": 292994
+    }
+  },
+  "Choices": {
+    "conditional": 32,
+    "ctx": 107,
+    "pair": 4,
+    "peak": 196,
+    "scales-0": 13,
+    "scales-1": 97,
+    "scales-2": 229
+  }
+}

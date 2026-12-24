@@ -1,0 +1,33 @@
+Q4 multiplier baseline: KL 0.000000 NLL 1.625827 top1 395/395
+ranks ready 19.728111375s
+s7-p00: KL 0.000033 NLL 1.626909 top1 395/395
+  corrected 0/0 deltaNLL +0.001082 pass true elapsed 28.1s
+s6-p00: KL 0.000104 NLL 1.625449 top1 393/395
+  corrected 0/0 deltaNLL -0.000378 pass true elapsed 36.5s
+s5-p00: KL 0.000387 NLL 1.624135 top1 391/395
+  corrected 0/0 deltaNLL -0.001692 pass false elapsed 44.8s
+s4-p00: KL 0.001490 NLL 1.630302 top1 392/395
+  corrected 0/0 deltaNLL +0.004475 pass true elapsed 53.6s
+s4-p01: KL 0.001278 NLL 1.631399 top1 392/395
+  corrected 154200/154214 deltaNLL +0.005572 pass true elapsed 62.1s
+s4-p05: KL 0.000948 NLL 1.631534 top1 390/395
+  corrected 771636/771742 deltaNLL +0.005707 pass false elapsed 70.5s
+s4-p15: KL 0.000620 NLL 1.630457 top1 392/395
+  corrected 2314799/2315347 deltaNLL +0.004630 pass true elapsed 78.8s
+s3-p00: KL 0.005712 NLL 1.616857 top1 378/395
+  corrected 0/0 deltaNLL -0.008970 pass false elapsed 87.1s
+s3-p01: KL 0.004814 NLL 1.618809 top1 377/395
+  corrected 154213/154214 deltaNLL -0.007018 pass false elapsed 95.3s
+s3-p05: KL 0.003584 NLL 1.623145 top1 380/395
+  corrected 771730/771742 deltaNLL -0.002682 pass false elapsed 103.6s
+s3-p15: KL 0.002502 NLL 1.627497 top1 383/395
+  corrected 2315281/2315347 deltaNLL +0.001670 pass false elapsed 111.9s
+s2-p00: KL 0.025561 NLL 1.629432 top1 374/395
+  corrected 0/0 deltaNLL +0.003605 pass false elapsed 120.3s
+s2-p01: KL 0.021745 NLL 1.625997 top1 377/395
+  corrected 154214/154214 deltaNLL +0.000170 pass false elapsed 128.5s
+s2-p05: KL 0.016696 NLL 1.625311 top1 380/395
+  corrected 771742/771742 deltaNLL -0.000517 pass false elapsed 136.9s
+s2-p15: KL 0.010327 NLL 1.624485 top1 382/395
+  corrected 2315343/2315347 deltaNLL -0.001342 pass false elapsed 145.3s
+precision took 2m25.996402917s

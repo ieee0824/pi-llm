@@ -1,0 +1,45 @@
+{
+  "Name": "conditional-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "1f65503e167e3d06296cb209ad5bd7641d99b8fba0ebf48788d658e161b86f7c",
+  "Bytes": 278935071,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 230066177,
+  "Scales": 48722942,
+  "Parts": {
+    "down": {
+      "Codes": 48341157,
+      "Scales": 10297744
+    },
+    "embedding": {
+      "Codes": 63526532,
+      "Scales": 13196966
+    },
+    "gate": {
+      "Codes": 48750992,
+      "Scales": 10437140
+    },
+    "k": {
+      "Codes": 1312060,
+      "Scales": 302928
+    },
+    "o": {
+      "Codes": 9101331,
+      "Scales": 1952478
+    },
+    "q": {
+      "Codes": 8945724,
+      "Scales": 1983536
+    },
+    "up": {
+      "Codes": 48800654,
+      "Scales": 10256300
+    },
+    "v": {
+      "Codes": 1287727,
+      "Scales": 295850
+    }
+  }
+}

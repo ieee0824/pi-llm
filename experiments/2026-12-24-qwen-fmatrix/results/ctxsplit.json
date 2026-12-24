@@ -1,0 +1,45 @@
+{
+  "Name": "ctxsplit",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "43b9fa87dda5444b5ae3d01f405668a40e3dc145c663378329560af0d0727347",
+  "Bytes": 292397870,
+  "Blocks": 339,
+  "Other": 286208,
+  "Overhead": 2848,
+  "Codes": 230363662,
+  "Scales": 61745152,
+  "Parts": {
+    "down": {
+      "Codes": 48463826,
+      "Scales": 13074432
+    },
+    "embedding": {
+      "Codes": 63638554,
+      "Scales": 17016832
+    },
+    "gate": {
+      "Codes": 48811058,
+      "Scales": 13074432
+    },
+    "k": {
+      "Codes": 1289578,
+      "Scales": 344064
+    },
+    "o": {
+      "Codes": 9097172,
+      "Scales": 2408448
+    },
+    "q": {
+      "Codes": 8939684,
+      "Scales": 2408448
+    },
+    "up": {
+      "Codes": 48858152,
+      "Scales": 13074432
+    },
+    "v": {
+      "Codes": 1265638,
+      "Scales": 344064
+    }
+  }
+}

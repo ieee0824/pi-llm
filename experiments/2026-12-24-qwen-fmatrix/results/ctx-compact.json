@@ -1,0 +1,45 @@
+{
+  "Name": "ctx-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "11be1249d804e6193c24b4a25453b176c1104fb98d0a6b605bbb4662ed3baa17",
+  "Bytes": 279095036,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 230226142,
+  "Scales": 48722942,
+  "Parts": {
+    "down": {
+      "Codes": 48454090,
+      "Scales": 10297744
+    },
+    "embedding": {
+      "Codes": 63614008,
+      "Scales": 13196966
+    },
+    "gate": {
+      "Codes": 48780420,
+      "Scales": 10437140
+    },
+    "k": {
+      "Codes": 1279016,
+      "Scales": 302928
+    },
+    "o": {
+      "Codes": 9086494,
+      "Scales": 1952478
+    },
+    "q": {
+      "Codes": 8929584,
+      "Scales": 1983536
+    },
+    "up": {
+      "Codes": 48827386,
+      "Scales": 10256300
+    },
+    "v": {
+      "Codes": 1255144,
+      "Scales": 295850
+    }
+  }
+}
