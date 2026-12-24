@@ -139,6 +139,12 @@ SU := build/sarashina/k8v7-fast/run
 endif
 ifeq ($(SARA_KV_VFP),1)
 SU := build/sarashina/k8v7-fast/pi
+SARA_INPUT_REUSE ?= 2
+# Only the Pi fast image runs the QPU. Hide SiLU behind the first
+# up_proj tile. Keep explicit schedule overrides and other builds intact.
+ifeq ($(SARA_GATE),4)
+SARA_GATE_SCHEDULE ?= 2
+endif
 endif
 ifeq ($(SARA_KV_FAST_BENCH),1)
 SU := build/sarashina/k8v7-fast/bench

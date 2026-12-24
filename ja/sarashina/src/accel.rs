@@ -241,6 +241,10 @@ pub fn decode(d: &mut Decoder, file: &[u8], f: &Frame, embedding: bool) {
     }
     #[cfg(not(feature = "pitch"))]
     d.load(file, f);
+    decode_time(t, embedding);
+}
+
+pub(crate) fn decode_time(t: u32, embedding: bool) {
     let dt = u64::from(since(t));
     update(|s| {
         s.unpack += dt;

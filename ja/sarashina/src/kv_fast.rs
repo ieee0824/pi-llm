@@ -11,136 +11,9 @@ const _: () =
 type Scores = [[f32; CTX]; 2];
 type Vector = [f32; HEAD];
 
-// put() rounds each component to BF16 before choosing the largest magnitude.
-// There are 128 normalized significands. Keep BOTH FP32 rounding points:
-// divide the peak by the limit first, then multiply by each signed code.
-const fn products<const C: usize>() -> [[u32; C]; 128] {
-    let limit = C / 2 - 1;
-    let mut rows = [[0; C]; 128];
-    let mut i = 0;
-    while i < 128 {
-        let peak = f32::from_bits(0x3f800000 | (i as u32) << 16);
-        let scale = peak / limit as f32;
-        let mut j = 0;
-        while j < C {
-            let product = ((j as i32 - limit as i32) as f32 * scale).to_bits();
-            rows[i][j] = if product == 0 {
-                0
-            } else {
-                // Nonzero magnitudes lie between 1/127 and 128/63.
-                // Bias the exponent into 128..136, then rotate the new
-                // tag to bit 31 and the original sign to bit 0.
-                let exp = (product >> 23) & 255;
-                assert!(exp >= 120 && exp <= 128);
-                product.wrapping_add(8 << 23).rotate_left(1)
-            };
-            j += 1;
-        }
-        i += 1;
-    }
-    rows
-}
-
-static K_PRODUCTS: [[u32; 256]; 128] = products();
-static V_PRODUCTS: [[u32; 128]; 128] = products();
-
-struct Products<const C: usize> {
-    row: &'static [u32; C],
-    bias: u32,
-}
-
-impl<const C: usize> Products<C> {
-    #[inline(always)]
-    fn for_scale(rows: &'static [[u32; C]; 128], scale: f32) -> Option<Self> {
-        let limit = C / 2 - 1;
-        let bits = scale.to_bits();
-        let peak = (scale * limit as f32).to_bits().wrapping_add(0x8000);
-        let exp = peak >> 23;
-        // A change of exponent is exact for normal, finite products.
-        // At least |1*scale| must be normal. Keep one exponent in reserve
-        // at the upper end, including the unused all-ones code.
-        if bits < 1 << 23 || !(1..=253).contains(&exp) {
-            return None;
-        }
-        let row = &rows[((peak >> 16) & 127) as usize];
-        let bias = (exp << 23).wrapping_sub(135 << 23);
-        // The source of truth is the actual stored scale. This entry
-        // represents +1. Fall back even on a one-bit discrepancy.
-        (row[limit + 1].rotate_right(1).wrapping_add(bias) == bits).then_some(Self { row, bias })
-    }
-
-    #[inline(always)]
-    fn value(&self, code: usize) -> f32 {
-        // A nonzero value has its top bit set, so the arithmetic
-        // right shift selects either the entire exponent bias or zero.
-        let word = self.row[code];
-        #[cfg(target_arch = "arm")]
-        {
-            let adjusted: u32;
-            // SAFETY: integer registers only, no flags or memory access.
-            // Explicit instructions keep LLVM from inserting a condition.
-            unsafe {
-                core::arch::asm!(
-                    "and {out}, {bias}, {src}, asr #31",
-                    "add {out}, {out}, {src}, ror #1",
-                    out = out(reg) adjusted, bias = in(reg) self.bias, src = in(reg) word,
-                    options(pure, nomem, nostack, preserves_flags),
-                );
-            }
-            f32::from_bits(adjusted)
-        }
-        #[cfg(not(target_arch = "arm"))]
-        {
-            let mask = ((word as i32) >> 31) as u32;
-            f32::from_bits(word.rotate_right(1).wrapping_add(self.bias & mask))
-        }
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn unusual(src: &[u8], bits: usize, emit: &mut impl FnMut(usize, f32)) {
-    let mut v = [0.; HEAD];
-    get(src, bits, &mut v);
-    for (i, x) in v.into_iter().enumerate() {
-        emit(i, x)
-    }
-}
-
-#[inline(always)]
-fn keys(src: &[u8; KEY], mut emit: impl FnMut(usize, f32)) {
-    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
-    let Some(lut) = Products::for_scale(&K_PRODUCTS, scale) else {
-        return unusual(src, 8, &mut emit);
-    };
-    for (j, &code) in src[4..].iter().enumerate() {
-        emit(j, lut.value(code as usize));
-    }
-}
-
-#[inline(always)]
-fn values(src: &[u8; VALUE], mut emit: impl FnMut(usize, f32)) {
-    // A V row is 74 bytes. Every other scale is only two-byte aligned.
-    let scale = f32::from_le_bytes(src[..4].try_into().unwrap());
-    let Some(lut) = Products::for_scale(&V_PRODUCTS, scale) else {
-        return unusual(src, 7, &mut emit);
-    };
-
-    for (j, b) in src[4..].as_chunks::<7>().0.iter().enumerate() {
-        // Read two overlapping words, never a byte past the row. Eight
-        // 7-bit codes are contained in exactly these seven bytes.
-        let lo = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-        let hi = u32::from_le_bytes([b[3], b[4], b[5], b[6]]);
-        for i in 0..8 {
-            let c = if i < 4 {
-                lo >> (i * 7)
-            } else {
-                hi >> (4 + (i - 4) * 7)
-            };
-            emit(8 * j + i, lut.value((c & 127) as usize));
-        }
-    }
-}
+#[cfg_attr(feature = "kv-vfp", path = "kv_vfp.rs")]
+#[cfg_attr(not(feature = "kv-vfp"), path = "kv_scalar.rs")]
+mod kernel;
 
 #[cfg(any(test, feature = "kv-fast-bench"))]
 #[inline(always)]
@@ -148,12 +21,13 @@ pub(super) fn read<const W: usize>(src: &[u8; W], out: &mut Vector) {
     const {
         assert!(W == KEY || W == VALUE);
     }
-    #[cfg(feature = "kv-vfp")]
-    use self::vfp::{keys, values};
     if W == KEY {
-        keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+        kernel::keys(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
     } else {
-        values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
+        #[cfg(feature = "kv-vfp")]
+        kernel::values(src.as_slice().try_into().unwrap(), out);
+        #[cfg(not(feature = "kv-vfp"))]
+        kernel::values(src.as_slice().try_into().unwrap(), |i, x| out[i] = x);
     }
 }
 
@@ -175,9 +49,27 @@ fn mac(mut acc: f32, x: f32, y: f32) -> f32 {
     acc
 }
 
+// QEMU cannot directly chain a branch across a target page. Give
+// short scalar loops a fresh 64-byte region. The jump skips padding.
+// This hint is deliberately absent from the Pi's vector implementation.
+#[inline(always)]
+fn align_inner() {
+    #[cfg(all(target_arch = "arm", not(feature = "kv-vfp")))]
+    // SAFETY: local forward branch only. Registers and flags are unchanged.
+    unsafe {
+        core::arch::asm!(
+            "b 2f",
+            ".balign 64",
+            "2:",
+            options(nostack, nomem, preserves_flags)
+        );
+    }
+}
+
 #[inline(always)]
 fn dot(query: &[f32], row: &Vector) -> [f32; 2] {
     let (mut a, mut b) = (0., 0.);
+    align_inner();
     for j in 0..HEAD {
         a = mac(a, query[j], row[j]);
         b = mac(b, query[HEAD + j], row[j]);
@@ -206,10 +98,73 @@ fn value_batch(
         let off = i * D + col;
         let pair = &mut out[off..off + PAIR];
         let (a, b) = (s[0][t], s[1][t]);
+        align_inner();
         for j in 0..HEAD {
             pair[j] = mac(pair[j], a, row[j]);
             pair[j + HEAD] = mac(pair[j + HEAD], b, row[j]);
         }
+    }
+}
+
+// Flip the magnitude bits of a negative float, so signed integer max
+// gives the FP32 maximum. The transform is its own inverse.
+#[inline(always)]
+fn ordered(bits: i32) -> i32 {
+    bits ^ ((bits >> 31) & 0x7fff_ffff)
+}
+
+// Independent Horner chains. Sum in the original order with f64, round
+// the denominator once, and retain the final FP32 divisions.
+#[inline(never)]
+fn softmax(live: &mut [f32]) {
+    const W: usize = 8;
+    let high = live
+        .iter()
+        .map(|v| ordered(v.to_bits() as i32))
+        .max()
+        .unwrap();
+    let mut peak = f32::from_bits(ordered(high) as u32);
+    if !peak.is_finite() {
+        peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    }
+    let mut den = 0f64;
+    let (blocks, tail) = live.as_chunks_mut::<W>();
+    for block in blocks {
+        let (mut scales, mut r) = ([0f32; W], [0f32; W]);
+        for i in 0..W {
+            let x = block[i] - peak;
+            // x is nonpositive: no upper clamp and both signs of zero
+            // round to the same exponent. Preserve exp's NaN handling.
+            if x >= -80.0 {
+                let n = (x * core::f32::consts::LOG2_E - 0.5) as i32;
+                r[i] = (x - n as f32 * 0.6933594) + n as f32 * 0.00021219444;
+                scales[i] = f32::from_bits(((127 + n) as u32) << 23);
+            } else if x.is_nan() {
+                (scales[i], r[i]) = exp_parts(x);
+            }
+        }
+        // Only for |r| < 0.35 and this non-fused FP32 polynomial:
+        // its final bits agree with division by 5040 (see range.txt
+        // in experiments/2026-12-24-competitive-softmax).
+        let mut p = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
+        for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1., 1.] {
+            for i in 0..W {
+                p[i] = c + r[i] * p[i];
+            }
+        }
+        for i in 0..W {
+            block[i] = scales[i] * p[i];
+        }
+        for &v in block.iter() {
+            den += f64::from(v);
+        }
+    }
+    for z in tail {
+        *z = exp(*z - peak);
+        den += f64::from(*z);
+    }
+    for z in live {
+        *z /= den as f32;
     }
 }
 
@@ -248,8 +203,6 @@ fn compute<const CAP: usize>(
     out.fill(0.);
     let mut scratch = [[[0.; CTX]; 2]; CAP];
     let scores = &mut scratch[..n];
-    #[cfg(not(feature = "kv-vfp"))]
-    let mut row = [0.; HEAD];
     #[cfg(feature = "kv-probe")]
     trace.mark(probe::ZERO);
     for g in 0..GROUPS {
@@ -259,63 +212,18 @@ fn compute<const CAP: usize>(
         let base = g * CTX;
         let col = g * PAIR;
         let keys_live = &kk[base..base + used + n];
-        #[cfg(feature = "kv-vfp")]
-        vfp::score(used, col, q, keys_live, scores);
-        #[cfg(not(feature = "kv-vfp"))]
-        if CAP == 1 {
-            let pair = &q[col..col + PAIR];
-            for (t, key) in keys_live.iter().enumerate() {
-                let (mut a, mut b) = (0., 0.);
-                keys(key, |j, x| {
-                    a = mac(a, pair[j], x);
-                    b = mac(b, pair[HEAD + j], x);
-                });
-                scores[0][0][t] = a * 0.1118034;
-                scores[0][1][t] = b * 0.1118034;
-            }
-        } else {
-            for (t, key) in keys_live.iter().enumerate() {
-                keys(key, |j, x| row[j] = x);
-                score_batch(t, col, t.saturating_sub(used), q, &row, scores);
-            }
-        }
+        kernel::score(used, col, q, keys_live, scores);
         #[cfg(feature = "kv-probe")]
         trace.mark(probe::QK);
         for (i, heads) in scores.iter_mut().enumerate() {
             for head in heads {
-                let live = &mut head[..=used + i];
-                let peak = live.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-                let mut den = 0f64;
-                for z in live.iter_mut() {
-                    *z = exp(*z - peak);
-                    den += f64::from(*z);
-                }
-                for z in live {
-                    *z /= den as f32;
-                }
+                softmax(&mut head[..=used + i]);
             }
         }
         #[cfg(feature = "kv-probe")]
         trace.mark(probe::SOFTMAX);
         let vals_live = &vv[base..base + used + n];
-        #[cfg(feature = "kv-vfp")]
-        vfp::weighted(used, col, out, vals_live, scores);
-        #[cfg(not(feature = "kv-vfp"))]
-        if CAP == 1 {
-            let pair = &mut out[col..col + PAIR];
-            for (t, val) in vals_live.iter().enumerate() {
-                let (a, b) = (scores[0][0][t], scores[0][1][t]);
-                values(val, |j, x| {
-                    pair[j] = mac(pair[j], a, x);
-                    pair[HEAD + j] = mac(pair[HEAD + j], b, x);
-                });
-            }
-        } else {
-            for (t, val) in vals_live.iter().enumerate() {
-                values(val, |j, x| row[j] = x);
-                value_batch(t, col, t.saturating_sub(used), out, &row, scores);
-            }
-        }
+        kernel::weighted(used, col, out, vals_live, scores);
         #[cfg(feature = "kv-probe")]
         trace.mark(probe::PV);
     }
@@ -382,6 +290,67 @@ pub(super) fn attention(
     crate::accel::kv_time(&trace.us);
 }
 
-#[cfg(feature = "kv-vfp")]
-#[path = "kv_vfp.rs"]
-mod vfp;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(input: &[f32]) {
+        let mut reference = input.to_vec();
+        let peak = reference.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let mut sum = 0f64;
+        for v in &mut reference {
+            *v = exp(*v - peak);
+            sum += f64::from(*v);
+        }
+        let mut out = input.to_vec();
+        softmax(&mut out);
+        for (i, (want, got)) in reference.into_iter().zip(out).enumerate() {
+            assert_eq!(
+                (want / sum as f32).to_bits(),
+                got.to_bits(),
+                "len={}, pos={i}",
+                input.len()
+            );
+        }
+    }
+
+    #[test]
+    fn softmax_matches_scalar_exp_through_tail_and_cutoff() {
+        let base = [
+            0.,
+            -0.,
+            -0.3465736,
+            -0.34657356,
+            -f32::MIN_POSITIVE,
+            -79.99999,
+            -80.,
+            -80.00001,
+            -90.,
+            -1.,
+            -16.,
+            -f32::MAX,
+            0.,
+            -0.1,
+            -0.3,
+            -0.2,
+            -0.4,
+        ];
+        for n in 1..=base.len() {
+            check(&base[..n]);
+        }
+        let mut state = 0x8b91_27feu32;
+        for n in [3, 4, 7, 8, 9, 15, 16, 17, 63, 129, 511, 2047, 2048] {
+            let mut values: Vec<f32> = (0..n)
+                .map(|_| {
+                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                    (state as i32 as f32) * 4.1e-8
+                })
+                .collect();
+            check(&values);
+            values.iter_mut().for_each(|v| *v = -v.abs());
+            check(&values);
+            values.fill(-0.125);
+            check(&values);
+        }
+    }
+}
