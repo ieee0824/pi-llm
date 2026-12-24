@@ -1,0 +1,14 @@
+99dde6f62632722c9de6520caab58bbefab29f2d0351314b79287cfd4e96a65c order_test.py
+d57d1c24dd3651cfc69a662fa43064c060f4a5c3a5bc083e74dff38b9ab5e0a1 order.py
+n=1 cases=64 gaps=[(0, 0), (0, 0)]
+n=2 cases=64 gaps=[(0, 0), (0, 0)]
+n=3 cases=64 gaps=[(0, 0), (0, 0)]
+n=4 cases=64 gaps=[(0, 0), (0, 0)]
+n=5 cases=64 gaps=[(0, 0), (0, 0)]
+n=6 cases=64 gaps=[(0, 0), (0, 0)]
+n=7 cases=64 gaps=[(0, 0), (0, 0)]
+n=8 cases=64 gaps=[(0, 0), (0, 0)]
+n=9 cases=64 gaps=[(0, 0), (0, 0)]
+n=10 cases=64 gaps=[(0, 0), (0, 0)]
+PASS 640 cases, both objectives
+example {'original': {'order': [0, 1, 2, 3, 4, 5], 'reused': [0, 0, 0, 0, 0, 0], 'fresh': 30, 'query_key_pairs': 90}, 'lexical': {'order': [0, 3, 1, 4, 2, 5], 'reused': [0, 2, 0, 2, 0, 2], 'fresh': 24, 'query_key_pairs': 81}, 'planned': {'order': [2, 5, 0, 3, 1, 4], 'reused': [2, 2, 0, 2, 0, 2], 'fresh': 22, 'query_key_pairs': 78}}

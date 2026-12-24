@@ -1,0 +1,46 @@
+4626d281cd33a270d4b60f702b024fa37042cc445fd9129791c7d75ab39ac735  experiments/2026-12-24-competitive-llm-checks/run.py
+Darwin arm64 rustc 1.100.0 (0ef1bc386 2026-11-09)
+debafa0a62f3cc0f2516d9a585d490b153ceba6e16c506e34137f9c0bec7276b  ja/sarashina/src/text.rs
+d2b5737e4117447f6faf5892c16542df011638c9d2a69727108c675bd882b1c4  ja/sarashina/src/prefix.rs
+cfece9f429f9655b3c472402451b07d61bbb13e23df301664bc7ba4adb9496f1  ja/sarashina/src/sfm.rs
+5b2835bdaa5bd69e6cfffee980725f7fc778195d808048f78af2500935f67186  ja/sarashina/src/kv_eval.rs
+bd1464a339f32f867318aecfaebe6c412907ab7a41fc30e6f1d49f2ac594d838  ja/sarashina/src/kv_fast.rs
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444  ja/sarashina/src/net.rs
+e6ce2e468ff16136511c6dba7d7845145206f34d0c44256d5b11f617a5ec5b8e  build/sarashina/dev-kv2048/assets/index.rs
+6963f216d12acd2499c7dafaf791b7c95fa232a5dd5a0828be92775d979a8fd3  build/sarashina/dev-kv2048/assets/hashes.bin
+d72c2f74fe6f0106a2797f785b816f660c0033f2b0295eaccc8f219c56668ce0  build/sarashina/dev-kv2048/assets/names.bin
+4de17f84be3a4f0349d81acbbc1d2e7328e1ca1ef853d8ef9c28817dd6197097  build/sarashina/dev-kv2048/assets/offsets.bin
+3fcdbadc9aae7a69ae727099e11391411503bd780d72751931216bca45f542df  build/sarashina/dev-kv2048/assets/scores.bin
+d421e12ea5ef6004fc0fc92a7eea6c78809b22cd59f5f12ce64959fc5654d365  experiments/2026-12-23-sarashina-gate-overlap/prompts.txt
+434ada0da2fcbc42349fdbc535207f773097629448c6bed908a86505177bff22  experiments/2026-12-23-sarashina-integration/prompts.txt
+5cf096582987b9d9450db2aa67cb955217dcd7775da4a189df1087184e994c4d  experiments/2026-12-23-sarashina-value-columns/prompts.txt
+2483b3bafef96f5083588b86a90b540fa5db000ea72e506c7a2d1ba114cde69e  experiments/2026-12-24-competitive-llm-checks/check.rs
+e65cb85bae47f8693001dbac2940cc069f0e1c08bc383de725dfdd0cac90e855  experiments/2026-12-24-competitive-llm-checks/token_tests.rs
+A vocabulary=102126 nonempty_buckets=1005/1024 bytes=4096
+A dev ok=15 prompt=0 context=0 normalized_bytes=3732
+ A0 hash=349248 lookups=26168 slots=46533 slots_range=15..11995 slot_drop_nonempty_pct=0.000..0.000
+ A1 hash=28656 lookups=26168 slots=46533 slots_range=15..11995 slot_drop_nonempty_pct=0.000..0.000
+ A2 hash=28656 lookups=9552 slots=15858 slots_range=6..4043 slot_drop_nonempty_pct=60.000..68.661
+ A3 hash=26472 lookups=8700 slots=14255 slots_range=6..3621 slot_drop_nonempty_pct=60.000..71.313
+A edge ok=5 prompt=3 context=4 normalized_bytes=73786
+ A0 hash=10533112 lookups=809140 slots=1439677 slots_range=0..753485 slot_drop_nonempty_pct=0.000..0.000
+ A1 hash=847577 lookups=809140 slots=1439677 slots_range=0..753485 slot_drop_nonempty_pct=0.000..0.000
+ A2 hash=847577 lookups=543469 slots=824411 slots_range=0..573067 slot_drop_nonempty_pct=0.000..71.739
+ A3 hash=827689 lookups=372613 slots=614192 slots_range=0..376646 slot_drop_nonempty_pct=0.000..100.000
+A new ok=64 prompt=0 context=0 normalized_bytes=24378
+ A0 hash=3097190 lookups=238731 slots=429678 slots_range=362..12333 slot_drop_nonempty_pct=0.000..0.000
+ A1 hash=252265 lookups=238731 slots=429678 slots_range=362..12333 slot_drop_nonempty_pct=0.000..0.000
+ A2 hash=252265 lookups=113287 slots=197893 slots_range=195..6232 slot_drop_nonempty_pct=32.041..61.643
+ A3 hash=204616 lookups=55161 slots=90707 slots_range=83..2743 slot_drop_nonempty_pct=66.704..85.565
+B cold4 cases=3060 permutations=73440 plain_losses=0 largest_loss=0 input=39984 plain_reused=13852 dfs_reused=13852 all_optimal=true
+B warm4 cases=45900 permutations=1101600 plain_losses=20145 largest_loss=3 input=599760 plain_reused=235069 dfs_reused=277360 all_optimal=true
+B warm7 cases=32 permutations=161280 plain_losses=27 largest_loss=5 input=2017 plain_reused=375 dfs_reused=453 all_optimal=true
+C peaks=32640 table=31616 fallback=1024 products=4145280 packed_fields=10240 rows=32896 elements=2631680 crossing=15 pool_old=62128128 pool_new=61341696
+D small cases=87376 old=1182211 new=960505 saved_range=-3..5 reduction_pct=18.7535
+D asc cases=1 old=102400 new=204800 saved_range=-102400..-102400 reduction_pct=-100.0000
+D desc cases=1 old=204799 new=102402 saved_range=102397..102397 reduction_pct=49.9988
+D equal cases=1 old=204799 new=102402 saved_range=102397..102397 reduction_pct=49.9988
+D alternating cases=1 old=204798 new=102403 saved_range=102395..102395 reduction_pct=49.9980
+D wide cases=8 old=1638301 new=819378 saved_range=102348..102374 reduction_pct=49.9861
+D tied cases=8 old=1638376 new=819250 saved_range=102382..102395 reduction_pct=49.9962
+PASS A/B/C/D

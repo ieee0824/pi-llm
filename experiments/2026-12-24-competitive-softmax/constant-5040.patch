@@ -1,0 +1,34 @@
+--- a/ja/sarashina/src/net.rs
++++ b/ja/sarashina/src/net.rs
+@@ -150,16 +150,19 @@
+         return 0.0;
+     }
+     let (scale, r) = exp_parts(x);
++    // Exhaustive comparison for |r| <= 0.35, with separate f32 operations.
++    // Recheck the bounds and the polynomial if range reduction or constants change.
+     let p = 1.0
+         + r * (1.0
+             + r * (0.5
+                 + r * (1.0 / 6.0
+-                    + r * (1.0 / 24.0 + r * (1.0 / 120.0 + r * (1.0 / 720.0 + r / 5040.0))))));
++                    + r * (1.0 / 24.0
++                        + r * (1.0 / 120.0 + r * (1.0 / 720.0 + r * (1.0f32 / 5040.0)))))));
+     scale * p
+ }
+ 
+-// Independent Horner chains. Keep the innermost division and all the
+-// rounding points of exp; multiplying by a reciprocal changes some bits.
++// Use the same rounded reciprocal as exp. The two innermost terms can
++// change, but the final polynomial agrees for every reachable residual.
+ #[cfg(any(feature = "gate-2", test))]
+ #[inline(always)]
+ fn activate_block<const W: usize>(dest: &mut [f32; W]) {
+@@ -172,7 +175,7 @@
+         }
+         (scales[j], r[j]) = exp_parts(x);
+     }
+-    let mut poly = r.map(|v| 1.0 / 720.0 + v / 5040.0);
++    let mut poly = r.map(|v| 1.0 / 720.0 + v * (1.0f32 / 5040.0));
+     for c in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1.0, 1.0] {
+         for j in 0..W {
+             poly[j] = c + r[j] * poly[j];

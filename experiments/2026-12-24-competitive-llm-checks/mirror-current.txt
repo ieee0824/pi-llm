@@ -1,0 +1,23 @@
+d9d3a49ceaae83cd82ca6005439ae9dd53786fddee211294c9a9bd295f9fcaee  experiments/2026-12-24-competitive-llm-checks/mirror.py
+4626d281cd33a270d4b60f702b024fa37042cc445fd9129791c7d75ab39ac735  experiments/2026-12-24-competitive-llm-checks/run.py
+Darwin arm64 rustc 1.100.0 (0ef1bc386 2026-11-09)
+debafa0a62f3cc0f2516d9a585d490b153ceba6e16c506e34137f9c0bec7276b  ja/sarashina/src/text.rs
+d2b5737e4117447f6faf5892c16542df011638c9d2a69727108c675bd882b1c4  ja/sarashina/src/prefix.rs
+cfece9f429f9655b3c472402451b07d61bbb13e23df301664bc7ba4adb9496f1  ja/sarashina/src/sfm.rs
+5b2835bdaa5bd69e6cfffee980725f7fc778195d808048f78af2500935f67186  ja/sarashina/src/kv_eval.rs
+bd1464a339f32f867318aecfaebe6c412907ab7a41fc30e6f1d49f2ac594d838  ja/sarashina/src/kv_fast.rs
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444  ja/sarashina/src/net.rs
+e6ce2e468ff16136511c6dba7d7845145206f34d0c44256d5b11f617a5ec5b8e  build/sarashina/dev-kv2048/assets/index.rs
+6963f216d12acd2499c7dafaf791b7c95fa232a5dd5a0828be92775d979a8fd3  build/sarashina/dev-kv2048/assets/hashes.bin
+d72c2f74fe6f0106a2797f785b816f660c0033f2b0295eaccc8f219c56668ce0  build/sarashina/dev-kv2048/assets/names.bin
+4de17f84be3a4f0349d81acbbc1d2e7328e1ca1ef853d8ef9c28817dd6197097  build/sarashina/dev-kv2048/assets/offsets.bin
+3fcdbadc9aae7a69ae727099e11391411503bd780d72751931216bca45f542df  build/sarashina/dev-kv2048/assets/scores.bin
+d421e12ea5ef6004fc0fc92a7eea6c78809b22cd59f5f12ce64959fc5654d365  experiments/2026-12-23-sarashina-gate-overlap/prompts.txt
+434ada0da2fcbc42349fdbc535207f773097629448c6bed908a86505177bff22  experiments/2026-12-23-sarashina-integration/prompts.txt
+5cf096582987b9d9450db2aa67cb955217dcd7775da4a189df1087184e994c4d  experiments/2026-12-23-sarashina-value-columns/prompts.txt
+2483b3bafef96f5083588b86a90b540fa5db000ea72e506c7a2d1ba114cde69e  experiments/2026-12-24-competitive-llm-checks/check.rs
+e65cb85bae47f8693001dbac2940cc069f0e1c08bc383de725dfdd0cac90e855  experiments/2026-12-24-competitive-llm-checks/token_tests.rs
+0c508ac6208488837b59ef78b1fd2ba704b9d0004e76657f7589aac872be4ba9  experiments/2026-12-24-competitive-llm-checks/mirror.rs
+bits=8 bytes=131072 -> 65536 products=8323200 rows=33664 values=2693120 groups_per_synthetic_row=29.5029 -> 15.9189 ranges=25..32 -> 14..16
+bits=7 bytes=65536 -> 32768 products=4145280 rows=33664 values=2693120 groups_per_synthetic_row=15.9082 -> 8.0000 ranges=14..16 -> 8..8
+PASS mirror

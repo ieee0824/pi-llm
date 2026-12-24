@@ -1,0 +1,142 @@
+script d74f54636ee1c8c61b9b9f3361662aed1100c1d7d98fc39de6da7e49ca88e82a
+matching short=29523 long=35 lengths=2 comparisons=59116 differences=0
+source c3af32478123c1037d57d291c566daf1a444c32e998c32fa076ed7988a06ef32 2026-12-23-sarashina-banks/a.log
+source 5bf2aad891d173d1c5174583c7061c60d2dcaf4b3a48bce35ad76b80819cc39f 2026-12-23-sarashina-banks/b.log
+source ca55b59449378d10e509db2e8644794624493100872b7edfdce92456c5ca2476 2026-12-23-sarashina-banks/c.log
+source b1c6fd2f10312ae5a1f2e49bf114e92d6e74edc2c67fd1f4ac850d31cf5814f8 2026-12-23-sarashina-banks/selected-after-audit.log
+source 8eb3b4b2fc66f14fc55ab566533ab5bc49b2920f11a685a7eaf3f7c3c0d873dc 2026-12-23-sarashina-banks/selected-after-check.log
+source 668fd5ec692895d64cdfd0b49b0eb898069b6c84c03cbfc31d57b1714cb508c3 2026-12-23-sarashina-banks/selected-after-cpu.log
+source c217662cc496d693d9d04cb110d2755378d29a2b4e8a7a9136b91624cb0e6fa4 2026-12-23-sarashina-banks/selected.log
+source 316331d639fa5b04c987ece740ee03cd26d7c10a75baf238b89d58ddb52fe772 2026-12-23-sarashina-collect/a.log
+source dc883defb110583abfe8f5175d4c5c5bd4cc5de47cb556c99b8f609075b5fee0 2026-12-23-sarashina-collect/b.log
+source ceef2364cb558e7ff14319e7a3cb26afaaad041f376d39271e50a39bb0b6a446 2026-12-23-sarashina-collect/c.log
+source 12e4a0a55a1fb6959cb98d8f59dbc6b3b1afedf28ea95e328cbb7d0c4d8ec3ce 2026-12-23-sarashina-gate-overlap/a1.log
+source 6a7f8ba90f764f11db8235d188b2f82f9d83eabfb6789a8bc4083433390dc17a 2026-12-23-sarashina-gate-overlap/b1.log
+source d7d868c25f6c2c14909bdcc965352a450475b8b162df0d6b8195a42c170b1639 2026-12-23-sarashina-gate-overlap/b2.log
+source 60d2d743fa323ccf934ebec81308d61a81efb57fd53d767fb2cb2736ba7b5d79 2026-12-23-sarashina-gate-overlap/c1.log
+source 90e4aa16da6891dca86bacc5a4b0cacbaea71a1de8f08d0ce3474d89b0a8b484 2026-12-23-sarashina-gate-overlap/c2.log
+source 042a268552a6157aa3f434c9936b901c844f574f5c006240070afd59e817c1e7 2026-12-23-sarashina-integration/baseline1.log
+source b6ae32260238549f1f433e881f0745b4b1b7f36384a27df154fbeefb2dbd78dd 2026-12-23-sarashina-integration/baseline2.log
+source a1f8572a143695cb328006c7fed598323b08f126cf4374c2d4d115f6b20cd4cc 2026-12-23-sarashina-integration/combined1.log
+source 80717dc4cda9182fc196be21c0242db28c60acd15c7bd08fac907ff6e3f3546d 2026-12-23-sarashina-integration/combined2.log
+source 915d0c435b9c68fd1bb61b30796e88d1b718eb6dbd14dc9901e84f49e33ba0a0 2026-12-23-sarashina-integration/default.log
+source 3edb520ca37c2aa23fed0d21f9939004cfcfc5770431688fb625e853a71fcaa1 2026-12-23-sarashina-integration/ey.log
+source bb43415d34ccae3616ba00dc558f5069f29658a56884bec0e7f806dba3178ada 2026-12-23-sarashina-kv-layout/a.log
+source 8529cb4885c1cc01ee40409ff62bf912a0543364de21c7af06b48b95e3d3e4a2 2026-12-23-sarashina-kv-layout/b.log
+source a2d1ec200fb88e709e15c1d05c78f9121ea48d992ac4bb8ffb3a9eed224b3f20 2026-12-23-sarashina-kv-layout/c.log
+source f770ce1e0b45c6832ac316ac72734dac0ab0c884499074116de84271afd10d06 2026-12-23-sarashina-prefill-tail/a.log
+source f6a9d561e0186b5839cf92d67630f41851a65f40baf7cc2450a8467fa753b4e8 2026-12-23-sarashina-prefill-tail/b.log
+source 243756ccc1fb6ce36f46238dc7030b818976c6c5e0aaf9a3da26193878bf4dfb 2026-12-23-sarashina-prefill-tail/c.log
+source 8dad7779055202b3362e09a88bd034a66435091703c43493f3e14749773f5877 2026-12-23-sarashina-qpu-schedule/a.log
+source 2ffb3cc6e9575bd691017e0873dc25db576650033438b24fe6b6e67a87b648fb 2026-12-23-sarashina-qpu-schedule/b.log
+source 4bf33e6ff162ea68d672c87c32adb8e55c799bd7d96187d2c8013208786498fc 2026-12-23-sarashina-qpu-schedule/c.log
+source 6b39ab4afed7f5af0ff7de05cf8e0bbad98fb10c415008512f0a938bed2ba39c 2026-12-23-sarashina-repack/trial-a1-answer.log
+source 342e2b38173e862cfd3c0e8bef3f197075a6e6c49be4fcf6e8da47f64382df4a 2026-12-23-sarashina-repack/trial-a2-answer.log
+source b36e2c33417e322fd3d127dd29736d989dd48987abd709ee7971bf9d1b9598e3 2026-12-23-sarashina-repack/trial-b1-answer.log
+source 097ad35b13df9810faac7fbe8f39fc1eaa0afc98b8fee5350dfec7c3de6539a3 2026-12-23-sarashina-repack/trial-b2-answer.log
+source a9c7bcb0baf96a5bc47fe27f4c0a41811ec999542af5936d8185f211a9ef413a 2026-12-23-sarashina-repack/trial-c1-answer.log
+source 84881c8082a9aa0928f87fcc983e942009892b20b17bbb01b3a41dc9d1d81878 2026-12-23-sarashina-repack/trial-c2-answer.log
+source aa056beb3ea7350d085015234aa5897351094144a6f7cc92560777400833c867 2026-12-23-sarashina-scale-cache/a.log
+source 59923367ca195f509d35e7bdb4a8dc483cbef9cedebd48d4e7d7e510e3649d2e 2026-12-23-sarashina-scale-cache/b.log
+source 8dd1b9a1e88db9d16cdebd1d3f95880e8fabda29c1721b31b6d679555c68773e 2026-12-23-sarashina-scale-cache/c.log
+source 47baf301f0dc0e8278e9e7bbd6f8340e9ac75e79fdc079d2d182bdceebcf559f 2026-12-23-sarashina-scale-cache/reuse-after.log
+source 6600a28ba251f9ea9edbcbf7e41d4f5a270829b850fd03c271f2730361e7551c 2026-12-23-sarashina-scale-cache/reuse-before.log
+source b41103825893936591ad7c60bea8492bbbf10d1e38c343fbc1295f301ae9f035 2026-12-23-sarashina-scale-cache/reuse-restored.log
+source 1072cecefa103a26d32e20617223eb162a64e0639c9de7d8c9372541bf4ad321 2026-12-23-sarashina-scale-load/y.log
+source 50bc716ddc7dc87b555f16c0159d7d6d6848c8562f1952048abb8dcdb0f7cb6f 2026-12-23-sarashina-sd-burst/final.log
+source 9bf999f85b5d9a8a0c8f69ffda016e618c15ca9dc29a71fd4fd8f21f3e89dc39 2026-12-23-sarashina-silu/a.log
+source 27a4248f66bb9ec26516a7a4dd76e5e8601bcf43674f3f2c8b111ea92a01ba20 2026-12-23-sarashina-silu/b.log
+source b6fd15b792be3ea7a98506f145054fb5a2b500393a9361bf3abb78dc1adccc22 2026-12-23-sarashina-silu/c.log
+source b64999638a8564e7ccadbdfa64cb2ea1dd25577c47bfcd0730a1c290c6394fca 2026-12-23-sarashina-time-tile/a.log
+source 556c9c23dbbcdabc74f1b7877d5d26feeb4640b3b8cae631c2ccfb6861c24f7c 2026-12-23-sarashina-time-tile/b.log
+source 87a84f05a482ef8f606b38813990ad2959b8b1df1f17e719f4932483ddcdc374 2026-12-23-sarashina-time-tile/c.log
+source e5d2551a528539554197774bf6283fd96fa4c1601ddf66d365cf68005fc214de 2026-12-24-sarashina-k8v7-fast/board-pair-smoke.log
+source 163c4aac0c754a9e738d818b1e78cfb0877f812e284f8153e6677378a9d5ef2f 2026-12-24-sarashina-k8v7-fast/board-pair.log
+source 7cd8aa8416d69629d292b7d80796bd8795383c5093f7efc7c5353318e2477820 2026-12-24-sarashina-kv2048-ram/pi.log
+data files=53 complete=233 unfinished=0 short=5 dupe=161 conflicting_dupe=0 unique=67
+all m=1 d=1 n=724 calls=566 tries=238 accepted_hist=80/158 saved=158 pct=21.823 extra=80 breakeven=1.6639 helped=61/67 range_pct=0.00..45.45
+all m=1 d=3 n=724 calls=509 tries=136 accepted_hist=44/23/15/54 saved=215 pct=29.696 extra=193 breakeven=2.5809 helped=60/67 range_pct=0.00..60.00
+all m=2 d=1 n=724 calls=609 tries=157 accepted_hist=42/115 saved=115 pct=15.884 extra=42 breakeven=1.7325 helped=47/67 range_pct=0.00..45.45
+ row 2026-12-23-sarashina-banks/a.log#3 in=6 out=12 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-banks/a.log#82 in=9 out=12 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-banks/a.log#161 in=10 out=12 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-banks/a.log#240 in=13 out=12 tries=4 saved=4 extra=0
+ row 2026-12-23-sarashina-banks/a.log#319 in=15 out=12 tries=5 saved=5 extra=0
+ row 2026-12-23-sarashina-banks/a.log#398 in=16 out=12 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-banks/selected-after-audit.log#3 in=7 out=6 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-collect/a.log#3 in=11 out=12 tries=3 saved=2 extra=1
+ row 2026-12-23-sarashina-collect/a.log#82 in=13 out=12 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-collect/a.log#161 in=8 out=12 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-collect/a.log#240 in=19 out=12 tries=3 saved=2 extra=1
+ row 2026-12-23-sarashina-collect/a.log#323 in=19 out=12 tries=4 saved=3 extra=1
+ row 2026-12-23-sarashina-collect/a.log#406 in=7 out=12 tries=0 saved=0 extra=0
+ row 2026-12-23-sarashina-gate-overlap/a1.log#3 in=5 out=12 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-gate-overlap/a1.log#82 in=8 out=12 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-gate-overlap/a1.log#161 in=19 out=12 tries=3 saved=1 extra=2
+ row 2026-12-23-sarashina-gate-overlap/a1.log#244 in=27 out=12 tries=2 saved=1 extra=1
+ row 2026-12-23-sarashina-gate-overlap/a1.log#327 in=44 out=12 tries=4 saved=0 extra=4
+ row 2026-12-23-sarashina-integration/baseline1.log#3 in=5 out=16 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-integration/baseline1.log#106 in=7 out=16 tries=2 saved=1 extra=1
+ row 2026-12-23-sarashina-integration/baseline1.log#209 in=15 out=16 tries=6 saved=5 extra=1
+ row 2026-12-23-sarashina-integration/baseline1.log#312 in=29 out=16 tries=4 saved=2 extra=2
+ row 2026-12-23-sarashina-integration/baseline1.log#419 in=41 out=16 tries=2 saved=0 extra=2
+ row 2026-12-23-sarashina-integration/baseline1.log#530 in=101 out=16 tries=8 saved=4 extra=4
+ row 2026-12-23-sarashina-integration/default.log#46 in=9 out=6 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-integration/default.log#89 in=9 out=6 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-kv-layout/a.log#3 in=7 out=12 tries=2 saved=1 extra=1
+ row 2026-12-23-sarashina-kv-layout/a.log#82 in=18 out=12 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-kv-layout/a.log#165 in=59 out=12 tries=5 saved=5 extra=0
+ row 2026-12-23-sarashina-kv-layout/a.log#256 in=121 out=12 tries=0 saved=0 extra=0
+ row 2026-12-23-sarashina-prefill-tail/a.log#3 in=5 out=8 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-prefill-tail/a.log#58 in=6 out=8 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-prefill-tail/a.log#113 in=9 out=8 tries=3 saved=2 extra=1
+ row 2026-12-23-sarashina-prefill-tail/a.log#168 in=10 out=8 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-prefill-tail/a.log#223 in=13 out=8 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-prefill-tail/a.log#278 in=14 out=8 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-qpu-schedule/a.log#3 in=8 out=16 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-qpu-schedule/a.log#106 in=12 out=16 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-qpu-schedule/a.log#209 in=10 out=16 tries=2 saved=1 extra=1
+ row 2026-12-23-sarashina-qpu-schedule/a.log#312 in=11 out=16 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-qpu-schedule/a.log#415 in=15 out=16 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-qpu-schedule/a.log#518 in=19 out=16 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-scale-cache/a.log#3 in=13 out=12 tries=0 saved=0 extra=0
+ row 2026-12-23-sarashina-scale-cache/a.log#82 in=11 out=12 tries=0 saved=0 extra=0
+ row 2026-12-23-sarashina-scale-cache/a.log#161 in=13 out=12 tries=2 saved=0 extra=2
+ row 2026-12-23-sarashina-scale-cache/a.log#240 in=12 out=12 tries=4 saved=4 extra=0
+ row 2026-12-23-sarashina-scale-cache/a.log#319 in=13 out=12 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-scale-cache/a.log#398 in=22 out=12 tries=5 saved=5 extra=0
+ row 2026-12-23-sarashina-scale-load/y.log#3 in=9 out=12 tries=3 saved=2 extra=1
+ row 2026-12-23-sarashina-scale-load/y.log#82 in=8 out=12 tries=1 saved=0 extra=1
+ row 2026-12-23-sarashina-scale-load/y.log#161 in=17 out=12 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-scale-load/y.log#244 in=11 out=12 tries=4 saved=3 extra=1
+ row 2026-12-23-sarashina-scale-load/y.log#323 in=18 out=12 tries=2 saved=1 extra=1
+ row 2026-12-23-sarashina-scale-load/y.log#406 in=11 out=12 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-silu/a.log#3 in=7 out=12 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-silu/a.log#82 in=12 out=12 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-silu/a.log#161 in=13 out=12 tries=5 saved=4 extra=1
+ row 2026-12-23-sarashina-silu/a.log#240 in=13 out=12 tries=3 saved=2 extra=1
+ row 2026-12-23-sarashina-silu/a.log#319 in=14 out=12 tries=3 saved=3 extra=0
+ row 2026-12-23-sarashina-silu/a.log#398 in=20 out=12 tries=1 saved=1 extra=0
+ row 2026-12-23-sarashina-time-tile/a.log#3 in=8 out=12 tries=2 saved=2 extra=0
+ row 2026-12-23-sarashina-time-tile/a.log#82 in=24 out=12 tries=5 saved=5 extra=0
+ row 2026-12-23-sarashina-time-tile/a.log#165 in=36 out=12 tries=4 saved=3 extra=1
+ row 2026-12-23-sarashina-time-tile/a.log#252 in=76 out=12 tries=3 saved=3 extra=0
+ row 2026-12-24-sarashina-k8v7-fast/board-pair-smoke.log#15 in=8 out=2 tries=0 saved=0 extra=0
+ row 2026-12-24-sarashina-k8v7-fast/board-pair.log#443 in=2040 out=8 tries=0 saved=0 extra=0
+ row 2026-12-24-sarashina-kv2048-ram/pi.log#609 in=2041 out=7 tries=1 saved=0 extra=1
+all m=2 d=3 n=724 calls=566 tries=90 accepted_hist=24/14/12/40 saved=158 pct=21.823 extra=112 breakeven=2.7556 helped=44/67 range_pct=0.00..54.55
+all m=4 d=1 n=724 calls=661 tries=81 accepted_hist=18/63 saved=63 pct=8.702 extra=18 breakeven=1.7778 helped=31/67 range_pct=0.00..36.36
+all m=4 d=3 n=724 calls=633 tries=49 accepted_hist=10/10/6/23 saved=91 pct=12.569 extra=56 breakeven=2.8571 helped=30/67 range_pct=0.00..54.55
+23 m=1 d=1 n=710 calls=553 tries=235 accepted_hist=78/157 saved=157 pct=22.113 extra=78 breakeven=1.6681 helped=60/64 range_pct=0.00..45.45
+23 m=1 d=3 n=710 calls=496 tries=134 accepted_hist=43/22/15/54 saved=214 pct=30.141 extra=188 breakeven=2.5970 helped=59/64 range_pct=0.00..60.00
+23 m=2 d=1 n=710 calls=595 tries=156 accepted_hist=41/115 saved=115 pct=16.197 extra=41 breakeven=1.7372 helped=47/64 range_pct=0.00..45.45
+23 m=2 d=3 n=710 calls=552 tries=89 accepted_hist=23/14/12/40 saved=158 pct=22.254 extra=109 breakeven=2.7753 helped=44/64 range_pct=0.00..54.55
+23 m=4 d=1 n=710 calls=647 tries=81 accepted_hist=18/63 saved=63 pct=8.873 extra=18 breakeven=1.7778 helped=31/64 range_pct=0.00..36.36
+23 m=4 d=3 n=710 calls=619 tries=49 accepted_hist=10/10/6/23 saved=91 pct=12.817 extra=56 breakeven=2.8571 helped=30/64 range_pct=0.00..54.55
+24 m=1 d=1 n=14 calls=13 tries=3 accepted_hist=2/1 saved=1 pct=7.143 extra=2 breakeven=1.3333 helped=1/3 range_pct=0.00..16.67
+24 m=1 d=3 n=14 calls=13 tries=2 accepted_hist=1/1/0/0 saved=1 pct=7.143 extra=5 breakeven=1.5000 helped=1/3 range_pct=0.00..16.67
+24 m=2 d=1 n=14 calls=14 tries=1 accepted_hist=1/0 saved=0 pct=0.000 extra=1 breakeven=1.0000 helped=0/3 range_pct=0.00..0.00
+24 m=2 d=3 n=14 calls=14 tries=1 accepted_hist=1/0/0/0 saved=0 pct=0.000 extra=3 breakeven=1.0000 helped=0/3 range_pct=0.00..0.00
+24 m=4 d=1 n=14 calls=14 tries=0 accepted_hist=0/0 saved=0 pct=0.000 extra=0 breakeven=- helped=0/3 range_pct=0.00..0.00
+24 m=4 d=3 n=14 calls=14 tries=0 accepted_hist=0/0/0/0 saved=0 pct=0.000 extra=0 breakeven=- helped=0/3 range_pct=0.00..0.00
+PASS matching and replay

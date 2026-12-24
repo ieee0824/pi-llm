@@ -1,0 +1,179 @@
+0b0338c96b3a8378ccfdf6c77d39d3934695a7768d441bf53b52a7ba1fe6dacd experiments/2026-12-24-competitive-softmax/bound.py
+cb7230e9a35eaa8fe685760d42943f909b564f70cf24bb73a1347a2ff4733444 ja/sarashina/src/net.rs
+arm divide vldr vcmp.f32 vmrs vldrmi vldr vcmp.f32 vmrs vldr vldr vmul.f32 vldr vadd.f32 vldr vcvt.s32.f32 vmov vcvt.f32.s32 vmul.f32 vmul.f32 vadd.f32 vldr vadd.f32 vldr vdiv.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vmul.f32 vmov vadd.f32 vmul.f32
+exp:
+	.fnstart
+	vldr	s2, .LCPI0_0
+	vcmp.f32	s0, s2
+	vmrs	APSR_nzcv, fpscr
+	vldrmi	s0, .LCPI0_1
+	bxmi	lr
+.LBB0_1:
+	.save	{r11, lr}
+	push	{r11, lr}
+	.setfp	r11, sp
+	mov	r11, sp
+	vldr	s1, .LCPI0_2
+	bl	fminf
+	vcmp.f32	s0, #0
+	vmrs	APSR_nzcv, fpscr
+	vldr	s2, .LCPI0_3
+	adr	r0, .LCPI0_4
+	vldr	s6, .LCPI0_6
+	mov	r1, #1065353216
+	vmul.f32	s2, s0, s2
+	addmi	r0, r0, #4
+	vldr	s4, [r0]
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_5
+	vcvt.s32.f32	s2, s2
+	vmov	r0, s2
+	vcvt.f32.s32	s2, s2
+	vmul.f32	s4, s2, s4
+	vmul.f32	s2, s2, s6
+	add	r0, r1, r0, lsl #23
+	vadd.f32	s0, s0, s4
+	vldr	s4, .LCPI0_8
+	vadd.f32	s0, s2, s0
+	vldr	s2, .LCPI0_7
+	vdiv.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_9
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_10
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_11
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_12
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_13
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vmul.f32	s0, s0, s2
+	vmov	s2, r0
+	vadd.f32	s0, s0, s4
+	vmul.f32	s0, s0, s2
+	pop	{r11, pc}
+	.p2align	2
+.LCPI0_0:
+	.long	0xc2a00000
+.LCPI0_1:
+	.long	0x00000000
+.LCPI0_2:
+	.long	0x42a00000
+.LCPI0_3:
+	.long	0x3fb8aa3b
+.LCPI0_4:
+	.long	0x3f000000
+	.long	0xbf000000
+.LCPI0_5:
+	.long	0xbf318000
+.LCPI0_6:
+	.long	0x395e8083
+.LCPI0_7:
+	.long	0x459d8000
+.LCPI0_8:
+	.long	0x3ab60b61
+.LCPI0_9:
+	.long	0x3c088889
+.LCPI0_10:
+	.long	0x3d2aaaab
+.LCPI0_11:
+	.long	0x3e2aaaab
+.LCPI0_12:
+	.long	0x3f000000
+.LCPI0_13:
+	.long	0x3f800000
+
+arm multiply vldr vcmp.f32 vmrs vldrmi vldr vcmp.f32 vmrs vldr vldr vmul.f32 vldr vadd.f32 vldr vcvt.s32.f32 vmov vcvt.f32.s32 vmul.f32 vmul.f32 vadd.f32 vldr vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vldr vmul.f32 vadd.f32 vmul.f32 vmov vadd.f32 vmul.f32
+exp:
+	.fnstart
+	vldr	s2, .LCPI0_0
+	vcmp.f32	s0, s2
+	vmrs	APSR_nzcv, fpscr
+	vldrmi	s0, .LCPI0_1
+	bxmi	lr
+.LBB0_1:
+	.save	{r11, lr}
+	push	{r11, lr}
+	.setfp	r11, sp
+	mov	r11, sp
+	vldr	s1, .LCPI0_2
+	bl	fminf
+	vcmp.f32	s0, #0
+	vmrs	APSR_nzcv, fpscr
+	vldr	s2, .LCPI0_3
+	adr	r0, .LCPI0_4
+	vldr	s6, .LCPI0_6
+	mov	r1, #1065353216
+	vmul.f32	s2, s0, s2
+	addmi	r0, r0, #4
+	vldr	s4, [r0]
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_5
+	vcvt.s32.f32	s2, s2
+	vmov	r0, s2
+	vcvt.f32.s32	s2, s2
+	vmul.f32	s4, s2, s4
+	vmul.f32	s2, s2, s6
+	add	r0, r1, r0, lsl #23
+	vadd.f32	s0, s0, s4
+	vldr	s4, .LCPI0_8
+	vadd.f32	s0, s2, s0
+	vldr	s2, .LCPI0_7
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_9
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_10
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_11
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_12
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vldr	s4, .LCPI0_13
+	vmul.f32	s2, s0, s2
+	vadd.f32	s2, s2, s4
+	vmul.f32	s0, s0, s2
+	vmov	s2, r0
+	vadd.f32	s0, s0, s4
+	vmul.f32	s0, s0, s2
+	pop	{r11, pc}
+	.p2align	2
+.LCPI0_0:
+	.long	0xc2a00000
+.LCPI0_1:
+	.long	0x00000000
+.LCPI0_2:
+	.long	0x42a00000
+.LCPI0_3:
+	.long	0x3fb8aa3b
+.LCPI0_4:
+	.long	0x3f000000
+	.long	0xbf000000
+.LCPI0_5:
+	.long	0xbf318000
+.LCPI0_6:
+	.long	0x395e8083
+.LCPI0_7:
+	.long	0x39500d01
+.LCPI0_8:
+	.long	0x3ab60b61
+.LCPI0_9:
+	.long	0x3c088889
+.LCPI0_10:
+	.long	0x3d2aaaab
+.LCPI0_11:
+	.long	0x3e2aaaab
+.LCPI0_12:
+	.long	0x3f000000
+.LCPI0_13:
+	.long	0x3f800000
