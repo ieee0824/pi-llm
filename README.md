@@ -95,6 +95,18 @@ build/pillm usb --kin-bench
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
+## Qwen2.5-Coder 0.5B Instruct を4bitで使う
+
+[ビルドと使い方](ja/sarashina/QWEN.md)・[量子化と移植の記録](experiments/2026-12-24-qwen-coder-zero.md)。開発用SDのある初代Zero W向け。USBでRAMに転送し、Pi側でトークン分割、24層の推論、出力の復号を行う。電源を切るとSD版に戻る。
+
+```sh
+make qwen-fetch
+make qwen-zero
+./build/pillm dev chat --qwen --ram --keep-open --reuse --length 128
+```
+
+Macに変換済みの重みと実行ファイルがある場合は、最後の1行だけで使える。標準はgreedy。`--sample` で毎回異なるシードを使い、`--sample=42` のようにシードを固定することもできる。
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。

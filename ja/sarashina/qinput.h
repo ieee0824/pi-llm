@@ -1,5 +1,5 @@
 // Direct P4 prefill only. The caller has checked n in 1..16, k in
-// 32..4096 and stride >= k. Input and output each have room for 16 rows.
+// 32..QCols and stride >= k. Input and output each have room for 16 rows.
 #ifndef SARA_QUAD_MIN
 #define SARA_QUAD_MIN 17
 #endif

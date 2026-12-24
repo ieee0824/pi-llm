@@ -14,11 +14,15 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ieee0824/pi-llm/internal/qwen"
 )
 
 // The dev build is opt-in. The original sara-v1 firmware must never receive
 // binary data; a new connection first verifies the advertised protocol.
 const (
+	devQwenKernelPath      = "build/qwen/boot/kernel.img"
+	devQwenModelPath       = "build/qwen/boot/model.sfm"
 	devKernelPath          = "build/sarashina/dev/boot/kernel.img"
 	devKVKernelPath        = "build/sarashina/dev-kv2048/boot/kernel.img"
 	devKVFastSimKernelPath = "build/sarashina/k8v7-fast/run/boot/kernel.img"
@@ -30,6 +34,9 @@ const (
 )
 
 func devProtocol(id string) bool {
+	if id == "qwen-dev1" || id == "qwen-dev2" {
+		return true
+	}
 	version, ok := strings.CutPrefix(id, "sara-dev")
 	return ok && len(version) == 1 && version[0] >= '1' && version[0] <= '9'
 }
@@ -121,6 +128,11 @@ func openDevImage(path string) (devImage, error) {
 	k.layout = "sfm2"
 	if le.Uint32(b[20:]) == 0xea000000 {
 		switch string(b[24:28]) {
+		case "QW41":
+			if k.model.size != qwen.Size {
+				return k, fmt.Errorf("invalid QW41 model length")
+			}
+			k.layout = "qw41"
 		case "P4V1":
 			k.layout = "q4"
 		case "P4V2":
@@ -130,7 +142,7 @@ func openDevImage(path string) (devImage, error) {
 		default:
 			return k, fmt.Errorf("unsupported packed model layout")
 		}
-		k.packed = true
+		k.packed = k.layout != "qw41"
 	}
 	k.data = b
 	k.assets = filepath.Join(filepath.Dir(path), "..", "assets")
@@ -176,7 +188,7 @@ func openDevModel(path string, id devID) (*os.File, error) {
 		return nil, err
 	}
 	if string(header[:]) != "SFM2\x64" {
-		return nil, fmt.Errorf("expected a Sarashina SFM2 archive")
+		return nil, fmt.Errorf("expected an SFM2 RAM loader envelope")
 	}
 	h := crc32.NewIEEE()
 	if _, err = io.CopyN(h, f, int64(id.size)); err != nil {
@@ -189,7 +201,26 @@ func openDevModel(path string, id devID) (*os.File, error) {
 	return f, nil
 }
 
+// The old RAM loader checks the envelope and CRC. Bind the model to the
+// more specific QW41 layout before sending even a kernel byte.
+func (k devImage) openModel(path string) (*os.File, error) {
+	f, err := openDevModel(path, k.model)
+	if err != nil || k.layout != "qw41" {
+		return f, err
+	}
+	var b [qwen.Header]byte
+	if _, err = f.ReadAt(b[:], 0); err == nil && !bytes.Equal(b[:], qwen.ArchiveHeader()) {
+		err = fmt.Errorf("Qwen kernel requires QW41")
+	}
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
 type devInfo struct {
+	sample                                                  bool
 	window                                                  saraWindow
 	source, phase                                           string
 	image                                                   uint32
@@ -239,6 +270,12 @@ func (v devInfo) print(w io.Writer) {
 	fmt.Fprintf(w, "source=%s image_crc=%08x model_bytes=%d model_crc=%08x valid=%t phase=%s kernel_at=%d model_at=%d\n", v.source, v.image, v.model.size, v.model.crc, v.valid, v.phase, v.k, v.m)
 	if v.prefix {
 		fmt.Fprintln(w, "prefix_cache=true")
+	}
+	if v.window == qwen4096 {
+		if v.sample {
+			fmt.Fprintln(w, "sampling=true")
+		}
+		fmt.Fprintln(w, "model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384")
 	}
 	if v.window == saraKV2048 {
 		fmt.Fprintln(w, "context=2048 kv=K8V7 input_bytes=16384")
@@ -342,6 +379,12 @@ func (d *device) devWaitInterval(w io.Writer, interval time.Duration) (devInfo, 
 			}
 			if v.valid != (f[3] == "ready") || v.valid && v.model.crc != uint32(val) {
 				return v, fmt.Errorf("status and RAM model disagree")
+			}
+			if f[2] == "qwen-dev1" || f[2] == "qwen-dev2" {
+				v.sample = f[2] == "qwen-dev2"
+				v.window = qwen4096
+				v.prefix, v.caps, v.quoted, v.stream, v.fast = true, true, true, true, true
+				return v, nil
 			}
 			if f[2] == "sara-dev9" {
 				v.window = saraKV2048
@@ -587,7 +630,7 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 		if modelPath == "" {
 			return fmt.Errorf("different model, supply the matching .sfm file (%d bytes, CRC %08x)", k.model.size, k.model.crc)
 		}
-		model, err = openDevModel(modelPath, k.model)
+		model, err = k.openModel(modelPath)
 		if err != nil {
 			if v.valid && v.phase == "idle" {
 				return devBuildError{err}
@@ -617,7 +660,7 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 	}
 	startOver := fresh || v.pending != k.id || v.phase == "error" || v.phase == "idle"
 	var spans []devSpan
-	if fast && !k.full && (startOver || v.phase == "kernel") {
+	if fast && v.window != qwen4096 && k.layout != "qw41" && !k.full && (startOver || v.phase == "kernel") {
 		spans = k.spans(v.extra)
 		// Table 4 is one complete RoPE table. An image with a different
 		// window cannot copy it, even when the first 1024 rows match.
@@ -723,7 +766,7 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 }
 
 func devCommand(args []string, w io.Writer) error {
-	const usage = "usage: pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT | chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]"
+	const usage = "usage: pillm dev sim [--kv2048 | --kv-fast | --qwen] [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--kv2048 | --kv-fast | --qwen] [--ram] [--length N] [--] PROMPT | chat [--kv2048 | --kv-fast | --qwen] [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]"
 	if len(args) > 0 && args[0] == "sim" {
 		return devSim(args[1:], os.Stdin, w)
 	}
@@ -806,16 +849,21 @@ func devUpdateCommand(open devAccess, args []string, w io.Writer) error {
 
 func prepareDevUpdate(args []string, w io.Writer) (func(*device) error, error) {
 	started := time.Now()
-	const usage = "usage: pillm dev [--port DEVICE] status | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]"
+	const usage = "usage: pillm dev [--port DEVICE] status | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]"
 	status := len(args) == 1 && args[0] == "status"
 	plan := len(args) > 0 && args[0] == "plan"
 	if !status && !plan && (len(args) == 0 || args[0] != "run") {
 		return nil, fmt.Errorf("%s", usage)
 	}
 	args = args[1:]
-	var fresh, full, sdModel, delta, ifChanged bool
+	var fresh, full, sdModel, delta, ifChanged, qwen bool
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
 		switch args[0] {
+		case "--qwen":
+			if qwen {
+				return nil, fmt.Errorf("%s", usage)
+			}
+			qwen = true
 		case "--fresh":
 			fresh = true
 		case "--if-changed":
@@ -830,6 +878,12 @@ func prepareDevUpdate(args []string, w io.Writer) (func(*device) error, error) {
 			return nil, fmt.Errorf("%s", usage)
 		}
 		args = args[1:]
+	}
+	if qwen {
+		if len(args) != 0 || sdModel || delta {
+			return nil, fmt.Errorf("--qwen uses build/qwen/boot via USB")
+		}
+		args = []string{devQwenKernelPath, devQwenModelPath}
 	}
 	if (ifChanged && fresh) || len(args) > 2 || (sdModel && (len(args) > 1 || full)) || (delta && (full || sdModel)) {
 		return nil, fmt.Errorf("%s", usage)

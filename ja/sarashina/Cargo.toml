@@ -8,6 +8,8 @@ publish = false
 crate-type = ["staticlib"]
 
 [features]
+qwen = ["pitch", "sd-8", "verify-8"]
+qwen-shared = ["qwen"]
 kv-eval = []
 kv-k8v7 = ["prefix-cache", "scale-words", "attn-clock"]
 kv-probe = ["kv-k8v7"]

@@ -74,6 +74,9 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
+		if f[2] == "qwen-dev1" || f[2] == "qwen-dev2" {
+			return "qwen", nil
+		}
 		if f[2] == "sara-v1" || devProtocol(f[2]) {
 			return "sara", nil
 		}
@@ -123,6 +126,13 @@ func (d *device) commandLength(mode, ask string, args []string, length int) (str
 		if (ask != "") != (model == "kin") {
 			return "", fmt.Errorf("モデルと入力形式が異なります。4K版は --ask を使用してください")
 		}
+		if model == "qwen" {
+			frame, err := qwen4096.frame(args[0], length)
+			if err != nil {
+				return "", err
+			}
+			return "qwen" + frame, nil
+		}
 		if model == "sara" {
 			frame, err := saraFrame(args[0], length)
 			if err != nil {
@@ -150,6 +160,9 @@ func (d *device) commandLength(mode, ask string, args []string, length int) (str
 
 // Forward the payload as it arrives, including a marker split across reads.
 func (d *device) stream(mode string, dst io.Writer) error {
+	if strings.HasPrefix(mode, "qwen:") {
+		return d.devAskWindow(dst, mode[4:], "", qwen4096)
+	}
 	if strings.HasPrefix(mode, ":") && strings.Contains(mode, " ") {
 		_, err := d.saraGenerate(mode, dst, false)
 		return err

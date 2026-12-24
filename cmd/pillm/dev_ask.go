@@ -30,6 +30,9 @@ func parseDevCaps(line string) (devCapabilities, error) {
 		return c, bad
 	}
 	c = devCapabilities{mode: f[2], checked: f[3] == "1", armBytes: uint32(n), layout: f[5]}
+	if c.layout == "qw41" && c.mode == "Y" && len(f) == 6 {
+		return c, nil
+	}
 	if c.layout == "sfm2" && (c.mode == "G" || c.mode == "H") && len(f) == 6 {
 		return c, nil
 	}
@@ -70,7 +73,7 @@ func (c devCapabilities) print(w io.Writer) {
 		arm = strconv.Itoa(int(c.armBytes >> 20))
 	}
 	fmt.Fprintf(w, "mode=%s gpu_checked=%t arm_mib=%s layout=%s\n", c.mode, c.checked, arm, c.layout)
-	if c.layout != "sfm2" {
+	if c.layout != "sfm2" && c.layout != "qw41" {
 		fmt.Fprintf(w, "pack_us=%d verify_us=%d low_bytes=%d high_bytes=%d packed_crc=%08x\n", c.packUS, c.verifyUS, c.low, c.high, c.digest)
 	}
 }
@@ -80,7 +83,7 @@ func devAskOptions(args []string) (string, bool, error) {
 }
 
 func (s saraWindow) askOptions(args []string) (string, bool, error) {
-	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT"
+	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED]]] [--ram] [--length N] [--] PROMPT"
 	limit := 6
 	var ram, haveLength bool
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
@@ -120,6 +123,12 @@ func (d *device) devAskSession(w io.Writer, frame, session string) error {
 var errKVNotRunning = errors.New("2,048トークン版が起動していません")
 
 func (s saraWindow) checkDevice(v devInfo) error {
+	if s == qwen4096 && v.window != qwen4096 {
+		return errQwenNotRunning
+	}
+	if s != qwen4096 && v.window == qwen4096 {
+		return fmt.Errorf("Qwenが起動中です。--qwen を指定してください")
+	}
 	if s == saraKV2048 && v.window != saraKV2048 {
 		return fmt.Errorf("%w。make sarashina-dev-kv2048 の後に dev chat --kv2048 --ram を使ってください", errKVNotRunning)
 	}
@@ -127,6 +136,10 @@ func (s saraWindow) checkDevice(v devInfo) error {
 }
 
 func (d *device) devAskWindow(w io.Writer, frame, session string, window saraWindow) error {
+	return d.devAskEngine(w, frame, session, window, false, false)
+}
+
+func (d *device) devAskEngine(w io.Writer, frame, session string, window saraWindow, cpu, trace bool) error {
 	v, err := d.devWait(w)
 	if err != nil {
 		return err
@@ -144,9 +157,25 @@ func (d *device) devAskWindow(w io.Writer, frame, session string, window saraWin
 	if err != nil {
 		return err
 	}
+	if window == qwen4096 {
+		if strings.HasPrefix(frame, ":$") && !v.sample {
+			return fmt.Errorf("サンプリング対応版が必要です。--qwen --ram で更新してください")
+		}
+		if c.layout != "qw41" {
+			return fmt.Errorf("unexpected Qwen layout %q", c.layout)
+		}
+		if cpu {
+			c.mode = "F"
+			c.checked = true
+		}
+	}
 	if !c.checked {
 		fmt.Fprintln(w, "GPUとCPUの計算結果を照合中")
-		if err := d.saraDiagnostic(false, io.Discard); err != nil {
+		if window == qwen4096 {
+			if err := d.qwenDiagnostic(w); err != nil {
+				return err
+			}
+		} else if err := d.saraDiagnostic(false, io.Discard); err != nil {
 			return err
 		}
 		if v.caps {
@@ -166,7 +195,7 @@ func (d *device) devAskWindow(w io.Writer, frame, session string, window saraWin
 	if session != "" {
 		prefix += "@" + session
 	}
-	result, err := d.saraGenerateWindow(prefix+c.mode+frame[1:], w, false, v.window)
+	result, err := d.saraGenerateWindow(prefix+c.mode+frame[1:], w, trace, v.window)
 	if err != nil {
 		return err
 	}

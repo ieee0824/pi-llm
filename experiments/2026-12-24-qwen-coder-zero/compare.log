@@ -1,0 +1,11 @@
+BF16: KL 0.000000 NLL 1.674201 top1 111/111
+variant=A elapsed=1.125030666s crc=61eb6982
+A: KL 0.079206 NLL 1.703514 top1 94/111
+variant=B elapsed=4.199120791s crc=eeda5de0
+B: KL 0.072404 NLL 1.667500 top1 96/111
+variant=C elapsed=4.319122125s crc=be34a60c
+C: KL 0.036085 NLL 1.644132 top1 102/111
+selection fixed: C
+holdout BF16: KL 0.000000 NLL 1.377902 top1 110/110
+holdout C: KL 0.031286 NLL 1.375395 top1 106/110
+QW41 variant=C model_bytes=309012032 crc=be34a60c sha256=a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf

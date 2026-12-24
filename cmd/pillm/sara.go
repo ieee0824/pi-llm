@@ -36,9 +36,13 @@ type saraWindow uint8
 const (
 	saraBase saraWindow = iota
 	saraKV2048
+	qwen4096
 )
 
 func (s saraWindow) tokens() int {
+	if s == qwen4096 {
+		return 4096
+	}
 	if s == saraKV2048 {
 		return 2048
 	}
@@ -46,14 +50,19 @@ func (s saraWindow) tokens() int {
 }
 
 func (s saraWindow) inputBytes() int {
-	if s == saraKV2048 {
+	if s == saraKV2048 || s == qwen4096 {
 		return 16384
 	}
 	return 4096
 }
 
 // At least one piece and three control tokens are consumed by the prompt.
-func (s saraWindow) maxOutput() int { return s.tokens() - 4 }
+func (s saraWindow) maxOutput() int {
+	if s == qwen4096 {
+		return s.tokens() - 30
+	}
+	return s.tokens() - 4
+}
 
 func saraFrame(prompt string, limit int) (string, error) {
 	return saraBase.frame(prompt, limit)
@@ -62,6 +71,9 @@ func saraFrame(prompt string, limit int) (string, error) {
 func (s saraWindow) frame(prompt string, limit int) (string, error) {
 	if limit == 0 {
 		limit = 6
+	}
+	if s == qwen4096 {
+		return qwenFrame(prompt, limit)
 	}
 	if limit < 1 || limit > s.maxOutput() || len(prompt) == 0 || len(prompt) > s.inputBytes() || !utf8.ValidString(prompt) || strings.ContainsAny(prompt, "\r\n▁") {
 		return "", fmt.Errorf("Sarashina accepts one UTF-8 line up to %d bytes and 1..%d output tokens", s.inputBytes(), s.maxOutput())
@@ -155,7 +167,8 @@ func saraTextBytes(s string) (string, error) {
 	return b.String(), nil
 }
 
-func (r *saraResult) stats(line string, limit int) error {
+func (r *saraResult) stats(line string, limit int) error { return r.statsFor(line, limit, saraBase) }
+func (r *saraResult) statsFor(line string, limit int, window saraWindow) error {
 	values := map[string]uint64{}
 	for _, f := range strings.Fields(line)[1:] {
 		k, v, ok := strings.Cut(f, "=")
@@ -171,7 +184,7 @@ func (r *saraResult) stats(line string, limit int) error {
 		}
 	}
 	n := len(r.ids)
-	if n == 0 || uint64(n) != values["tokens"] || n > limit || values["eos"] > 1 || (values["eos"] == 1) != (r.ids[n-1] == 2) || (n != limit && values["eos"] == 0) {
+	if n == 0 || uint64(n) != values["tokens"] || n > limit || values["eos"] > 1 || (values["eos"] == 1) != window.eos(r.ids[n-1]) || (n != limit && values["eos"] == 0) {
 		return fmt.Errorf("token count or EOS mismatch")
 	}
 	r.decode = values["decode_us"]
@@ -203,7 +216,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 		length = length[16:]
 	}
 	var gotPrefix bool
-	var pieces saraPieces
+	pieces := saraPieces{window: window}
 	display := w
 	if trace {
 		display = io.Discard
@@ -212,8 +225,21 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 	if len(length) >= 2 && strings.IndexByte(saraModes, length[0]) >= 0 {
 		mode, length = length[:1], length[1:]
 	}
+	if window == qwen4096 && strings.HasPrefix(length, "$") {
+		if len(length) < 10 {
+			return r, fmt.Errorf("invalid Qwen seed")
+		}
+		if _, err := strconv.ParseUint(length[1:9], 16, 32); err != nil {
+			return r, fmt.Errorf("invalid Qwen seed")
+		}
+		length = length[9:]
+	}
 	limit, e := strconv.Atoi(length)
-	if !ok || e != nil || limit < 1 || limit > window.maxOutput() || len(strings.TrimSuffix(prompt, "\n")) > window.inputBytes() {
+	wireLimit := window.inputBytes()
+	if window == qwen4096 {
+		wireLimit *= 2
+	}
+	if !ok || e != nil || limit < 1 || limit > window.maxOutput() || len(strings.TrimSuffix(prompt, "\n")) > wireLimit {
 		return r, fmt.Errorf("invalid request")
 	}
 	start := time.Now()
@@ -228,7 +254,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 	// At most four layer records, PROFILE, TOKEN and PIECE per position,
 	// plus the fixed framing and status records.
 	for i := 0; i < 7*window.tokens()+16; i++ {
-		line, e := saraReadLine(d.reader)
+		line, e := readRecord(d.reader, window.tokens()*window.pieceLimit()*4+128)
 		if e != nil {
 			return r, e
 		}
@@ -236,7 +262,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 			fmt.Fprintln(w, line)
 		}
 		if !header {
-			if !saraBanner(line) {
+			if !window.banner(line) {
 				return r, fmt.Errorf("unexpected firmware %q", line)
 			}
 			header = true
@@ -257,13 +283,13 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 			}
 			for _, s := range fields[1:] {
 				id, e := strconv.Atoi(s)
-				if e != nil || id < 0 || id >= 102400 {
+				if e != nil || id < 0 || id >= window.vocab() {
 					return r, fmt.Errorf("invalid input ID")
 				}
 				r.inputs = append(r.inputs, id)
 			}
 			n := len(r.inputs)
-			if r.inputs[0] != 9 || r.inputs[n-2] != 2 || r.inputs[n-1] != 8 || n+limit > window.tokens() {
+			if !window.validInput(r.inputs) || n+limit > window.tokens() {
 				return r, fmt.Errorf("invalid chat framing")
 			}
 			if !trace {
@@ -330,7 +356,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 			if stream && pieces.count != len(r.ids) {
 				return r, fmt.Errorf("missing previous token piece")
 			}
-			if mode != "" && len(r.profiles) != len(r.ids)+1 {
+			if window != qwen4096 && mode != "" && len(r.profiles) != len(r.ids)+1 {
 				return r, fmt.Errorf("missing timing profile for %s", mode)
 			}
 			if len(fields) != 7 || layers != 24 || pos != len(r.inputs)+len(r.ids) || len(r.ids) >= limit || gotText {
@@ -340,7 +366,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 			id, e2 := strconv.Atoi(fields[2])
 			us, e3 := strconv.ParseUint(fields[6], 10, 64)
 			runner, e4 := strconv.Atoi(fields[4])
-			if e1 != nil || e2 != nil || e3 != nil || e4 != nil || num != len(r.ids)+1 || id < 0 || id >= 102400 || runner < 0 || runner >= 102400 || runner == id || us <= r.total {
+			if e1 != nil || e2 != nil || e3 != nil || e4 != nil || num != len(r.ids)+1 || id < 0 || id >= window.vocab() || runner < 0 || runner >= window.vocab() || runner == id || us <= r.total {
 				return r, fmt.Errorf("bad token or timer %q", line)
 			}
 			for _, h := range []string{fields[3], fields[5]} {
@@ -378,7 +404,7 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 			if gotStats || !gotText {
 				return r, fmt.Errorf("bad stats ordering")
 			}
-			if e := r.stats(line, limit); e != nil {
+			if e := r.statsFor(line, limit, window); e != nil {
 				return r, e
 			}
 			gotStats = true

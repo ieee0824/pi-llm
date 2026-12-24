@@ -201,7 +201,7 @@ impl Update {
 
     // Only these five immutable tables are eligible. There is no arbitrary
     // source address in the protocol. On a miss the Mac sends literal bytes.
-    #[cfg(feature = "dev-fast")]
+    #[cfg(all(feature = "dev-fast", not(feature = "qwen")))]
     fn reuse(
         &mut self,
         pos: usize,
@@ -400,7 +400,13 @@ impl Update {
             .split_ascii_whitespace();
         match parts.next() {
             Some("info") if parts.next().is_none() => self.report(out),
-            #[cfg(feature = "pitch")]
+            #[cfg(feature = "qwen")]
+            Some("caps") if parts.next().is_none() => {
+                let checked = crate::accel::verified() as u8;
+                let arm = unsafe { hal_arm_bytes() };
+                say!(out, "DEV caps Y {checked} {arm:08x} qw41\r\n");
+            }
+            #[cfg(all(feature = "pitch", not(feature = "qwen")))]
             Some("caps") if parts.next().is_none() => {
                 let mode = if cfg!(feature = "eager") { 'H' } else { 'G' };
                 let checked = crate::accel::verified() as u8;
@@ -448,7 +454,7 @@ impl Update {
                 }
                 self.receive(verb == "quoted", pos, len, crc, file, out)?;
             }
-            #[cfg(feature = "dev-fast")]
+            #[cfg(all(feature = "dev-fast", not(feature = "qwen")))]
             Some("copy") => {
                 let pos = number(parts.next())? as usize;
                 let id = number(parts.next())? as usize;

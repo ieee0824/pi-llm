@@ -7,6 +7,11 @@ _start:
     @ The linker inserts the Rust model length and CRC here.
     .section .text.dev_start,"ax"
 dev_start:
+#ifdef QWEN
+    b 1f
+    .ascii "QW41"
+1:
+#endif
 #ifdef SARA_PREPACK
     @ Preserve the v1 header and convey the optional layout ABI. Only a
     @ source kernel running with the same ABI may pass a packed buffer.
