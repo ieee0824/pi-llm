@@ -55,9 +55,84 @@ Piの電源が落ちるとSD版に戻る。再接続後、`--ram` 付きの対�
 
 `あなた >` が表示されたら、日本語を入力してEnterを押す。これは入力待ちの表示。1行が1問で、前の回答は次の入力に含まれない。`/length 48` で次からの生成上限を変え、`/quit` で終了する。新しいRAM版では生成が進むたびに回答が表示される。文字が複数のトークンに分かれた場合は、その文字が揃うまで待つ。最後の `first` は1個目までの時間、`decode` は2個目以降の速度、`total` はPi上の合計時間。初回の検査やUSB転送はこの時間に含まれない。
 
-`dev ask` と `dev chat` は、起動中のファームウェアで使える高速な計算方法を自動で選ぶ。初回はCPUとGPUの積和結果を比較し、合格したときだけ推論する。SD上の初版と旧RAM版では毎回検査する。新しい版は検査に成功したことを記憶し、同じ起動中は繰り返さない。指定を省くと1問の `ask` は最大6トークン、`chat` は最大24トークン。1トークンは1文字とは限らない。質問はUTF-8の1行で4,096バイトまで、入力と生成の合計は1,024トークンまで。上限を超えたときは `/length 6` などで短くしてからもう一度送れる。通信や計算のエラーではチャットを終了する。
+`dev ask` と `dev chat` は、起動中のファームウェアで使える高速な計算方法を自動で選ぶ。初回はCPUとGPUの積和結果を比較し、合格したときだけ推論する。SD上の初版と旧RAM版では毎回検査する。新しい版は検査に成功したことを記憶し、同じ起動中は繰り返さない。指定を省くと1問の `ask` は最大6トークン、`chat` は最大24トークン。1トークンは1文字とは限らない。標準版では質問はUTF-8の1行で4,096バイトまで、入力と生成上限の合計は1,024トークンまで。上限を超えたときは `/length 6` などで短くしてからもう一度送れる。
 
 `source=sd` はSD起動中、`source=ram` はUSBから起動した状態。`valid=true phase=idle` なら推論を試せる。`model_crc=96b9bf49` は元の290 MB版。起動直後は読み込みと検査を待つ。最初の起動には約1分かかる。
+
+### 2,048トークン版
+
+高速化版Yで、過去の各位置を参照するためのキーを8ビット、値を7ビットで保存する（K8V7）。重みは元の290 MB版を使う。KVは24層合計59.25 MiB。標準の1,024トークン版と別の `build/sarashina/dev-kv2048/` に作る。
+
+```sh
+make cli sarashina-dev-kv2048
+./build/pillm dev ask --kv2048 --ram --length 6 '日本の首都はどこですか。'
+./build/pillm dev status
+./build/pillm dev chat --kv2048 --keep-open --reuse --length 256
+```
+
+起動後の目印は `source=ram`、`context=2048 kv=K8V7`、`mode=Y gpu_checked=true`。電源を切ると元のSD版に戻る。再び使うときは `--kv2048 --ram` を一緒に指定する。元の重みが使用中ならそのまま使い、対応するローダーで別の重みから戻す場合はSDから読む。重みをUSBで送ることはなく、`--delta` は併用できない。旧版に `--kv2048` だけで質問しようとすると送信前に止まる。
+
+質問はUTF-8の1行で16,384バイトまで。**本文のトークン数＋制御用3＋生成上限が2,048以下**になるようにする。`--length 256` なら本文は最大1,789トークン。実際に出た文字数に関係なく、指定した上限分を先に確保する。超えたら `/length 32` などに下げ、質問をもう一度入力する。`--reuse` は直前の入力の共通部分だけを再利用し、会話の履歴は引き継がない。
+
+Macだけで試すには `./build/pillm dev sim --kv2048 --prepack --reuse --length 6`。上限試験を行うにはQEMUで `make test-sarashina-dev-kv2048`、Piでは上の短問が成功した後、チャットを閉じて `make test-sarashina-dev-kv2048-board` を実行する。実機試験は起動中のイメージと手元のCRCが一致するときだけ質問を送る。試験中は他のクライアントで同じUSBポートを開かない。[測定条件と結果](../../experiments/2026-12-24-sarashina-kv2048-ram.md)。
+
+#### K8V7のAttention高速化版を試す
+
+同じ290 MBの重みと59.25 MiBのKVキャッシュで、Attentionの計算方法を切り替える。`--kv-fast` は実行環境ごとに適した長さ2,048の高速化版を選ぶ。まずMacのQEMUだけで試す場合は次のコマンドを使う。
+
+```sh
+make cli sarashina-dev-kv-fast
+./build/pillm dev sim --kv-fast --prepack --length 6 '雪は何色ですか。'
+./build/pillm dev sim --kv-fast --prepack --reuse --length 6
+```
+
+Piでは `--kv-fast --ram` と指定する。Macにある高速化版と起動中のイメージのCRCを比較し、違う場合だけファームウェアをRAMに送る。SDに書き込まず、290 MBの重みをUSBで送ることもない。起動済みのK8V7版を変更せずに質問するには `--kv2048` だけを使う。通常のK8V7版に戻したいときに限って `--kv2048 --ram` を使う。
+
+```sh
+make cli sarashina-dev-kv-fast
+./build/pillm dev ask --kv-fast --ram --length 6 '日本の首都はどこですか。'
+./build/pillm dev chat --kv-fast --ram --keep-open --reuse --length 64
+```
+
+同じ `make sarashina-dev-kv-fast` で次の2つを作る。重み、トークナイザー、RoPEの表は `build/sarashina/dev-kv2048/` を共用する。
+
+| 実行先 | 片方だけビルドする場合 | イメージ |
+|---|---|---|
+| Pi Zero Wの `dev chat` / `dev ask` | `make sarashina-dev-kv-fast-pi` | `build/sarashina/k8v7-fast/pi/boot/kernel.img` |
+| Macの `dev sim` | `make sarashina-dev-kv-fast-sim` | `build/sarashina/k8v7-fast/run/boot/kernel.img` |
+
+Pi用は4符号ずつ復号し、ARM1176のVFPv2で8時刻分のキーを2ヘッドに使い、値を4時刻ずつ順に足し込む。QEMUでは短ベクトルのエミュレーションに時間がかかったので、同じ表をスカラー積和に使う。`--kv-fast` を指定しても `dev sim` はCPU経路Fで動く。実機のQPUが動くYとは生成速度もスコアも異なり得る。
+
+[Pi Zero Wでの3方式の比較](../../experiments/2026-12-24-sarashina-k8v7-fast/board-triple.txt)では、2,040トークンの日本語の続きを1個生成する時間が汎用版4.112秒、スカラー版3.406秒、短ベクトル版2.315秒だった。比較用の同じイメージで順番を変えて各6回、先頭の出力を除いて集計した。[入力の初回読み込みと通常版の照合](../../experiments/2026-12-24-sarashina-k8v7-fast.md)は別に測っている。
+
+対話中は同じターゲットをビルドし直し、`/plan` と `/reload` で反映できる。通常のK8V7版を比較したい場合は `make sarashina-dev-kv2048` を実行し、`--kv-fast` を `--kv2048` に替える。
+
+従来版とスカラー版の1層だけを比較するときは実行用と別の計測版を使う。下の `check` は6通りの長さで内側の時計を外して比較する。`stages` では2,047位置で復号を含む内積と重み付き和などの時間も測る。[全層の照合と結果の読み方](../../experiments/2026-12-24-sarashina-k8v7-fast.md)。
+
+```sh
+make sarashina-dev-kv-fast-bench
+SARA_KV_FAST=check go test -buildvcs=false -count=1 -timeout 15m -v ./cmd/pillm -run '^TestDevKVFast$'
+```
+
+#### 2,048位置版の時間の内訳を調べる
+
+通常のカーネルを残したまま、次のコマンドでQEMU用の計測版を作れる。上の `make sarashina-dev-kv2048` で用意した同じモデルを使う。ポートを開いたり、PiやSDに書き込んだりする処理はない。
+
+```sh
+make sarashina-dev-kv-probe
+SARA_KV_PROBE=layer go test -buildvcs=false -count=1 -v -timeout 15m ./cmd/pillm -run '^TestDevKVProbe$'
+```
+
+`layer` は1層のAttentionを9通りの長さで比較する。`sim` は日本語10件の通常推論も実行し、`control` は同じ質問を通常版に送る。これらの通常推論には `-timeout 3h5m` を使う。QEMUではCPU経路Fを使うため、GPU経路Yでの速度を知るには実機の記録が必要。[実機のログ、測定の手順と集計](../../experiments/2026-12-24-sarashina-y-bottleneck.md)。
+
+旧ループのBF16と現行ループの4形式を同じ数値で比べる場合は、別の計測版を使う。全形式で同じ結果になるように作った入力で、出力1,280要素を毎回照合する。
+
+```sh
+make sarashina-dev-kv-format
+SARA_KV_PROBE=format go test -buildvcs=false -count=1 -v -timeout 15m ./cmd/pillm -run '^TestDevKVProbe$'
+```
+
+命令数を比較する場合は `layer` を `icount` に、`format` を `format-icount` に置き換える。このときの `us` は1命令を16 nsとした仮想時間で、実機の所要時間には使えない。
 
 ### Piを使わずに同じビルドを試す
 

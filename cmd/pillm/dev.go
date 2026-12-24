@@ -19,15 +19,19 @@ import (
 // The dev build is opt-in. The original sara-v1 firmware must never receive
 // binary data; a new connection first verifies the advertised protocol.
 const (
-	devKernelPath  = "build/sarashina/dev/boot/kernel.img"
-	devModelPath   = "build/sarashina/mixed/iso-direct-vocab.sfm"
-	devKernelLimit = 8 << 20
-	devModelLimit  = 296 << 20
-	devChunk       = 32768
+	devKernelPath          = "build/sarashina/dev/boot/kernel.img"
+	devKVKernelPath        = "build/sarashina/dev-kv2048/boot/kernel.img"
+	devKVFastSimKernelPath = "build/sarashina/k8v7-fast/run/boot/kernel.img"
+	devKVFastPiKernelPath  = "build/sarashina/k8v7-fast/pi/boot/kernel.img"
+	devModelPath           = "build/sarashina/mixed/iso-direct-vocab.sfm"
+	devKernelLimit         = 8 << 20
+	devModelLimit          = 296 << 20
+	devChunk               = 32768
 )
 
 func devProtocol(id string) bool {
-	return id == "sara-dev1" || id == "sara-dev2" || id == "sara-dev3" || id == "sara-dev4" || id == "sara-dev5" || id == "sara-dev6" || id == "sara-dev7" || id == "sara-dev8"
+	version, ok := strings.CutPrefix(id, "sara-dev")
+	return ok && len(version) == 1 && version[0] >= '1' && version[0] <= '9'
 }
 
 type devID struct{ size, crc uint32 }
@@ -130,7 +134,19 @@ func openDevImage(path string) (devImage, error) {
 	}
 	k.data = b
 	k.assets = filepath.Join(filepath.Dir(path), "..", "assets")
-	if _, err := os.Stat(k.assets); os.IsNotExist(err) {
+	local := filepath.Clean(path)
+	if filepath.IsAbs(path) {
+		if cwd, err := os.Getwd(); err == nil {
+			if rel, err := filepath.Rel(cwd, path); err == nil {
+				local = rel
+			}
+		}
+	}
+	if local == devKVFastSimKernelPath || local == devKVFastPiKernelPath {
+		// This build shares the 2048-row RoPE table with the original
+		// K8V7 kernel. Never plan a shorter copy from 1024-row assets.
+		k.assets = filepath.Join(filepath.Dir(devKVKernelPath), "..", "assets")
+	} else if _, err := os.Stat(k.assets); os.IsNotExist(err) {
 		k.assets = filepath.Join(filepath.Dir(devKernelPath), "..", "assets")
 	}
 	k.id = devID{uint32(len(b)), crc32.ChecksumIEEE(b)}
@@ -174,6 +190,7 @@ func openDevModel(path string, id devID) (*os.File, error) {
 }
 
 type devInfo struct {
+	window                                                  saraWindow
 	source, phase                                           string
 	image                                                   uint32
 	model, pending                                          devID
@@ -222,6 +239,9 @@ func (v devInfo) print(w io.Writer) {
 	fmt.Fprintf(w, "source=%s image_crc=%08x model_bytes=%d model_crc=%08x valid=%t phase=%s kernel_at=%d model_at=%d\n", v.source, v.image, v.model.size, v.model.crc, v.valid, v.phase, v.k, v.m)
 	if v.prefix {
 		fmt.Fprintln(w, "prefix_cache=true")
+	}
+	if v.window == saraKV2048 {
+		fmt.Fprintln(w, "context=2048 kv=K8V7 input_bytes=16384")
 	}
 	if v.extra {
 		fmt.Fprintln(w, "extra_tables=true")
@@ -323,7 +343,10 @@ func (d *device) devWaitInterval(w io.Writer, interval time.Duration) (devInfo, 
 			if v.valid != (f[3] == "ready") || v.valid && v.model.crc != uint32(val) {
 				return v, fmt.Errorf("status and RAM model disagree")
 			}
-			v.prefix = f[2] == "sara-dev8"
+			if f[2] == "sara-dev9" {
+				v.window = saraKV2048
+			}
+			v.prefix = f[2] == "sara-dev8" || v.window == saraKV2048
 			v.extra = f[2] == "sara-dev7" || v.prefix
 			v.quoted = f[2] == "sara-dev6" || v.extra
 			v.stream = f[2] == "sara-dev5" || v.quoted
@@ -596,6 +619,12 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 	var spans []devSpan
 	if fast && !k.full && (startOver || v.phase == "kernel") {
 		spans = k.spans(v.extra)
+		// Table 4 is one complete RoPE table. An image with a different
+		// window cannot copy it, even when the first 1024 rows match.
+		// Exclude it from both the estimate and the transfer plan.
+		spans = slices.DeleteFunc(spans, func(p devSpan) bool {
+			return p.id == 4 && p.n != uint32(v.window.tokens()*80*4)
+		})
 	}
 	if k.planOnly {
 		return k.preview(w, v, startOver, need, sd, spans, seeds)
@@ -694,7 +723,7 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 }
 
 func devCommand(args []string, w io.Writer) error {
-	const usage = "usage: pillm dev sim [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--ram] [--length N] [--] PROMPT | chat [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]"
+	const usage = "usage: pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT | chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]"
 	if len(args) > 0 && args[0] == "sim" {
 		return devSim(args[1:], os.Stdin, w)
 	}

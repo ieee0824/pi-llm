@@ -177,19 +177,26 @@ func aluMul(op, x, y uint32) uint32 {
 	}
 	panic(fmt.Sprintf("unsupported mul ALU op %d", op))
 }
-func (s *lane) execute(code []instruction) {
+
+// Count issued 64-bit words, including delay slots. Dual-issue words
+// count once. The second count isolates Q4 subtract and integer-to-float.
+func (s *lane) execute(code []instruction) (int, int) {
 	pc, branch, destination, stop := 0, -1, 0, -1
+	conversions := 0
 	for step := 0; step < 8000000; step++ {
 		if pc == stop {
 			if s.locked || s.queued != 0 || s.hasVPM {
 				panic("unfinished transaction")
 			}
-			return
+			return step, conversions
 		}
 		if pc == branch {
 			pc, branch = destination, -1
 		}
 		l, h := code[pc].lo, code[pc].hi
+		if (l>>24&31 == 13 && h>>25&7 >= 4 && (l>>12&63) == 8) || (l>>24&31 == 8 && h>>28 == 1) {
+			conversions++
+		}
 		pc++
 		sig := h >> 28
 		if sig == 15 {
@@ -269,12 +276,12 @@ func TestQPU4(t *testing.T) {
 		{"gemv4slot", 1}, {"gemv4fold", 1},
 	} {
 		t.Run(p.name, func(t *testing.T) {
-			testProgram(t, program(t, p.name), p.width)
+			testProgram(t, program(t, p.name), p.width, p.name)
 		})
 	}
 }
 
-func testProgram(t *testing.T, code []instruction, width uint32) {
+func testProgram(t *testing.T, code []instruction, width uint32, name string) {
 	type config struct{ rows, k, group, batch, split uint32 }
 	cases := []config{
 		{48, 32, 32, 1, 0}, {48, 384, 512, 3, 16}, {48, 1280, 768, 3, 32},
@@ -337,7 +344,24 @@ func testProgram(t *testing.T, code []instruction, width uint32) {
 			}
 			for id := range uint32(16) {
 				s := lane{uniform: uniform, id: id, memory: mem, output: out}
-				s.execute(code)
+				steps, conversions := s.execute(code)
+				// Independent of the nested branch analysis in the Y timing
+				// study. Use the actual lane trace, including partial groups.
+				var expected uint32
+				switch name {
+				case "gemv4look":
+					expected = 27 + u[0]*(10+u[7]*(18+23*stride+126*(k/32)))
+					if conversions != int(2*u[0]*u[7]*k) {
+						t.Fatalf("Q4 conversion instructions = %d, expected %d", conversions, 2*u[0]*u[7]*k)
+					}
+				case "gemv4lookpair":
+					expected = 28 + u[0]*(10+u[7]*(25+34*stride+158*(k/32)))
+				case "gemv4quad":
+					expected = 28 + u[0]*(10+u[7]*(44+56*stride+222*(k/32)))
+				}
+				if expected != 0 && steps != int(expected) {
+					t.Fatalf("issued %d, expected %d", steps, expected)
+				}
 				// Matching outputs alone can miss accidental read-ahead
 				// across a group, the low/high split, or the final bundle.
 				var j int

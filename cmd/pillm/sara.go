@@ -29,12 +29,42 @@ func saraBanner(line string) bool {
 	return line == "pi-llm / sarashina2.2 290MB" || line == "pi-llm / sarashina2.2 SFM2"
 }
 
+// A zero-value window keeps the original wire limits. Only dev9 advertises
+// the wider tokenizer buffers and K8V7 attention cache.
+type saraWindow uint8
+
+const (
+	saraBase saraWindow = iota
+	saraKV2048
+)
+
+func (s saraWindow) tokens() int {
+	if s == saraKV2048 {
+		return 2048
+	}
+	return 1024
+}
+
+func (s saraWindow) inputBytes() int {
+	if s == saraKV2048 {
+		return 16384
+	}
+	return 4096
+}
+
+// At least one piece and three control tokens are consumed by the prompt.
+func (s saraWindow) maxOutput() int { return s.tokens() - 4 }
+
 func saraFrame(prompt string, limit int) (string, error) {
+	return saraBase.frame(prompt, limit)
+}
+
+func (s saraWindow) frame(prompt string, limit int) (string, error) {
 	if limit == 0 {
 		limit = 6
 	}
-	if limit < 1 || limit > 1020 || len(prompt) == 0 || len(prompt) > 4096 || !utf8.ValidString(prompt) || strings.ContainsAny(prompt, "\r\n▁") {
-		return "", fmt.Errorf("Sarashina accepts one UTF-8 line up to 4096 bytes and 1..1020 output tokens")
+	if limit < 1 || limit > s.maxOutput() || len(prompt) == 0 || len(prompt) > s.inputBytes() || !utf8.ValidString(prompt) || strings.ContainsAny(prompt, "\r\n▁") {
+		return "", fmt.Errorf("Sarashina accepts one UTF-8 line up to %d bytes and 1..%d output tokens", s.inputBytes(), s.maxOutput())
 	}
 	return fmt.Sprintf(":%d %s\n", limit, prompt), nil
 }
@@ -154,8 +184,12 @@ func (r *saraResult) stats(line string, limit int) error {
 }
 
 func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult, error) {
+	return d.saraGenerateWindow(frame, w, trace, saraBase)
+}
+
+func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, window saraWindow) (saraResult, error) {
 	var r saraResult
-	length, _, ok := strings.Cut(frame, " ")
+	length, prompt, ok := strings.Cut(frame, " ")
 	length = strings.TrimPrefix(length, ":")
 	length, stream := strings.CutPrefix(length, "~")
 	length, reuse := strings.CutPrefix(length, "@")
@@ -179,7 +213,7 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 		mode, length = length[:1], length[1:]
 	}
 	limit, e := strconv.Atoi(length)
-	if !ok || e != nil || limit < 1 || limit > 1020 {
+	if !ok || e != nil || limit < 1 || limit > window.maxOutput() || len(strings.TrimSuffix(prompt, "\n")) > window.inputBytes() {
 		return r, fmt.Errorf("invalid request")
 	}
 	start := time.Now()
@@ -191,7 +225,9 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 	var header, gotText, gotStats bool
 	var dataErr string
 	layers, pos := 0, 0
-	for i := 0; i < 12000; i++ {
+	// At most four layer records, PROFILE, TOKEN and PIECE per position,
+	// plus the fixed framing and status records.
+	for i := 0; i < 7*window.tokens()+16; i++ {
 		line, e := saraReadLine(d.reader)
 		if e != nil {
 			return r, e
@@ -216,7 +252,7 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 		case "ERROR":
 			dataErr = strings.TrimSpace(dataErr + " " + line)
 		case "INPUT":
-			if len(r.inputs) != 0 || len(fields) < 5 || len(fields) > 1025 {
+			if len(r.inputs) != 0 || len(fields) < 5 || len(fields) > window.tokens()+1 {
 				return r, fmt.Errorf("bad input")
 			}
 			for _, s := range fields[1:] {
@@ -227,7 +263,7 @@ func (d *device) saraGenerate(frame string, w io.Writer, trace bool) (saraResult
 				r.inputs = append(r.inputs, id)
 			}
 			n := len(r.inputs)
-			if r.inputs[0] != 9 || r.inputs[n-2] != 2 || r.inputs[n-1] != 8 || n+limit > 1024 {
+			if r.inputs[0] != 9 || r.inputs[n-2] != 2 || r.inputs[n-1] != 8 || n+limit > window.tokens() {
 				return r, fmt.Errorf("invalid chat framing")
 			}
 			if !trace {

@@ -90,10 +90,6 @@ func zeroTokenizer(dir string, idx *bytes.Buffer, v textModel) {
 	fmt.Fprintf(idx, "const MAX_PIECE:usize=%d;\nconst UNK:f32=f32::from_bits(%d);\n", v.longest, math.Float32bits(v.unk))
 }
 
-func zeroRope(dir string, w *weights) {
-	zeroRopeTable(dir, w, zeroContext)
-}
-
 func zeroRopeTable(dir string, w *weights, positions int) {
 	var raw []byte
 	for pos := range positions {
@@ -228,14 +224,17 @@ func zeroIndex(idx *bytes.Buffer, a *archive, dev bool) {
 func zeroPack(args []string) {
 	require(len(args) == 1, "zero-pack address")
 	zeroHash(zeroModel, zeroSHA)
-	packZeroImage(zeroDir, args[0], zeroModel, zeroSHA)
+	packZeroImage(zeroDir, args[0], zeroModel, zeroSHA, zeroContext)
 }
 
 // Rebuild the index for the exact incoming archive, keeping the published
 // 290 MB firmware and its fixed SHA-256 check in a separate directory.
 func devPack(args []string) {
-	require(len(args) == 1, "dev-pack MODEL.SFM")
-	const dir = "build/sarashina/dev"
+	dir, positions := "build/sarashina/dev", zeroContext
+	if len(args) > 0 && args[0] == "--kv2048" {
+		dir, positions, args = dir+"-kv2048", 2048, args[1:]
+	}
+	require(len(args) == 1, "dev-pack [--kv2048] MODEL.SFM")
 	exe, err := os.Executable()
 	check(err)
 	packer, err := zeroDigest(exe)
@@ -249,7 +248,7 @@ func devPack(args []string) {
 			return
 		}
 	}
-	packZeroImage(dir, "0x05000000", args[0], "")
+	packZeroImage(dir, "0x05000000", args[0], "", positions)
 	manifest, err := devManifest(dir, packer, input)
 	check(err)
 	zeroAsset(dir+"/assets", "dev.sha256", manifest)
@@ -278,7 +277,7 @@ func devManifest(dir, packer, input string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-func packZeroImage(output, address, model, expected string) {
+func packZeroImage(output, address, model, expected string, positions int) {
 	addr, err := strconv.ParseUint(address, 0, 32)
 	check(err)
 	checkZeroInputs()
@@ -306,9 +305,9 @@ func packZeroImage(output, address, model, expected string) {
 	zeroHash(f.Name(), actual)
 	var idx bytes.Buffer
 	fmt.Fprintf(&idx, "const MODEL_LEN:usize=%d;\nconst MODEL_CRC:u32=%d;\n", n, h.Sum32())
-	fmt.Fprintf(&idx, "const CTX:usize=%d;\nconst BATCH:usize=%d;\n", zeroContext, zeroBatch)
+	fmt.Fprintf(&idx, "const CTX:usize=%d;\nconst BATCH:usize=%d;\n", positions, zeroBatch)
 	zeroTokenizer(dir, &idx, newTextModel())
-	zeroRope(dir, a.w)
+	zeroRopeTable(dir, a.w, positions)
 	zeroIndex(&idx, a, expected == "")
 	zeroHash(model, actual)
 	check(os.Rename(f.Name(), dst))

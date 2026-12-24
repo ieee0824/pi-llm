@@ -22,9 +22,12 @@ pillm usb --sara-bench
 pillm usb --sara-check | --sara-audit | --sara-compare
 pillm usb --sara-mode MODE [--length COUNT] PROMPT  (see pillm dev status)
 pillm dev [--port DEVICE] status
-pillm dev [--port DEVICE] ask [--ram] [--length N] [--] PROMPT  (check GPU and select the supported mode)
-pillm dev [--port DEVICE] chat [--keep-open] [--ram [--delta]] [--reuse] [--length N]  (/length N, /quit, plus /status, /plan and /reload with --ram)
-pillm dev sim [--prepack] [--length N] [--reuse | [--] PROMPT]  (local QEMU, CPU only, no USB or SD)
+pillm dev [--port DEVICE] ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT  (check GPU and select the supported mode)
+pillm dev [--port DEVICE] chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N]  (/length N, /quit, plus /status, /plan and /reload with --ram)
+pillm dev sim [--kv2048 | --kv-fast] [--prepack] [--length N] [--reuse | [--] PROMPT]  (local QEMU, CPU only, no USB or SD)
+  --kv2048 selects the K8V7 build (make sarashina-dev-kv2048). With --ram, use the original SD model and send only firmware.
+  --kv-fast selects optimized K8V7 attention for 2048 tokens (make sarashina-dev-kv-fast).
+  sim uses scalar VFP. On the Pi add --ram for ARM1176 short vectors.
 pillm dev [--port DEVICE] stride [PAD]  (stride-probe only)
 pillm dev [--port DEVICE] rans audit|0|1|2|3  (rans-probe only)
 pillm dev [--port DEVICE] plan [--fresh | --if-changed] [--full | --delta | --sd-model] [KERNEL.IMG [MODEL.SFM]]  (read-only estimate)

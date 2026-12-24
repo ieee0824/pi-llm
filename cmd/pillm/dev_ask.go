@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -75,7 +76,11 @@ func (c devCapabilities) print(w io.Writer) {
 }
 
 func devAskOptions(args []string) (string, bool, error) {
-	const usage = "usage: pillm dev ask [--ram] [--length 1..1020] [--] PROMPT"
+	return saraBase.askOptions(args)
+}
+
+func (s saraWindow) askOptions(args []string) (string, bool, error) {
+	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast] [--ram] [--length N] [--] PROMPT"
 	limit := 6
 	var ram, haveLength bool
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
@@ -88,8 +93,8 @@ func devAskOptions(args []string) (string, bool, error) {
 			ram = true
 		case args[0] == "--length" && len(args) >= 2 && !haveLength:
 			n, err := strconv.Atoi(args[1])
-			if err != nil || n < 1 || n > 1020 {
-				return "", false, fmt.Errorf("--length requires 1..1020 tokens")
+			if err != nil || n < 1 || n > s.maxOutput() {
+				return "", false, fmt.Errorf("--length requires 1..%d tokens", s.maxOutput())
 			}
 			limit, haveLength, args = n, true, args[1:]
 		default:
@@ -100,7 +105,7 @@ func devAskOptions(args []string) (string, bool, error) {
 	if len(args) != 1 {
 		return "", false, fmt.Errorf("%s", usage)
 	}
-	frame, err := saraFrame(args[0], limit)
+	frame, err := s.frame(args[0], limit)
 	return frame, ram && err == nil, err
 }
 
@@ -109,12 +114,28 @@ func (d *device) devAsk(w io.Writer, frame string) error {
 }
 
 func (d *device) devAskSession(w io.Writer, frame, session string) error {
+	return d.devAskWindow(w, frame, session, saraBase)
+}
+
+var errKVNotRunning = errors.New("2,048トークン版が起動していません")
+
+func (s saraWindow) checkDevice(v devInfo) error {
+	if s == saraKV2048 && v.window != saraKV2048 {
+		return fmt.Errorf("%w。make sarashina-dev-kv2048 の後に dev chat --kv2048 --ram を使ってください", errKVNotRunning)
+	}
+	return nil
+}
+
+func (d *device) devAskWindow(w io.Writer, frame, session string, window saraWindow) error {
 	v, err := d.devWait(w)
 	if err != nil {
 		return err
 	}
 	if !v.valid || v.phase != "idle" {
 		return fmt.Errorf("no idle model, run pillm dev status or resume the update")
+	}
+	if err := window.checkDevice(v); err != nil {
+		return err
 	}
 	if session != "" && !v.prefix {
 		return fmt.Errorf("再利用には対応版が必要です。make sarashina-dev の後に dev chat --ram --reuse を使ってください")
@@ -145,7 +166,7 @@ func (d *device) devAskSession(w io.Writer, frame, session string) error {
 	if session != "" {
 		prefix += "@" + session
 	}
-	result, err := d.saraGenerate(prefix+c.mode+frame[1:], w, false)
+	result, err := d.saraGenerateWindow(prefix+c.mode+frame[1:], w, false, v.window)
 	if err != nil {
 		return err
 	}

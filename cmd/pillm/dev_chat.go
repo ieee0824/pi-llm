@@ -12,7 +12,21 @@ import (
 	"time"
 )
 
-const chatUsage = "usage: pillm dev chat [--keep-open] [--ram [--delta]] [--reuse] [--length 1..1020]"
+const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
+
+// The optimized image uses the same tokenizer and lengths as K8V7.
+// The flag identifies a local build, not a new device protocol.
+func devWindow(args []string) ([]string, saraWindow, bool, error) {
+	rest, fast, err := takeDevFlag(args, "--kv-fast")
+	if err != nil {
+		return nil, saraBase, false, err
+	}
+	rest, long, err := takeDevFlag(rest, "--kv2048")
+	if long || fast {
+		return rest, saraKV2048, fast, err
+	}
+	return rest, saraBase, false, err
+}
 
 // A random session tag keeps one chat's opt-in cache separate from
 // other clients of the same serial port. It is not authentication.
@@ -26,12 +40,17 @@ func chatSession() string {
 }
 
 type devChatOptions struct {
-	limit                       int
-	ram, reuse, delta, keepOpen bool
+	window                            saraWindow
+	limit                             int
+	ram, reuse, delta, keepOpen, fast bool
 }
 
 func chatOptions(args []string) (devChatOptions, error) {
-	var o devChatOptions
+	return saraBase.chatOptions(args)
+}
+
+func (s saraWindow) chatOptions(args []string) (devChatOptions, error) {
+	o := devChatOptions{window: s}
 	var length []string
 	for len(args) > 0 {
 		switch {
@@ -54,7 +73,10 @@ func chatOptions(args []string) (devChatOptions, error) {
 	if o.delta && !o.ram {
 		return devChatOptions{}, fmt.Errorf("--delta requires --ram")
 	}
-	n, err := chatLength(length)
+	if o.delta && s == saraKV2048 {
+		return devChatOptions{}, fmt.Errorf("K8V7 uses the original SD model and cannot be combined with --delta")
+	}
+	n, err := s.chatLength(length)
 	if err != nil {
 		return devChatOptions{}, err
 	}
@@ -69,6 +91,13 @@ func (o devChatOptions) updateArgs(action string) []string {
 		return []string{"status"}
 	}
 	args := []string{action, "--if-changed"}
+	if o.window == saraKV2048 {
+		path := devKVKernelPath
+		if o.fast {
+			path = devKVFastPiKernelPath
+		}
+		return append(args, "--sd-model", path)
+	}
 	if o.delta {
 		args = append(args, "--delta")
 	}
@@ -76,31 +105,44 @@ func (o devChatOptions) updateArgs(action string) []string {
 }
 
 func chatLength(args []string) (int, error) {
+	return saraBase.chatLength(args)
+}
+
+func (s saraWindow) chatLength(args []string) (int, error) {
 	if len(args) == 0 {
 		return 24, nil
 	}
 	if len(args) == 2 && args[0] == "--length" {
 		n, e := strconv.Atoi(args[1])
-		if e == nil && n >= 1 && n <= 1020 {
+		if e == nil && n >= 1 && n <= s.maxOutput() {
 			return n, nil
 		}
 	}
-	return 0, fmt.Errorf("%s", chatUsage)
+	return 0, fmt.Errorf("%s\n--length requires 1..%d tokens", chatUsage, s.maxOutput())
 }
 
 // Validate the complete command before opening the port (even for --ram).
 func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
-	var opts devChatOptions
+	params, window, fast, err := devWindow(args[1:])
+	if err != nil {
+		return err
+	}
+	opts := devChatOptions{window: window}
 	var frame string
-	var err error
 	if args[0] == "ask" {
-		frame, opts.ram, err = devAskOptions(args[1:])
+		frame, opts.ram, err = window.askOptions(params)
 	} else {
-		opts, err = chatOptions(args[1:])
+		opts, err = window.chatOptions(params)
 	}
 	if err != nil {
 		return err
 	}
+	// The wire reports the window but cannot distinguish the two
+	// K8V7 implementations. Check/activate the selected image by CRC.
+	if fast && !opts.ram {
+		return fmt.Errorf("Piで高速化版を指定するには --kv-fast --ram を使用してください。起動済みのK8V7版には --kv2048 で接続できます")
+	}
+	opts.fast = fast
 	var initial func(*device) error
 	if opts.ram {
 		initial, err = prepareDevUpdate(opts.updateArgs("run"), w)
@@ -110,14 +152,14 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 	}
 	// Keep buffered input and /length across connections, but never carry
 	// a device reader or a prefix-cache session across a disconnect.
-	chat := chatInput{limit: opts.limit}
+	chat := chatInput{limit: opts.limit, window: window}
 	run := func(access devAccess) error {
 		var session string
 		if opts.reuse {
 			session = chatSession()
 		}
 		ask := func(frame string) error {
-			err := access(func(d *device) error { return d.devAskSession(w, frame, session) })
+			err := access(func(d *device) error { return d.devAskWindow(w, frame, session, window) })
 			if opts.keepOpen && chatLinkLost(err) {
 				return chatInterrupted{err}
 			}
@@ -210,6 +252,7 @@ func devChatLoop(r io.Reader, w io.Writer, limit int, ask func(string) error, up
 type chatInput struct {
 	scanner *bufio.Scanner
 	limit   int
+	window  saraWindow
 }
 
 func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, update func(string) error) error {
@@ -217,6 +260,9 @@ func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, updat
 		c.scanner = bufio.NewScanner(r)
 		c.scanner.Buffer(make([]byte, 4096), 1<<20)
 		fmt.Fprintln(w, "1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。")
+		if c.window == saraKV2048 {
+			fmt.Fprintln(w, "K8V7版を使用します。制御用3トークンを含む入力と生成上限の合計は2,048トークンまでです。")
+		}
 		fmt.Fprintf(w, "生成は最大%dトークン。/length 48 で長さを変更、/quit で終了できます。\n", c.limit)
 		if update != nil {
 			fmt.Fprintln(w, "/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。")
@@ -261,23 +307,27 @@ func (c *chatInput) loop(r io.Reader, w io.Writer, ask func(string) error, updat
 			continue
 		}
 		if parts[0] == "/length" {
-			n, err := chatLength(append([]string{"--length"}, parts[1:]...))
+			n, err := c.window.chatLength(append([]string{"--length"}, parts[1:]...))
 			if err != nil {
-				fmt.Fprintln(w, "/length の後に1〜1020の整数を指定してください。")
+				fmt.Fprintf(w, "/length の後に1〜%dの整数を指定してください。\n", c.window.maxOutput())
 				continue
 			}
 			c.limit = n
 			fmt.Fprintf(w, "最大%dトークンに変更しました。\n", c.limit)
 			continue
 		}
-		frame, err := saraFrame(prompt, c.limit)
+		frame, err := c.window.frame(prompt, c.limit)
 		if err != nil {
-			fmt.Fprintln(w, "入力は4,096バイト以内のUTF-8で、記号「▁」を含めずに書いてください。")
+			fmt.Fprintf(w, "入力は%d,%03dバイト以内のUTF-8で、記号「▁」を含めずに書いてください。\n", c.window.inputBytes()/1000, c.window.inputBytes()%1000)
 			continue
 		}
 		if err = ask(frame); err != nil {
+			if update != nil && errors.Is(err, errKVNotRunning) {
+				fmt.Fprintf(w, "%v。質問は送信していません。/reload でRAM版に切り替えた後、再入力してください。\n", errKVNotRunning)
+				continue
+			}
 			if errors.Is(err, errSaraContext) {
-				fmt.Fprintln(w, "入力と生成上限の合計は1,024トークンまでです。質問を短くするか、/length で上限を下げてください。")
+				fmt.Fprintf(w, "入力と生成上限の合計は%d,%03dトークンまでです。質問を短くするか、/length で上限を下げてください。\n", c.window.tokens()/1000, c.window.tokens()%1000)
 				continue
 			}
 			return err

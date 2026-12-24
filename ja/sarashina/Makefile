@@ -121,7 +121,28 @@ endif
 endif
 ifeq ($(SARA_DEV),1)
 SU := build/sarashina/dev
+ifeq ($(SARA_KV2048),1)
+ifneq ($(SARA_SCALE_WORDS)$(SARA_PREFIX),11)
+$(error SARA_KV2048 requires Y with prefix-cache)
+endif
+SU := build/sarashina/dev-kv2048
+endif
 SU_ASSETS := $(SU)/assets
+ifeq ($(SARA_KV_PROBE),1)
+SU := build/sarashina/y-bottleneck
+endif
+ifeq ($(SARA_KV_FORMAT),1)
+SU := build/sarashina/y-bottleneck/format
+endif
+ifeq ($(SARA_KV_FAST),1)
+SU := build/sarashina/k8v7-fast/run
+endif
+ifeq ($(SARA_KV_VFP),1)
+SU := build/sarashina/k8v7-fast/pi
+endif
+ifeq ($(SARA_KV_FAST_BENCH),1)
+SU := build/sarashina/k8v7-fast/bench
+endif
 SU_HAL_FLAGS := -DSARA_QPU -DSARA_DEV
 SU_START_FLAGS := -DSARA_DEV
 SU_EXTRA := $(SU)/rans.o
@@ -372,6 +393,30 @@ SU_FEATURES := $(SU_FEATURES),verify-pld
 endif
 endif
 endif
+ifeq ($(SARA_KV2048),1)
+ifneq ($(SARA_QPU)$(SARA_DEV),11)
+$(error Use sarashina-dev-kv2048 for the USB K8V7 image)
+endif
+SU_FEATURES := $(SU_FEATURES),kv-k8v7
+ifneq ($(word 2,$(filter 1,$(SARA_KV_PROBE) $(SARA_KV_FORMAT) $(SARA_KV_FAST) $(SARA_KV_VFP) $(SARA_KV_FAST_BENCH))),)
+$(error Select one K8V7 kernel at a time)
+endif
+ifeq ($(SARA_KV_FAST),1)
+SU_FEATURES := $(SU_FEATURES),kv-fast
+endif
+ifeq ($(SARA_KV_VFP),1)
+SU_FEATURES := $(SU_FEATURES),kv-vfp
+endif
+ifeq ($(SARA_KV_FAST_BENCH),1)
+SU_FEATURES := $(SU_FEATURES),kv-fast-bench
+endif
+ifeq ($(SARA_KV_PROBE),1)
+SU_FEATURES := $(SU_FEATURES),kv-probe
+endif
+ifeq ($(SARA_KV_FORMAT),1)
+SU_FEATURES := $(SU_FEATURES),kv-format-probe
+endif
+endif
 .PHONY: test-sarashina-ep0
 test-sarashina-ep0:
 	SARA_EP0_TEST=1 LD_LLD="$(LD_LLD)" go test -buildvcs=false -count=1 -v ./cmd/pillm -run '^TestDevEP0QEMU$$'
@@ -413,6 +458,33 @@ test-sarashina-input:
 .PHONY: sarashina-dev sarashina-dev-chat sarashina-dev-sim sarashina-dev-plan sarashina-dev-run sarashina-dev-restore test-sarashina-dev
 sarashina-dev:
 	$(MAKE) SARA_QPU=1 SARA_DEV=1 sarashina-usb-kernel
+.PHONY: sarashina-dev-kv2048 test-sarashina-dev-kv2048 test-sarashina-dev-kv2048-board
+sarashina-dev-kv2048:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 sarashina-usb-kernel
+.PHONY: sarashina-dev-kv-probe
+sarashina-dev-kv-probe:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 SARA_KV_PROBE=1 sarashina-usb-kernel
+.PHONY: sarashina-dev-kv-format
+sarashina-dev-kv-format:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 SARA_KV_FORMAT=1 sarashina-usb-kernel
+.PHONY: sarashina-dev-kv-fast sarashina-dev-kv-fast-sim sarashina-dev-kv-fast-pi sarashina-dev-kv-fast-bench
+# Both images link the same tokenizer and 2048-row RoPE assets. Build in
+# sequence, even under -j, to keep asset generation single-writer.
+sarashina-dev-kv-fast:
+	$(MAKE) sarashina-dev-kv-fast-sim
+	$(MAKE) sarashina-dev-kv-fast-pi
+sarashina-dev-kv-fast-sim:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 SARA_KV_FAST=1 sarashina-usb-kernel
+sarashina-dev-kv-fast-pi:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 SARA_KV_VFP=1 sarashina-usb-kernel
+sarashina-dev-kv-fast-bench:
+	$(MAKE) SARA_QPU=1 SARA_DEV=1 SARA_KV2048=1 SARA_KV_FAST_BENCH=1 sarashina-usb-kernel
+# The emulator drives the same RAM image over PL011. It never opens USB.
+test-sarashina-dev-kv2048: sarashina-dev-kv2048
+	SARA_KV2048_SIM=1 go test -buildvcs=false -count=1 -v -timeout 8h5m ./cmd/pillm -run '^TestDevKV2048QEMU$$'
+# Require an already-running, GPU-verified K8V7 image. No implicit upload.
+test-sarashina-dev-kv2048-board:
+	SARA_KV2048_BOARD=1 go test -buildvcs=false -count=1 -v -timeout 90m ./cmd/pillm -run '^TestDevKV2048Board$$'
 # Only the simulator. This target never probes a connected Pi.
 sarashina-dev-sim: cli sarashina-dev
 	./build/pillm dev sim $(if $(filter 1,$(SARA_PREPACK) $(SU_DIRECT_VARIANTS)),--prepack) $(if $(filter 1,$(SARA_PREFIX)),--reuse) --length 6
@@ -441,7 +513,7 @@ test-sarashina-dev: sarashina-dev
 
 .PHONY: sarashina-dev-assets
 sarashina-dev-assets: $(SZ)/mix
-	$(SZ)/mix dev-pack "$(DEV_MODEL)"
+	$(SZ)/mix dev-pack $(if $(filter 1,$(SARA_KV2048)),--kv2048) "$(DEV_MODEL)"
 .PHONY: sarashina-qpu-sd test-sarashina-qpu-sd
 sarashina-qpu-sd:
 	$(MAKE) SARA_QPU=1 SARA_RECORD=1 sarashina-usb
