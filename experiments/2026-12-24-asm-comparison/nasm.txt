@@ -1,0 +1,71 @@
+NASM version 3.02 compiled on Jun 29 2026
+----- qwen-0.5b-q2.asm
+assembled
+
+qwen-0.5b-q2.asm.o:	file format elf32-i386
+
+Disassembly of section .text:
+
+00000000 <.text>:
+       0: b8 80 00 00 00               	mov	eax, 0x80
+       5: bb 01 00 00 00               	mov	ebx, 0x1
+       a: b9 01 00 00 00               	mov	ecx, 0x1
+       f: ba 01 00 00 00               	mov	edx, 0x1
+      14: cd 80                        	int	0x80
+----- qwen-1.5b-q1.asm
+assembled
+
+qwen-1.5b-q1.asm.o:	file format elf32-i386
+
+Disassembly of section .text:
+
+00000000 <_start>:
+       0: b8 04 00 00 00               	mov	eax, 0x4
+       5: bb 01 00 00 00               	mov	ebx, 0x1
+       a: b9 00 00 00 00               	mov	ecx, 0x0
+			0000000b:  R_386_32	.data
+       f: ba 0d 00 00 00               	mov	edx, 0xd
+      14: cd 80                        	int	0x80
+      16: b8 01 00 00 00               	mov	eax, 0x1
+      1b: 31 db                        	xor	ebx, ebx
+      1d: cd 80                        	int	0x80
+
+qwen-1.5b-q1.asm.o:	file format elf32-i386
+Contents of section .data:
+ 0000 48656c6c 6f20576f 726c6421 0a        Hello World!.
+----- qwen-1.5b-q2.asm
+assembled
+
+qwen-1.5b-q2.asm.o:	file format elf32-i386
+
+Disassembly of section .text:
+
+00000000 <_start>:
+       0: b8 04 00 00 00               	mov	eax, 0x4
+       5: bb 01 00 00 00               	mov	ebx, 0x1
+       a: b9 00 00 00 00               	mov	ecx, 0x0
+			0000000b:  R_386_32	.data
+       f: ba 0d 00 00 00               	mov	edx, 0xd
+      14: cd 80                        	int	0x80
+      16: b8 01 00 00 00               	mov	eax, 0x1
+      1b: 31 db                        	xor	ebx, ebx
+      1d: cd 80                        	int	0x80
+
+qwen-1.5b-q2.asm.o:	file format elf32-i386
+Contents of section .data:
+ 0000 48656c6c 6f20576f 726c6421 0a        Hello World!.
+----- sarashina-0.5b-q2.asm
+sarashina-0.5b-q2.asm:6: error: comma, colon, decorator or end of line expected after operand
+sarashina-0.5b-q2.asm:7: error: instruction expected, found `sys_write #'
+sarashina-0.5b-q2.asm:13: error: comma, colon, decorator or end of line expected after operand
+sarashina-0.5b-q2.asm:14: error: comma, colon, decorator or end of line expected after operand
+sarashina-0.5b-q2.asm:17: error: comma, colon, decorator or end of line expected after operand
+sarashina-0.5b-q2.asm:18: error: comma, colon, decorator or end of line expected after operand
+sarashina-0.5b-q2.asm:21: error: comma, colon, decorator or end of line expected after operand
+assembly failed
+----- sarashina-1b-q2.asm
+sarashina-1b-q2.asm:24: error: invalid combination of opcode and operands
+assembly failed
+text matches
+data matches
+reltext matches
