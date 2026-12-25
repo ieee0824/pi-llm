@@ -1,0 +1,32 @@
+teacher_batches=12 nonzero_ids=11850
+gate=38098673f8c3ee4a20fafd1b0ba91a64f1e1c2c6dc5c9d646520a0b09b7439e4
+guard=1f92007da9f21157bad0ede0fce4e38d33bbcef1164c20a67f66cce62163a074 threshold=-1.1753976
+basis=8520bc7770b5460a9a5c0a854a5fd7dedbee299f0a21cdae08aa01d05aeff640 rows=149760 width=128 lane=192 depth=2
+group=pair q=2 prefixes=122 search=23 raw_outside_1=1 raw_outside_2=7 ref_rounding=0
+ group=pair mode=guard_then_full top1_excluded=0 runner_excluded=5 either=5 questions_top1=0 questions_either=2
+ group=pair mode=guard_then_search top1_excluded=0 runner_excluded=5 either=5 questions_top1=0 questions_either=2
+ group=pair mode=unconditional_search top1_excluded=0 runner_excluded=1 either=1 questions_top1=0 questions_either=1
+group=prior q=3 prefixes=141 search=81 raw_outside_1=7 raw_outside_2=16 ref_rounding=0
+ group=prior mode=guard_then_full top1_excluded=0 runner_excluded=6 either=6 questions_top1=0 questions_either=2
+ group=prior mode=guard_then_search top1_excluded=0 runner_excluded=7 either=7 questions_top1=0 questions_either=2
+ group=prior mode=unconditional_search top1_excluded=0 runner_excluded=1 either=1 questions_top1=0 questions_either=1
+group=long512 q=1 prefixes=511 search=210 raw_outside_1=27 raw_outside_2=62 ref_rounding=0
+ group=long512 mode=guard_then_full top1_excluded=0 runner_excluded=35 either=35 questions_top1=0 questions_either=1
+ group=long512 mode=guard_then_search top1_excluded=0 runner_excluded=37 either=37 questions_top1=0 questions_either=1
+ group=long512 mode=unconditional_search top1_excluded=0 runner_excluded=14 either=14 questions_top1=0 questions_either=1
+group=valid q=64 prefixes=6234 search=2472 raw_outside_1=76 raw_outside_2=245 ref_rounding=0
+ group=valid mode=guard_then_full top1_excluded=0 runner_excluded=102 either=102 questions_top1=0 questions_either=42
+ group=valid mode=guard_then_search top1_excluded=2 runner_excluded=114 either=116 questions_top1=1 questions_either=42
+ group=valid mode=unconditional_search top1_excluded=2 runner_excluded=33 either=35 questions_top1=1 questions_either=18
+group=broad6 q=64 prefixes=7247 search=4013 raw_outside_1=309 raw_outside_2=782 ref_rounding=0
+ group=broad6 mode=guard_then_full top1_excluded=0 runner_excluded=314 either=314 questions_top1=0 questions_either=59
+ group=broad6 mode=guard_then_search top1_excluded=3 runner_excluded=338 either=341 questions_top1=3 questions_either=61
+ group=broad6 mode=unconditional_search top1_excluded=3 runner_excluded=73 either=76 questions_top1=3 questions_either=29
+group=source q=24 prefixes=3048 search=2212 raw_outside_1=170 raw_outside_2=282 ref_rounding=0
+ group=source mode=guard_then_full top1_excluded=0 runner_excluded=44 either=44 questions_top1=0 questions_either=17
+ group=source mode=guard_then_search top1_excluded=20 runner_excluded=68 either=86 questions_top1=12 questions_either=23
+ group=source mode=unconditional_search top1_excluded=20 runner_excluded=30 either=48 questions_top1=12 questions_either=19
+group=extended67 q=128 prefixes=24206 search=11162 raw_outside_1=438 raw_outside_2=1440 ref_rounding=0
+ group=extended67 mode=guard_then_full top1_excluded=0 runner_excluded=540 either=540 questions_top1=0 questions_either=122
+ group=extended67 mode=guard_then_search top1_excluded=12 runner_excluded=604 either=615 questions_top1=8 questions_either=124
+ group=extended67 mode=unconditional_search top1_excluded=12 runner_excluded=174 either=185 questions_top1=8 questions_either=74

@@ -1,0 +1,30 @@
+experiments/2026-12-25-qwen-5tps/final.log, unique=3
+  width=2 min=1 accepted=13/40 plain=88 calls=128 tokens=141 optimistic=1.102x
+  width=2 min=2 accepted=7/14 plain=120 calls=134 tokens=141 optimistic=1.052x
+  width=2 min=3 accepted=6/7 plain=128 calls=135 tokens=141 optimistic=1.044x
+  width=4 min=1 accepted=16/109 plain=88 calls=125 tokens=141 optimistic=1.128x
+  width=4 min=2 accepted=10/33 plain=120 calls=131 tokens=141 optimistic=1.076x
+  width=4 min=3 accepted=9/12 plain=128 calls=132 tokens=141 optimistic=1.068x
+  width=8 min=1 accepted=18/200 plain=88 calls=123 tokens=141 optimistic=1.146x
+  width=8 min=2 accepted=12/57 plain=120 calls=129 tokens=141 optimistic=1.093x
+  width=8 min=3 accepted=11/14 plain=128 calls=130 tokens=141 optimistic=1.085x
+experiments/2026-12-25-qwen-5tps/final-pair.log, unique=2
+  width=2 min=1 accepted=6/41 plain=75 calls=116 tokens=122 optimistic=1.052x
+  width=2 min=2 accepted=0/7 plain=115 calls=122 tokens=122 optimistic=1.000x
+  width=2 min=3 accepted=0/0 plain=122 calls=122 tokens=122 optimistic=1.000x
+  width=4 min=1 accepted=6/119 plain=75 calls=116 tokens=122 optimistic=1.052x
+  width=4 min=2 accepted=0/21 plain=115 calls=122 tokens=122 optimistic=1.000x
+  width=4 min=3 accepted=0/0 plain=122 calls=122 tokens=122 optimistic=1.000x
+  width=8 min=1 accepted=6/237 plain=75 calls=116 tokens=122 optimistic=1.052x
+  width=8 min=2 accepted=0/42 plain=115 calls=122 tokens=122 optimistic=1.000x
+  width=8 min=3 accepted=0/0 plain=122 calls=122 tokens=122 optimistic=1.000x
+experiments/2026-12-25-qwen-5tps/final-512.log, unique=1
+  width=2 min=1 accepted=119/260 plain=132 calls=392 tokens=511 optimistic=1.304x
+  width=2 min=2 accepted=93/147 plain=271 calls=418 tokens=511 optimistic=1.222x
+  width=2 min=3 accepted=70/97 plain=344 calls=441 tokens=511 optimistic=1.159x
+  width=4 min=1 accepted=172/616 plain=132 calls=339 tokens=511 optimistic=1.507x
+  width=4 min=2 accepted=136/312 plain=271 calls=375 tokens=511 optimistic=1.363x
+  width=4 min=3 accepted=104/189 plain=344 calls=407 tokens=511 optimistic=1.256x
+  width=8 min=1 accepted=193/1212 plain=132 calls=318 tokens=511 optimistic=1.607x
+  width=8 min=2 accepted=153/600 plain=271 calls=358 tokens=511 optimistic=1.427x
+  width=8 min=3 accepted=117/348 plain=344 calls=394 tokens=511 optimistic=1.297x

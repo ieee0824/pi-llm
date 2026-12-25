@@ -1,0 +1,72 @@
+=== RUN   TestQwenCycleBudget
+=== RUN   TestQwenCycleBudget/gemv4qwen
+    cost_test.go:67: m=768 k=896 busiest=4 workers=12 steps=9853
+    cost_test.go:67: m=896 k=896 busiest=4 workers=4 steps=9853
+    cost_test.go:67: m=896 k=896 busiest=5 workers=8 steps=12322
+    cost_test.go:67: m=2432 k=896 busiest=12 workers=4 steps=29497
+    cost_test.go:67: m=2432 k=896 busiest=13 workers=8 steps=31966
+    cost_test.go:67: m=896 k=4864 busiest=4 workers=4 steps=53005
+    cost_test.go:67: m=896 k=4864 busiest=5 workers=8 steps=66262
+    cost_test.go:67: m=3840 k=896 busiest=20 workers=12 steps=49141
+    cost_test.go:67: m=2176 k=896 busiest=11 workers=8 steps=27046
+    cost_test.go:67: m=2176 k=896 busiest=12 workers=4 steps=29497
+    cost_test.go:67: m=384 k=896 busiest=2 workers=12 steps=4951
+    cost_test.go:73: width=1 cycles=338380512 ideal_all_ms=93.995 ideal_critical_ms=96.747 body_ms=70.801 head_ms=25.947 critical_per_position_ms=96.747
+=== RUN   TestQwenCycleBudget/gemv4qwenhi
+    cost_test.go:67: m=768 k=896 busiest=4 workers=12 steps=9407
+    cost_test.go:67: m=896 k=896 busiest=4 workers=4 steps=9407
+    cost_test.go:67: m=896 k=896 busiest=5 workers=8 steps=11764
+    cost_test.go:67: m=2432 k=896 busiest=12 workers=4 steps=28155
+    cost_test.go:67: m=2432 k=896 busiest=13 workers=8 steps=30512
+    cost_test.go:67: m=896 k=4864 busiest=4 workers=4 steps=50575
+    cost_test.go:67: m=896 k=4864 busiest=5 workers=8 steps=63224
+    cost_test.go:67: m=3840 k=896 busiest=20 workers=12 steps=46903
+    cost_test.go:67: m=2176 k=896 busiest=11 workers=8 steps=25816
+    cost_test.go:67: m=2176 k=896 busiest=12 workers=4 steps=28155
+    cost_test.go:67: m=384 k=896 busiest=2 workers=12 steps=4729
+    cost_test.go:73: width=1 cycles=322966496 ideal_all_ms=89.713 ideal_critical_ms=92.340 body_ms=67.575 head_ms=24.765 critical_per_position_ms=92.340
+=== RUN   TestQwenCycleBudget/gemv4qwensum
+    cost_test.go:67: m=768 k=896 busiest=4 workers=12 steps=6048
+    cost_test.go:67: m=896 k=896 busiest=4 workers=4 steps=6048
+    cost_test.go:67: m=896 k=896 busiest=5 workers=8 steps=7565
+    cost_test.go:67: m=2432 k=896 busiest=12 workers=4 steps=18076
+    cost_test.go:67: m=2432 k=896 busiest=13 workers=8 steps=19593
+    cost_test.go:67: m=896 k=4864 busiest=4 workers=4 steps=32336
+    cost_test.go:67: m=896 k=4864 busiest=5 workers=8 steps=40425
+    cost_test.go:67: m=3840 k=896 busiest=20 workers=12 steps=30104
+    cost_test.go:67: m=2176 k=896 busiest=11 workers=8 steps=16577
+    cost_test.go:67: m=2176 k=896 busiest=12 workers=4 steps=18076
+    cost_test.go:67: m=384 k=896 busiest=2 workers=12 steps=3050
+    cost_test.go:73: width=1 cycles=207205472 ideal_all_ms=57.557 ideal_critical_ms=59.242 body_ms=43.347 head_ms=15.895 critical_per_position_ms=59.242
+=== RUN   TestQwenCycleBudget/gemv4qwenpair
+    cost_test.go:67: m=1152 k=896 busiest=6 workers=12 steps=22598
+    cost_test.go:67: m=896 k=896 busiest=4 workers=4 steps=15076
+    cost_test.go:67: m=896 k=896 busiest=5 workers=8 steps=18837
+    cost_test.go:67: m=2432 k=896 busiest=12 workers=4 steps=45164
+    cost_test.go:67: m=2432 k=896 busiest=13 workers=8 steps=48925
+    cost_test.go:67: m=896 k=4864 busiest=4 workers=4 steps=81044
+    cost_test.go:67: m=896 k=4864 busiest=5 workers=8 steps=101297
+    cost_test.go:67: m=3840 k=896 busiest=20 workers=12 steps=75252
+    cost_test.go:67: m=2176 k=896 busiest=11 workers=8 steps=41403
+    cost_test.go:67: m=2176 k=896 busiest=12 workers=4 steps=45164
+    cost_test.go:73: width=2 cycles=517794656 ideal_all_ms=143.832 ideal_critical_ms=148.031 body_ms=108.298 head_ms=39.733 critical_per_position_ms=74.016
+=== RUN   TestQwenCycleBudget/gemv4qwenquad
+    cost_test.go:67: m=1152 k=896 busiest=6 workers=12 steps=35798
+    cost_test.go:67: m=896 k=896 busiest=4 workers=4 steps=23876
+    cost_test.go:67: m=896 k=896 busiest=5 workers=8 steps=29837
+    cost_test.go:67: m=2432 k=896 busiest=12 workers=4 steps=71564
+    cost_test.go:67: m=2432 k=896 busiest=13 workers=8 steps=77525
+    cost_test.go:67: m=896 k=4864 busiest=4 workers=4 steps=128532
+    cost_test.go:67: m=896 k=4864 busiest=5 workers=8 steps=160657
+    cost_test.go:67: m=3840 k=896 busiest=20 workers=12 steps=119252
+    cost_test.go:67: m=2176 k=896 busiest=11 workers=8 steps=65603
+    cost_test.go:67: m=2176 k=896 busiest=12 workers=4 steps=71564
+    cost_test.go:73: width=4 cycles=820626528 ideal_all_ms=227.952 ideal_critical_ms=234.611 body_ms=171.645 head_ms=62.965 critical_per_position_ms=58.653
+--- PASS: TestQwenCycleBudget (0.06s)
+    --- PASS: TestQwenCycleBudget/gemv4qwen (0.01s)
+    --- PASS: TestQwenCycleBudget/gemv4qwenhi (0.01s)
+    --- PASS: TestQwenCycleBudget/gemv4qwensum (0.01s)
+    --- PASS: TestQwenCycleBudget/gemv4qwenpair (0.01s)
+    --- PASS: TestQwenCycleBudget/gemv4qwenquad (0.02s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	0.494s

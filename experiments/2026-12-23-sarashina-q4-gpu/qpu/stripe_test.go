@@ -3,6 +3,7 @@ package qpu
 import (
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -12,8 +13,10 @@ func TestQwenStriped(t *testing.T) {
 	for _, p := range []struct {
 		name  string
 		width uint32
-	}{{"gemv4qwen", 1}, {"gemv4qwenpair", 2}, {"gemv4qwenquad", 4}} {
+	}{{"gemv4qwen", 1}, {"gemv4qwenhi", 1}, {"gemv4qwenpair", 2}, {"gemv4qwenburstpair", 2}, {"gemv4qwenburstquad", 4}, {"gemv4qwentwo", 2}, {"gemv4qwenquad", 4}, {"gemv4qwenhalf", 1}, {"gemv4qwenhalfpair", 2}, {"gemv4qwenhalfquad", 4}} {
 		code := program(t, p.name)
+		half := strings.Contains(p.name, "half")
+		folded := p.name == "gemv4qwentwo"
 		for _, k := range []uint32{64, 896, 4864} {
 			cases := []uint32{128}
 			if p.width == 1 {
@@ -29,6 +32,9 @@ func TestQwenStriped(t *testing.T) {
 
 					groups := k / 32
 					n := p.width * 2
+					if folded {
+						n = 2
+					}
 					if p.width == 1 {
 						n = 1
 					}
@@ -45,7 +51,17 @@ func TestQwenStriped(t *testing.T) {
 						}
 						for a := range n {
 							for j := range k {
-								mem[X+4*((a/p.width)*k*p.width+j*p.width+a%p.width)] = math.Float32bits(x(a, j))
+								if folded {
+									v := x(a, j)
+									if j%8 >= 4 {
+										v /= 16
+									}
+									mem[X+4*((j+j/32)*2+a)] = math.Float32bits(v)
+									addr := X + 4*((j/32*33+32)*2+a)
+									mem[addr] = math.Float32bits(math.Float32frombits(mem[addr]) + 8*x(a, j))
+								} else {
+									mem[X+4*((a/p.width)*k*p.width+j*p.width+a%p.width)] = math.Float32bits(x(a, j))
+								}
 							}
 						}
 						for r := id; r < m; r += 64 {
@@ -54,12 +70,20 @@ func TestQwenStriped(t *testing.T) {
 								mem[pos] |= weight(r, j) << ((j%4)*8 + j%8/4*4)
 							}
 							for g := range groups {
-								mem[H+1280*(r/64*groups+g)+1024+4*(r%64)] = math.Float32bits(scale(r, g))
+								if half {
+									mem[H+1280*(r/64*groups+(g&^1))+1024+4*(r%64)] |= floatAsHalf(scale(r, g)) << (g % 2 * 16)
+								} else {
+									mem[H+1280*(r/64*groups+g)+1024+4*(r%64)] = math.Float32bits(scale(r, g))
+								}
 							}
 						}
 						s := lane{uniform: U, id: id % 16, memory: mem, output: out}
 						s.execute(code)
-						if len(s.requests) != int(m/64*groups*5*n/p.width) {
+						wantReads := m / 64 * groups * 5 * n / p.width
+						if half && p.width == 1 {
+							wantReads = wantReads * 9 / 10
+						}
+						if len(s.requests) != int(wantReads) {
 							t.Fatal("unexpected TMU reads")
 						}
 					}
@@ -77,7 +101,11 @@ func TestQwenStriped(t *testing.T) {
 								want += ((sums[0] + sums[1]) + (sums[2] + sums[3])) * scale(r, g)
 							}
 							got, ok := out[Y+4*(a*m+r)]
-							if !ok || math.Float32frombits(got) != want {
+							tol := 0.0
+							if folded {
+								tol = 0.0002 * (1 + math.Abs(float64(want)))
+							}
+							if !ok || !(math.Abs(float64(math.Float32frombits(got)-want)) <= tol) {
 								t.Fatalf("a=%d r=%d got=%g want=%g", a, r, math.Float32frombits(got), want)
 							}
 						}

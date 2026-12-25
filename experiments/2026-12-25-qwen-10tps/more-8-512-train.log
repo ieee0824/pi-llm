@@ -1,0 +1,25 @@
+train=176009 held=6234 dev=774 dims=1792,512,1024 weights=1441792 batch=512
+epoch=1 loss=1.88484 train=46.20% teacher-validation=3688/6234(59.16%) dev=271/774(35.01%)
+epoch=2 loss=0.85077 train=62.82% teacher-validation=3990/6234(64.00%) dev=303/774(39.15%)
+epoch=3 loss=0.59465 train=68.44% teacher-validation=4091/6234(65.62%) dev=321/774(41.47%)
+epoch=4 loss=0.44868 train=71.98% teacher-validation=4180/6234(67.05%) dev=312/774(40.31%)
+epoch=5 loss=0.34185 train=74.77% teacher-validation=4239/6234(68.00%) dev=337/774(43.54%)
+epoch=6 loss=0.26438 train=76.87% teacher-validation=4262/6234(68.37%) dev=334/774(43.15%)
+epoch=7 loss=0.20437 train=78.49% teacher-validation=4320/6234(69.30%) dev=331/774(42.76%)
+epoch=8 loss=0.15552 train=79.81% teacher-validation=4331/6234(69.47%) dev=335/774(43.28%)
+epoch=9 loss=0.11963 train=80.87% teacher-validation=4384/6234(70.32%) dev=337/774(43.54%)
+epoch=10 loss=0.09352 train=81.64% teacher-validation=4393/6234(70.47%) dev=334/774(43.15%)
+epoch=11 loss=0.07598 train=82.15% teacher-validation=4405/6234(70.66%) dev=337/774(43.54%)
+epoch=12 loss=0.06522 train=82.50% teacher-validation=4449/6234(71.37%) dev=336/774(43.41%)
+ teacher-validation=4449/6234(71.37%)
+  teacher-validation p>=0.00 tries=3032/6234 hit=2509 rate=82.75% projection_ms=140.221
+  teacher-validation p>=0.50 tries=2927/6234 hit=2484 rate=84.87% projection_ms=139.452
+  teacher-validation p>=0.75 tries=2677/6234 hit=2390 rate=89.28% projection_ms=138.259
+  teacher-validation p>=0.90 tries=2428/6234 hit=2252 rate=92.75% projection_ms=137.889
+  teacher-validation p>=0.98 tries=2061/6234 hit=1982 rate=96.17% projection_ms=138.572
+ dev=336/774(43.41%)
+  dev p>=0.00 tries=343/774 hit=213 rate=62.10% projection_ms=151.703
+  dev p>=0.50 tries=314/774 hit=208 rate=66.24% projection_ms=149.711
+  dev p>=0.75 tries=263/774 hit=191 rate=72.62% projection_ms=147.426
+  dev p>=0.90 tries=220/774 hit=178 rate=80.91% projection_ms=145.302
+  dev p>=0.98 tries=162/774 hit=145 rate=89.51% projection_ms=144.735

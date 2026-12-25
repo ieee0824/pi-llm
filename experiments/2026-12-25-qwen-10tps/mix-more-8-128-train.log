@@ -1,0 +1,25 @@
+train=176009 held=6234 dev=774 dims=1792,128,1024 weights=360448 batch=512
+epoch=1 loss=2.39902 train=37.88% teacher-validation=3293/6234(52.82%) dev=252/774(32.56%)
+epoch=2 loss=1.24076 train=55.05% teacher-validation=3660/6234(58.71%) dev=286/774(36.95%)
+epoch=3 loss=0.95510 train=60.70% teacher-validation=3813/6234(61.16%) dev=300/774(38.76%)
+epoch=4 loss=0.78997 train=64.22% teacher-validation=3890/6234(62.40%) dev=287/774(37.08%)
+epoch=5 loss=0.67225 train=66.84% teacher-validation=3984/6234(63.91%) dev=289/774(37.34%)
+epoch=6 loss=0.58059 train=68.95% teacher-validation=4022/6234(64.52%) dev=305/774(39.41%)
+epoch=7 loss=0.50687 train=70.89% teacher-validation=4064/6234(65.19%) dev=307/774(39.66%)
+epoch=8 loss=0.44893 train=72.41% teacher-validation=4137/6234(66.36%) dev=323/774(41.73%)
+epoch=9 loss=0.39880 train=73.85% teacher-validation=4125/6234(66.17%) dev=311/774(40.18%)
+epoch=10 loss=0.36210 train=74.99% teacher-validation=4171/6234(66.91%) dev=322/774(41.60%)
+epoch=11 loss=0.33437 train=75.85% teacher-validation=4136/6234(66.35%) dev=313/774(40.44%)
+epoch=12 loss=0.31523 train=76.45% teacher-validation=4163/6234(66.78%) dev=311/774(40.18%)
+ teacher-validation=4163/6234(66.78%)
+  teacher-validation p>=0.00 tries=3120/6234 hit=2393 rate=76.70% projection_ms=143.391
+  teacher-validation p>=0.50 tries=2818/6234 hit=2324 rate=82.47% projection_ms=141.127
+  teacher-validation p>=0.75 tries=2325/6234 hit=2104 rate=90.49% projection_ms=139.413
+  teacher-validation p>=0.90 tries=1930/6234 hit=1833 rate=94.97% projection_ms=139.786
+  teacher-validation p>=0.98 tries=1405/6234 hit=1372 rate=97.65% projection_ms=142.143
+ dev=311/774(40.18%)
+  dev p>=0.00 tries=363/774 hit=196 rate=53.99% projection_ms=156.115
+  dev p>=0.50 tries=307/774 hit=189 rate=61.56% projection_ms=151.873
+  dev p>=0.75 tries=211/774 hit=157 rate=74.41% projection_ms=147.574
+  dev p>=0.90 tries=160/774 hit=129 rate=80.62% projection_ms=146.924
+  dev p>=0.98 tries=97/774 hit=83 rate=85.57% projection_ms=147.817

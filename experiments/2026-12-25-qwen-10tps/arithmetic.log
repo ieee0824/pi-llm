@@ -1,0 +1,23 @@
+=== RUN   TestQwenSingleProjections
+=== RUN   TestQwenSingleProjections/hi
+=== RUN   TestQwenSingleProjections/sum
+=== RUN   TestQwenSingleProjections/64
+    center_test.go:146: k=64 random_rows=253 hi_bitmatch=253 centered_changed=215 worst_rel=5.8791265e-08
+=== RUN   TestQwenSingleProjections/896
+    center_test.go:146: k=896 random_rows=253 hi_bitmatch=253 centered_changed=222 worst_rel=2.0144155e-07
+=== RUN   TestQwenSingleProjections/4864
+    center_test.go:146: k=4864 random_rows=253 hi_bitmatch=253 centered_changed=218 worst_rel=6.7826545e-07
+--- PASS: TestQwenSingleProjections (0.37s)
+    --- PASS: TestQwenSingleProjections/hi (0.04s)
+    --- PASS: TestQwenSingleProjections/sum (0.04s)
+    --- PASS: TestQwenSingleProjections/64 (0.00s)
+    --- PASS: TestQwenSingleProjections/896 (0.04s)
+    --- PASS: TestQwenSingleProjections/4864 (0.24s)
+=== RUN   TestQwenProbeModel
+    center_test.go:227: m=1152 k=896 rows=96 hi_bitmatch=96 centered_changed=81 ref_worst=2.34606648e-07 centered_worst=6.53208918e-07
+    center_test.go:227: m=896 k=4864 rows=80 hi_bitmatch=80 centered_changed=67 ref_worst=5.399472e-07 centered_worst=3.13821207e-07
+    center_test.go:227: m=3840 k=896 rows=264 hi_bitmatch=264 centered_changed=230 ref_worst=7.78748211e-08 centered_worst=1.56216494e-07
+    center_test.go:227: m=2176 k=896 rows=160 hi_bitmatch=160 centered_changed=153 ref_worst=6.2601541e-08 centered_worst=9.63894265e-08
+--- PASS: TestQwenProbeModel (0.34s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	1.082s

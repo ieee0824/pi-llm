@@ -92,6 +92,15 @@ func TestQwenDevice(t *testing.T) {
 		fmt.Fprintln(&check, "QCHECK 896 896 1", i)
 	}
 	good := check.String() + "QPASS 10 35800000\n[done]\n"
+	panels := check.String() + "QCHECK 128 4864 2 11000\nQCHECK 256 896 1 12000\nQCHECK 3840 896 2 13472\nQPASS 13472 35800000\n[done]\n"
+	six := strings.Replace(panels, "QPASS 13472", "QCHECK 1152 896 1 13568\nQCHECK 1152 896 2 13760\nQCHECK 1152 896 16 15296\nQPASS 15296", 1)
+	for i, data := range []string{panels, six, strings.ReplaceAll(six, "15296", "15295"), strings.Replace(six, "QCHECK 1152 896 2 13760\n", "", 1), strings.ReplaceAll(panels, "13472", "13471"), strings.Replace(panels, "QCHECK 256 896 1 12000\n", "", 1)} {
+		var w bytes.Buffer
+		dev := device{&w, bufio.NewReader(strings.NewReader(data))}
+		if err := dev.qwenDiagnostic(io.Discard); (err == nil) != (i < 2) {
+			t.Fatalf("panel diagnostic %d: %v", i, err)
+		}
+	}
 	for j, s := range []string{good, strings.Replace(good, "QPASS 10", "QPASS 9", 1), strings.Replace(good, "35800000", "7fc00000", 1), qwenBanner + "\nERROR gpu-init\n[done]\n"} {
 		var w bytes.Buffer
 		d := device{&w, bufio.NewReader(strings.NewReader(s))}

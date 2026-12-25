@@ -1,0 +1,150 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=a0d8103c model=be34a60c layout=qw41
+入力受付まで 2.743 秒（Mac上の実時間）
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大4トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 1 17 41636a50 16 415d01b8 52720539
+PIECE 1 17 32
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 2 151645 416d8d26 10 414e997a 56592530
+PIECE 2 151645 -
+TEXT 2
+STATS tokens=2 eos=1 first_us=52720539 decode_us=3871991 total_us=56592530 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2333351 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=80809 p_qkv=3276840 p_attn=475605 p_out=2545877 p_ff=29961525 p_down=15266013 p_head=1110026 p_top=938 d_misc=2593 d_qkv=151225 d_attn=23039 d_out=118138 d_ff=1584771 d_down=855535 d_head=1135482 d_top=728
+[done]
+RESULT tokens=2 first_us=52720539 decode_us=3871991 total_us=56592530 wall_first_us=52722614 wall_us=56596315 tok_s=0.25827 text="2"
+あなた > 最大8トークンに変更しました。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419ceff6 95456 4194db88 23401103
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74e58 10821 419f7be1 27222873
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab844d 52917 41734e8f 31082244
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b072da 396 419b6b58 34946649
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b64725 74483 41924c14 38519128
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c8641c 13149 41a0146a 42134284
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c61970 1339 415ad4bd 45783364
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a236e1 397 4196cb8a 49455326
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=23401103 decode_us=26054223 total_us=49455326 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2333351 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=33371 p_qkv=1389274 p_attn=279398 p_out=1087092 p_ff=12882783 p_down=6565018 p_head=1162507 p_top=983 d_misc=17169 d_qkv=1027138 d_attn=161836 d_out=795347 d_ff=10806907 d_down=5735176 d_head=7503130 d_top=6556
+[done]
+RESULT tokens=8 first_us=23401103 decode_us=26054223 total_us=49455326 wall_first_us=23402093 wall_us=49452427 tok_s=0.26867 text="```c\n#include <stdio.h>\n\n"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 40
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419ceff6 95456 4194db88 3725273
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74e58 10821 419f7be1 7341948
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab844d 52917 41734e8f 11063993
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b072da 396 419b6b58 14717429
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b64725 74483 41924c14 18339864
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c8641c 13149 41a0146a 22379889
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c61970 1339 415ad4bd 26493691
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a236e1 397 4196cb8a 30588279
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=3725273 decode_us=26863006 total_us=30588279 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2333351 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=2429 p_qkv=144146 p_attn=22321 p_out=112936 p_ff=1552735 p_down=810150 p_head=1079120 p_top=939 d_misc=17992 d_qkv=1038599 d_attn=167848 d_out=818454 d_ff=11101851 d_down=5860883 d_head=7849824 d_top=6554
+[done]
+RESULT tokens=8 first_us=3725273 decode_us=26863006 total_us=30588279 wall_first_us=3723325 wall_us=30578894 tok_s=0.26058 text="```c\n#include <stdio.h>\n\n"
+あなた > 

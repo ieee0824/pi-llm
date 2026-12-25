@@ -109,6 +109,8 @@ make qwen-zero
 
 Macに変換済みの重みと実行ファイルがある場合は、最後の1行だけで使える。標準はgreedy。`--sample` で毎回異なるシードを使い、`--sample=42` のようにシードを固定することもできる。
 
+[10トークン/秒を試した実験版](ja/sarashina/QWEN.md#10トークン秒を目指した実験版) では、入力に合わせて出力候補を探し、先読みを本体で検査する。別の未使用4問を各3回測ると、同じQW41で標準版6.38、`qwen-trio` は11.01トークン/秒。入力込みでは3.93、5.36トークン/秒だった。候補を絞るため常に全語彙と一致する保証はない。標準版と別のビルドで、SDには書き込まない。[条件別の実測と限界](experiments/2026-12-25-qwen-10tps.md)。
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。

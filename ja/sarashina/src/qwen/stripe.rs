@@ -1,11 +1,27 @@
 //! In-place QW41 layout conversion. Every 64 rows form four adjacent
 //! SIMD vectors. Each 32-column group has four 256B words followed by
-//! one 256B plane of unmodified FP32 scales. The file on disk stays QW41.
+//! one 256B plane of scales. The file on disk stays QW41.
 use crate::{
     net::{D, F, KV, VOCAB},
     MODEL_LEN,
 };
 
+#[cfg(feature = "qwen-plane")]
+pub(crate) const fn panel_width(rows: usize, k: usize) -> usize {
+    if cfg!(feature = "qwen-six") && rows == F && k == D {
+        1152
+    } else {
+        768
+    }
+}
+#[cfg(feature = "qwen-plane")]
+pub(crate) const fn panel_rows(rows: usize, k: usize) -> usize {
+    match (rows, k) {
+        (VOCAB, D) => VOCAB / 3840 * 3840,
+        (F, D) | (D, F) => rows / panel_width(rows, k) * panel_width(rows, k),
+        _ => 0,
+    }
+}
 const SCALE_BYTES: usize = VOCAB * D / 8;
 const STRIP: usize = 64;
 const TILE: usize = STRIP * F / 2;
@@ -16,7 +32,88 @@ pub(crate) struct Scratch {
     tile: [u8; TILE],
 }
 
+// Pair the scale planes without changing the size of a strip. Each
+// pair retains 64 bits. The first word holds the two inference scales,
+// the second word stores the tails needed only for a future RAM handoff.
+// All QW41 C scales round to finite, normal FP16. Ties round away from
+// zero. Numeric inference is approximate, byte recovery is exact.
+#[cfg(feature = "qwen-half")]
+pub(crate) fn split_scale(bits: u32) -> (u16, u16) {
+    let u = bits.wrapping_add(0x1000);
+    let mag = (u >> 13).wrapping_sub(112 << 10) & 0x7fff;
+    (
+        ((u >> 16) & 0x8000 | mag) as u16,
+        ((u & 0x1fff) | ((u >> 15) & 0xe000)) as u16,
+    )
+}
+
+#[cfg(feature = "qwen-half")]
+fn join_scale(hi: u16, lo: u16) -> u32 {
+    let h = hi as u32;
+    let l = lo as u32;
+    let body = (((h & 0x7fff) << 13) + (112 << 23)) & 0x0fff_e000;
+    let u = ((h & 0x8000) << 16) | ((l & 0xe000) << 15) | body | (l & 0x1fff);
+    u.wrapping_sub(0x1000)
+}
+
+#[cfg(feature = "qwen-half")]
+pub(crate) fn expand(hi: u16) -> f32 {
+    let h = hi as u32;
+    let mag = h & 0x7fff;
+    if mag == 0 {
+        return f32::from_bits(h << 16);
+    }
+    f32::from_bits((h & 0x8000) << 16 | ((mag << 13) + (112 << 23)))
+}
+
+#[cfg(feature = "qwen-half")]
+fn pair_scales(data: &mut [u8], reverse: bool) {
+    assert_eq!(data.len() % 8, 0);
+    for p in data.chunks_exact_mut(8) {
+        let (a, b) = p.split_at_mut(4);
+        if reverse {
+            let x = join_scale(
+                u16::from_le_bytes([a[0], a[1]]),
+                u16::from_le_bytes([b[0], b[1]]),
+            );
+            let y = join_scale(
+                u16::from_le_bytes([a[2], a[3]]),
+                u16::from_le_bytes([b[2], b[3]]),
+            );
+            a.copy_from_slice(&x.to_le_bytes());
+            b.copy_from_slice(&y.to_le_bytes());
+        } else {
+            let (s, t) = split_scale(u32::from_le_bytes(a.try_into().unwrap()));
+            let (u, v) = split_scale(u32::from_le_bytes(b.try_into().unwrap()));
+            a[..2].copy_from_slice(&s.to_le_bytes());
+            a[2..].copy_from_slice(&u.to_le_bytes());
+            b[..2].copy_from_slice(&t.to_le_bytes());
+            b[2..].copy_from_slice(&v.to_le_bytes());
+        }
+    }
+}
+
+#[cfg(feature = "qwen-weave")]
+pub(crate) const WOVEN: usize = VOCAB / 3840 * 3840;
 impl Scratch {
+    #[cfg(feature = "qwen-weave")]
+    fn weave(&mut self, data: &mut [u8], reverse: bool) {
+        const LEN: usize = 192 * D * 5 / 8;
+        const _: () = assert!(LEN <= TILE && WOVEN % 192 == 0);
+        for tile in data[..WOVEN * D * 5 / 8].chunks_exact_mut(LEN) {
+            self.tile[..LEN].copy_from_slice(tile);
+            for i in 0..D / 32 * 5 {
+                for j in 0..3 {
+                    let old = (j * (D / 32 * 5) + i) * 256;
+                    let new = (i * 3 + j) * 256;
+                    let (from, to) = if reverse { (new, old) } else { (old, new) };
+                    tile[to..to + 256].copy_from_slice(&self.tile[from..from + 256]);
+                }
+            }
+            crate::service();
+        }
+    }
+
     fn matrix(&mut self, data: &mut [u8], cols: usize, reverse: bool) {
         // On expansion collect the scale plane before overwriting it,
         // then work backwards. On contraction visit strips forwards.
@@ -29,6 +126,8 @@ impl Scratch {
         if !reverse {
             for (d, s) in scales.chunks_mut(65536).zip(data[split..].chunks(65536)) {
                 d.copy_from_slice(s);
+                #[cfg(feature = "qwen-half")]
+                pair_scales(d, false);
                 crate::service();
             }
         }
@@ -73,21 +172,69 @@ impl Scratch {
         if reverse {
             for (d, s) in data[split..].chunks_mut(65536).zip(scales.chunks(65536)) {
                 d.copy_from_slice(s);
+                #[cfg(feature = "qwen-half")]
+                pair_scales(d, true);
                 crate::service();
             }
+        }
+    }
+
+    // This is an independent permutation of 256-byte fragments.
+    // The scale scratch is available once the old conversion has finished.
+    #[cfg(feature = "qwen-plane")]
+    fn panels(&mut self, data: &mut [u8], cols: usize, reverse: bool) {
+        let size = cols * 5 / 8;
+        let prefix = panel_rows(data.len() / size, cols);
+        let width = panel_width(data.len() / size, cols);
+        let len = width * size;
+        let ng = cols / 32;
+        for p in data[..prefix * size].chunks_exact_mut(len) {
+            self.scales[..len].copy_from_slice(p);
+            for group in 0..ng {
+                if group % 16 == 0 {
+                    crate::service()
+                }
+                for plane in 0..5 {
+                    for i in 0..width / 64 {
+                        let old = ((i * ng + group) * 5 + plane) * 256;
+                        let new = ((group * 5 + plane) * (width / 64) + i) * 256;
+                        let (a, b) = if reverse { (new, old) } else { (old, new) };
+                        p[b..b + 256].copy_from_slice(&self.scales[a..a + 256]);
+                    }
+                }
+            }
+        }
+    }
+    fn layout(&mut self, data: &mut [u8], cols: usize, reverse: bool) {
+        #[cfg(feature = "qwen-plane")]
+        if reverse {
+            self.panels(data, cols, true)
+        }
+        self.matrix(data, cols, reverse);
+        #[cfg(feature = "qwen-plane")]
+        if !reverse {
+            self.panels(data, cols, false)
         }
     }
 
     pub(crate) fn convert(&mut self, file: &mut [u8], reverse: bool) {
         assert_eq!(file.len(), MODEL_LEN);
         let emb = VOCAB * D * 5 / 8;
-        self.matrix(&mut file[64..64 + emb], D, reverse);
+        #[cfg(feature = "qwen-weave")]
+        if reverse {
+            self.weave(&mut file[64..64 + emb], true)
+        }
+        self.layout(&mut file[64..64 + emb], D, reverse);
+        #[cfg(feature = "qwen-weave")]
+        if !reverse {
+            self.weave(&mut file[64..64 + emb], false)
+        }
         let mut pos = 64 + emb + 4 * D;
         for _ in 0..24 {
             pos += 4 * (3 * D + 2 * KV);
             for (m, k) in [(D + 2 * KV, D), (D, D), (F, D), (F, D), (D, F)] {
                 let size = m * k * 5 / 8;
-                self.matrix(&mut file[pos..pos + size], k, reverse);
+                self.layout(&mut file[pos..pos + size], k, reverse);
                 pos += size;
             }
         }
@@ -117,7 +264,9 @@ mod tests {
             for r in 0..192 {
                 for g in 0..k / 32 {
                     let off = (r / 64 * k / 32 + g) * 1280 + (r % 64) * 4;
+                    #[cfg(not(feature = "qwen-half"))]
                     let ref_s = 192 * k / 2 + (r * k / 32 + g) * 4;
+                    #[cfg(not(feature = "qwen-half"))]
                     assert_eq!(&data[off + 1024..off + 1028], &old[ref_s..ref_s + 4]);
                     for w in 0..4 {
                         let ref_w = r / 16 * k * 8 + g * 256 + w * 64 + r % 16 * 4;
@@ -131,6 +280,20 @@ mod tests {
         }
     }
 
+    #[test]
+    #[cfg(feature = "qwen-half")]
+    fn half_recovery() {
+        for exp in 113..=141 {
+            for frac in [0u32, 1, 0xfff, 0x1000, 0x1001, 0x1fff, 0x7fffff] {
+                for sign in [0, 1 << 31] {
+                    let bits = sign | (exp << 23) | frac;
+                    let (head, tail) = split_scale(bits);
+                    assert_eq!(join_scale(head, tail), bits);
+                    assert_eq!(expand(head).to_bits(), (bits + 0x1000) & !0x1fff);
+                }
+            }
+        }
+    }
     #[test]
     fn model_round_trip() {
         let Some(path) = std::env::var_os("QWEN_VERIFY_MODEL") else {
@@ -151,13 +314,29 @@ mod tests {
         // and compare to direct decoding in the original QW41 layout.
         let embed = crate::accel::Matrix::read(&mut &work[64..], VOCAB, D);
         let mut dst = [0f32; D];
-        for r in [0, 63, 64, 127, 128, 10007, VOCAB - 1] {
+        for r in [
+            0,
+            63,
+            64,
+            127,
+            128,
+            191,
+            192,
+            767,
+            768,
+            10007,
+            VOCAB - 2177,
+            VOCAB - 2176,
+            VOCAB - 1,
+        ] {
             embed.extract(r, &mut dst);
             for (j, v) in dst.iter().enumerate() {
                 let pos = 64 + r / 16 * D * 8 + j / 8 * 64 + r % 16 * 4 + j % 4;
                 let code = (original[pos] >> (j / 4 % 2 * 4)) & 15;
                 let off = 64 + VOCAB * D / 2 + (r * (D / 32) + j / 32) * 4;
                 let scale = f32::from_bits(crate::sfm::u32at(&original, off));
+                #[cfg(feature = "qwen-half")]
+                let scale = expand(split_scale(scale.to_bits()).0);
                 let want = scale * (code as i32 - 8) as f32;
                 assert_eq!(v.to_bits(), want.to_bits(), "row {r}, column {j}");
             }

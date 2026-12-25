@@ -56,12 +56,19 @@ cache_on:
     mrc p15,0,r0,c1,c0,0
     orr r0,r0,#0x800000       @ extended page tables
     orr r0,r0,#0x1000         @ I-cache
+#if defined(QWEN) && QW_BRANCH
+    orr r0,r0,#0x0800         @ Z: ARM1176 program flow prediction
+#endif
     orr r0,r0,#5              @ MMU and D-cache
     b switch
 .global cache_off
 cache_off:
     mov r2,#0
     mrc p15,0,r0,c1,c0,0
+#if defined(QWEN) && QW_BRANCH
+    bic r0,r0,#0x0800         @ leave a cold predictor for the new image
+    mcr p15,0,r2,c7,c5,6
+#endif
     bic r0,r0,#0x1000
     bic r0,r0,#5
     mcr p15,0,r2,c7,c14,0     @ clean and invalidate all D-cache lines

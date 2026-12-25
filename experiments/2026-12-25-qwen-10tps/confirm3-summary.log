@@ -1,0 +1,45 @@
+experiments/2026-12-25-qwen-10tps/base-confirm3.log
+ input1 length=74 runs=3 min/median/max 6.26911 6.27073 6.27157
+ input2 length=50 runs=3 min/median/max 6.42241 6.42286 6.42567
+ input3 length=56 runs=3 min/median/max 6.38352 6.38495 6.38952
+ input4 length=50 runs=3 min/median/max 6.42321 6.42378 6.42392
+ n=564 decode_us=88466257 decode=6.375312 host=6.370525 mean_first=4.8440s elapsed=146.5945s overall=3.92921 host_total=146.6666s peak_temp=72.364C active_Hz=999998000..1000002000 idle_Hz=699998000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=576 max_selected_diff=0 verified=0/0 shortlist=0/0
+ rotations=6.375848,6.375235,6.374854 sample_sd=0.000501 stop_eos=0
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/search-confirm3.log
+ input1 length=74 runs=3 min/median/max 11.39466 11.40564 11.40829
+ input2 length=50 runs=3 min/median/max 11.43540 11.43944 11.44568
+ input3 length=56 runs=3 min/median/max 10.52937 10.53045 10.53285
+ input4 length=50 runs=3 min/median/max 10.48061 10.48676 10.49424
+ n=564 decode_us=51524452 decode=10.946259 host=10.930937 mean_first=4.6902s elapsed=107.8070s overall=5.34288 host_total=107.8850s peak_temp=71.287C active_Hz=999998000..1000002000 idle_Hz=699998000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=555 both_bits=0 max_selected_diff=0.012925148 verified=183/222 shortlist=237/603
+ rotations=10.949788,10.945953,10.943038 sample_sd=0.003385 stop_eos=0 v3d_Hz=300000000..300000000 search_build_us=5752746 search_n=324 full_rescan=3
+ confirm_ok=true
+experiments/2026-12-25-qwen-10tps/trio-confirm3.log
+ input1 length=74 runs=3 min/median/max 11.47834 11.48197 11.48607
+ input2 length=50 runs=3 min/median/max 11.49428 11.49593 11.50039
+ input3 length=56 runs=3 min/median/max 10.58865 10.59249 10.59278
+ input4 length=50 runs=3 min/median/max 10.52890 10.53045 10.53395
+ n=564 decode_us=51245887 decode=11.005761 host=10.990467 mean_first=4.6900s elapsed=107.5264s overall=5.35682 host_total=107.6055s peak_temp=70.750C active_Hz=1000000000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=555 both_bits=0 max_selected_diff=0.012925148 verified=183/222 shortlist=237/603
+ rotations=11.005638,11.005872,11.005774 sample_sd=0.000117 stop_eos=0 v3d_Hz=299999000..300000000 search_build_us=5751628 search_n=324 full_rescan=3
+ confirm_ok=true
+experiments/2026-12-25-qwen-10tps/recall-confirm3.log
+ input1 length=74 runs=3 min/median/max 11.07484 11.08130 11.08192
+ input2 length=50 runs=3 min/median/max 11.05372 11.05971 11.05974
+ input3 length=56 runs=3 min/median/max 10.39435 10.39620 10.39750
+ input4 length=50 runs=3 min/median/max 10.34647 10.35093 10.35608
+ n=564 decode_us=52662198 decode=10.709769 host=10.695170 mean_first=4.6891s elapsed=108.9315s overall=5.28773 host_total=109.0099s peak_temp=71.287C active_Hz=999998000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=573 both_bits=0 max_selected_diff=0.012925148 verified=183/222 shortlist=0/603
+ rotations=10.709635,10.707272,10.712402 sample_sd=0.002568 stop_eos=0 v3d_Hz=299999000..300000000 search_build_us=5753254 search_n=561 full_rescan=3
+ confirm_ok=true
+experiments/2026-12-25-qwen-10tps/trio-recall-confirm3.log
+ input1 length=74 runs=3 min/median/max 11.14657 11.15267 11.15476
+ input2 length=50 runs=3 min/median/max 11.10049 11.10322 11.10395
+ input3 length=56 runs=3 min/median/max 10.44944 10.45415 10.45940
+ input4 length=50 runs=3 min/median/max 10.39299 10.39385 10.39664
+ n=564 decode_us=52396120 decode=10.764156 host=10.749355 mean_first=4.6891s elapsed=108.6653s overall=5.30068 host_total=108.7438s peak_temp=70.750C active_Hz=999998000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=573 both_bits=0 max_selected_diff=0.012925148 verified=183/222 shortlist=0/603
+ rotations=10.764373,10.764561,10.763534 sample_sd=0.000547 stop_eos=0 v3d_Hz=299999000..300000000 search_build_us=5751454 search_n=561 full_rescan=3
+ confirm_ok=true

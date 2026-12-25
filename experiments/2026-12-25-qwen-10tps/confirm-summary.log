@@ -1,0 +1,32 @@
+experiments/2026-12-25-qwen-10tps/base-confirm.log
+ input1 length=50 runs=3 min/median/max 6.42262 6.42528 6.42557
+ input2 length=60 runs=3 min/median/max 6.36059 6.36533 6.36549
+ input3 length=47 runs=3 min/median/max 6.44633 6.44805 6.44888
+ input4 length=54 runs=3 min/median/max 6.40049 6.40098 6.40226
+ n=564 decode_us=87998868 decode=6.409173 host=6.404366 mean_first=4.4153s elapsed=140.9824s overall=4.08562 host_total=141.0544s peak_temp=66.984C active_Hz=1000000000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=576 max_selected_diff=0 verified=0/0 shortlist=0/0
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/strict-confirm.log
+ input1 length=50 runs=3 min/median/max 6.44029 6.44108 6.44179
+ input2 length=60 runs=3 min/median/max 7.49675 7.50032 7.50085
+ input3 length=47 runs=3 min/median/max 7.05896 7.06051 7.06368
+ input4 length=54 runs=3 min/median/max 6.36816 6.36886 6.37091
+ n=564 decode_us=82798689 decode=6.811702 host=6.806044 mean_first=4.3142s elapsed=134.5692s overall=4.28033 host_total=134.6439s peak_temp=68.598C active_Hz=999998000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=576 max_selected_diff=0 verified=177/279 shortlist=0/0
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/full-confirm.log
+ input1 length=50 runs=3 min/median/max 7.90940 7.90952 7.91209
+ input2 length=60 runs=3 min/median/max 9.26045 9.26282 9.26365
+ input3 length=47 runs=3 min/median/max 8.41862 8.42148 8.42733
+ input4 length=54 runs=3 min/median/max 7.98178 7.99415 7.99676
+ n=564 decode_us=67433775 decode=8.363761 host=8.355186 mean_first=4.2917s elapsed=118.9340s overall=4.84302 host_total=119.0093s peak_temp=71.287C active_Hz=1000000000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=0 max_selected_diff=0.014385223 verified=177/279 shortlist=0/0
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/speed-confirm.log
+ input1 length=50 runs=3 min/median/max 8.42270 8.42582 8.42653
+ input2 length=60 runs=3 min/median/max 9.83959 9.84085 9.84119
+ input3 length=47 runs=3 min/median/max 8.57252 8.57733 8.58071
+ input4 length=54 runs=3 min/median/max 8.74215 8.74389 8.74770
+ n=564 decode_us=63628218 decode=8.863992 host=8.854288 mean_first=4.2939s elapsed=115.1547s overall=5.00197 host_total=115.2303s peak_temp=71.287C active_Hz=999998000..1000002000 idle_Hz=699998000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=558 both_bits=0 max_selected_diff=0.014398575 verified=177/279 shortlist=252/666
+ confirm_ok=false

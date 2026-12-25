@@ -1,0 +1,8 @@
+teacher_batches=12 nonzero_ids=8487
+teacher_batches=12 nonzero_ids=11850
+gate=38098673f8c3ee4a20fafd1b0ba91a64f1e1c2c6dc5c9d646520a0b09b7439e4
+guard=1f92007da9f21157bad0ede0fce4e38d33bbcef1164c20a67f66cce62163a074 threshold=-1.1753976
+gate=old skip_first=0 prefixes=12185 omitted=570 fallback=5799 (47.591%) top1_miss=21 runner_changed=594 affected_questions=17/64
+gate=old skip_first=1 prefixes=12121 omitted=570 fallback=5735 (47.315%) top1_miss=21 runner_changed=594 affected_questions=17/64
+gate=guard skip_first=0 prefixes=12185 omitted=230 fallback=5627 (46.180%) top1_miss=4 runner_changed=282 affected_questions=4/64
+gate=guard skip_first=1 prefixes=12121 omitted=230 fallback=5564 (45.904%) top1_miss=4 runner_changed=282 affected_questions=4/64

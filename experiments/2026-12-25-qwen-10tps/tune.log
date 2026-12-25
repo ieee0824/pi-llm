@@ -1,0 +1,16 @@
+teacher_batches=12 nonzero_ids=11850
+gate=38098673f8c3ee4a20fafd1b0ba91a64f1e1c2c6dc5c9d646520a0b09b7439e4
+basis=8520bc7770b5460a9a5c0a854a5fd7dedbee299f0a21cdae08aa01d05aeff640 rows=149760 width=128 lane=192 depth=2
+train outside top and runner n=17824
+epoch=1 nll=0.6780 train_top=15293/17824
+mode=tune1 top=34 [0 0 0 2 2 19 11] runner_when_searched=110 [0 1 2 8 20 24 55]
+epoch=2 nll=0.5835 train_top=15628/17824
+mode=tune2 top=33 [0 0 0 2 2 19 10] runner_when_searched=102 [0 1 2 7 20 24 48]
+epoch=3 nll=0.5235 train_top=15842/17824
+epoch=4 nll=0.4779 train_top=16014/17824
+mode=tune4 top=32 [0 0 0 2 3 17 10] runner_when_searched=89 [0 1 2 6 16 23 41]
+epoch=5 nll=0.4397 train_top=16184/17824
+epoch=6 nll=0.4075 train_top=16310/17824
+epoch=7 nll=0.3798 train_top=16419/17824
+epoch=8 nll=0.3553 train_top=16550/17824
+mode=tune8 top=29 [0 0 0 2 2 18 7] runner_when_searched=73 [0 1 2 4 11 20 35]

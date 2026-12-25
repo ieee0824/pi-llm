@@ -1,0 +1,62 @@
+first four requests of each of base-confirm, base-confirm2, base-confirm3
+ input1 length=50 runs=1 min/median/max 6.42557 6.42557 6.42557
+ input2 length=60 runs=1 min/median/max 6.36549 6.36549 6.36549
+ input3 length=47 runs=1 min/median/max 6.44888 6.44888 6.44888
+ input4 length=54 runs=1 min/median/max 6.40049 6.40049 6.40049
+ input5 length=61 runs=1 min/median/max 6.35570 6.35570 6.35570
+ input6 length=47 runs=1 min/median/max 6.44346 6.44346 6.44346
+ input7 length=45 runs=1 min/median/max 6.45740 6.45740 6.45740
+ input8 length=52 runs=1 min/median/max 6.41316 6.41316 6.41316
+ input9 length=74 runs=1 min/median/max 6.27073 6.27073 6.27073
+ input10 length=50 runs=1 min/median/max 6.42241 6.42241 6.42241
+ input11 length=56 runs=1 min/median/max 6.38952 6.38952 6.38952
+ input12 length=50 runs=1 min/median/max 6.42321 6.42321 6.42321
+ n=564 decode_us=88111941 decode=6.400949 host=6.396122 mean_first=4.5421s elapsed=142.6170s overall=4.03879 host_total=142.6891s peak_temp=69.136C active_Hz=999998000..1000000000 idle_Hz=699998000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=576 max_selected_diff=0 verified=0/0 shortlist=0/0
+experiments/2026-12-25-qwen-10tps/trio-cross.log
+ input1 length=50 runs=1 min/median/max 10.95801 10.95801 10.95801
+ input2 length=60 runs=1 min/median/max 11.50005 11.50005 11.50005
+ input3 length=47 runs=1 min/median/max 10.35828 10.35828 10.35828
+ input4 length=54 runs=1 min/median/max 11.33744 11.33744 11.33744
+ input5 length=61 runs=1 min/median/max 10.39851 10.39851 10.39851
+ input6 length=47 runs=1 min/median/max 12.09126 12.09126 12.09126
+ input7 length=45 runs=1 min/median/max 9.76482 9.76482 9.76482
+ input8 length=52 runs=1 min/median/max 11.94104 11.94104 11.94104
+ input9 length=74 runs=1 min/median/max 11.49071 11.49071 11.49071
+ input10 length=50 runs=1 min/median/max 11.49637 11.49637 11.49637
+ input11 length=56 runs=1 min/median/max 10.59326 10.59326 10.59326
+ input12 length=50 runs=1 min/median/max 10.53065 10.53065 10.53065
+ n=564 decode_us=51293667 decode=10.995509 host=10.980069 mean_first=4.4087s elapsed=104.1977s overall=5.52795 host_total=104.2762s peak_temp=70.750C active_Hz=1000000000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=558 both_bits=0 max_selected_diff=0.014398575 verified=183/224 shortlist=256/605
+experiments/2026-12-25-qwen-5tps/final-512.log
+ input1 length=68 runs=1 min/median/max 5.07859 5.07859 5.07859
+ n=511 decode_us=100618439 decode=5.078592 host=5.078239 mean_first=5.7142s elapsed=106.3327s overall=4.81508 host_total=106.3405s peak_temp=72.364C active_Hz=1000000000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=1/1 compared_on_same_prefix=512 selected=512 second=512 both_bits=512 max_selected_diff=0 verified=0/0 shortlist=0/0
+experiments/2026-12-25-qwen-10tps/trio-512.log
+ input1 length=68 runs=1 min/median/max 10.25916 10.25916 10.25916
+ n=511 decode_us=49809141 decode=10.259161 host=10.257641 mean_first=5.5620s elapsed=55.3711s overall=9.24669 host_total=55.3791s peak_temp=72.364C active_Hz=1000000000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=1/1 compared_on_same_prefix=512 selected=512 second=475 both_bits=0 max_selected_diff=0.042394638 verified=160/202 shortlist=301/553
+experiments/2026-12-25-qwen-5tps/final-sample42.log
+ input1 length=41 runs=2 min/median/max 6.28099 6.28359 6.28618
+ n=46 decode_us=7320658 decode=6.283588 host=6.274242 mean_first=1.8695s elapsed=11.0597s overall=4.34009 host_total=11.0718s peak_temp=70.212C active_Hz=1000000000..1000002000 idle_Hz=699998000..700000000
+ complete_equal=2/2 compared_on_same_prefix=48 selected=48 second=48 both_bits=48 max_selected_diff=0 verified=0/0 shortlist=0/0
+experiments/2026-12-25-qwen-10tps/trio-sample42.log
+ input1 length=41 runs=2 min/median/max 7.06640 7.07210 7.07781
+ n=46 decode_us=6504434 decode=7.072099 host=7.059440 mean_first=1.8135s elapsed=10.1315s overall=4.73770 host_total=10.1440s peak_temp=72.364C active_Hz=999998000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=2/2 compared_on_same_prefix=48 selected=48 second=48 both_bits=0 max_selected_diff=0.0030670166 verified=0/0 shortlist=0/0
+experiments/2026-12-25-qwen-10tps/trio-repeat.log
+ input1 length=41 runs=2 min/median/max 12.67964 12.68281 12.68597
+ n=46 decode_us=3626958 decode=12.682805 host=12.642496 mean_first=1.8079s elapsed=7.2428s overall=6.62727 host_total=7.2553s peak_temp=72.364C active_Hz=1000000000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=2/2 compared_on_same_prefix=48 selected=48 second=48 both_bits=48 max_selected_diff=0 verified=20/20 shortlist=32/46
+experiments/2026-12-25-qwen-10tps/trio-512.log
+ positions=2..64 decode=10.05044
+ positions=65..128 decode=10.56408
+ positions=129..192 decode=9.85122
+ positions=193..256 decode=9.69983
+ positions=257..320 decode=11.01125
+ positions=321..384 decode=9.91077
+ positions=385..448 decode=10.52369
+ positions=449..512 decode=10.60233
+ requests=1 proposed=202 verified=160 full_rescan=9
+ p count=1 ms=5562.00700 misc=164.54900 qkv=339.04200 attn=554.06300 out=292.16700 ff=2708.98400 down=1458.14700 head=37.37700 top=0.00100 outside=7.67700
+ d count=511 ms=97.47386 misc=3.14540 qkv=6.45792 attn=10.63487 out=5.53375 ff=42.57405 down=22.57868 head=5.65329 top=0.00042 outside=0.89549

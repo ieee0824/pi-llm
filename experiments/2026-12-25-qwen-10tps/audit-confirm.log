@@ -1,0 +1,10 @@
+teacher_batches=12 nonzero_ids=11850
+gate=38098673f8c3ee4a20fafd1b0ba91a64f1e1c2c6dc5c9d646520a0b09b7439e4
+guard=1f92007da9f21157bad0ede0fce4e38d33bbcef1164c20a67f66cce62163a074 threshold=-1.1753976
+basis=8520bc7770b5460a9a5c0a854a5fd7dedbee299f0a21cdae08aa01d05aeff640 rows=149760 width=128 lane=192 depth=2
+query=2bde8c0e1edf0eff50d0a4eb1b2594aa795235b5de41f7fe4fb5ab31acb63e33
+group=broad7 q=64 prefixes=7679 search=4197 raw_outside_1=310 raw_outside_2=813 ref_rounding=0 rescue_only=4019 full_rescan=178
+ group=broad7 mode=guard_then_full top1_excluded=7 runner_excluded=307 either=313 questions_top1=7 questions_either=57
+ group=broad7 mode=guard_then_search top1_excluded=8 runner_excluded=318 either=325 questions_top1=7 questions_either=58
+ group=broad7 mode=unconditional_search top1_excluded=1 runner_excluded=22 either=23 questions_top1=1 questions_either=15
+ group=broad7 mode=guard_search_recheck top1_excluded=8 runner_excluded=314 either=321 questions_top1=7 questions_either=58

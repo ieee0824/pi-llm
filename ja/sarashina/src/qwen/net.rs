@@ -25,12 +25,23 @@ const _: () = assert!(
 const ROPE: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/rope.bin"));
 const _: () = assert!(ROPE.len() == CTX * HEAD * 4);
 include!("../activation.rs");
+#[cfg(feature = "qwen-guard")]
+pub(crate) fn guard_sqrt(v: f64) -> f32 {
+    sqrt(v) as f32
+}
 #[path = "sample.rs"]
 pub(crate) mod sample;
+#[cfg(feature = "qwen-twin")]
+#[path = "twin.rs"]
+pub(crate) mod twin;
 
 #[cfg(any(test, feature = "qwen-fast"))]
 #[path = "vector.rs"]
 mod vector;
+
+#[cfg(all(feature = "qwen-online", target_os = "none"))]
+#[path = "online.rs"]
+pub(crate) mod online;
 
 type History = [[[u16; HEAD]; CTX]; KV / HEAD];
 #[repr(C)]
@@ -65,15 +76,21 @@ impl Clock {
 }
 pub struct Network {
     pub clock: Clock,
+    #[cfg(feature = "qwen-hot")]
+    pub(crate) index: crate::accel::hot::Index,
     cache: [Cache; LAYERS],
     attn: Attn,
     x: [f32; D * BATCH],
     a: [f32; D * BATCH],
+    #[cfg(any(feature = "qwen-mid", feature = "qwen-mix"))]
+    tap: [f32; 2 * D],
     tmp: [f32; D * BATCH],
     qkv: [f32; QKV * BATCH],
     gate: [f32; F * BATCH],
     up: [f32; F * BATCH],
     logits: [f32; VOCAB],
+    #[cfg(all(target_os = "none", feature = "qwen-rank"))]
+    pub(crate) reduce_head: bool,
 }
 pub struct Prediction {
     pub best: usize,
@@ -359,6 +376,10 @@ impl Network {
         // both; the exclusive borrow ends before the next cache access.
         let scratch = unsafe { &mut *core::ptr::addr_of_mut!(self.cache).cast::<Scratch>() };
         scratch.convert(file, reverse);
+        #[cfg(feature = "qwen-hot")]
+        if !reverse {
+            self.index.prepare(file);
+        }
     }
 
     #[cfg(all(test, feature = "qwen-fast"))]
@@ -397,13 +418,33 @@ impl Network {
             let post = vector(&mut b, D);
             let bias = vector(&mut b, QKV);
             norm(x, pre, a);
+            #[cfg(any(feature = "qwen-mid", feature = "qwen-mix"))]
+            if last || n == 2 {
+                // On the final prompt chunk only its last state is needed.
+                // Both states from a speculative pair are provisional here.
+                let begin = if last { (n - 1) * D } else { 0 };
+                let rows = &a[begin..];
+                #[cfg(feature = "qwen-mid")]
+                if l == 12 {
+                    self.tap[..rows.len()].copy_from_slice(rows);
+                }
+                #[cfg(feature = "qwen-mix")]
+                if let Some(lane) = [5, 12, 20].iter().position(|&idx| idx == l) {
+                    for (i, src) in rows.chunks_exact(D).enumerate() {
+                        for j in (lane..D).step_by(3) {
+                            self.tap[i * D + j] = src[j];
+                        }
+                    }
+                }
+            }
             self.clock.mark(0);
             let project = Matrix::read(&mut b, QKV, D);
             #[cfg(all(target_os = "none", feature = "qwen-fast"))]
-            let overlap = project.split_qkv(a, qkv, CUT, |suffix| {
-                Attn::prepare(suffix, &bias[CUT..], past, D + KV - CUT);
-                self.attn.group(&mut self.cache[l], past, suffix, 1, tmp);
-            });
+            let overlap = !(cfg!(feature = "qwen-online") && n <= 2)
+                && project.split_qkv(a, qkv, CUT, |suffix| {
+                    Attn::prepare(suffix, &bias[CUT..], past, D + KV - CUT);
+                    self.attn.group(&mut self.cache[l], past, suffix, 1, tmp);
+                });
             #[cfg(not(all(target_os = "none", feature = "qwen-fast")))]
             let overlap = false;
             if !overlap {
@@ -413,10 +454,19 @@ impl Network {
             if interrupted() {
                 return None;
             }
+            #[cfg(all(feature = "qwen-online", target_os = "none"))]
+            let gpu_attn = if n <= 2 && crate::accel::active() {
+                online::run(&mut self.cache[l], past, qkv, bias, tmp)?;
+                true
+            } else {
+                false
+            };
+            #[cfg(not(all(feature = "qwen-online", target_os = "none")))]
+            let gpu_attn = false;
             if overlap {
                 Attn::prepare(&mut qkv[..CUT], &bias[..CUT], past, CUT);
                 self.attn.group(&mut self.cache[l], past, qkv, 0, tmp);
-            } else {
+            } else if !gpu_attn {
                 for i in 0..n {
                     self.attn.run(
                         &mut self.cache[l],
@@ -461,10 +511,30 @@ impl Network {
         if !last {
             return None;
         }
-        norm(&x[(n - 1) * D..], final_norm, &mut a[..D]);
+        self.predict(embed, final_norm, n - 1)
+    }
+
+    fn predict(&mut self, embed: Matrix<'_>, final_norm: &[f32], row: usize) -> Option<Prediction> {
+        let a = &mut self.a[..D];
+        norm(&self.x[row * D..][..D], final_norm, a);
         self.clock.mark(0);
         #[cfg(all(target_os = "none", feature = "qwen-fast"))]
-        let merged = embed.head(&a[..D], &mut self.logits);
+        let merged = {
+            #[cfg(feature = "qwen-hot")]
+            let early = self.index.query(embed, a, &mut self.logits);
+            #[cfg(not(feature = "qwen-hot"))]
+            let early = None;
+            early.or_else(|| {
+                if interrupted() {
+                    return None;
+                }
+                #[cfg(feature = "qwen-rank")]
+                if self.reduce_head {
+                    return embed.greedy_head(a, &mut self.logits);
+                }
+                embed.head(a, &mut self.logits)
+            })
+        };
         #[cfg(not(all(target_os = "none", feature = "qwen-fast")))]
         let merged: Option<Prediction> = None;
         if merged.is_none() && !interrupted() {
