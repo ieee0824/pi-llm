@@ -55,7 +55,7 @@ u32 hal_arm_bytes(void) {
   return (len >= (384u << 20) && len <= (512u << 20) && !(len & 0xfffff)) ? len : 0;
 }
 #endif
-#ifdef SARA_PREPACK
+#if defined(SARA_PREPACK) || defined(QWEN_FACTORS)
 extern volatile u32 sara_upper_descriptors[60];
 // No descriptors are installed unless the whole range belongs to ARM.
 // Keep the top 4 MiB and everything owned by VideoCore unmapped.

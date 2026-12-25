@@ -1,0 +1,22 @@
+source=ram image_crc=ca69da37 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+kernel bytes=7221500 resume=0
+kernel 7221500/7221500 100.00% elapsed=8.129s 0.888 MB/s sent=7221500 reused=0
+model reused, 0 bytes sent
+waiting for packing
+waiting for boot
+waiting for checking
+waiting for packing
+source=ram image_crc=482b2255 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+RAM ready
+update_total_us=29210844

@@ -1,0 +1,6 @@
+integer_groups=100000 exact, group=32, range=-32512..32512
+QW41 C reference: 5 prompts x 24 layers x 6 rows x 4864 = 3502080 gate/up pairs, sha256=78ffee268d0096912c154bfed9383c431962f4eff437844d84dbb7a651313eb6
+PASS ARM read2: 720 singles, 360 pairs, 20 errors, 6 cancellations (replayed HAL, no GPU)
+PASS ARM gate-run: 720 singles, 360 pairs, 20 errors, 6 cancellations (replayed HAL, no GPU)
+PASS ARM gate-bank: 720 singles, 360 pairs, 20 errors, 6 cancellations (replayed HAL, no GPU)
+PASS ARM zip: 720 singles, 360 pairs, 20 errors, 6 cancellations (replayed HAL, no GPU)

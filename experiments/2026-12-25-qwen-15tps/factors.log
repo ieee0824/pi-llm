@@ -1,0 +1,27 @@
+integer_groups=100000 exact, group=32, range=-32512..32512
+groups=8994816 extra_bytes=17989632 relative_error_max=0.0004879239 rms=0.000205192
+experiments/2026-12-25-qwen-15tps/trio-pair.log
+ base n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+front n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0001472 delta_nll=+0.0000457 changed_mean_gap=0.00167 max_gap=0.00167
+ down n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0001012 delta_nll=-0.0000453 changed_mean_gap=0.00000 max_gap=0.00000
+ both n=122 agree=121 second=120 pi_label=121 mean_abs_peakprob_delta=0.0001241 delta_nll=+0.0000643 changed_mean_gap=0.00167 max_gap=0.00167
+experiments/2026-12-25-qwen-15tps/trio-prior.log
+ base n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+front n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0002011 delta_nll=+0.0000795 changed_mean_gap=0.00000 max_gap=0.00000
+ down n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0002172 delta_nll=+0.0000318 changed_mean_gap=0.00000 max_gap=0.00000
+ both n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0002752 delta_nll=+0.0000111 changed_mean_gap=0.00000 max_gap=0.00000
+experiments/2026-12-25-qwen-15tps/trio-long.log
+ base n=255 agree=255 second=255 pi_label=255 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+front n=255 agree=255 second=255 pi_label=255 mean_abs_peakprob_delta=0.0004387 delta_nll=-0.0000206 changed_mean_gap=0.00000 max_gap=0.00000
+ down n=255 agree=255 second=253 pi_label=255 mean_abs_peakprob_delta=0.0003581 delta_nll=-0.0000047 changed_mean_gap=0.00000 max_gap=0.00000
+ both n=255 agree=255 second=253 pi_label=255 mean_abs_peakprob_delta=0.0004941 delta_nll=+0.0001140 changed_mean_gap=0.00000 max_gap=0.00000
+experiments/2026-12-25-qwen-10tps/trio-cross.log
+ base n=564 agree=564 second=564 pi_label=564 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+front n=564 agree=564 second=564 pi_label=564 mean_abs_peakprob_delta=0.0002798 delta_nll=+0.0000277 changed_mean_gap=0.00000 max_gap=0.00000
+ down n=564 agree=564 second=564 pi_label=564 mean_abs_peakprob_delta=0.0002792 delta_nll=+0.0000666 changed_mean_gap=0.00000 max_gap=0.00000
+ both n=564 agree=564 second=564 pi_label=564 mean_abs_peakprob_delta=0.0002686 delta_nll=-0.0000012 changed_mean_gap=0.00000 max_gap=0.00000
+combined
+ base n=1082 agree=1082 second=1082 pi_label=1082 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+front n=1082 agree=1081 second=1081 pi_label=1081 mean_abs_peakprob_delta=0.0002921 delta_nll=+0.0000251 changed_mean_gap=0.00167 max_gap=0.00167
+ down n=1082 agree=1082 second=1080 pi_label=1082 mean_abs_peakprob_delta=0.0002696 delta_nll=+0.0000327 changed_mean_gap=0.00000 max_gap=0.00000
+ both n=1082 agree=1081 second=1078 pi_label=1081 mean_abs_peakprob_delta=0.0003063 delta_nll=+0.0000349 changed_mean_gap=0.00167 max_gap=0.00167

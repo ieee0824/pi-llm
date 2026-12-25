@@ -2,9 +2,21 @@
 //! the direct VC4 kernels. Only the QPU output scratch needs invalidation.
 #[cfg(target_os = "none")]
 use crate::usb;
+#[cfg(feature = "qwen-factors")]
+#[path = "factors.rs"]
+pub(crate) mod factors;
+#[cfg(all(
+    target_os = "none",
+    any(feature = "qwen-cross", feature = "qwen-paired-ff")
+))]
+#[path = "ff.rs"]
+mod ff;
 #[cfg(feature = "qwen-hot")]
 #[path = "hot.rs"]
 pub(crate) mod hot;
+#[cfg(feature = "qwen-packed8")]
+#[path = "packed.rs"]
+pub(crate) mod packed;
 #[cfg(feature = "qwen-rank")]
 #[path = "rank.rs"]
 mod rank;
@@ -34,6 +46,54 @@ compile_error!("mixed Qwen embedding layouts are not supported");
     )
 ))]
 compile_error!("plane is a standalone QW41 layout");
+#[cfg(all(
+    feature = "qwen-paired-ff",
+    any(feature = "qwen-three", feature = "qwen-six")
+))]
+compile_error!("paired gate/up needs two 768-row panels");
+#[cfg(all(
+    feature = "qwen-depth3",
+    any(
+        feature = "qwen-paired-ff",
+        feature = "qwen-three",
+        feature = "qwen-six",
+        feature = "qwen-plane-qkv",
+        feature = "qwen-stage-ff",
+        feature = "qwen-mid",
+        feature = "qwen-mix"
+    )
+))]
+compile_error!("three-position verification requires the four-slot FFN and final-state guide");
+
+#[cfg(all(target_os = "none", feature = "qwen-depth3"))]
+pub(crate) fn with_three<T>(op: impl FnOnce() -> T) -> T {
+    extern "C" {
+        fn hal_q_depth3(enabled: u32);
+    }
+    // One inference thread. Clear the mode on cancellation and GPU error
+    // as well, before returning to the USB or ordinary prefill code.
+    unsafe { hal_q_depth3(1) };
+    let v = op();
+    unsafe { hal_q_depth3(0) };
+    v
+}
+
+#[cfg(target_os = "none")]
+#[inline(always)]
+pub(crate) fn three(n: usize) -> bool {
+    #[cfg(feature = "qwen-depth3")]
+    {
+        extern "C" {
+            fn hal_q_depth3_active() -> u32;
+        }
+        n == 3 && unsafe { hal_q_depth3_active() != 0 }
+    }
+    #[cfg(not(feature = "qwen-depth3"))]
+    {
+        let _ = n;
+        false
+    }
+}
 use crate::{
     net::{D, F, KV, VOCAB},
     BATCH,
@@ -175,12 +235,13 @@ fn copy_checked(src: &[f32], dst: &mut [f32]) -> bool {
 core::arch::global_asm!(
     r#"
     .text
+    .fpu vfp
     .balign 32
     .global qw_mul_checked
     .type qw_mul_checked, %function
 qw_mul_checked:
-    push {r4-r10,lr}
-    vpush {d8-d11}
+    push {{r4-r10,lr}}
+    vpush {{d8-d11}}
     vmrs lr,fpscr
     orr r3,lr,#0x70000
     vmsr fpscr,r3
@@ -188,8 +249,13 @@ qw_mul_checked:
 2:
     pld [r0,#96]
     pld [r1,#96]
-    ldmia r0,{r3-r10}
-    vldmia r1,{s16-s23}
+    ldmia r0,{{r3-r10}}
+    vldmia r1,{{s16-s23}}
+    .if {early}
+    @ No store before the last finite test. FPSCR is restored on failure.
+    vldmia r0!,{{s8-s15}}
+    vmul.f32 s16,s16,s8
+    .endif
     cmp r12,r3,lsl #1
     cmphi r12,r4,lsl #1
     cmphi r12,r5,lsl #1
@@ -199,19 +265,21 @@ qw_mul_checked:
     cmphi r12,r9,lsl #1
     cmphi r12,r10,lsl #1
     bls 3f
-    vldmia r0!,{s8-s15}
+    .if !{early}
+    vldmia r0!,{{s8-s15}}
     vmul.f32 s16,s16,s8
+    .endif
     subs r2,r2,#8
-    vstmia r1!,{s16-s23}
+    vstmia r1!,{{s16-s23}}
     bne 2b
 3:
     vmsr fpscr,lr
-    vpop {d8-d11}
+    vpop {{d8-d11}}
     mov r0,r2
-    pop {r4-r10,pc}
+    pop {{r4-r10,pc}}
     .size qw_mul_checked,.-qw_mul_checked
 "#,
-    options(raw)
+    early = const cfg!(feature = "qwen-early-mul") as u32,
 );
 
 impl<'a> Matrix<'a> {
@@ -240,6 +308,23 @@ impl<'a> Matrix<'a> {
             cols,
         }
     }
+    #[cfg(feature = "qwen-plane")]
+    fn block_rows(&self) -> usize {
+        if cfg!(feature = "qwen-row-linear") && self.pitch == 192 {
+            768
+        } else {
+            self.pitch
+        }
+    }
+    #[cfg(feature = "qwen-plane")]
+    fn panel_word(&self, r: usize, g: usize, w: usize) -> usize {
+        let block = if cfg!(feature = "qwen-row-linear") && self.pitch == 192 {
+            (r / 768 * (self.cols / 32) + (g & !3) + r % 768 / 192) * 4 + g % 4
+        } else {
+            r / self.pitch * (self.cols / 32) + g
+        };
+        (block * 5 + w) * self.pitch + r % self.pitch
+    }
     fn rows(self, start: usize, n: usize) -> Self {
         assert!(start.is_multiple_of(16) && n.is_multiple_of(16));
         let (a, b) = (start * self.cols, (start + n) * self.cols);
@@ -261,7 +346,8 @@ impl<'a> Matrix<'a> {
             pitch: self.pitch,
             #[cfg(feature = "qwen-plane")]
             panel: if start < self.panel {
-                assert!(start % self.pitch == 0 && n % self.pitch == 0 && start + n <= self.panel);
+                let block = self.block_rows();
+                assert!(start % block == 0 && n % block == 0 && start + n <= self.panel);
                 n
             } else {
                 0
@@ -274,17 +360,16 @@ impl<'a> Matrix<'a> {
     fn span(self, start: usize, max: usize) -> usize {
         #[cfg(feature = "qwen-plane")]
         if start < self.panel {
-            assert!(max >= self.pitch);
-            return (max / self.pitch * self.pitch).min(self.panel - start);
+            let block = self.block_rows();
+            assert!(max >= block);
+            return (max / block * block).min(self.panel - start);
         }
         max.min(self.rows - start)
     }
     fn word(&self, r: usize, c: usize) -> usize {
         #[cfg(feature = "qwen-plane")]
         if r < self.panel {
-            return (((r / self.pitch * (self.cols / 32) + c / 32) * 5 + c % 32 / 8) * self.pitch
-                + r % self.pitch)
-                * 4;
+            return self.panel_word(r, c / 32, c % 32 / 8) * 4;
         }
         #[cfg(feature = "qwen-weave")]
         if self.woven && r < WOVEN {
@@ -299,8 +384,7 @@ impl<'a> Matrix<'a> {
     fn scale(self, r: usize, g: usize) -> f32 {
         #[cfg(feature = "qwen-plane")]
         if r < self.panel {
-            return self.scales
-                [((r / self.pitch * (self.cols / 32) + g) * 5 + 4) * self.pitch + r % self.pitch];
+            return self.scales[self.panel_word(r, g, 4)];
         }
         #[cfg(feature = "qwen-weave")]
         if self.woven && r < WOVEN {
@@ -463,7 +547,7 @@ impl<'a> Matrix<'a> {
         reuse: bool,
         during: impl FnOnce(),
     ) -> Result<(), u32> {
-        self.gpu_op::<false>(
+        self.gpu_op::<false, false>(
             x,
             n,
             y,
@@ -471,12 +555,62 @@ impl<'a> Matrix<'a> {
             reuse,
             #[cfg(feature = "qwen-ping")]
             None,
-            during,
+            |_| during(),
         )
     }
 
+    #[cfg(all(feature = "qwen-counters", target_os = "none"))]
+    fn count_job<const GATE: bool>(self, n: usize) {
+        #[cfg(not(feature = "qwen-widths"))]
+        let _ = n;
+        unsafe {
+            let mut c = [0u32; 15];
+            if hal_q_count_stop(c.as_mut_ptr()) != 0 {
+                #[cfg(feature = "qwen-shapes")]
+                {
+                    let slot = match (self.cols, self.rows, GATE) {
+                        (F, 128, _) => 7,
+                        (D, 256, false) => 8,
+                        (D, 256, true) => 9,
+                        (F, _, _) => 5,
+                        (D, 384, _) => 0,
+                        (D, 768 | 1152, _) => 1,
+                        (D, D, _) => 2,
+                        (D, F | 2432 | 4608 | 2304, false) => 3,
+                        (D, F | 2432 | 4608 | 2304, true) => 4,
+                        _ => 6,
+                    };
+                    #[cfg(feature = "qwen-widths")]
+                    add_width(slot, n, &c);
+                    for (idx, n) in [
+                        1,
+                        hal_q_min_us(),
+                        hal_q_max_us(),
+                        c[0],
+                        c[1],
+                        c[6],
+                        c[11],
+                        c[5],
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        SHAPES[slot][idx] += u64::from(n);
+                    }
+                }
+                COUNTS[0] += 1;
+                COUNTS[1] += hal_q_max_us() as u64;
+                for (i, v) in c.into_iter().enumerate() {
+                    COUNTS[if i < 6 { i + 2 } else { i + 11 }] += u64::from(v);
+                }
+            }
+        }
+    }
+
     #[cfg(target_os = "none")]
-    fn gpu_op<const GATE: bool>(
+    // A staged producer can both validate and activate the previous bank
+    // in the callback. In that case only the multiply remains at return.
+    fn gpu_op<const GATE: bool, const ACTIVATED: bool>(
         self,
         x: &[f32],
         n: usize,
@@ -484,7 +618,7 @@ impl<'a> Matrix<'a> {
         stride: usize,
         reuse: bool,
         #[cfg(feature = "qwen-ping")] bank: Option<(u32, &mut *const f32)>,
-        during: impl FnOnce(),
+        during: impl FnOnce(&mut [f32]),
     ) -> Result<(), u32> {
         assert!(
             n > 0
@@ -499,7 +633,7 @@ impl<'a> Matrix<'a> {
         jobs.reuse_input = reuse as u32;
         #[cfg(feature = "qwen-ping")]
         if let Some((no, _)) = bank.as_ref() {
-            assert!(!GATE && n == 2 && (1..=2).contains(no));
+            assert!(!GATE && n <= 2 && (1..=2).contains(no));
             jobs.bank = *no;
         }
         #[cfg(feature = "qwen-plane")]
@@ -552,59 +686,20 @@ impl<'a> Matrix<'a> {
         // Wait even if service() observed a USB cancellation.
         #[cfg(feature = "qwen-counters")]
         record(8, &mut last);
+        during(y);
         #[cfg(feature = "qwen-fast")]
-        if GATE {
+        if GATE && !ACTIVATED {
             assert_eq!(stride, F);
             for row in y.chunks_mut(F) {
                 crate::net::activate_slice(&mut row[..self.rows]);
                 crate::service();
             }
         }
-        during();
         #[cfg(feature = "qwen-counters")]
         record(9, &mut last);
         let err = unsafe { hal_q_wait() };
         #[cfg(feature = "qwen-counters")]
-        unsafe {
-            let mut c = [0u32; 15];
-            if hal_q_count_stop(c.as_mut_ptr()) != 0 {
-                #[cfg(feature = "qwen-shapes")]
-                {
-                    let slot = match (self.cols, self.rows, GATE) {
-                        (F, 128, _) => 7,
-                        (D, 256, false) => 8,
-                        (D, 256, true) => 9,
-                        (F, _, _) => 5,
-                        (D, 384, _) => 0,
-                        (D, 768 | 1152, _) => 1,
-                        (D, D, _) => 2,
-                        (D, F | 2432 | 4608 | 2304, false) => 3,
-                        (D, F | 2432 | 4608 | 2304, true) => 4,
-                        _ => 6,
-                    };
-                    for (idx, n) in [
-                        1,
-                        hal_q_min_us(),
-                        hal_q_max_us(),
-                        c[0],
-                        c[1],
-                        c[6],
-                        c[11],
-                        c[5],
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        SHAPES[slot][idx] += u64::from(n);
-                    }
-                }
-                COUNTS[0] += 1;
-                COUNTS[1] += hal_q_max_us() as u64;
-                for (i, v) in c.into_iter().enumerate() {
-                    COUNTS[if i < 6 { i + 2 } else { i + 11 }] += u64::from(v);
-                }
-            }
-        }
+        self.count_job::<GATE>(n);
         if err != 0 {
             return Err(err);
         }
@@ -624,8 +719,20 @@ impl<'a> Matrix<'a> {
         }
         // Do not retain this slice past the next synchronous submission.
         let values = unsafe { core::slice::from_raw_parts(out, len) };
-        for (a, src) in values.chunks_exact(self.rows).enumerate() {
-            let dst = &mut y[a * stride..a * stride + self.rows];
+        // q_plane2 can drain both positions in one VPM transfer per
+        // 768-row panel. All other kernels write entire positions.
+        #[cfg(feature = "qwen-zip")]
+        let zip = n == 2 && self.panel != 0 && self.pitch == 768;
+        #[cfg(not(feature = "qwen-zip"))]
+        let zip = false;
+        let rows = if zip { 768 } else { self.rows };
+        for (i, src) in values.chunks_exact(rows).enumerate() {
+            let start = if zip {
+                i % 2 * stride + i / 2 * 768
+            } else {
+                i * stride
+            };
+            let dst = &mut y[start..start + rows];
             #[cfg(feature = "qwen-fast")]
             if GATE {
                 extern "C" {
@@ -785,7 +892,7 @@ impl<'a> Matrix<'a> {
             let mut raw = core::ptr::null();
             let mut finite = true;
             let status =
-                m.gpu_op::<false>(x, 2, scratch, S, r != 0, Some((bank, &mut raw)), || {
+                m.gpu_op::<false, false>(x, 2, scratch, S, r != 0, Some((bank, &mut raw)), |_| {
                     if let Some((p, start, count)) = prev {
                         finite = consume(p, start, count);
                     }
@@ -888,6 +995,88 @@ impl<'a> Matrix<'a> {
         true
     }
 
+    // One 768-row job also publishes the raw input for the tail. Each
+    // 64-row partial sum uses one or two workers. Add the parts in
+    // column order. Unwritten DMA lanes propagate NaNs into the sum.
+    #[cfg(all(target_os = "none", feature = "qwen-split"))]
+    fn split_tail(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        const _: () = assert!(D == 896 && F == 4864);
+        extern "C" {
+            fn hal_q_split(tail: *const u8, n: u32, k: u32) -> u32;
+        }
+        let n = x.len() / self.cols;
+        assert!(
+            self.panel == 768
+                && self.pitch == 768
+                && self.rows == D
+                && (self.cols == F || self.cols == D)
+                && (1..=2).contains(&n)
+                && x.len() == n * self.cols
+                && y.len() == n * D
+        );
+        self.rows(0, 768).gpu(x, n, y, D, false, || {})?;
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        let base = self.rows(768, 128).codes.as_ptr();
+        #[cfg(feature = "qwen-widths")]
+        let mut last = unsafe {
+            hal_q_count_start();
+            stamp()
+        };
+        let e = unsafe { hal_q_split(base, n as u32, self.cols as u32) };
+        #[cfg(feature = "qwen-widths")]
+        unsafe {
+            let mut c = [0; 15];
+            if hal_q_count_stop(c.as_mut_ptr()) != 0 {
+                add_width(7, n, &c);
+            }
+            let now = stamp();
+            SPLIT_TIMES[n - 1][0] += now.wrapping_sub(last) as u64;
+            last = now;
+        }
+        if e != 0 {
+            return Err(e);
+        }
+        const ROWS: usize = if cfg!(feature = "qwen-short") {
+            384
+        } else {
+            768
+        };
+        let p = unsafe { hal_q_output((ROWS * n) as u32) };
+        if p.is_null() {
+            return Err(13);
+        }
+        #[cfg(feature = "qwen-widths")]
+        unsafe {
+            let now = stamp();
+            SPLIT_TIMES[n - 1][1] += now.wrapping_sub(last) as u64;
+            last = now;
+        }
+        let data = unsafe { core::slice::from_raw_parts(p, ROWS * n) };
+        for (sums, dst) in data.chunks_exact(ROWS).zip(y.chunks_exact_mut(D)) {
+            let out = &mut dst[768..];
+            #[cfg(feature = "qwen-short")]
+            crate::net::sum_three(out, sums);
+            #[cfg(not(feature = "qwen-short"))]
+            {
+                out.copy_from_slice(&sums[..128]);
+                for part in sums[128..].chunks_exact(128) {
+                    crate::net::combine::<false>(out, part);
+                }
+            }
+            if out.iter().any(|x| !x.is_finite()) {
+                return Err(14);
+            }
+        }
+        #[cfg(feature = "qwen-widths")]
+        unsafe {
+            SPLIT_TIMES[n - 1][2] += stamp().wrapping_sub(last) as u64;
+        }
+        Ok(())
+    }
+
     #[cfg(all(target_os = "none", feature = "qwen-five"))]
     fn joined_down(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
         const _: () = assert!(D == 896 && F == 4864);
@@ -908,12 +1097,17 @@ impl<'a> Matrix<'a> {
         if e != 0 {
             return Err(e);
         }
-        let p = unsafe { hal_q_output((960 * n) as u32) };
+        let rows = if cfg!(feature = "qwen-five-mixed") {
+            D
+        } else {
+            960
+        };
+        let p = unsafe { hal_q_output((rows * n) as u32) };
         if p.is_null() {
             return Err(13);
         }
-        let data = unsafe { core::slice::from_raw_parts(p, n * 960) };
-        for (got, dst) in data.chunks_exact(960).zip(y.chunks_exact_mut(D)) {
+        let data = unsafe { core::slice::from_raw_parts(p, n * rows) };
+        for (got, dst) in data.chunks_exact(rows).zip(y.chunks_exact_mut(D)) {
             if !copy_checked(&got[..D], dst) || got[D..].iter().any(|v| !v.is_finite()) {
                 return Err(14);
             }
@@ -925,6 +1119,30 @@ impl<'a> Matrix<'a> {
         assert!(n > 0 && n <= BATCH && x.len() == n * self.cols && y.len() == self.rows * n);
         #[cfg(target_os = "none")]
         if active() {
+            #[cfg(all(feature = "qwen-row-stage", not(feature = "qwen-row-up")))]
+            if self.rows == D && self.cols == F && n <= 2 {
+                crate::service();
+                if !usb::cancelled() {
+                    if let Err(e) = self.staged_down(x, y) {
+                        fail(e)
+                    }
+                }
+                return;
+            }
+            #[cfg(feature = "qwen-split")]
+            if self.rows == D
+                && (!cfg!(feature = "qwen-short2") || n == 2)
+                && n <= 2
+                && (self.cols == F || (cfg!(feature = "qwen-split-o") && self.cols == D))
+            {
+                crate::service();
+                if !usb::cancelled() {
+                    if let Err(e) = self.split_tail(x, y) {
+                        fail(e)
+                    }
+                }
+                return;
+            }
             #[cfg(feature = "qwen-five")]
             if self.rows == D && self.cols == F && n <= 2 {
                 crate::service();
@@ -950,6 +1168,16 @@ impl<'a> Matrix<'a> {
                 && up.cols == D
                 && gate.len() == out.len()
         );
+        #[cfg(all(
+            target_os = "none",
+            any(feature = "qwen-cross", feature = "qwen-paired-ff")
+        ))]
+        if active() && (x.len() == D || x.len() == 2 * D || three(x.len() / D)) {
+            if let Err(e) = self.joint_ff(up, x, gate, out) {
+                fail(e);
+            }
+            return true;
+        }
         self.apply(x, gate);
         #[cfg(target_os = "none")]
         if failed() || usb::cancelled() {
@@ -973,7 +1201,7 @@ impl<'a> Matrix<'a> {
                 if usb::cancelled() {
                     break;
                 }
-                if let Err(e) = up.rows(start, len).gpu_op::<true>(
+                if let Err(e) = up.rows(start, len).gpu_op::<true, false>(
                     x,
                     x.len() / D,
                     &mut gate[start..],
@@ -981,7 +1209,7 @@ impl<'a> Matrix<'a> {
                     true,
                     #[cfg(feature = "qwen-ping")]
                     None,
-                    || {},
+                    |_| {},
                 ) {
                     fail(e);
                     break;
@@ -1005,6 +1233,25 @@ impl<'a> Matrix<'a> {
         crate::net::activate(gate, 0, F);
         false
     }
+}
+
+// A prefill job in the wide layout checks 1,536 instead of 2,304 rows.
+// Also sample an odd lane in every second vector of a full such job,
+// retaining 13,472 checks. A tail inherits the original matrix pitch, so
+// only the live row count and the bounds of this worker are authoritative.
+#[cfg(any(target_os = "none", test))]
+fn check_rows(rows: usize, first: usize, last: usize) -> impl Iterator<Item = usize> {
+    let samples = (first..=last).step_by(16).map(|v| v + ((v / 16) % 16));
+    #[cfg(feature = "qwen-row-wide")]
+    let samples = samples.chain(
+        (first..=last)
+            .step_by(32)
+            .filter(move |_| rows == 1536)
+            .map(|v| v + 7),
+    );
+    #[cfg(not(feature = "qwen-row-wide"))]
+    let _ = rows;
+    samples.chain([first, last])
 }
 
 fn jobs(rows: usize) -> Jobs {
@@ -1039,6 +1286,38 @@ pub(crate) static mut COUNTS: [u64; 26] = [0; 26];
 pub(crate) mod scan;
 #[cfg(all(feature = "qwen-shapes", target_os = "none"))]
 pub(crate) static mut SHAPES: [[u64; 8]; 10] = [[0; 8]; 10];
+
+#[cfg(all(feature = "qwen-widths", feature = "qwen-split", target_os = "none"))]
+pub(crate) static mut SPLIT_TIMES: [[u64; 3]; 2] = [[0; 3]; 2];
+
+// Optional diagnostic only. Separate decode calls by true column count.
+// Includes time between device completion and the ARM observing it.
+#[cfg(all(feature = "qwen-widths", target_os = "none"))]
+pub(crate) static mut WIDTHS: [[[u64; 10]; 12]; 2] = [[[0; 10]; 12]; 2];
+
+#[cfg(all(feature = "qwen-widths", target_os = "none"))]
+unsafe fn add_width(slot: usize, n: usize, c: &[u32; 15]) {
+    if !(1..=2).contains(&n) {
+        return;
+    }
+    for (idx, val) in [
+        1,
+        hal_q_min_us(),
+        hal_q_max_us(),
+        c[0],
+        c[1],
+        c[6],
+        c[9],
+        c[11],
+        c[5],
+        c[12],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        WIDTHS[n - 1][slot][idx] += val as u64;
+    }
+}
 
 #[cfg(all(feature = "qwen-counters", target_os = "none"))]
 #[path = "pmu.rs"]
@@ -1086,6 +1365,10 @@ pub fn failed() -> bool {
 }
 #[cfg(target_os = "none")]
 pub fn begin(mode: u8) -> Result<(), &'static str> {
+    #[cfg(feature = "qwen-factors")]
+    factors::enable(false);
+    #[cfg(feature = "qwen-packed8")]
+    packed::enable(false);
     if mode == b'Y' && !verified() {
         return Err("verify-first");
     }
@@ -1174,16 +1457,59 @@ pub fn check(
     out: &mut impl Write,
     #[cfg(feature = "qwen-rescue")] index: &mut hot::Index,
 ) -> Result<(), &'static str> {
+    // A second QCHECK (also after a cancelled request) starts in FP32.
+    #[cfg(feature = "qwen-factors")]
+    factors::enable(false);
+    #[cfg(feature = "qwen-packed8")]
+    packed::enable(false);
     unsafe {
         VERIFIED = false;
         RUN_GPU = false;
         FAULT = 0
+    }
+    #[cfg(feature = "qwen-vgate")]
+    if !crate::net::check_gate() {
+        fail(15);
+        return Err("arm-gate");
+    }
+    #[cfg(feature = "qwen-early-mul")]
+    {
+        extern "C" {
+            fn qw_mul_checked(src: *const f32, dst: *mut f32, n: usize) -> usize;
+        }
+        for bit in [0x7f800000, 0xff800000, 0x7fc00000, 0xffffffff] {
+            for lane in 0..16 {
+                let mut a = [2f32; 16];
+                let mut b = [3f32; 16];
+                a[lane] = f32::from_bits(bit);
+                let left = unsafe { qw_mul_checked(a.as_ptr(), b.as_mut_ptr(), 16) };
+                let done = lane / 8 * 8;
+                if left != 16 - done
+                    || b[..done].iter().any(|&v| v != 6.)
+                    || b[done..].iter().any(|&v| v != 3.)
+                {
+                    fail(14);
+                    return Err("arm-mul");
+                }
+            }
+        }
     }
     let e = unsafe { hal_q_init() };
     if e != 0 {
         fail(e);
         diagnostic(out);
         return Err("gpu-init");
+    }
+    #[cfg(feature = "qwen-imul")]
+    {
+        extern "C" {
+            fn hal_q_imul() -> u32;
+        }
+        let err = unsafe { hal_q_imul() };
+        if err != 0 {
+            fail(err);
+            return Err("gpu-mul24");
+        }
     }
     let mut blob = &file[64..];
     let embed = Matrix::read(&mut blob, VOCAB, D);
@@ -1223,18 +1549,33 @@ pub fn check(
         (qkv, 15),
         (embed.rows(0, 3840), 1),
         (embed.rows(VOCAB - 2176, 2176), 1),
-        #[cfg(feature = "qwen-six")]
+        #[cfg(any(feature = "qwen-six", feature = "qwen-three"))]
         (gate.rows(0, 1152), 1),
-        #[cfg(feature = "qwen-six")]
+        #[cfg(any(feature = "qwen-six", feature = "qwen-three"))]
         (gate.rows(2304, 1152), 2),
-        #[cfg(feature = "qwen-six")]
+        #[cfg(any(feature = "qwen-six", feature = "qwen-three"))]
         (up.rows(1152, 1152), 16),
     ] {
         crate::service();
         if usb::cancelled() {
             return Err("dropped");
         }
-        if let Err(e) = m.gpu(&x[..m.cols * n], n, &mut y, m.rows, false, || {}) {
+        #[cfg(feature = "qwen-plane-o")]
+        let split = m.cols == D && m.rows == D;
+        #[cfg(not(feature = "qwen-plane-o"))]
+        let split = false;
+        let input = &x[..m.cols * n];
+        let submitted = if split {
+            m.rows(0, 768)
+                .gpu(input, n, &mut y, m.rows, false, || {})
+                .and_then(|()| {
+                    m.rows(768, 128)
+                        .gpu(input, n, &mut y[768..], m.rows, true, || {})
+                })
+        } else {
+            m.gpu(input, n, &mut y, m.rows, false, || {})
+        };
+        if let Err(e) = submitted {
             fail(e);
             diagnostic(out);
             return Err("gpu-submit");
@@ -1245,11 +1586,7 @@ pub fn check(
         let mut first = 0;
         for &bundles in &j.bundles[..j.count as usize] {
             let last = first + bundles as usize * 16 - 1;
-            for row in (first..=last)
-                .step_by(16)
-                .map(|v| v + ((v / 16) % 16))
-                .chain([first, last])
-            {
+            for row in check_rows(m.rows, first, last) {
                 for a in 0..n {
                     let want = m.dot(row, &x[a * m.cols..(a + 1) * m.cols]);
                     let got = y[a * m.rows + row];
@@ -1274,6 +1611,47 @@ pub fn check(
             crate::service();
         }
         let _ = write!(out, "QCHECK {} {} {n} {count}\r\n", m.rows, m.cols);
+    }
+    #[cfg(any(feature = "qwen-cross", feature = "qwen-paired-ff"))]
+    if let Err(e) = gate.check_joint(up, &x, &mut y, &mut worst) {
+        fail(e);
+        return Err("gpu-joint");
+    }
+    #[cfg(feature = "qwen-row-spill")]
+    if let Err(e) = down.check_spill(&x[..2 * F], &mut y[..2 * D]) {
+        fail(e);
+        return Err("gpu-spill");
+    }
+    #[cfg(feature = "qwen-split")]
+    for m in [down, o] {
+        if m.cols == D && !cfg!(feature = "qwen-split-o") {
+            continue;
+        }
+        for n in [1, 2] {
+            if let Err(e) = m.split_tail(&x[..m.cols * n], &mut y[..D * n]) {
+                fail(e);
+                return Err("gpu-split");
+            }
+            for col in 0..n {
+                for row in 768..D {
+                    let want = m.dot(row, &x[col * m.cols..][..m.cols]);
+                    let got = y[col * D + row];
+                    let diff = (want - got).abs() / (1. + want.abs());
+                    if !diff.is_finite() || diff > 0.0002 {
+                        let _ = write!(
+                            out,
+                            "FAULT split k={} n={n} col={col} row={row} want={:08x} got={:08x}\r\n",
+                            m.cols,
+                            want.to_bits(),
+                            got.to_bits()
+                        );
+                        fail(15);
+                        return Err("gpu-split-mismatch");
+                    }
+                    worst = worst.max(diff);
+                }
+            }
+        }
     }
     #[cfg(feature = "qwen-five")]
     for n in [1, 2] {
@@ -1317,6 +1695,23 @@ pub fn check(
         );
         return Err("gpu-search");
     }
+    #[cfg(feature = "qwen-packed8")]
+    {
+        packed::enable(true);
+        let r = packed::check(gate, up, down, &x, &mut y, &mut worst);
+        packed::enable(false);
+        if let Err(e) = r {
+            fail(e);
+            let _ = write!(out, "FAULT integer qpu={e}\r\n");
+            return Err("gpu-integer");
+        }
+    }
+    #[cfg(feature = "qwen-factors")]
+    if let Err(e) = factors::check(file, down, &x, &mut y, &mut worst) {
+        fail(e);
+        let _ = write!(out, "FAULT factors qpu={e}\r\n");
+        return Err("gpu-factors");
+    }
     unsafe { VERIFIED = true }
     #[cfg(feature = "qwen-scan")]
     scan::measure(embed.rows(0, 3840), down.rows(0, 768), &x, &mut y)?;
@@ -1329,6 +1724,24 @@ pub fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn self_test_samples_stay_in_each_job() {
+        for rows in [128, 256, 768, D, D + 2 * KV, 1536, 2304, 3840, 4096] {
+            let j = jobs(rows);
+            let mut first = 0;
+            let mut count = 0;
+            for &vectors in &j.bundles[..j.count as usize] {
+                let last = first + vectors as usize * 16 - 1;
+                for r in check_rows(rows, first, last) {
+                    assert!((first..=last).contains(&r) && r < rows);
+                    count += 1;
+                }
+                first = last + 1;
+            }
+            let extra = usize::from(cfg!(feature = "qwen-row-wide") && rows == 1536) * 48;
+            assert_eq!(count, rows / 16 + 2 * j.count as usize + extra);
+        }
+    }
     #[test]
     fn distribution() {
         assert_eq!(VOCAB % 3840, 2176);

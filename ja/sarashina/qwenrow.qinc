@@ -1,0 +1,140 @@
+# FFN only. Same panel and output ABI as gemv4qwenflow1 / issue2.
+# A group of 32 prepared activations and its common zero correction
+# are replayed from the uniform cache, one complete row at a time.
+# The four requests in flight are consecutive k words of *one* row.
+# Only two products (r2,r3) and WIDTH FP32 partials ever remain live.
+.set LO, ra18
+.set HI, ra19
+.set NORM, rb16
+.set LMASK, rb18
+.set STRIPE, rb20
+.set SUCC, rb28
+.set WRAP, rb29
+.set STEP, rb30
+.set PITCH, rb31
+.set TOTAL, rb0
+
+.include "qwenzero.qinc"
+mov ra0, unif
+mov ra1, unif
+mov ra2, unif
+mov ra4, unif
+mov ra6, unif
+mov rb17, unif
+ldi r5rep, 0xf0f0f0f0
+ldi LMASK, 0x0f0f0f0f
+ldi NORM, 0x437f0001
+mov rb26, 1
+ldi STRIPE, 3072
+ldi SUCC, 768-4*3072
+ldi WRAP, 768
+ldi STEP, 132*WIDTH
+ldi PITCH, 3072
+mul24 r1, elem_num, 4
+add ra2, ra2, r1
+:panel
+mov ra7, ra4
+add ra2, ra2, PITCH; mov t0s, ra2
+mov ra15, ra6
+add ra2, ra2, PITCH; mov t0s, ra2
+mov TOTAL, 0
+add ra2, ra2, PITCH; mov t0s, ra2
+.rep j, WIDTH*4-1
+    mov TOTAL+1+j, 0
+.endr
+add ra2, ra2, PITCH; mov t0s, ra2
+:group
+sub.setf ra15, ra15, rb26; ldtmu0
+.rep s,5
+    .if s == 4
+        :drain
+        .set slot, 3
+    .else
+        .set slot, s
+    .endif
+    mov unif_addr, ra7
+    .if slot == 3
+        add ra7, ra7, STEP
+    .endif
+    .rep w,4
+        and LO, r4, LMASK
+        .if w == 0
+            .if slot < 3
+                add ra2, ra2, SUCC; mov t0s, ra2
+            .else
+                add ra2, ra2, WRAP; mov t0s, ra2
+            .endif
+        .elseif s != 4
+            add ra2, ra2, PITCH; mov t0s, ra2
+        .else
+            nop
+        .endif
+        term w*8+0, LO.8af
+        term w*8+1, LO.8bf
+        term w*8+2, LO.8cf
+        term w*8+3, LO.8df
+        term w*8+4, HI.8af
+        term w*8+5, HI.8bf
+        term w*8+6, HI.8cf
+        term w*8+7, HI.8df
+    .endr
+    fadd r0, r0, r2
+    .if s != 4
+        add ra2, ra2, PITCH; mov t0s, ra2
+    .endif
+    .if WIDTH == 1
+        fadd r0, r0, r3
+        fmul r0, r0, NORM
+        .if s == 2
+            brr.anyz -, :drain
+        .elseif s == 3
+            brr -, :group
+        .endif
+        fsub r0, r0, unif
+        fmul r0, r0, r4
+        .if s < 3
+            fadd TOTAL+slot, TOTAL+slot, r0; ldtmu0
+        .else
+            fadd TOTAL+slot, TOTAL+slot, r0
+        .endif
+    .else
+        fadd r1, r1, r3; fmul r0, r0, NORM
+        fsub r0, r0, unif; fmul r1, r1, NORM
+        .if s == 2
+            brr.anyz -, :drain
+        .elseif s == 3
+            brr -, :group
+        .endif
+        fsub r1, r1, unif; fmul r0, r0, r4
+        fadd TOTAL+2*slot, TOTAL+2*slot, r0; fmul r1, r1, r4
+        .if s < 3
+            fadd TOTAL+2*slot+1, TOTAL+2*slot+1, r1; ldtmu0
+        .else
+            fadd TOTAL+2*slot+1, TOTAL+2*slot+1, r1
+        .endif
+    .endif
+.endr
+mov -, mutex_acq
+.rep a,WIDTH
+    mov vw_setup, vpm_setup(0, 1, h32(0))
+    .rep i,4
+        mov vpm, TOTAL+i*WIDTH+a
+    .endr
+    mov vw_setup, vdw_setup_1(704)
+    mov vw_setup, vdw_setup_0(4,16,dma_h32(0,0))
+    .if a == 0
+        mov vw_addr, ra1
+    .else
+        add vw_addr, ra1, rb17
+    .endif
+    mov -, vw_wait
+.endr
+mov mutex_rel, 0
+sub.setf ra0, ra0, 1
+brr.anynz -, :panel
+add ra1, ra1, STRIPE
+nop
+nop
+thrend
+nop
+nop

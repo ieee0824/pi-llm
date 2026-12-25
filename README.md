@@ -111,6 +111,10 @@ Macに変換済みの重みと実行ファイルがある場合は、最後の1�
 
 [10トークン/秒を試した実験版](ja/sarashina/QWEN.md#10トークン秒を目指した実験版) では、入力に合わせて出力候補を探し、先読みを本体で検査する。別の未使用4問を各3回測ると、同じQW41で標準版6.38、`qwen-trio` は11.01トークン/秒。入力込みでは3.93、5.36トークン/秒だった。候補を絞るため常に全語彙と一致する保証はない。標準版と別のビルドで、SDには書き込まない。[条件別の実測と限界](experiments/2026-12-25-qwen-10tps.md)。
 
+[FMatrixを参考にした次の実験](experiments/2026-12-25-qwen-15tps.md) では、開発用の同じ5問で `qwen-trio` が11.11、[重みの読み出しを変えた版](ja/sarashina/QWEN.md#ffnと重みの読み出しを変えた実験版) が12.03トークン/秒。生成した268個のIDは一致した。入力込みは6.08→6.34。この時点では未使用4問の確認を保留した。
+
+[同じQwenでFFNを組み直した実験](experiments/2026-12-25-qwen-ffn-redesign.md)では、未使用の4問を順序を変えて各3回測定。継続生成は従来の `read2` が12.017、[`qwen-trio-ffn-span`](ja/sarashina/QWEN.md#ffnを1536行ずつ処理する版) が12.493トークン/秒（+3.96%）。入力込みは5.44→5.53。生成した576個の1位・2位のIDと両点数が一致した。目標の15には届いていない。[比較表と再現手順](experiments/2026-12-25-qwen-ffn-redesign/README.md)。
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。

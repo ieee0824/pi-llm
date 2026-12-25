@@ -1,0 +1,28 @@
+=== RUN   TestPrefill
+AUDIT	prefill4	3	768	0	0
+AUDIT	prefill4	4	768	0	0
+AUDIT	prefill2	5	1152	0	0
+AUDIT	prefill2	6	1152	0	0
+AUDIT	prefill4	7	1536	0	0
+AUDIT	prefill4	8	1536	0	0
+AUDIT	prefill4	9	2304	0	0
+AUDIT	prefill4	10	2304	0	0
+AUDIT	prefill4	11	2304	0	0
+AUDIT	prefill4	12	2304	0	0
+AUDIT	prefill4	13	3072	0	0
+AUDIT	prefill4	14	3072	0	0
+AUDIT	prefill4	15	3072	0	0
+AUDIT	prefill4	16	3072	0	0
+--- PASS: TestPrefill (8.50s)
+=== RUN   TestEdge
+AUDIT	both-end	1	12288	11937	4.29153442e-06
+EDGE	both-end	1	12288	0	7077	6987	420	1880	1736
+AUDIT	down-end	1	3072	3007	3.81469727e-06
+EDGE	down-end	1	3072	0	12682	12517	760	1856	1736
+AUDIT	both-end	2	24576	23916	4.529953e-06
+EDGE	both-end	2	24576	0	10971	9936	420	2616	2352
+AUDIT	down-end	2	6144	5994	5.7220459e-06
+EDGE	down-end	2	6144	0	19674	17844	760	2592	2352
+--- PASS: TestEdge (37.26s)
+PASS
+ok  	command-line-arguments	46.235s

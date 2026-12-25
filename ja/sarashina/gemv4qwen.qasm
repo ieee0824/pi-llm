@@ -14,7 +14,12 @@ mov rb0, unif
     mov rb12, unif
     mov rb15, unif
 .else
-    .rep i, 4
+    .ifset CROSS
+        mov rb1, unif
+    .else
+        mov -, unif
+    .endif
+    .rep i, 3
         mov -, unif
     .endr
 .endif
@@ -225,6 +230,12 @@ ldtmu0
 .endr
 # Save the last four successive 16-row bundles. If either the tile
 # or the queue is finished, flush the populated suffix of VPM rows 0:4.
+.ifset CROSS
+    # The middle workers cross from gate to up after one strip.
+    add ra2, ra2, rb1
+    add ra3, ra3, rb1
+    mov rb1, 0
+.endif
 sub.setf ra0, ra0, 1
 sub ra13, ra13, 1
 mov r2, 0

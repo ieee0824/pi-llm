@@ -455,9 +455,15 @@ fn infer(
     let mut cpu = crate::accel::pmu::Profile::default();
     #[cfg(feature = "qwen-twin")]
     let mut twin = crate::net::twin::Twin::default();
+    #[cfg(feature = "qwen-pricing")]
+    let mut prices = [0u64; 3]; // singleton, rejected pair, committed pair
+    #[cfg(feature = "qwen-pricing")]
+    let mut queued = None;
     #[cfg(feature = "qwen-hot")]
     s.net.index.clear();
     'decode: for i in 0..limit {
+        #[cfg(feature = "qwen-pricing")]
+        let before = (twin.tries, twin.hits);
         #[cfg(feature = "qwen-clock")]
         if i < 2 {
             s.net.clock.sums.fill(0);
@@ -467,6 +473,10 @@ fn infer(
         #[cfg(all(target_os = "none", feature = "qwen-rank"))]
         {
             s.net.reduce_head = i > 0 && sampler.is_none() && _mode == b'Y';
+            #[cfg(feature = "qwen-packed8")]
+            crate::accel::packed::enable(s.net.reduce_head);
+            #[cfg(feature = "qwen-factors")]
+            crate::accel::factors::enable(s.net.reduce_head);
         }
         #[cfg(feature = "qwen-hot")]
         if i > 0 && sampler.is_none() && _mode == b'Y' {
@@ -489,7 +499,18 @@ fn infer(
             #[cfg(feature = "qwen-twin")]
             let result = if i > 0 && sampler.is_none() && _mode == b'Y' {
                 assert!(used + 1 == to && to == end);
-                twin.next(&mut s.net, file, &ids[..end], i + 1 < limit, progress)
+                #[cfg(feature = "qwen-depth3")]
+                let prediction = twin.next(
+                    &mut s.net,
+                    file,
+                    &ids[..end],
+                    i + 1 < limit,
+                    limit - i,
+                    progress,
+                );
+                #[cfg(not(feature = "qwen-depth3"))]
+                let prediction = twin.next(&mut s.net, file, &ids[..end], i + 1 < limit, progress);
+                prediction
             } else {
                 s.net
                     .advance(file, used, &ids[used..to], to == end, progress)
@@ -542,6 +563,14 @@ fn infer(
                     #[cfg(feature = "qwen-shapes")]
                     {
                         crate::accel::SHAPES = [[0; 8]; 10];
+                        #[cfg(feature = "qwen-widths")]
+                        {
+                            crate::accel::WIDTHS = [[[0; 10]; 12]; 2];
+                            #[cfg(feature = "qwen-split")]
+                            {
+                                crate::accel::SPLIT_TIMES = [[0; 3]; 2];
+                            }
+                        }
                     }
                 }
                 prefill = s.net.clock.sums;
@@ -549,6 +578,26 @@ fn infer(
             }
             first = elapsed;
         }
+        #[cfg(feature = "qwen-pricing")]
+        if count > 0 {
+            let dt = (elapsed - last) as u64;
+            // A second result can be returned only by a previous hit.
+            // A rejected proposal was followed by another normal step.
+            if let Some(us) = queued.take() {
+                if twin.hits > before.1 {
+                    prices[2] += us + dt;
+                } else {
+                    prices[1] += us;
+                }
+            }
+            if twin.tries > before.0 {
+                queued = Some(dt);
+            } else if twin.hits == before.1 {
+                prices[0] += dt;
+            }
+        }
+        #[cfg(feature = "qwen-depth3")]
+        twin.third.account(elapsed - last);
         last = elapsed;
         count += 1;
         status("busy", count);
@@ -628,6 +677,50 @@ fn infer(
     }
     #[cfg(feature = "qwen-twin")]
     say!(out, " proposed={} verified={}", twin.tries, twin.hits);
+    #[cfg(feature = "qwen-pricing")]
+    {
+        prices[1] += queued.unwrap_or(0);
+        say!(
+            out,
+            " one_us={} miss_us={} pair_us={}",
+            prices[0],
+            prices[1],
+            prices[2]
+        );
+    }
+    #[cfg(feature = "qwen-packed8")]
+    {
+        extern "C" {
+            fn hal_q_mix_time() -> u32;
+            fn hal_q_mix_calls() -> u32;
+        }
+        say!(
+            out,
+            " act8_n={} act8_us={}",
+            unsafe { hal_q_mix_calls() },
+            unsafe { hal_q_mix_time() }
+        );
+    }
+    #[cfg(feature = "qwen-imul")]
+    {
+        extern "C" {
+            fn hal_q_observed(i: u32) -> u32;
+        }
+        for i in 0..4 {
+            say!(out, " imul{i}={}", unsafe { hal_q_observed(i) });
+        }
+    }
+    #[cfg(feature = "qwen-depth3")]
+    for i in 0..3 {
+        say!(
+            out,
+            " depth3_n{}={} depth3_us{}={}",
+            i + 1,
+            twin.third.calls[i],
+            i + 1,
+            twin.third.us[i]
+        );
+    }
     #[cfg(feature = "qwen-hot")]
     say!(
         out,
@@ -648,6 +741,13 @@ fn infer(
             fn hal_q_v3d() -> u32;
         }
         say!(out, " v3d={}", unsafe { hal_q_v3d() });
+        #[cfg(feature = "qwen-row-spill")]
+        {
+            extern "C" {
+                fn hal_q_spill_vpm() -> u32;
+            }
+            say!(out, " vpm_user_256b={}", unsafe { hal_q_spill_vpm() });
+        }
         #[cfg(feature = "qwen-counters")]
         for (k, v) in [
             "jobs",
@@ -696,6 +796,23 @@ fn infer(
             for (j, row) in times.into_iter().enumerate() {
                 for (i, n) in row.into_iter().enumerate() {
                     say!(out, " w{m}_{j}_{i}={n}");
+                }
+            }
+        }
+        #[cfg(all(feature = "qwen-widths", feature = "qwen-split"))]
+        for (w, times) in unsafe { crate::accel::SPLIT_TIMES }.into_iter().enumerate() {
+            for (key, us) in ["submit_wait", "get", "sum"].into_iter().zip(times) {
+                say!(out, " split{w}_{key}={us}");
+            }
+        }
+        #[cfg(feature = "qwen-widths")]
+        for (w, rows) in unsafe { crate::accel::WIDTHS }.into_iter().enumerate() {
+            for (kind, v) in rows.into_iter().enumerate() {
+                if v[0] == 0 {
+                    continue;
+                }
+                for (field, n) in v.into_iter().enumerate() {
+                    say!(out, " w{w}_{kind}_{field}={n}");
                 }
             }
         }

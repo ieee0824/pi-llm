@@ -24,12 +24,59 @@ static inline void q_interleave4(float *out, const float *x,
   }
 }
 
+#if (QWEN_SETUP & 1)
+// Both sources are 32-bit aligned. LDM places each group of four in
+// alternating registers, so the STM writes complete [left,right] pairs.
+extern void qw_interleave2(float *dst, const float *a, const float *b, u32 k);
+__asm__(
+    ".pushsection .text.qw_interleave2,\"ax\",%progbits\n"
+    ".arm\n.balign 32\n"
+    ".global qw_interleave2\n.type qw_interleave2,%function\n"
+    "qw_interleave2:\n"
+    "push {r4-r11}\n"
+    "1:\n"
+    ".rept 4\n"
+    "ldmia r1!,{r4,r6,r8,r10}\n"
+    "ldmia r2!,{r5,r7,r9,r11}\n"
+    "stmia r0!,{r4-r11}\n"
+    ".endr\n"
+    "subs r3,r3,#16\n"
+    "bne 1b\n"
+    "pop {r4-r11}\n"
+    "bx lr\n"
+    ".size qw_interleave2,.-qw_interleave2\n.popsection\n");
+#endif
+
+#ifdef QWEN_DEPTH3
+// Single outstanding call, enabled only for three proposed decode rows.
+// An ordinary three-row prompt chunk retains the old four-way prefill.
+static u32 q_verify_three;
+void hal_q_depth3(u32 enabled) { q_verify_three=enabled; }
+u32 hal_q_depth3_active(void) { return q_verify_three; }
+#endif
+
 // One outstanding QPU job at most. The Rust caller may reuse the previous
 // layout only within a single read-only input group and column range.
 // Odd tails repeat the final valid vector; no padded row escapes to callers.
 static inline void q_prepare_input(float *out, const float *x, u32 n, u32 k,
                                    u32 stride, int paired, int quad, int reuse) {
   if (reuse) return;
+#ifdef QWEN_DEPTH3
+  if(q_verify_three && n==3 && paired && !quad) {
+    for(u32 i=0;i<k;i++){
+      out[3*i]=x[i];
+      out[3*i+1]=x[stride+i];
+      out[3*i+2]=x[2*stride+i];
+    }
+    return;
+  }
+#endif
+#if (QWEN_SETUP & 1)
+  if (paired && !quad && n==2 && k && !(k%16)) {
+    qw_interleave2(out,x,x+stride,k);
+    return;
+  }
+#endif
   if (quad) {
     q_interleave4(out, x, n, k, stride);
   } else if (paired) {

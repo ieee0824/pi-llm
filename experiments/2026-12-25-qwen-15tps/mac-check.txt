@@ -1,0 +1,32 @@
+Write a C function that counts adjacent equal bytes in a nonempty buffer. Return only the code.
+バッファ内で隣り合う同じバイトの組数を数えるC関数を、コードだけで書いて。入力は空ではありません。
+In Go, convert a slice of minute counts into strings such as 03h07m. Show code only.
+Goで分数のスライスを03h07mのような文字列に変換して。コードのみ。
+Show a Rust function that trims just the trailing tabs from each line. Keep spaces and newlines. Code only.
+Rustで各行末のタブだけを取り除く関数を書いて。空白と改行は残してコードのみで。
+Write a JavaScript function that maps each club to its first two listed members. Inputs are pairs of strings. Code only.
+文字列のペアが順番に届きます。クラブごとに先着2名を残すJavaScriptの関数をコードだけで書いてください。
+In C++17, replace each negative entry of a vector with the preceding nonnegative entry or zero if none. Code only.
+C++17でvector内の負の値を直前の非負の値に置換して。先頭から負なら0にします。コードのみ。
+Write a Ruby method that groups product codes by their final two characters. Include a tiny test.
+Rubyで商品コードを末尾2文字でグループ化するメソッドと簡単なテストを書いて。
+In Swift, return the first lap number for which a cumulative distance reaches a given target. Include an example.
+Swiftで累積距離が目標以上になる最初の周回番号を返す関数を書き、呼び出し例を示して。
+Give a Java function that formats a list of integers as a slash-separated string, skipping the number 13. Code only.
+Javaで整数リストから13を除き、スラッシュ区切りにする関数を書いて。コードだけで。
+Why can two calls to a Go function see changes to the same backing array after a slice is passed by value?
+Goでスライスを値渡ししたのに別の関数から配列の変更が見えるのはなぜですか。
+Explain why the index of a text cursor can differ from a byte offset, using one short example in Japanese.
+文字カーソルの位置とバイトオフセットがずれる理由を、短い日本語の例で説明してください。
+A folding table has a loose hinge. Explain the difference between measuring wobble and locating the cause.
+折り畳み机の蝶番が緩んでいます。揺れの大きさを測ることと原因を突き止めることの違いを説明して。
+Why does a planet look bright even though it does not emit visible light like a star? Give a brief answer.
+惑星は恒星のように自分で可視光を出さないのに、どうして明るく見えるのか短く教えて。
+In an operating system, how do a process and a file descriptor differ? Give one example of each.
+OSのプロセスとファイルディスクリプタの違いを、例を一つずつ挙げて教えて。
+Explain why timing a single tiny loop can produce noisy numbers, even on a quiet computer.
+何もしていないコンピューターでも、短いループを1回だけ測ると値がばらつく理由を教えて。
+What does an array stride mean when drawing a tiny image into a larger frame? Use a small numeric example.
+小さな画像を大きなフレームに描き込むときの配列のストライドを、小さな数値の例で説明して。
+Tell a beginner why a queue works well for processing bakery orders and where a stack would be useful instead.
+パン屋の注文処理にキューが向く理由と、スタックが役立つ場面を、初心者に説明して。

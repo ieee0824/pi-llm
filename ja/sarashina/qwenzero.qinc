@@ -1,0 +1,120 @@
+# Hoist the second word's masks into the unused add slots at
+# the start of a group. Keep the baseline schedule available.
+.ifset HOIST
+    .set PRIME, 1
+.else
+    .set PRIME, 0
+.endif
+.ifset EVEN_LOADS
+    .set PACED, 1
+.else
+    .set PACED, 0
+.endif
+.ifset BYTE_SUB
+    .set SUBWORD, 1
+.else
+    .set SUBWORD, 0
+.endif
+# Issue zero or one add along with a product. The next visit to the
+# same product register retires its old value in the original k order.
+.ifset UNROLL
+    .if WIDTH == 1
+        .set DELAY, 1
+    .else
+        .set DELAY, 2
+    .endif
+.else
+    .set DELAY, 2
+.endif
+.macro term, index, src
+    .rep p, WIDTH
+        .set n, index*WIDTH+p
+        .set acc, r0+p
+        .set tmp, r2+n%DELAY
+        .set next_port, 0
+        .set primed_pair, 0
+        .ifset PREPARE_TWO
+            .set primed_pair, group_id > 0
+        .endif
+        .ifset WINDOW
+            # Alternate ports for successive words, including the scale.
+            # The last legal new request is word 19 of this four-group run.
+            .set next_port, (group_id+w+1)%2
+            .if !tail && group_id == RUN-2 && n == (10-WINDOW)*8*WIDTH-3
+                brr.anyz -, :drain
+            .endif
+        .else
+            .ifset FULL_K
+                .if group_id == RUN-1 && n == 8*WIDTH-3
+                    brr.anyz -, :drain
+                .endif
+            .endif
+        .endif
+        .if primed_pair && n == 0
+            and ra20, r4, r3; fmul r0, src, unif
+        .elseif PRIME && n == 0 && WIDTH == 1
+            .if next_port
+                and HI, r4, r5; fmul r0, src, unif; ldtmu1
+            .else
+                and HI, r4, r5; fmul r0, src, unif; ldtmu0
+            .endif
+        .elseif PRIME && n == 1 && WIDTH == 1
+            and ra21, r4, r5; fmul r2, src, unif
+        .elseif PRIME && n == 1 && WIDTH == 2
+            # r2 still holds the previous partial, r1 its scaled dot.
+            .if group_id == 0
+                .if next_port
+                    fmul r1, src, unif; ldtmu1
+                .else
+                    fmul r1, src, unif; ldtmu0
+                .endif
+            .elseif next_port
+                fadd TOTAL+1, r2, r1; fmul r1, src, unif; ldtmu1
+            .else
+                fadd TOTAL+1, r2, r1; fmul r1, src, unif; ldtmu0
+            .endif
+        .elseif PRIME && n == 2 && WIDTH == 2
+            and ra20, r4, r3; fmul r2, src, unif
+        .elseif PRIME && n == 3 && WIDTH == 2
+            and ra21, r4, r5; fmul r3, src, unif
+        .elseif PRIME && (n == 8*WIDTH-1 || n == 8*WIDTH)
+            # The second word is already resident.
+            fadd acc, acc, tmp; fmul tmp, src, unif
+        .elseif SUBWORD && n == 16*WIDTH
+            # Each byte is at least its own low nibble. Thus this
+            # unsigned saturated subtraction is exactly p & 0xf0.
+            .if next_port
+                fadd acc, acc, tmp; v8subs HI, r4, LO; ldtmu1
+            .else
+                fadd acc, acc, tmp; v8subs HI, r4, LO; ldtmu0
+            .endif
+            and ra23, r4, r5; fmul tmp, src, unif
+        .elseif SUBWORD && (n == 24*WIDTH-1 || n == 24*WIDTH)
+            fadd acc, acc, tmp; fmul tmp, src, unif
+        .elseif PACED && ((WIDTH == 1 && (n == 12 || n == 22)) || (WIDTH == 2 && (n == 19 || n == 35 || n == 52)))
+            # Word w has already been unpacked. Use the remaining
+            # multiplies to start fetching the next group's weights.
+            fadd acc, acc, tmp; fmul tmp, src, unif; ldtmu0
+            .if !tail
+                add ra2, ra2, PITCH; mov t0s, ra2
+            .endif
+        .elseif n == 0
+            and HI, r4, r5; fmul r0, src, unif
+        .elseif n < WIDTH
+            fmul acc, src, unif
+        .elseif n % (8*WIDTH) == 0
+            and HI, r4, r5
+            fadd acc, acc, tmp; fmul tmp, src, unif
+        .elseif n < WIDTH+DELAY
+            fmul tmp, src, unif
+        .elseif n % (8*WIDTH) == 8*WIDTH-1 && (!PACED || (WIDTH == 1 && n == 31))
+            .if next_port
+                fadd acc, acc, tmp; fmul tmp, src, unif; ldtmu1
+            .else
+                fadd acc, acc, tmp; fmul tmp, src, unif; ldtmu0
+            .endif
+        .else
+            fadd acc, acc, tmp; fmul tmp, src, unif
+        .endif
+    .endr
+.endm

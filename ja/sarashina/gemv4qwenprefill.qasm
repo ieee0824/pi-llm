@@ -2,10 +2,22 @@
 # the same weight. The final four accumulators of each dot live in B.
 # r3 and r2 alternate: center the next coefficient on the add unit as
 # the previous one is multiplied on the mul unit.
-.ifset SIX
-    .set SLOTS, 6
+.ifset CONTIGUOUS
+    .set SLOTS, 1
 .else
-    .set SLOTS, 4
+    .ifset TWIN
+        .set SLOTS, 8
+    .else
+        .ifset SIX
+            .set SLOTS, 6
+        .else
+            .ifset THREE
+                .set SLOTS, 3
+            .else
+                .set SLOTS, 4
+            .endif
+        .endif
+    .endif
 .endif
 .macro dot_byte, word, part, current, next, following
     .ifset Q_BURST
@@ -49,9 +61,21 @@ mov ra4, unif
 mov rb0, unif
 .ifset Q_PLANE
     mov rb12, unif
-    mov ra17, SLOTS
+    .ifset ADJACENT
+        # Four 32-column groups, each with five 768-byte planes.
+        # Skip the other three slots when staying on one output row.
+        .set BUNDLES, 4
+        ldi rb1, 3*4*5*768
+    .else
+        .set BUNDLES, SLOTS
+    .endif
+    mov ra17, BUNDLES
 .else
-    mov -, unif
+    .ifset CROSS
+        mov rb1, unif
+    .else
+        mov -, unif
+    .endif
 .endif
 mov ra5, unif
 mov rb2, unif
@@ -112,6 +136,9 @@ mov ra10, ra4
 mov ra11, ra1
 mov ra12, ra5
 :batch
+.ifset ADJACENT
+    mov ra8, 4
+.endif
 mov unif_addr, ra10
 mov ra13, ra2
 mov ra14, ra3
@@ -125,7 +152,11 @@ add ra13, ra13, rb6; mov t0s, ra13
 :group
 .rep tail, 2
     .if tail == 0
-        sub.setf ra15, ra15, rb7; ldtmu0
+        .ifset ADJACENT
+            sub.setf ra8, ra8, rb7; ldtmu0
+        .else
+            sub.setf ra15, ra15, rb7; ldtmu0
+        .endif
     .else
         ldtmu0
     .endif
@@ -135,6 +166,14 @@ add ra13, ra13, rb6; mov t0s, ra13
             add ra13, ra13, rb10; mov t0s, ra13
         .elseif word == 1
             add ra14, ra14, rb9; mov t0s, ra14
+            .ifset ADJACENT
+                .if tail == 0
+                    add.ifz ra13, ra13, rb1
+                    add.ifz ra14, ra14, rb1
+                    mov.ifz ra8, 4
+                    sub.setf ra15, ra15, rb7
+                .endif
+            .endif
         .elseif tail == 0
             add ra13, ra13, rb6; mov t0s, ra13
         .else
@@ -214,13 +253,18 @@ nop
     sub.setf ra17, ra17, 1
     mov r1, rb4
     mov.ifz r1, rb12
-    mov.ifz ra17, SLOTS
+    mov.ifz ra17, BUNDLES
     sub.setf ra0, ra0, 1
     brr.anynz -, :bundle
     add ra1, ra1, rb15
     add ra2, ra2, r1
     add ra3, ra3, r1
 .else
+    .ifset CROSS
+        add ra2, ra2, rb1
+        add ra3, ra3, rb1
+        mov rb1, 0
+    .endif
     sub.setf ra0, ra0, 1
     brr.anynz -, :bundle
     add ra1, ra1, rb6

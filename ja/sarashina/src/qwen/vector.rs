@@ -1,5 +1,8 @@
 //! Qwen GQA. Four independent partial sums, seven queries per KV head.
 //! The eighth lane is padding. The two signs of zero have the same rank.
+#[cfg(all(target_arch = "arm", feature = "qwen-gate-run"))]
+#[path = "gate_run.rs"]
+pub(crate) mod gate_run;
 use super::{exp, expand, CTX, HEAD, REPEAT};
 const _: () = assert!(HEAD == 64 && REPEAT == 7 && CTX == 4096);
 type Queries = [[[f32; 4]; HEAD]; 2];
@@ -69,7 +72,53 @@ fn exp_block<const W: usize>(dst: &mut [f32; W], r: &[f32; W], scales: &[f32; W]
     }
 }
 
+#[cfg(all(target_arch = "arm", feature = "qwen-vgate"))]
+#[inline(always)]
+fn gate_poly(x: &mut [f32; 8], r: &[f32; 8], scales: &[f32; 8]) {
+    const C: [f32; 7] = [1. / 5040., 1. / 720., 1. / 120., 1. / 24., 1. / 6., 0.5, 1.];
+    // The scalar bank broadcasts each coefficient to eight lanes. Keep
+    // separate multiply/add instructions and the same division order.
+    unsafe {
+        core::arch::asm!(
+            "vmrs {save},fpscr",
+            "orr {tmp},{save},#0x70000",
+            "vmsr fpscr,{tmp}",
+            "vldmia {c},{{s0-s6}}",
+            "vldmia {r},{{s8-s15}}",
+            "vmul.f32 s16,s8,s0",
+            "vadd.f32 s16,s16,s1",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s2",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s3",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s4",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s5",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s6",
+            "vmul.f32 s16,s16,s8",
+            "vadd.f32 s16,s16,s6",
+            "vldmia {scale},{{s8-s15}}",
+            "vmul.f32 s16,s16,s8",
+            "vldmia {dst},{{s8-s15}}",
+            "vadd.f32 s16,s16,s6",
+            "vdiv.f32 s8,s8,s16",
+            "vstmia {dst},{{s8-s15}}",
+            "vmsr fpscr,{save}",
+            save=out(reg)_,tmp=out(reg)_,dst=in(reg)x.as_mut_ptr(), c=in(reg)C.as_ptr(), r=in(reg)r.as_ptr(),scale=in(reg)scales.as_ptr(),
+            out("d0") _,out("d1") _,out("d2") _,out("d3") _,out("d4") _,out("d5") _,out("d6") _,out("d7") _,
+            out("d8") _,out("d9") _,out("d10") _,out("d11") _,options(nostack)
+        )
+    };
+}
+
+#[inline(always)]
 pub(super) fn gate8(row: &mut [f32; 8]) {
+    gate_impl::<true>(row)
+}
+#[inline(always)]
+fn gate_impl<const SHORT: bool>(row: &mut [f32; 8]) {
     // Avoid eight calls to fminf on each ordinary block. The exceptional
     // path retains the reference code's two clamps and NaN handling.
     if row
@@ -88,11 +137,45 @@ pub(super) fn gate8(row: &mut [f32; 8]) {
         r[i] = (x - n as f32 * 0.6933594) + n as f32 * 0.00021219444;
         scales[i] = f32::from_bits(((127 + n) as u32) << 23);
     }
-    let mut tmp = [0f32; 8];
-    exp_block(&mut tmp, &r, &scales);
-    for i in 0..8 {
-        row[i] /= 1. + tmp[i]
+    #[cfg(all(target_arch = "arm", feature = "qwen-vgate"))]
+    if SHORT {
+        return gate_poly(row, &r, &scales);
     }
+    {
+        let mut tmp = [0f32; 8];
+        exp_block(&mut tmp, &r, &scales);
+        for i in 0..8 {
+            row[i] /= 1. + tmp[i]
+        }
+    }
+}
+
+#[cfg(all(target_os = "none", feature = "qwen-vgate"))]
+pub(super) fn check_gate() -> bool {
+    for block in 0..2048 {
+        let mut x = core::array::from_fn(|lane| ((block * 8 + lane) as f32 - 8192.) / 100.);
+        let mut y = x;
+        #[cfg(feature = "qwen-gate-run")]
+        let start = x;
+        gate_impl::<false>(&mut x);
+        gate_impl::<true>(&mut y);
+        if x.map(f32::to_bits) != y.map(f32::to_bits) {
+            return false;
+        }
+        #[cfg(feature = "qwen-gate-run")]
+        {
+            let mut z = [0.; 8];
+            if !gate_run::process(Some(&start), &mut z)
+                || z.map(f32::to_bits) != x.map(f32::to_bits)
+            {
+                return false;
+            }
+        }
+        if block % 128 == 0 {
+            crate::service();
+        }
+    }
+    true
 }
 
 #[test]
@@ -513,4 +596,34 @@ pub(super) fn squares(x: &[f32]) -> f64 {
         );
     }
     sum
+}
+
+#[cfg(all(target_os = "none", feature = "qwen-short"))]
+pub(crate) fn sum_three(out: &mut [f32], input: &[f32]) {
+    assert!(out.len() == 128 && input.len() == 384);
+    // The three 128-value planes are contiguous, read-only, and
+    // separate from out. Preserve (a+b)+c without temporary stores.
+    unsafe {
+        core::arch::asm!(
+            "vmrs {save},fpscr",
+            "orr {tmp},{save},#0x70000",
+            "vmsr fpscr,{tmp}",
+            "2:",
+            "vldmia {a}!,{{s8-s15}}",
+            "vldmia {b}!,{{s16-s23}}",
+            "vadd.f32 s8,s8,s16",
+            "vldmia {c}!,{{s24-s31}}",
+            "vadd.f32 s8,s8,s24",
+            "subs {n},{n},#8",
+            "vstmia {dst}!,{{s8-s15}}",
+            "bne 2b",
+            "vmsr fpscr,{save}",
+            save=out(reg)_,tmp=out(reg)_,dst=inout(reg)out.as_mut_ptr()=>_,n=inout(reg)out.len()=>_,
+            a=inout(reg)input.as_ptr()=>_,b=inout(reg)input.as_ptr().add(128)=>_,c=inout(reg)input.as_ptr().add(256)=>_,
+            out("d4")_,out("d5")_,out("d6")_,out("d7")_,
+            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
+            out("d12")_,out("d13")_,out("d14")_,out("d15")_,
+            options(nostack),
+        );
+    }
 }

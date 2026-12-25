@@ -122,3 +122,67 @@ pub(crate) unsafe extern "C" fn qw_pack_bank(dst: *mut f32, src: *const f32, k: 
         }
     }
 }
+
+// The row kernel replays one prepared group for each output slot. Keep
+// the streaming kernel's left-to-right FP32 correction. The existing
+// bank/two variants intentionally use the pairwise tree above.
+#[cfg(test)]
+fn pack_row<const N: usize>(dst: &mut [f32], x: &[f32], k: usize) {
+    assert!((N == 1 || N == 2) && k % 32 == 0);
+    assert_eq!(x.len(), k * N);
+    assert_eq!(dst.len(), N * (k + k / 32));
+    for (g, out) in dst.chunks_exact_mut(33 * N).enumerate() {
+        let mut sum = [0.; N];
+        for j in 0..32 {
+            for a in 0..N {
+                let v = x[a * k + g * 32 + j];
+                sum[a] = if j == 0 { v } else { sum[a] + v };
+                out[j * N + a] = if j % 8 < 4 { v } else { v * 0.0625 };
+            }
+        }
+        for a in 0..N {
+            out[32 * N + a] = 8. * sum[a];
+        }
+    }
+}
+
+// The ARM version explicitly sets and restores FPSCR in the same routine.
+// QPU FADD is modelled with round-to-zero. Rust's normal mode is nearest.
+#[cfg(all(feature = "qwen-row", target_os = "none"))]
+core::arch::global_asm!(include_str!("row.S"), options(raw));
+
+#[test]
+fn row_replay_includes_one_sequential_correction_per_input() {
+    fn test<const N: usize>(k: usize) {
+        let len = (k + k / 32) * N;
+        let mut dst = vec![f32::NAN; len + 2];
+        let mut x = (0..k * N)
+            .map(|i| ((i % 461) as f32 - 205.) / 107.)
+            .collect::<Vec<_>>();
+        // Deliberately give a different answer from a pairwise reduction.
+        x[..32].fill(1.);
+        x[0] = 1e9;
+        x[16] = -1e9;
+        pack_row::<N>(&mut dst[1..1 + len], &x, k);
+        assert!(dst[0].is_nan() && dst[len + 1].is_nan());
+        assert_eq!(dst[1 + 32 * N], 15. * 8.);
+        for a in 0..N {
+            for (g, src) in x[a * k..][..k].chunks_exact(32).enumerate() {
+                let base = 1 + 33 * N * g + a;
+                let mut sum = src[0];
+                for (j, &v) in src.iter().enumerate() {
+                    if j != 0 {
+                        sum += v;
+                    }
+                    let scale = if j & 4 == 0 { 1. } else { 0.0625 };
+                    assert_eq!(dst[base + N * j].to_bits(), (v * scale).to_bits());
+                }
+                assert_eq!(dst[base + N * 32].to_bits(), (8. * sum).to_bits());
+            }
+        }
+    }
+    for k in [896, 4864] {
+        test::<1>(k);
+        test::<2>(k);
+    }
+}

@@ -1,6 +1,14 @@
 # QW41 plane layout: 768 rows = four slots x 12 workers x 16 lanes.
 # Each worker draws x just once for four output vectors, 8 floats per
 # position at a time. One or two query positions.
+.ifset TWIN
+    # Two independent 768-row panels. 4 requests ahead means
+    # the stream being enqueued is always opposite the one in r4.
+    # 16 partial dots in A16:31, sums in B16:29 and A10,A12.
+    .set SLOTS, 8
+    .set SUM0, rb16
+    .set PART0, 16
+.else
 .ifset FIVE
     # One 768-row group plus two interleaved 64-row stripes.
     .set SLOTS, 5
@@ -12,15 +20,59 @@
     .set SUM0, rb19
     .set PART0, 20
 .else
-    .set SLOTS, 4
+    .ifset THREE
+        .set SLOTS, 3
+    .else
+        .ifset SPLIT_PAIR
+            .set SLOTS, 2
+        .else
+            .set SLOTS, 4
+        .endif
+    .endif
     .set SUM0, rb21
     .set PART0, 22
 .endif
+.endif
+.endif
+.ifset WIDE_PANEL
+    .set TWO_BASES, 0
+.else
+    .set TWO_BASES, SLOTS == 8
 .endif
 .ifset FLOW
     .set DIRECT, 1
 .else
     .set DIRECT, 0
+.endif
+.ifset FUSE
+    .set FIRST_FUSE, 1
+    .include "qwenfuse.qinc"
+.else
+    .set FIRST_FUSE, 0
+.endif
+.ifset EARLY_NORM
+    .set EARLY, 1
+.else
+    .set EARLY, 0
+.endif
+# 20 requests/group, shared by four slots. Maintain four outstanding
+# on TMU0 and one on TMU1 across groups. Issue j+5 after consuming j.
+.ifset DEEP5
+    .set FIVE_AHEAD, 1
+.else
+    .set FIVE_AHEAD, 0
+.endif
+.ifset CARRY
+    .set NEXT_DOT, 1
+.else
+    .set NEXT_DOT, 0
+.endif
+.ifset ISSUE
+    # The final raw uniform can also retire the first read. Schedule
+    # both group branches across useful work, preserving FP order.
+    .set FILL, 1
+.else
+    .set FILL, 0
 .endif
 .ifset FAST
     .set MERGE, 1
@@ -32,6 +84,21 @@
 .else
     .set ALT, 0
 .endif
+.ifset FOLDED
+    .set PAIR_FACTORS, 1
+.else
+    .set PAIR_FACTORS, 0
+.endif
+.ifset BY_TYPE
+    .set SCALE_TMU, 1
+.else
+    .set SCALE_TMU, 0
+.endif
+.ifset SPREAD
+    .set INTERLEAVE, 1
+.else
+    .set INTERLEAVE, 0
+.endif
 .ifset Q_STREAM
     .set STREAMING, 1
 .else
@@ -40,22 +107,44 @@
 .ifset Q_FOUR
     .set TAIL_FILL, SLOTS-4
 .else
-    .set TAIL_FILL, 1
+    .if SLOTS==2
+        .set TAIL_FILL, 0
+    .else
+        .set TAIL_FILL, SLOTS-3
+    .endif
 .endif
 mov ra0, unif
 mov ra1, unif
 mov ra2, unif
 mov ra4, unif
 mov ra6, unif
-mov rb17, unif
+.if SLOTS == 8
+    mov ra7, unif
+    .if TWO_BASES
+        mov ra3, unif
+    .endif
+.else
+    mov rb17, unif
+.endif
+.ifset WARM_X
+    mov ra7, unif
+    ldi rb30, 264
+.endif
 .if SLOTS == 5
     mov ra3, unif
     ldi rb30, 256
     ldi rb29, 0x41000000
 .endif
+.if PAIR_FACTORS
+    mov ra3, unif
+.endif
 .if DIRECT
     ldi r5rep, 0xf0f0f0f0
-    ldi rb31, 768
+    .ifset SPLIT_K
+        ldi rb31, 256/SLOTS
+    .else
+        ldi rb31, 768
+    .endif
     ldi ra5, 0x3d800000
     .set STRIDE, rb31
     .set HIGH_NIBBLES, r5
@@ -64,17 +153,35 @@ mov rb17, unif
     .set STRIDE, r5
     .set HIGH_NIBBLES, r3
 .endif
-ldi rb16, 0x437f0001
-ldi rb18, 0x0f0f0f0f
-.if SLOTS == 4
+.if SLOTS == 8
+    .set LO, ra13
+    .set HI, ra14
+    .set LMASK, rb30
+    .set NORM, rb0
+    ldi LMASK, 0x0f0f0f0f
+.else
+    .set LO, ra18
+    .set HI, ra19
+    .set LMASK, rb18
+    .set NORM, rb16
+    ldi NORM, 0x437f0001
+    ldi LMASK, 0x0f0f0f0f
+.endif
+.if SLOTS <= 4
     ldi rb19, 0xf0f0f0f0
-    ldi rb20, 3072
+    .ifset PANEL_DMA
+        ldi rb20, 6144
+    .else
+        ldi rb20, 768*SLOTS
+    .endif
 .endif
 .ifset Q_STREAM
     .if MERGE && !DIRECT && WIDTH == 2
         ldi ra7, 0x41000000
     .endif
-    .if SLOTS == 4
+    .if EARLY && SLOTS < 8
+        mov rb29, 1
+    .elseif SLOTS <= 4
         ldi rb29, 0x41000000
     .endif
     .if !DIRECT
@@ -97,13 +204,21 @@ ldi rb18, 0x0f0f0f0f
 .endif
 mul24 r1, elem_num, 4
 add ra2, ra2, r1
-.if SLOTS == 5
+.if SLOTS == 5 || TWO_BASES || PAIR_FACTORS
     add ra3, ra3, r1
+.endif
+.ifset WARM_X
+    add ra7, ra7, r1
+    mov r0, ra4
+    add ra7, ra7, r0
 .endif
 :bundle
 mov unif_addr, ra4
 add ra2, ra2, STRIDE; mov t0s, ra2
 mov ra15, ra6
+.ifset WARM_X
+    mov ra10, ra7
+.endif
 .ifset SECOND
     add ra2, ra2, STRIDE; mov t1s, ra2
 .else
@@ -114,12 +229,22 @@ mov ra15, ra6
     add ra2, ra2, STRIDE; mov t0s, ra2
 .endif
 .rep j, WIDTH*SLOTS
-    mov SUM0+j, 0
+    .if j == 14
+        mov ra10, 0
+    .elseif j == 15
+        mov ra12, 0
+    .else
+        mov SUM0+j, 0
+    .endif
 .endr
 .ifset SECOND
     add ra2, ra2, STRIDE; mov t1s, ra2
-.else
+.elseif SLOTS != 2
     add ra2, ra2, STRIDE; mov t0s, ra2
+.endif
+.if FIVE_AHEAD
+    nop
+    add ra2, ra2, STRIDE; mov t1s, ra2
 .endif
 :group
 .ifset SECOND
@@ -139,13 +264,35 @@ mov ra15, ra6
 .else
     .set WORDS, 4
 .endif
-sub.setf ra15, ra15, 1
+.if EARLY
+    .if SLOTS == 8
+        sub.setf ra15, ra15, 1
+        ldtmu0
+    .else
+        sub.setf ra15, ra15, rb29; ldtmu0
+    .endif
+    .ifset WARM_X
+        # The final group rereads itself, never the following buffer.
+        add.ifnz ra10, ra10, rb30
+    .endif
+.elseif !INTERLEAVE
+    sub.setf ra15, ra15, 1
+.endif
 .rep word, WORDS
+    .if SCALE_TMU && word == 2 && !PAIR_FACTORS
+        # The next four TMU0 addresses are the last 8 weights. The
+        # independent TMU1 FIFO fetches the four scales behind them.
+        add ra3, ra2, rb20
+    .endif
     .if WORDS == 2 && word == 1
         :again_word
         sub.setf ra11, ra11, 1
     .endif
-    .if DIRECT
+    .if FIRST_FUSE && WIDTH == 1
+        fuse_single
+    .elseif FIRST_FUSE
+        fuse_pair
+    .elseif DIRECT
         # Keep the running 8*sum correction in A across input blocks.
         # The B port supplies a shared uniform to both ALUs.
         .rep pos, WIDTH
@@ -159,6 +306,8 @@ sub.setf ra15, ra15, 1
             .rep pos, WIDTH
                 .if jj < 3
                     fadd r0+pos, r0+pos, unif; mov rb0+(jj+1)*WIDTH+pos, unif
+                .elseif FILL && jj == 6 && pos == WIDTH-1 && word == 0
+                    fadd ra8+pos, r0+pos, unif; fmul rb0+(jj+1)*WIDTH+pos, unif, ra5; ldtmu0
                 .elseif jj == 6
                     fadd ra8+pos, r0+pos, unif; fmul rb0+(jj+1)*WIDTH+pos, unif, ra5
                 .else
@@ -213,15 +362,22 @@ sub.setf ra15, ra15, 1
             mov rb0+j, unif
         .endr
     .endif
-    .if word == 0
+    .if word == 0 && !FILL && !FIRST_FUSE
         ldtmu0
     .endif
-    .rep slot, SLOTS
+    .if word==0 && INTERLEAVE
+        :resumed
+        ldi r5rep, 0xf0f0f0f0
+        sub.setf ra15, ra15, 1
+    .endif
+    .rep active_slot, SLOTS-FIRST_FUSE
+        .set slot, active_slot+FIRST_FUSE
         .set off, PART0 + slot*WIDTH
+        .set WAIT_ONE, FIVE_AHEAD && (word*4+slot)%5 == 3
         .if MERGE && word > 0
-            and ra18, r4, rb18; mov r0, ra0+off
+            and LO, r4, LMASK; mov r0, ra0+off
         .else
-            and ra18, r4, rb18
+            and LO, r4, LMASK
         .endif
         .ifset SECOND
             .if word != 3 || slot < 4-SECOND*2
@@ -234,65 +390,125 @@ sub.setf ra15, ra15, 1
                 nop
             .endif
         .else
-            .if SLOTS == 5 && slot == 0
+            .if FIVE_AHEAD && (word*4+slot)%5 == 4
+                add ra2, ra2, STRIDE; mov t1s, ra2
+            .elseif SCALE_TMU && word == 3
+                .if slot == 0
+                    add ra2, ra2, rb20
+                .else
+                    nop
+                .endif
+            .elseif TWO_BASES && slot < 4
+                add ra3, ra3, STRIDE; mov t0s, ra3
+            .elseif SLOTS == 5 && slot == 0
                 add ra3, ra3, rb30; mov t0s, ra3
             .else
                 add ra2, ra2, STRIDE; mov t0s, ra2
             .endif
         .endif
+        .if FIVE_AHEAD && word == 3 && slot == 3
+            # The final group skips just the first request for the next
+            # group. Keep one issue between writing LO and unpacking it.
+            :no_next_word
+            .if WIDTH == 2
+                mov r1, ra29
+            .else
+                nop
+            .endif
+        .endif
+        .if SCALE_TMU && word == 2 && (!PAIR_FACTORS || slot%2 == 0)
+            add ra3, ra3, STRIDE; mov t1s, ra3
+        .endif
         .if word > 0
             .if !MERGE
                 mov r0, ra0+off
             .endif
-            .if WIDTH == 2 && (!DIRECT || slot == 0)
+            .if WIDTH == 2 && (!DIRECT || (slot == 0 && !NEXT_DOT))
                 mov r1, ra1+off
             .endif
         .endif
-        and ra19, r4, HIGH_NIBBLES; fmul r2, ra18.8af, rb0
+        and HI, r4, HIGH_NIBBLES; fmul r2, LO.8af, rb0
         .if WIDTH == 1
             .if word == 0
-                fmul r0, ra18.8bf, rb1
+                fmul r0, LO.8bf, rb1
             .else
-                fadd r0, r0, r2; fmul r2, ra18.8bf, rb1
+                fadd r0, r0, r2; fmul r2, LO.8bf, rb1
             .endif
-            fadd r0, r0, r2; fmul r2, ra18.8cf, rb2
-            fadd r0, r0, r2; fmul r2, ra18.8df, rb3
-            fadd r0, r0, r2; fmul r2, ra19.8af, rb4
-            fadd r0, r0, r2; fmul r2, ra19.8bf, rb5
-            fadd r0, r0, r2; fmul r2, ra19.8cf, rb6
-            fadd r0, r0, r2; fmul r2, ra19.8df, rb7
-            .if ALT && slot%2 == 0
+            fadd r0, r0, r2; fmul r2, LO.8cf, rb2
+            fadd r0, r0, r2; fmul r2, LO.8df, rb3
+            fadd r0, r0, r2; fmul r2, HI.8af, rb4
+            fadd r0, r0, r2; fmul r2, HI.8bf, rb5
+            .if WORDS == 2 && word == 1 && slot == SLOTS-1
+                brr.anynz -, :again_word
+            .endif
+            fadd r0, r0, r2; fmul r2, HI.8cf, rb6
+            .if FIVE_AHEAD && word == 3 && slot == 2
+                brr.anyz -, :no_next_word
+            .endif
+            .if FILL && word == 3 && slot == SLOTS-1
+                brr.anyz -, :final
+            .endif
+            fadd r0, r0, r2; fmul r2, HI.8df, rb7
+            .if FIRST_FUSE && WAIT_ONE && slot == SLOTS-1
+                fadd ra0+off, r0, r2; mov r0, ra22; ldtmu1
+            .elseif FIRST_FUSE && slot == SLOTS-1 && word < 3
+                fadd ra0+off, r0, r2; mov r0, ra22; ldtmu0
+            .elseif EARLY && slot == SLOTS-1
+                fadd ra0+off, r0, r2; mov r3, NORM; ldtmu0
+            .elseif WAIT_ONE || (ALT && slot%2 == 0) || (SCALE_TMU && word == 3 && slot == 3)
                 fadd ra0+off, r0, r2; ldtmu1
             .else
                 fadd ra0+off, r0, r2; ldtmu0
             .endif
         .else
             .if word == 0
-                mov r0, r2; fmul r2, ra18.8af, rb1
-                mov r1, r2; fmul r2, ra18.8bf, rb2
+                mov r0, r2; fmul r2, LO.8af, rb1
+                mov r1, r2; fmul r2, LO.8bf, rb2
             .else
-                fadd r0, r0, r2; fmul r2, ra18.8af, rb1
-                fadd r1, r1, r2; fmul r2, ra18.8bf, rb2
+                fadd r0, r0, r2; fmul r2, LO.8af, rb1
+                .if NEXT_DOT && slot == 0
+                    fadd r1, r3, r2; fmul r2, LO.8bf, rb2
+                .else
+                    fadd r1, r1, r2; fmul r2, LO.8bf, rb2
+                .endif
             .endif
-            fadd r0, r0, r2; fmul r2, ra18.8bf, rb3
-            fadd r1, r1, r2; fmul r2, ra18.8cf, rb4
-            fadd r0, r0, r2; fmul r2, ra18.8cf, rb5
-            fadd r1, r1, r2; fmul r2, ra18.8df, rb6
-            fadd r0, r0, r2; fmul r2, ra18.8df, rb7
-            fadd r1, r1, r2; fmul r2, ra19.8af, rb8
-            fadd r0, r0, r2; fmul r2, ra19.8af, rb9
-            fadd r1, r1, r2; fmul r2, ra19.8bf, rb10
-            fadd r0, r0, r2; fmul r2, ra19.8bf, rb11
-            fadd r1, r1, r2; fmul r2, ra19.8cf, rb12
-            fadd r0, r0, r2; fmul r2, ra19.8cf, rb13
+            fadd r0, r0, r2; fmul r2, LO.8bf, rb3
+            fadd r1, r1, r2; fmul r2, LO.8cf, rb4
+            fadd r0, r0, r2; fmul r2, LO.8cf, rb5
+            fadd r1, r1, r2; fmul r2, LO.8df, rb6
+            fadd r0, r0, r2; fmul r2, LO.8df, rb7
+            fadd r1, r1, r2; fmul r2, HI.8af, rb8
+            fadd r0, r0, r2; fmul r2, HI.8af, rb9
+            fadd r1, r1, r2; fmul r2, HI.8bf, rb10
+            fadd r0, r0, r2; fmul r2, HI.8bf, rb11
+            fadd r1, r1, r2; fmul r2, HI.8cf, rb12
+            fadd r0, r0, r2; fmul r2, HI.8cf, rb13
             .if WORDS == 2 && word == 1 && slot == SLOTS-1
                 brr.anynz -, :again_word
             .endif
-            fadd r1, r1, r2; fmul r2, ra19.8df, rb14
-            fadd ra0+off, r0, r2; fmul r2, ra19.8df, rb15
-            .if DIRECT && word > 0 && slot < SLOTS-1
+            fadd r1, r1, r2; fmul r2, HI.8df, rb14
+            .if FIVE_AHEAD && word == 3 && slot == 2
+                brr.anyz -, :no_next_word
+            .endif
+            fadd ra0+off, r0, r2; fmul r2, HI.8df, rb15
+            .if FILL && word == 3 && slot == SLOTS-1
+                brr.anyz -, :final
+            .endif
+            .if FIVE_AHEAD && word == 3 && slot == 2
+                fadd ra1+off, r1, r2; ldtmu0
+            .elseif WAIT_ONE && word > 0 && slot < SLOTS-1
+                fadd ra1+off, r1, r2; mov r1, ra3+off; ldtmu1
+            .elseif DIRECT && word > 0 && slot < SLOTS-1
                 fadd ra1+off, r1, r2; mov r1, ra3+off; ldtmu0
-            .elseif ALT && slot%2 == 0
+            .elseif WAIT_ONE && FIRST_FUSE && slot == SLOTS-1
+                fadd ra1+off, r1, r2; mov r1, ra1+PART0; ldtmu1
+            .elseif FIRST_FUSE && slot == SLOTS-1 && word < 3
+                fadd ra1+off, r1, r2; mov r1, ra1+PART0; ldtmu0
+            .elseif NEXT_DOT && slot == SLOTS-1 && word < 3
+                # Direct input preparation only touches r0 and r1. Keep
+                # slot zero's second dot in r3 over the word boundary.
+                fadd ra1+off, r1, r2; mov r3, ra1+PART0; ldtmu0
+            .elseif WAIT_ONE || (ALT && slot%2 == 0) || (SCALE_TMU && word == 3 && slot == 3)
                 fadd ra1+off, r1, r2; ldtmu1
             .else
                 fadd ra1+off, r1, r2; ldtmu0
@@ -300,11 +516,26 @@ sub.setf ra15, ra15, 1
         .endif
     .endr
 .endr
+.if SLOTS == 8
+    ldi NORM, 0x437f0001
+.endif
 .if WORDS == 2
     mov.setf -, ra15
 .endif
-brr.anyz -, :final
-.if SLOTS == 6
+.if !FILL
+    brr.anyz -, :final
+.endif
+.if EARLY && WIDTH == 2
+    mov r2, unif; mov r3, NORM
+    mov ra9, unif; fmul r0, ra0+PART0, r3
+.elseif EARLY
+    mov r2, unif; fmul r0, ra22, r3
+.elseif FIRST_FUSE
+    mov r2, unif
+    .if WIDTH == 2
+        mov r3, unif
+    .endif
+.elseif SLOTS >= 6
     ldi r3, 0x41000000
     fmul r2, ra8, r3
     .if WIDTH == 2
@@ -320,7 +551,7 @@ brr.anyz -, :final
         .else
             fmul r3, ra9, rb29
         .endif
-    .else
+    .elseif !FILL
         nop
     .endif
 .else
@@ -331,7 +562,7 @@ brr.anyz -, :final
         nop
     .endif
 .endif
-.if SLOTS != 6
+.if (SLOTS < 6 || FIRST_FUSE) && !FILL
     nop
 .endif
 .rep tail, 2
@@ -340,44 +571,133 @@ brr.anyz -, :final
     .endif
     .rep slot, SLOTS
         .set off, slot*WIDTH
+        .if PAIR_FACTORS && slot%2 == 0
+            mov ra7, r4
+        .endif
         .if tail == 0 || slot < TAIL_FILL
-            .if SLOTS == 5 && slot == 0
+            .if TWO_BASES && slot < 4
+                add ra3, ra3, STRIDE; mov t0s, ra3
+            .elseif SLOTS == 5 && slot == 0
                 add ra3, ra3, rb30; mov t0s, ra3
-            .elseif ALT && slot%2 == 1
+            .elseif (FIVE_AHEAD && slot == 3) || (ALT && slot%2 == 1)
                 add ra2, ra2, STRIDE; mov t1s, ra2
             .else
                 add ra2, ra2, STRIDE; mov t0s, ra2
             .endif
         .endif
-        fmul r0, ra0+PART0+off, rb16
+        .if !EARLY
+            fmul r0, ra0+PART0+off, NORM
+        .endif
         .if WIDTH == 2
-            fsub r0, r0, r2; fmul r1, ra1+PART0+off, rb16
-            fsub r1, r1, r3; fmul r0, r0, r4
-            fadd SUM0+off, SUM0+off, r0; fmul r1, r1, r4
-            .if slot == SLOTS-1
-                fadd SUM0+1+off, SUM0+1+off, r1
+            fsub r0, r0, r2; fmul r1, ra1+PART0+off, NORM
+            .if FILL && !INTERLEAVE && tail == 0 && slot == SLOTS-1
+                brr -, :group
+            .endif
+            .if PAIR_FACTORS
+                .if slot%2 == 0
+                    fsub r1, r1, r3; fmul r0, r0, ra7.16af
+                    fadd SUM0+off, SUM0+off, r0; fmul r1, r1, ra7.16af
+                .else
+                    fsub r1, r1, r3; fmul r0, r0, ra7.16bf
+                    fadd SUM0+off, SUM0+off, r0; fmul r1, r1, ra7.16bf
+                .endif
+                .if slot == 1
+                    fadd SUM0+1+off, SUM0+1+off, r1; ldtmu1
+                .else
+                    fadd SUM0+1+off, SUM0+1+off, r1
+                .endif
             .else
-                .if ALT && slot%2 == 0
+            .if EARLY
+                fsub r1, r1, ra9; fmul r0, r0, r4
+            .else
+                fsub r1, r1, r3; fmul r0, r0, r4
+            .endif
+            .if INTERLEAVE && !tail
+                # Once r2/r3 hold the current zero corrections, the A8/9
+                # partials and all 16 inputs are free. Read four uniforms
+                # between each scale vector. The last return is word zero.
+                fadd SUM0+off, SUM0+off, r0; fmul r1, r1, r4
+                fadd SUM0+1+off, SUM0+1+off, r1
+                .if slot == 0
+                    mov r0, unif; mov rb0, unif
+                    mov r1, unif; mov rb1, unif
+                    fadd ra8, r0, unif; mov rb2, unif
+                    fadd ra9, r1, unif; mov rb3, unif; ldtmu0
+                .elseif slot == 1
+                    # A8/9 and A5 cannot be read together. Borrow the
+                    # nibble mask register until the next group starts.
+                    ldi r5rep, 0x3d800000
+                    fadd r0, ra8, unif; mov rb4, unif
+                    fadd r1, ra9, unif; mov rb5, unif
+                    fadd ra8, r0, unif; mov rb6, unif
+                    fadd ra9, r1, unif; mov rb7, unif; ldtmu0
+                .else
+                    fadd r0, ra8, unif; fmul rb0+slot*4, unif, r5
+                    .if slot == 3
+                        brr -, :resumed
+                    .endif
+                    fadd r1, ra9, unif; fmul rb1+slot*4, unif, r5
+                    fadd ra8, r0, unif; fmul rb2+slot*4, unif, ra5
+                    fadd ra9, r1, unif; fmul rb3+slot*4, unif, ra5; ldtmu0
+                .endif
+            .elseif off == 14
+                fadd ra10, ra10, r0; fmul r1, r1, r4
+                fadd ra12, ra12, r1
+            .elseif slot == SLOTS-1
+                fadd SUM0+off, SUM0+off, r0; fmul r1, r1, r4
+                .ifset WARM_X
+                    fadd SUM0+1+off, SUM0+1+off, r1; ldtmu1
+                .else
+                    fadd SUM0+1+off, SUM0+1+off, r1
+                .endif
+            .else
+                fadd SUM0+off, SUM0+off, r0; fmul r1, r1, r4
+                .if EARLY && FIVE_AHEAD && slot == 2
+                    fadd SUM0+1+off, SUM0+1+off, r1; fmul r0, ra2+PART0+off, r3; ldtmu1
+                .elseif EARLY
+                    fadd SUM0+1+off, SUM0+1+off, r1; fmul r0, ra2+PART0+off, r3; ldtmu0
+                .elseif SCALE_TMU || (ALT && slot%2 == 0) || (FIVE_AHEAD && slot == 2)
                     fadd SUM0+1+off, SUM0+1+off, r1; ldtmu1
                 .else
                     fadd SUM0+1+off, SUM0+1+off, r1; ldtmu0
                 .endif
             .endif
+            .endif
         .else
+            .if FILL && tail == 0 && slot == SLOTS-1
+                brr -, :group
+            .endif
             fsub r0, r0, r2
+            .if PAIR_FACTORS
+                .if slot%2 == 0
+                    fmul r0, r0, ra7.16af
+                .else
+                    fmul r0, r0, ra7.16bf
+                .endif
+                .if slot == 1
+                    fadd SUM0+off, SUM0+off, r0; ldtmu1
+                .else
+                    fadd SUM0+off, SUM0+off, r0
+                .endif
+            .else
             fmul r0, r0, r4
             .if slot == SLOTS-1
                 fadd SUM0+off, SUM0+off, r0
             .else
-                .if ALT && slot%2 == 0
+                .if EARLY && FIVE_AHEAD && slot == 2
+                    fadd SUM0+off, SUM0+off, r0; fmul r0, ra23+off, r3; ldtmu1
+                .elseif EARLY
+                    fadd SUM0+off, SUM0+off, r0; fmul r0, ra23+off, r3; ldtmu0
+                .elseif SCALE_TMU || (ALT && slot%2 == 0) || (FIVE_AHEAD && slot == 2)
                     fadd SUM0+off, SUM0+off, r0; ldtmu1
                 .else
                     fadd SUM0+off, SUM0+off, r0; ldtmu0
                 .endif
             .endif
+            .endif
         .endif
     .endr
-    .if tail == 0
+    .if tail == 0 && !FILL
         brr -, :group
         nop
         nop
@@ -422,35 +742,76 @@ brr.anyz -, :final
     mov -, vw_wait
     mov mutex_rel, 0
 .else
+.if SLOTS == 8
+    mov rb0, ra7
+.endif
 mov -, mutex_acq
+.ifset PANEL_DMA
+    # 2 x 4 slots: one horizontal DMA for both positions. The ARM
+    # consumer reads [panel][position][768] directly.
+    mov vw_setup, vpm_setup(0, 1, h32(0))
+    .rep a,2
+        .rep i,4
+            mov vpm, SUM0+i*WIDTH+a
+        .endr
+    .endr
+    mov vw_setup, vdw_setup_1(704)
+    mov vw_setup, vdw_setup_0(8,16,dma_h32(0,0))
+    mov vw_addr, ra1
+    mov -, vw_wait
+.else
 .rep a,WIDTH
     mov vw_setup, vpm_setup(0, 1, h32(0))
     .rep i,SLOTS
-        mov vpm, SUM0+i*WIDTH+a
+        .if i*WIDTH+a == 14
+            mov vpm, ra10
+        .elseif i*WIDTH+a == 15
+            mov vpm, ra12
+        .else
+            mov vpm, SUM0+i*WIDTH+a
+        .endif
     .endr
-    mov vw_setup, vdw_setup_1(704)
+    .ifset SPLIT_K
+        # Two workers may alternate vectors within a 64-row strip.
+        mov vw_setup, vdw_setup_1(256/SLOTS-64)
+    .else
+        mov vw_setup, vdw_setup_1(704)
+    .endif
     mov vw_setup, vdw_setup_0(SLOTS,16,dma_h32(0,0))
     .if a == 0
         mov vw_addr, ra1
+    .elseif SLOTS == 8
+        add vw_addr, ra1, rb0
     .else
         add vw_addr, ra1, rb17
     .endif
     mov -, vw_wait
 .endr
+.endif
 mov mutex_rel, 0
 .if SLOTS != 5
-.if SLOTS == 6
-    ldi r3, 4608
+.ifset ADJACENT
+    # Two pointers walked the even/odd 768-row panels in parallel.
+    # Each pointer must skip the panel just consumed by the other.
+    ldi rb0, 768*896*5/8
+.endif
+.if SLOTS >= 6
+    ldi r3, 768*SLOTS
 .endif
 sub.setf ra0, ra0, 1
 brr.anynz -, :bundle
-.if SLOTS == 6
+.if SLOTS >= 6
     add ra1, ra1, r3
 .else
     add ra1, ra1, rb20
 .endif
+.ifset ADJACENT
+add ra2, ra2, rb0
+add ra3, ra3, rb0
+.else
 nop
 nop
+.endif
 .endif
 .endif
 thrend

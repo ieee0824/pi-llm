@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-    qwen-trio|qwen-recall|qwen-trio-recall|qwen-search|qwen-speed|qwen-full|qwen-strict) ;;
-    *) echo "usage: $0 qwen-trio|qwen-recall|qwen-trio-recall|qwen-search|qwen-speed|qwen-full|qwen-strict" >&2; exit 2 ;;
+    qwen-trio|qwen-trio-overlap|qwen-trio-stream|qwen-trio-ffn|qwen-trio-ffn-span|qwen-recall|qwen-trio-recall|qwen-search|qwen-speed|qwen-full|qwen-strict) ;;
+    *) echo "usage: $0 qwen-trio|qwen-trio-overlap|qwen-trio-stream|qwen-trio-ffn|qwen-trio-ffn-span|qwen-recall|qwen-trio-recall|qwen-search|qwen-speed|qwen-full|qwen-strict" >&2; exit 2 ;;
 esac
 src=experiments/2026-12-25-qwen-10tps/assets
 dst=build/$1

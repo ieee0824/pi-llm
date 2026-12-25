@@ -47,7 +47,7 @@ type lane struct {
 	requests                               []uint32
 	queued                                 int
 	locked, zero, negative                 bool
-	vpm                                    [12]uint32 // 3 query heads x 4 horizontal vectors, one mutex owner
+	vpm                                    [16]uint32 // 8 groups x 2 positions in the largest FFN DMA, one mutex owner
 	written, rows, start, gap, id, uniform uint32
 	memory, output                         map[uint32]uint32
 }
@@ -99,7 +99,7 @@ func (s *lane) store(n, v uint32, b bool) {
 	case 32, 33, 34, 35:
 		s.r[n-32] = v
 	case 37: // r5rep receives a constant literal or a uniform stride
-		if !b || (v != 0x417f0001 && v != 0xf0f0f0f0 && (v == 0 || v%64 != 0 || v > 768)) {
+		if !b || (v != 0x417f0001 && v != 0x3d800000 && v != 0xf0f0f0f0 && v != 0x0f0f0f0f && (v == 0 || v%64 != 0 || v > 768)) {
 			panic("unsupported r5 broadcast")
 		}
 		s.r[5] = v
@@ -340,10 +340,17 @@ func (s *lane) issue(l, h uint32, rot *[6]uint32) {
 		}
 		if unpack := h >> 25 & 7; unpack != 0 {
 			if unpack == 1 || unpack == 2 {
-				if l>>29 != 1 || h&(1<<24) != 0 || l&7 != 6 {
-					panic("expected A half scale in fmul")
+				half := a >> (16 * (unpack - 1)) & 65535
+				switch {
+				case h&(1<<24) != 0:
+					panic("expected A halfword")
+				case l>>24&31 == 8 && (l>>6)&7 == 6:
+					a = uint32(int32(int16(half)))
+				case l>>29 == 1 && l&7 == 6:
+					a = halfAsFloat(half)
+				default:
+					panic("expected itof or fmul")
 				}
-				a = halfAsFloat(a >> (16 * (unpack - 1)) & 65535)
 			} else {
 				if unpack < 4 || h&(1<<24) != 0 {
 					panic("unsupported unpack")

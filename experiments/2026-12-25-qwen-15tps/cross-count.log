@@ -1,0 +1,27 @@
+source=ram image_crc=6e26fabf model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+kernel bytes=7142556 resume=0
+kernel 7142556/7142556 100.00% elapsed=7.968s 0.896 MB/s sent=7142556 reused=0
+model reused, 0 bytes sent
+waiting for packing
+waiting for boot
+waiting for checking
+waiting for packing
+source=ram image_crc=8a51454a model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+RAM ready
+update_total_us=28159838
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大64トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > GPUとCPUの計算結果を照合中
+incomplete GPU test "QPASS 15008 36b86e76"

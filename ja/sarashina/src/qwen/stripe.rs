@@ -8,7 +8,18 @@ use crate::{
 
 #[cfg(feature = "qwen-plane")]
 pub(crate) const fn panel_width(rows: usize, k: usize) -> usize {
-    if cfg!(feature = "qwen-six") && rows == F && k == D {
+    if cfg!(feature = "qwen-row192")
+        && (matches!((rows, k), (F, D))
+            || (!cfg!(feature = "qwen-row-up") && matches!((rows, k), (D, F))))
+    {
+        192
+    } else if cfg!(feature = "qwen-row-wide") && rows == F && k == D {
+        1536
+    } else if cfg!(feature = "qwen-plane-qkv") && rows == D + 2 * KV && k == D {
+        1152
+    } else if cfg!(feature = "qwen-three") && rows == F && k == D {
+        576
+    } else if cfg!(feature = "qwen-six") && rows == F && k == D {
         1152
     } else {
         768
@@ -18,6 +29,11 @@ pub(crate) const fn panel_width(rows: usize, k: usize) -> usize {
 pub(crate) const fn panel_rows(rows: usize, k: usize) -> usize {
     match (rows, k) {
         (VOCAB, D) => VOCAB / 3840 * 3840,
+        (r, D) if cfg!(feature = "qwen-plane-qkv") && r == D + 2 * KV => r,
+        (D, D) if cfg!(feature = "qwen-plane-o") => 768,
+        // The 192-row variant still retires four vectors together.
+        // Do not absorb the 256-row gate/up or 128-row down tails.
+        (F, D) | (D, F) if cfg!(feature = "qwen-row192") => rows / 768 * 768,
         (F, D) | (D, F) => rows / panel_width(rows, k) * panel_width(rows, k),
         _ => 0,
     }
@@ -37,7 +53,7 @@ pub(crate) struct Scratch {
 // the second word stores the tails needed only for a future RAM handoff.
 // All QW41 C scales round to finite, normal FP16. Ties round away from
 // zero. Numeric inference is approximate, byte recovery is exact.
-#[cfg(feature = "qwen-half")]
+#[cfg(any(feature = "qwen-half", feature = "qwen-factors"))]
 pub(crate) fn split_scale(bits: u32) -> (u16, u16) {
     let u = bits.wrapping_add(0x1000);
     let mag = (u >> 13).wrapping_sub(112 << 10) & 0x7fff;
@@ -56,7 +72,7 @@ fn join_scale(hi: u16, lo: u16) -> u32 {
     u.wrapping_sub(0x1000)
 }
 
-#[cfg(feature = "qwen-half")]
+#[cfg(any(feature = "qwen-half", feature = "qwen-factors"))]
 pub(crate) fn expand(hi: u16) -> f32 {
     let h = hi as u32;
     let mag = h & 0x7fff;
@@ -185,9 +201,14 @@ impl Scratch {
     fn panels(&mut self, data: &mut [u8], cols: usize, reverse: bool) {
         let size = cols * 5 / 8;
         let prefix = panel_rows(data.len() / size, cols);
-        let width = panel_width(data.len() / size, cols);
+        let pitch = panel_width(data.len() / size, cols);
+        // Interleave four groups per 192-row slot. A complete set of
+        // four slots is now the minimum independently addressable panel.
+        let linear = cfg!(feature = "qwen-row-linear") && pitch == 192;
+        let width = if linear { 768 } else { pitch };
         let len = width * size;
         let ng = cols / 32;
+        assert!(!linear || ng % 4 == 0);
         for p in data[..prefix * size].chunks_exact_mut(len) {
             self.scales[..len].copy_from_slice(p);
             for group in 0..ng {
@@ -197,7 +218,12 @@ impl Scratch {
                 for plane in 0..5 {
                     for i in 0..width / 64 {
                         let old = ((i * ng + group) * 5 + plane) * 256;
-                        let new = ((group * 5 + plane) * (width / 64) + i) * 256;
+                        let new = if linear {
+                            let g = ((group / 4) * 4 + i / 3) * 4 + group % 4;
+                            ((g * 5 + plane) * 3 + i % 3) * 256
+                        } else {
+                            ((group * 5 + plane) * (width / 64) + i) * 256
+                        };
                         let (a, b) = if reverse { (new, old) } else { (old, new) };
                         p[b..b + 256].copy_from_slice(&self.scales[a..a + 256]);
                     }
@@ -280,6 +306,41 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "qwen-row192")]
+    #[test]
+    fn ffn_rows_keep_the_qw41_order_and_raw_suffix() {
+        let mut scratch = scratch();
+        for (m, k, end) in [(F, D, 4608), (D, F, 768)] {
+            assert_eq!(panel_rows(m, k), end);
+            let down = cfg!(feature = "qwen-row-up") && k == F;
+            assert_eq!(panel_width(m, k), if down { 768 } else { 192 });
+            let mut data = vec![0u8; m * k * 5 / 8];
+            // Distinguish adjacent words, lanes, scales and panels even
+            // when a test is run without access to the real model.
+            for (i, word) in data[..m * k / 2].chunks_exact_mut(4).enumerate() {
+                word.copy_from_slice(&(i as u32).wrapping_mul(0x912a_57ed).to_le_bytes());
+            }
+            for (i, s) in data[m * k / 2..].chunks_exact_mut(4).enumerate() {
+                s.copy_from_slice(&((i + 1) as f32).to_le_bytes());
+            }
+            let original = data.clone();
+            scratch.layout(&mut data, k, false);
+            let matrix = crate::accel::Matrix::read(&mut &data[..], m, k);
+            let mut row = vec![0f32; k];
+            for r in 0..m {
+                matrix.extract(r, &mut row);
+                for (c, got) in row.iter().enumerate() {
+                    let word = r / 16 * k * 8 + c / 8 * 64 + r % 16 * 4;
+                    let bits = original[word + c % 4] >> (4 * (c / 4 % 2)) & 15;
+                    let scale = (r * (k / 32) + c / 32 + 1) as f32;
+                    let want = (bits as f32 - 8.) * scale;
+                    assert_eq!(got.to_bits(), want.to_bits(), "{m}x{k} row {r} col {c}");
+                }
+            }
+            scratch.layout(&mut data, k, true);
+            assert!(data == original);
+        }
+    }
     #[test]
     #[cfg(feature = "qwen-half")]
     fn half_recovery() {
