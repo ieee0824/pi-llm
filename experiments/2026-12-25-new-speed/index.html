@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer"><title>LLM推論を速くする手法　追加文献138件｜pi-llm</title>
+<style>*{box-sizing:border-box}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;color:#162d33;background:#f6f6ef;font-synthesis:none;--muted:#52666b;--sea:#00685b;--line:#d2dcda;--brick:#963d25;--paper:#fffefa}
+body{margin:0 auto;padding:0 5% 4rem;max-width:1240px;font-size:16px;line-height:1.7}
+a{color:var(--sea);text-underline-offset:4px;text-decoration-thickness:1px}
+button,input,select{font:inherit;color:inherit;border:1px solid #bcccca;background:var(--paper);border-radius:6px;padding:.56em .78em;min-height:44px;max-width:100%}
+button,select,summary{cursor:pointer}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e29e46;outline-offset:3px}
+button:hover,summary:hover{background:#f0f4ed}button[aria-pressed=true]{background:var(--sea);color:white;border-color:var(--sea)}
+nav,.line,.chips,.actions,.identity,.quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav{justify-content:space-between;border-bottom:1px solid #8fa5a4;padding:22px 0 15px;font-size:14px}nav>div{display:flex;gap:20px;flex-wrap:wrap}nav b{font:700 14px ui-monospace,monospace;letter-spacing:.12em;color:var(--sea)}
+h1,h2,p{margin:0}header{padding:34px 0 26px}
+h1{letter-spacing:-.045em;line-height:1.32;font-size:clamp(29px,4vw,48px);font-weight:700}
+header p,.hint,footer{font-size:14px;color:var(--muted);max-width:78ch;line-height:1.9}header p{margin-top:14px;max-width:70em}
+.kicker{font:600 13px ui-monospace,monospace;color:var(--brick);margin-bottom:12px;letter-spacing:.07em}
+.quick{gap:8px 22px;margin-top:19px;font-size:14px}.quick b{color:var(--muted)}
+.controls{padding:18px 20px;background:#e6efea;border-radius:10px;border:1px solid #d5e3dc}.line{align-items:flex-end;gap:12px}
+.line label{display:grid;min-width:0;gap:4px;font-size:13px;color:#365553;flex:1}
+.line input,.line select{color:#162d33;min-width:0;width:100%;font-size:16px}
+label.query{flex:2.3}label.little{flex:.84}.chips{margin-top:14px}.chips button{font-size:14px;min-height:36px;padding:.42em .84em}.line button{font-size:14px}#reset{background:transparent;border:1px solid #94aaa3}
+.tools{display:flex;align-items:center;justify-content:space-between;margin:23px 0 12px;gap:10px;flex-wrap:wrap}
+#count{color:var(--sea);font-weight:bold;font-size:18px;font-variant-numeric:tabular-nums}.actions button{padding:.34em .74em;font-size:14px;min-height:36px}
+[hidden]{display:none!important}
+details{border-top:1px solid var(--line);background:var(--paper);scroll-margin-top:20px}
+details:first-of-type{border-top:2px solid #345852}details[open]{background:white}details:target{box-shadow:inset 4px 0 0 #c57942}
+summary{padding:17px 20px;list-style:none;display:grid;grid-template-columns:1fr 24px;gap:12px}
+summary::-webkit-details-marker{display:none}summary:after{content:"＋";align-self:center;justify-self:center;font-size:20px;color:var(--sea)}
+details[open] summary:after{content:"−"}summary>div{min-width:0}
+.identity{font-size:12px;line-height:1.55;color:var(--muted);font-weight:550}.identity code{font:600 12px ui-monospace,monospace;font-variant-numeric:tabular-nums}.identity em{font-style:normal;color:var(--sea)}.mark{color:var(--brick);font-weight:600}
+.title{font-size:17px;font-weight:650;line-height:1.42;margin-top:6px;overflow-wrap:anywhere}
+.lead{font-size:14px;line-height:1.68;color:#385258;margin-top:5px}
+.note{margin:0 55px 0 20px;padding:0 0 20px;font-size:15px;max-width:950px}
+.note p{margin-bottom:10px}.note strong{display:block;font-size:13px;color:var(--sea);margin-bottom:2px}.note .risk{color:var(--brick)}
+.note a{display:inline-block;margin:6px 20px 0 0;font-size:14px}
+.tags{font-size:12px;color:var(--muted);margin:0 0 7px}
+#empty{padding:32px 8px;color:#345852}footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);max-width:100%}
+@media(max-width:820px){.line>label,.line>label.little{flex:1 1 42%}.line>label.query{flex-basis:95%}.line button{flex:1 1 42%}.controls{padding:14px}summary{padding:15px 14px;gap:2px}.note{margin:0 30px 0 14px}.title{font-size:16px}.identity{gap:4px 7px}.quick{display:grid;gap:5px}header{padding:23px 0 20px}nav{gap:10px 20px}body{padding:0 4% 3rem}}
+@media(max-width:460px){.note{margin-right:14px}.line{gap:8px}.chips{gap:6px}.chips button{padding:.44em .62em;font-size:13px}.title{font-size:15px}.tools{margin-top:18px}#count{font-size:16px}.actions button{font-size:12px}.actions{gap:4px}.identity{font-size:11px}header p{font-size:13px}}
+@media(prefers-color-scheme:dark){:root{background:#112426;color:#e1e9e7;--muted:#adc1bf;--sea:#85ddc8;--line:#385550;--brick:#ffb294;--paper:#182e30}.controls,details[open],button:hover,summary:hover{background:#20393a}.controls,button,input,select,#reset{border-color:#516b68}.line label,.line input,.line select,.lead,#empty{color:#d4e7e1}button[aria-pressed=true]{color:#112426}}
+@media print{.controls,nav,.quick,.tools,summary:after{display:none}details{break-inside:avoid}body{background:white;padding:0}header{padding:8px 0}summary,.note{padding-left:0;margin-left:0}.title{font-size:14px}.lead,.note{font-size:12px}a{color:inherit}}</style></head><body id="top">
+<nav aria-label="関連資料"><b>pi-llm　／　文献索引 02</b><div><a href="../2026-12-25-new-speed.md">調査の要約</a><a href="papers.csv" download>CSV</a><a href="../2026-12-24-llm-speed-literature/index.html">前回の306件</a></div></nav>
+<header><div class="kicker">2026.12.25　／　7分野・33分類</div>
+<h1>LLM推論を速くする手法<br>追加文献138件</h1>
+<p>Pi Zero Wでの1件ずつの生成を念頭に、既存の調査にない論文を集めました。見出しを開くと、各論文の比較対象、数値、精度上の制約を読めます。数値は論文内の条件に限ります。索引の検索には通信を使いません。</p>
+<div class="quick"><b>すぐ読む</b><a href="#p03-10">次点の語を手がかりにする</a><a href="#p04-05">上位を保つ検索</a><a href="#p05-13">可逆圧縮の復元費</a><a href="#p06-11">木を使うAttention</a></div></header>
+<main><noscript>すべての文献を表示しています。検索と絞り込みにはJavaScriptが必要です。</noscript>
+<section class="controls" aria-label="文献を絞り込む">
+<div class="line">
+<label class="query">キーワード<input id="q" type="search" autocomplete="off" placeholder="例　Qwen 4bit、上界、論文番号"></label>
+<label>分野<select id="domain"><option value="">全7分野</option><option value="1">低ビット内積（23）</option><option value="2">中間表現の再利用（19）</option><option value="3">投機生成と検証（25）</option><option value="4">出力層と上位検索（19）</option><option value="5">エッジ実行系（18）</option><option value="6">AttentionとKV（18）</option><option value="7">コードと出力量（16）</option></select></label>
+<label>手法の分類<select id="theme"><option value="">全33分類</option><optgroup label="低ビット内積"><option value="同じ部分和をまとめる" data-group="1">同じ部分和をまとめる</option><option value="量子化と演算配置" data-group="1">量子化と演算配置</option><option value="二値・三値の演算" data-group="1">二値・三値の演算</option><option value="専用の表引き回路" data-group="1">専用の表引き回路</option></optgroup><optgroup label="中間表現の再利用"><option value="計算済みの値を使う" data-group="2">計算済みの値を使う</option><option value="FFNの一部を選ぶ" data-group="2">FFNの一部を選ぶ</option><option value="層の実行を決める" data-group="2">層の実行を決める</option><option value="FFN全体の省略" data-group="2">FFN全体の省略</option></optgroup><optgroup label="投機生成と検証"><option value="端末と検査コスト" data-group="3">端末と検査コスト</option><option value="履歴・入力からの候補" data-group="3">履歴・入力からの候補</option><option value="コードの流用" data-group="3">コードの流用</option><option value="候補の数・木の深さ" data-group="3">候補の数・木の深さ</option><option value="外れた候補を使う" data-group="3">外れた候補を使う</option><option value="検査を緩める影響" data-group="3">検査を緩める影響</option></optgroup><optgroup label="出力層と上位検索"><option value="LLMの語彙選択・補正" data-group="4">LLMの語彙選択・補正</option><option value="上界を使う厳密検索" data-group="4">上界を使う厳密検索</option><option value="近似探索とデータ配置" data-group="4">近似探索とデータ配置</option><option value="翻訳の語彙選択" data-group="4">翻訳の語彙選択</option><option value="計算済みの上位抽出" data-group="4">計算済みの上位抽出</option></optgroup><optgroup label="エッジ実行系"><option value="重み復元と配置" data-group="5">重み復元と配置</option><option value="投入・同期待ち" data-group="5">投入・同期待ち</option><option value="CPUとGPUの分担" data-group="5">CPUとGPUの分担</option><option value="転送・読込と計算の重なり" data-group="5">転送・読込と計算の重なり</option></optgroup><optgroup label="AttentionとKV"><option value="配置・演算のまとめ方" data-group="6">配置・演算のまとめ方</option><option value="履歴の選択と転送" data-group="6">履歴の選択と転送</option><option value="木を使った近似" data-group="6">木を使った近似</option><option value="注意関数と表現の変更" data-group="6">注意関数と表現の変更</option><option value="複数要求の共有と配置" data-group="6">複数要求の共有と配置</option></optgroup><optgroup label="コードと出力量"><option value="停止・差分・編集" data-group="7">停止・差分・編集</option><option value="文法・型の制約" data-group="7">文法・型の制約</option><option value="表記と語彙の変更" data-group="7">表記と語彙の変更</option><option value="入力短縮と前倒し" data-group="7">入力短縮と前倒し</option><option value="実行と生成の並行" data-group="7">実行と生成の並行</option></optgroup></select></label>
+<label class="little">発表年<select id="year"><option value="">すべて</option><option value="2026">2026年</option><option value="2025">2025年</option><option value="2024">2024年</option><option value="older">2023年以前</option></select></label>
+<button type="button" id="reset">条件を解除</button>
+</div><div class="chips" role="group" aria-label="テーマ別に選んだ例">
+<button type="button" data-choice="all" aria-pressed="true">すべて</button><button type="button" data-choice="picks" aria-pressed="false">注目の18件</button><button type="button" data-choice="1" aria-pressed="false">計算の再利用</button><button type="button" data-choice="2" aria-pressed="false">上界と厳密な判定</button><button type="button" data-choice="3" aria-pressed="false">端末・小型モデル</button><button type="button" data-choice="4" aria-pressed="false">条件による逆転</button><button type="button" data-choice="5" aria-pressed="false">コード生成・編集</button></div></section>
+<div class="tools"><output id="count" aria-live="polite">138 / 138 件</output><div class="actions"><button id="expand">表示分を開く</button><button id="collapse">すべて閉じる</button></div></div>
+<p id="empty" hidden>該当する文献がありません。語を減らすか「条件を解除」を選んでください。</p>
+<section aria-label="該当する文献">
+<details id="p01-01" data-code="2610.31913" data-group="1" data-theme="同じ部分和をまとめる" data-y="2026" data-areas="1" data-pick="1">
+<summary><div><div class="identity"><code>01-01</code> <span>2026</span> <em>低ビット内積</em> <span>／ 同じ部分和をまとめる</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Decode Late, Multiply Once: Rethinking the Dot Product for Quantized Weights</div>
+<div class="lead">4ビットの同じ値をまとめ、最後だけ掛ける</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>コードごとの箱に入力を振り分け、各箱に一度だけ重みを掛ける。非一様な復号表も対象。</p>
+<p><strong>比較条件と結果</strong>§10、表7。合成の4ビット、長さ4,096、40試行。FP64基準、積の絶対値和で規格化した平均誤差が従来FP32積和1.9×10⁻⁸、FP32の箱1.2×10⁻⁹。</p>
+<p><strong class="risk">精度と移植の制約</strong>学習済みモデルの速度測定はない。整数でオーバーフローしない時は等価。浮動小数では加算順が変わる。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2610.31913#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-01">個別リンク</a></div>
+</details>
+<details id="p01-02" data-code="2612.22645" data-group="1" data-theme="同じ部分和をまとめる" data-y="2026" data-areas="1" data-pick="1">
+<summary><div><div class="identity"><code>01-02</code> <span>2026</span> <em>低ビット内積</em> <span>／ 同じ部分和をまとめる</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Selective Partial Sum Reuse for Bit-Sliced Matrix Multiplication</div>
+<div class="lead">再利用しても得をしない部分和を先に除く</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>HPPC。出現回数と重なりから一部のビットパターンだけ選び、依存する順に部分和を定義する。</p>
+<p><strong>比較条件と結果</strong>§4.3・図11。W4A8、バッチ1、2,048入力、Gemma3・Qwen3・Gemma4 E2Bの行列積のシミュレーション。PlusはTransitive Arrayの1.32倍、LUT Tensor Coreの1.38倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>1K〜4Kの入力処理全体では順に1.20、1.24倍。逐次生成は別。特殊な表現で転送量が増える。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2612.22645#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-02">個別リンク</a></div>
+</details>
+<details id="p01-03" data-code="2611.34630" data-group="1" data-theme="同じ部分和をまとめる" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>01-03</code> <span>2026</span> <em>低ビット内積</em> <span>／ 同じ部分和をまとめる</span></div>
+<div class="title" lang="en">A Differential Computing Accelerator for LLM Inference Leveraging Bit-Slice Transition Sparsity</div>
+<div class="lead">ISTS。参照ビットパターンからの0→1と1→0を、入力の加算・減算に変換する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図13、15、16。W4A8、入力1,024、生成128、バッチ8の専用回路評価。全方式のISTSはTA-D比平均1.27倍、MCBP-BRCR比1.41倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>一致しない位置を全て直す方式と、一部捨てるFlipPruneを区別。後者を含む全体の倍率で精度不変は主張できない。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2611.34630#page=12" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 12頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-03">個別リンク</a></div>
+</details>
+<details id="p01-04" data-code="2509.10372" data-group="1" data-theme="同じ部分和をまとめる" data-y="2025" data-areas="1,5" data-pick="0">
+<summary><div><div class="identity"><code>01-04</code> <span>2025</span> <em>低ビット内積</em> <span>／ 同じ部分和をまとめる</span></div>
+<div class="title" lang="en">MCBP: A Memory-Compute Efficient LLM Inference Accelerator Leveraging Bit-Slice-enabled Sparsity and Repetitiveness</div>
+<div class="lead">MCBP。ビット面の一致の再利用、上位ビット圧縮、履歴の段階予測を分けて評価。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図19、21。LLaMA-7B、要約の1K入力でBRCRは3.9倍、MBPPコード生成では1.2倍。GPUだけでのBRCR適用は理論演算量5.7分の1に対し処理数1.2倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>全体の高速化には専用の連想メモリ、履歴の近似処理も寄与。GPUでの重複検索が高くつく。</p>
+<div class="tags">計算の再利用　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2509.10372#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-04">個別リンク</a></div>
+</details>
+<details id="p01-05" data-code="2603.29813" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="3,5" data-pick="0">
+<summary><div><div class="identity"><code>01-05</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">Compiling Code LLMs into Lightweight Executables</div>
+<div class="lead">Ditto。コード生成モデルに、ブロック別の重心索引の復元とGEMVを融合し、LLVMでBLAS呼出しに置換。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2・3。Apple M4 CPU、Code Llama-7B。4ビット化だけで0.42、最適化併用3.5 token/s、全精度のBLAS版2.4。</p>
+<p><strong class="risk">精度と移植の制約</strong>4ビットの2条件でHumanEval+のpass@1は36.66と同じ。全精度35.41とは異なり、生成IDの一致を意味しない。</p>
+<div class="tags">端末・小型モデル　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2603.29813#page=16" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 16頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-05">個別リンク</a></div>
+</details>
+<details id="p01-06" data-code="2307.03738" data-group="1" data-theme="量子化と演算配置" data-y="2023" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-06</code> <span>2023</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">QIGen: Generating Efficient Kernels for Quantized Inference on Large Language Models</div>
+<div class="lead">QIGen。レジスタ容量とキャッシュ容量の制約を分けて、入力・出力の分割と展開順を生成する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>式4・5、図4。AMD EPYC 7742、64スレッド、AVX2。llama.cpp q4_0比、LLaMA-13Bで全列単位なら最大2.6倍。30Bの幅16、32では負けた。</p>
+<p><strong class="risk">精度と移植の制約</strong>幅の変更で量子化結果も変わる。ARM1176ではAVX2命令やレジスタ数が異なる。</p>
+
+<a href="https://arxiv.org/pdf/2307.03738#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-06">個別リンク</a></div>
+</details>
+<details id="p01-07" data-code="2005.09904" data-group="1" data-theme="二値・三値の演算" data-y="2020" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>01-07</code> <span>2020</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">BiQGEMM: Matrix Multiplication with Lookup Table For Binary-Coding-based Quantized DNNs</div>
+<div class="lead">BiQGEMM。入力の短い区間で可能な二値内積を列挙し、出力行と複数のビット面で使い回す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図5・6・12。一般の量子化DNN向け。CPU単一スレッドで出力次元が大きいほど表を共有。PC側の図12(a)でバッチ128超では3ビット版よりEigen・MKLが速い。</p>
+<p><strong class="risk">精度と移植の制約</strong>LLM全体の計測ではない。モバイルCPUで同じ境界にはならない。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2005.09904#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-07">個別リンク</a></div>
+</details>
+<details id="p01-08" data-code="2609.16338" data-group="1" data-theme="二値・三値の演算" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-08</code> <span>2026</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">Breaking the 1.58-bit Barrier for Ternary LLMs</div>
+<div class="lead">BITCOS。三値重みを存在ビットと非ゼロ符号の列に分け、整数列の展開にかかる費用も測る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表I、図14。5三値/バイトを128個で切った1.625ビットと比べ、ゼロ率37.5%超で符号側が縮む。7モデル、単一要求256出力、Arc Pro B70でXeTLA int2比1.02〜1.27倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>閾値は三値向け。QW41のゼロ率12.38%と異なるうえ、4ビットでは非ゼロを符号1ビットで表せない。</p>
+
+<a href="https://arxiv.org/pdf/2609.16338#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-08">個別リンク</a></div>
+</details>
+<details id="p01-09" data-code="2604.20913" data-group="1" data-theme="二値・三値の演算" data-y="2026" data-areas="4" data-pick="0">
+<summary><div><div class="identity"><code>01-09</code> <span>2026</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">FairyFuse: Multiplication-Free LLM Inference on CPUs via Fused Ternary Kernels</div>
+<div class="lead">FairyFuse。正負のマスクを取り出し、マスク付き加減算を融合。内側の乗算を除く。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3〜6。LLaMA-2-7B、Xeon 8558P。1スレッド対1スレッドのGEMVでFP32比2.0〜6.6倍。全体ではQ4_K_Mの26.15に対し三値版32.43 token/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>三値化で重みが変わる。4096角のH200実装はFP16の24.5 µsに対し三値版3,200 µsと逆転。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2604.20913#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-09">個別リンク</a></div>
+</details>
+<details id="p01-10" data-code="2605.06485" data-group="1" data-theme="二値・三値の演算" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-10</code> <span>2026</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">Litespark Inference For CPUs: Ultra-Fast SIMD Framework for Ternary (1.58-bit) Language Models</div>
+<div class="lead">Litespark。三値をSIMD用に事前配置し、ゼロ点補正に必要な列和を先に持つ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.1.5、§6.1〜6.2・表4。BitNet b1.58 2B-4T、Apple M5 Max。浮動小数で密に扱うPyTorchの2.20に対し、NEON SDOTとINT8活性で39.92 token/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>比較元は専用の三値カーネルを使わない。Pi Zero WのARMv6にはSDOTもNEONもない。</p>
+
+<a href="https://arxiv.org/pdf/2605.06485#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-10">個別リンク</a></div>
+</details>
+<details id="p01-11" data-code="2509.18172" data-group="1" data-theme="量子化と演算配置" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-11</code> <span>2025</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">SBVR: Summation of BitVector Representation for Efficient LLM Quantization</div>
+<div class="lead">SBVR。非一様な重みをビットベクトルの和で表し、コードブックの散在アクセスを避ける。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3。Llama 3.2-1B、バッチ1、1出力の時間はFP16 Torch 10.81、4ビットSBVR 3.56、GPTQ 4.18、AWQ 2.59 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>量子化版はCUDA Graphも使用。4ビット内でAWQを上回らず、同じ整数列の計算でもない。</p>
+
+<a href="https://arxiv.org/pdf/2509.18172#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-11">個別リンク</a></div>
+</details>
+<details id="p01-12" data-code="2610.14745" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-12</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">SAGE: Pushing 2-Bit Vector-Quantized LLMs toward Real-World Usability</div>
+<div class="lead">SAGE。情報量の大きい入力チャネルを別々の組に散らし、方向と大きさへのビット配分も変える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.4・図5。RTX 4090、Qwen3-4B-Instruct-2507、バッチ1、128入力・1,024出力とその逆。入力処理込みの非ストリーミング生成でFP16比2.31〜2.55倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>符号2.25ビット/重みのほかに表と置換情報がある。埋め込み・出力ヘッド・正規化は未量子化。</p>
+
+<a href="https://arxiv.org/pdf/2610.14745#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-12">個別リンク</a></div>
+</details>
+<details id="p01-13" data-code="2606.11357" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-13</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">TileFuse: A Fused Mixed-Precision Kernel Library for Efficient Quantized LLM Inference on AMD NPUs</div>
+<div class="lead">TileFuse。重みと付随情報を事前に並べ、低ビット展開、倍率適用、積和を融合。4×8の演算器に重みを二次元に分配。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図11a。AMD XDNA2 NPUのGEMV。BF16の固定版比で事前配置だけで20%超の改善。W4A16、カーネル、転送の最適化を合わせて最大281%改善と報告。</p>
+<p><strong class="risk">精度と移植の制約</strong>元の帯域律速のままでは演算改善が効きにくい。全モデルの生成速度ではない。</p>
+
+<a href="https://arxiv.org/pdf/2606.11357#page=13" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 13頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-13">個別リンク</a></div>
+</details>
+<details id="p01-14" data-code="2511.11248" data-group="1" data-theme="量子化と演算配置" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-14</code> <span>2025</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">T-MAN: Enabling End-to-End Low-Bit LLM Inference on NPUs via Unified Table Lookup</div>
+<div class="lead">T-MAN。2段の表と重み配置を入力処理と生成で共有し、後者ではベクトル演算器を使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§6.3、§6.5.2・図17。Snapdragon 8 Gen 3でBitNet-2Bの生成49.1 token/s。読出し・復元・積の3段化だけの比較は直列比1.5倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>専用行列器とベクトル器があるNPU。QNNとの比較は量子化の単位が異なる。</p>
+
+<a href="https://arxiv.org/pdf/2511.11248#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-14">個別リンク</a></div>
+</details>
+<details id="p01-15" data-code="2605.13915" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-15</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">Multi-Scale Dequant: Eliminating Dequantization Bottleneck via Activation Decomposition for Efficient LLM Inference</div>
+<div class="lead">MSD。重みの復元を減らすため、少数の入力を粗い成分と残差の2回に分け、低精度の積を合成。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§3.5〜3.8。W8A16、小バッチの転送モデル。2回の演算中に重みを保持できれば主項が約3分の1。2回読むと約1.5分の1。</p>
+<p><strong class="risk">精度と移植の制約</strong>低精度で倍の演算性能が必要。転送量の見積もりであり、実機の速度や現行FP32との一致ではない。</p>
+
+<a href="https://arxiv.org/pdf/2605.13915#page=12" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 12頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-15">個別リンク</a></div>
+</details>
+<details id="p01-16" data-code="2610.00432" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-16</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">XOR-Trellis: Ultra-Low-Complexity Dequantization and Curvature-Aware Hadamard-Free LLM Quantization</div>
+<div class="lead">XOR-Trellis。重み列を状態遷移で持ち、過去の状態から小さなFP4の値集合を選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§3.6。16ビットの65,536状態を全列挙せず、4×4の表と前段の約14個の2入力XORゲートで値を復元。</p>
+<p><strong class="risk">精度と移植の制約</strong>ゲート数の評価。学習済み重みを再量子化し、現在のQ4を無損失で置き換えるものではない。</p>
+
+<a href="https://arxiv.org/pdf/2610.00432#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-16">個別リンク</a></div>
+</details>
+<details id="p01-17" data-code="2408.06003" data-group="1" data-theme="専用の表引き回路" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-17</code> <span>2024</span> <em>低ビット内積</em> <span>／ 専用の表引き回路</span></div>
+<div class="title" lang="en">LUT Tensor Core: A Software-Hardware Co-Design for LUT-Based Low-Bit LLM Inference</div>
+<div class="lead">LUT Tensor Core。表引き用の小表を量子化し、積和回路と同程度の面積で並列度を上げる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.4、表1。BitNet b1.58 3B、W2A8。A100相当のバッチ1・系列2,048のシミュレーションで、INT8 Tensor Core 67.06 ms、LUT-8X 38.02 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>28 nm・1.41 GHzへの正規化。表の7.47 msはバッチ1,024・系列1であり、単独の続きの所要時間ではない。</p>
+
+<a href="https://arxiv.org/pdf/2408.06003#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-17">個別リンク</a></div>
+</details>
+<details id="p01-18" data-code="2511.21910" data-group="1" data-theme="専用の表引き回路" data-y="2025" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>01-18</code> <span>2025</span> <em>低ビット内積</em> <span>／ 専用の表引き回路</span></div>
+<div class="title" lang="en">Platinum: Path-Adaptable LUT-Based Accelerator Tailored for Low-Bit Weight Matrix Multiplication</div>
+<div class="lead">Platinum。表の生成でどの和からどの和を作るかをオフラインで決め、三値専用経路とビット逐次実行を切替。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図10。BitNet b1.58-3Bのカーネルで、M2 Proの16スレッドT-MAC比、入力時2.15倍、生成時1.75倍。自身のビット逐次版に対し順に1.4倍、1.3倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>専用ASICのシミュレーションとCPU実測を比較。論文中の異種ベースラインごとに速度差が大きい。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2511.21910#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-18">個別リンク</a></div>
+</details>
+<details id="p01-19" data-code="2509.13765" data-group="1" data-theme="二値・三値の演算" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-19</code> <span>2025</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">TENET: An Efficient Sparsity-Aware LUT-Centric Architecture for Ternary LLM Inference On Edge</div>
+<div class="lead">TENET。対称な三値表、動的な入力の間引き、圧縮形式の展開、QKV射影と注意計算の連結を併用。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図11〜12。BitNet 1.3B・3B。最適化A100に対して生成段階はFPGA平均1.45倍、ASIC評価平均1.7倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>入力の半分を落とす設定と疎な注意を含む。3/4まで増やすと特に1.3BでPPLが悪化。</p>
+
+<a href="https://arxiv.org/pdf/2509.13765#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-19">個別リンク</a></div>
+</details>
+<details id="p01-20" data-code="2608.03229" data-group="1" data-theme="二値・三値の演算" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-20</code> <span>2026</span> <em>低ビット内積</em> <span>／ 二値・三値の演算</span></div>
+<div class="title" lang="en">Unified Lookup-Table Inference with Signed-Digit K/V Caches for Ternary LLMs</div>
+<div class="lead">三値線形層と注意計算で同じ表を使えるよう、K/Vを符号付き桁で記録。書き途中のVブロックだけ別に保持。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図11・表3、4。500 MHz、128 GB/s、4K、バッチ1・8・32の幾何平均。面積を合わせたA8の試算でBitNet-2Bの平均生成時間は1.92分の1。</p>
+<p><strong class="risk">精度と移植の制約</strong>9課題の平均精度は同じ重みで密なK/Vを使う場合から0.72ポイント低下。速度はシミュレーション。</p>
+
+<a href="https://arxiv.org/pdf/2608.03229#page=15" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 15頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-20">個別リンク</a></div>
+</details>
+<details id="p01-21" data-code="2606.08891" data-group="1" data-theme="専用の表引き回路" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-21</code> <span>2026</span> <em>低ビット内積</em> <span>／ 専用の表引き回路</span></div>
+<div class="title" lang="en">PALUTE: Processing-In-Memory Acceleration via Lookup Table for Edge LLM Inference</div>
+<div class="lead">PALUTE。メモリ近傍で表を生成し、積和と単項の非線形演算をDRAM内で参照する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.1.3、表2。Qwen3-4B、W4A4、3次元DRAMのシミュレーションで1,264 token/s。面積当たり11.25 token/s/mm²は比較元CHIMEの22.01を下回る。</p>
+<p><strong class="risk">精度と移植の制約</strong>DRAMの縦方向に並列参照する設計。帯域も電力も初代Piとは比較できない。</p>
+
+<a href="https://arxiv.org/pdf/2606.08891#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-21">個別リンク</a></div>
+</details>
+<details id="p01-22" data-code="2303.16106" data-group="1" data-theme="同じ部分和をまとめる" data-y="2023" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>01-22</code> <span>2023</span> <em>低ビット内積</em> <span>／ 同じ部分和をまとめる</span></div>
+<div class="title" lang="en">Common Subexpression-based Compression and Multiplication of Sparse Constant Matrices</div>
+<div class="lead">一般の定数行列用。列を対にして共有可能な部分式を検索し、式の参照をCSR形式に加える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§IV、表I、図4。1 GHzの単一x86をgem5で模擬。100角、2値、密度50%で加算5,000→3,326。1,000角では低密度ほど通常CSRが優位。</p>
+<p><strong class="risk">精度と移植の制約</strong>LLMの実測ではない。出力別の倍率を共有できる範囲と、参照番号を読む費用が別に残る。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2303.16106#page=4" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 4頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-22">個別リンク</a></div>
+</details>
+<details id="p01-23" data-code="2612.10603" data-group="1" data-theme="量子化と演算配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>01-23</code> <span>2026</span> <em>低ビット内積</em> <span>／ 量子化と演算配置</span></div>
+<div class="title" lang="en">Compression of Constant Matrix Multiplication with Column-Paired Common Subexpression-based Quantization</div>
+<div class="lead">AxRy。重みにある共通部分を探す発想を逆にして、列対の部分式を共有しやすいよう符号表を選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、§5。分類、時系列予測、画像復元。FP32からの圧縮率77〜87%との報告。表3で時間が元の30〜53%になるのは符号表の設計探索。</p>
+<p><strong class="risk">精度と移植の制約</strong>推論そのものの倍率は不明。量子化で値を変える関連研究で、LLMでの高速化を示す証拠としては数えない。</p>
+
+<a href="https://arxiv.org/pdf/2612.10603#page=12" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 12頁 ↗</a>
+<a href="01-dot.md">分野別ノート</a><a href="#p01-23">個別リンク</a></div>
+</details>
+<details id="p02-01" data-code="2612.02874" data-group="2" data-theme="計算済みの値を使う" data-y="2026" data-areas="1,4" data-pick="1">
+<summary><div><div class="identity"><code>02-01</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ 計算済みの値を使う</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">MLP Cache: A Post-Hoc Memory-Compute Trade-off for Transformer Inference</div>
+<div class="lead">生成部分が短くなっても、応答時間が延びた例</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>入力の近傍ごとにFFNの近似関数を保存。全件ミス時の固定費も分離。</p>
+<p><strong>比較条件と結果</strong>表3・4、Qwen3.5-9B、バッチ1、小さい表でM5 Proの4ビット版は21.18→20.54 ms、A100のGPTQは9.41→9.76 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>M5では小さい表でも1.2 GiBが常駐。継続生成の短縮とリクエスト全体の短縮が逆転する。</p>
+<div class="tags">計算の再利用　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2612.02874#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-01">個別リンク</a></div>
+</details>
+<details id="p02-02" data-code="2512.16843" data-group="2" data-theme="計算済みの値を使う" data-y="2025" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>02-02</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ 計算済みの値を使う</span></div>
+<div class="title" lang="en">LLMCache: Layer-Wise Caching Strategies for Accelerated Reuse in Transformer Inference</div>
+<div class="lead">入力の特徴が近い別のリクエストからも層の出力を検索する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表I、GPT-2 small、A100、バッチ1、長さ128。キャッシュなし304.8、KVのみ177.3、提案法112.5 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>近似照合でヒットする入力が前提。同一リクエストの隣接トークンだけで同じ短縮が得られるとはいえない。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2512.16843#page=4" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 4頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-02">個別リンク</a></div>
+</details>
+<details id="p02-03" data-code="2601.02569" data-group="2" data-theme="計算済みの値を使う" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>02-03</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ 計算済みの値を使う</span></div>
+<div class="title" lang="en">LoRA-Drop: Temporal LoRA Decoding for Efficient LLM Inference</div>
+<div class="lead">直前の同じ層の出力に低ランクの更新を加え、定期的に全層を通す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表I・III・IV、Qwen2.5-7B、対象50%、k=3。著者報告1.73倍、HumanEval 39.5→39.3。別指標の1トークン中央値は12.5→8.2 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>学習済みの補正が必要。時間の比と論文の倍率は同じ数値にならず、周期の表記にも揺れがある。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2601.02569#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-03">個別リンク</a></div>
+</details>
+<details id="p02-04" data-code="2607.16339" data-group="2" data-theme="計算済みの値を使う" data-y="2026" data-areas="1,5" data-pick="1">
+<summary><div><div class="identity"><code>02-04</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ 計算済みの値を使う</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">LaCache: Exact Caching and Precision-Adaptive Inference for Diffusion Large Language Models</div>
+<div class="lead">最初の層で、履歴によらない位置までを使い回す</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>拡散の反復間でIDと位置が不変な最初の射影を正確に再利用し、FP8の効果と分離。</p>
+<p><strong>比較条件と結果</strong>表3、HumanEval、0-shot。元13.4秒、キャッシュのみ13.0秒、FP8併用12.18秒。</p>
+<p><strong class="risk">精度と移植の制約</strong>自己回帰型の異なる位置では位置回転の前まで。深い層では履歴が異なる。</p>
+<div class="tags">計算の再利用　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2607.16339#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-04">個別リンク</a></div>
+</details>
+<details id="p02-05" data-code="2504.19449" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-05</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">R-Sparse: Rank-Aware Activation Sparsity for Efficient LLM Inference</div>
+<div class="lead">大きな活性は元の重みで計算し、小さな活性の寄与を低ランク行列で補う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図6、A6000の専用Triton実装で50%を疎にし、Llama-2-7BとLlama-3-8Bの生成速度が最大42%・40%向上。表2のGPTQ INT4併用時は4課題平均67.32→65.76。</p>
+<p><strong class="risk">精度と移植の制約</strong>図6の速度は表2の4ビット条件で確認された値とは限らない。補正行列の読出しが加わる。</p>
+
+<a href="https://arxiv.org/pdf/2504.19449#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-05">個別リンク</a></div>
+</details>
+<details id="p02-06" data-code="2512.12744" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-06</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">Resting Neurons, Active Insights: Robustifying Activation Pruning in LLMs via Spontaneity</div>
+<div class="lead">SPONは切り捨てた活性の影響を入力に依存しない学習済みバイアスに吸収する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1、Llama3-8B、WikiTextのPPL。元6.75、50%を疎にしたTEAL 8.34、同率のSPON 7.83。</p>
+<p><strong class="risk">精度と移植の制約</strong>元のPPLには戻らない。§3.6の最大1.6倍はTEALによる効果を含む。</p>
+
+<a href="https://arxiv.org/pdf/2512.12744#page=4" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 4頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-06">個別リンク</a></div>
+</details>
+<details id="p02-07" data-code="2611.11223" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-07</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">SGA-Sparse: Training Native SwiGLU Gates for Activation-Sparse and Low-Bit LLMs</div>
+<div class="lead">SwiGLUのgateそのものを選択器に育てる。図2では追加学習前のLlama-3.2-3B、85%省略でupによる選択がgateを9.8ポイント上回る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、Llama-3.2-1B、75%省略、4ビット。350億トークン学習後のGPTQはPPL 13.0、平均正答率54.1。最後の50億を量子化対応学習にすると12.6、54.9。</p>
+<p><strong class="risk">精度と移植の制約</strong>元モデルを改変する。4ビットの品質比較だけでは生成速度は分からない。</p>
+
+<a href="https://arxiv.org/pdf/2611.11223#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-07">個別リンク</a></div>
+</details>
+<details id="p02-08" data-code="2606.10722" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-08</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">Continual LLM Upcycling: A Predictor-Gated Bank-Wise Sparsity Training Recipe for Dense-to-Sparse LLMs</div>
+<div class="lead">専用の予測器でFFNの64チャネルごとに16個を先に選び、読み出しの偏りを抑える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2、自前学習のQwen2.5系8B。通常版から疎な版へ、MBPP 72.6→72.6、LiveCodeBench 34.4→26.9。</p>
+<p><strong class="risk">精度と移植の制約</strong>§3.4の実装はgateとupの全出力を計算してからマスクを掛ける。16/64は4倍速を意味しない。</p>
+
+<a href="https://arxiv.org/pdf/2606.10722#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-08">個別リンク</a></div>
+</details>
+<details id="p02-09" data-code="2607.11990" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-09</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">Sparse Inter-Layer Dependencies of Transformer FFN Neurons</div>
+<div class="lead">下流ニューロンごとに、重みの向きと活性分散を使って依存する上流の成分を選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.3・図4、幅896、FFN幅4,864のQwen2.5-0.5B。選外を平均値に置くと、残す割合25〜15%付近でPPL悪化が加速し、分散だけで選んだ場合との差が縮む。</p>
+<p><strong class="risk">精度と移植の制約</strong>論文のsparsity levelは残した割合。解釈のための介入であり、出力ごとに異なる入力を読む時間は未評価。</p>
+
+<a href="https://arxiv.org/pdf/2607.11990#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-09">個別リンク</a></div>
+</details>
+<details id="p02-10" data-code="2412.12178" data-group="2" data-theme="FFNの一部を選ぶ" data-y="2024" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>02-10</code> <span>2024</span> <em>中間表現の再利用</em> <span>／ FFNの一部を選ぶ</span></div>
+<div class="title" lang="en">Activation Sparsity Opportunities for Compressing General Large Language Models</div>
+<div class="lead">類似プロンプト間で、活性の大きい場所のパターンを共有できるか調べた。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表II、Llama-3-8Bの第1層、入力類似度70%。12例中9例でパターン一致率100%、残りは53%か57%。</p>
+<p><strong class="risk">精度と移植の制約</strong>同じ位置が活性化しても値の一致は保証されない。類似した別入力と連続生成の違いもある。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2412.12178#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-10">個別リンク</a></div>
+</details>
+<details id="p02-11" data-code="2609.13682" data-group="2" data-theme="層の実行を決める" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-11</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">LayerRoute: Adaptive Layer-Skipping with LoRA-Preserved Quality for Efficient LLM Inference</div>
+<div class="lead">層を実行するか二値で決める判定器と、attentionを補正するLoRAを同時に学習する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4と表1〜3、Qwen2.5-0.5B-Instruct、10シード、各100件。学習後に全判定を実行側に固定した場合に比べ実時間で1.02〜1.06倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>PPLの比較は元モデルに対して行われ、LoRAの効果も含む。Coder版のコード生成品質は未確認。</p>
+
+<a href="https://arxiv.org/html/2609.13682v1" target="_blank" rel="noopener noreferrer">論文を開く ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-11">個別リンク</a></div>
+</details>
+<details id="p02-12" data-code="2608.28846" data-group="2" data-theme="層の実行を決める" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>02-12</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">A Rigor-Matched Audit of Periodic-Step Layer Skipping for Efficient LLM Inference: ConfLayers versus SWIFT, with a Supplemental Analysis of Trained Routing Alternatives</div>
+<div class="lead">周期的に層を省くときの選択時間と推論時間を切り分け、学習済みの経路選択とも比較。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表4、Qwen2.5-0.5B、GSM8K各100件、3シード。LayerRoute 1.08倍、正答率13.7%。LayerDrop 1.30倍、1.0%。</p>
+<p><strong class="risk">精度と移植の制約</strong>表3のCNN-DM、0.5B、ConfLayersは推論のみ10,889 msが総時間10,231.4 msを超える。時間内訳の解釈を保留。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/html/2608.28846v1" target="_blank" rel="noopener noreferrer">論文を開く ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-12">個別リンク</a></div>
+</details>
+<details id="p02-13" data-code="2410.12513" data-group="2" data-theme="層の実行を決める" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-13</code> <span>2024</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">FiRST: Finetuning Router-Selective Transformers for Input-Adaptive Latency Reduction</div>
+<div class="lead">入力ごとに生成中を通して使う層の集合を決め、毎トークンの判定を避ける。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1・4、Llama-3-8B、英独翻訳、層の15%を省略。LoRAを学習した全層版に比べTPOTは0.90倍、COMETは93.00→82.14。</p>
+<p><strong class="risk">精度と移植の制約</strong>判定器の後にLoRAを学習。生成途中で重要な層が変わっても選択は固定。</p>
+
+<a href="https://arxiv.org/pdf/2410.12513#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-13">個別リンク</a></div>
+</details>
+<details id="p02-14" data-code="2510.13876" data-group="2" data-theme="層の実行を決める" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-14</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">What Layers When: Learning to Skip Compute in LLMs with Residual Gates</div>
+<div class="lead">GateSkipでは残差に掛ける係数を学習し、attentionとFFNを別々に省略する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1、Llama-3.2-1B、CommonsenseQAとGSM8Kの生成評価平均。通常版30.97、GateSkipで削減0%は23.53、15%は22.14。</p>
+<p><strong class="risk">精度と移植の制約</strong>省略を無効にしても学習方法で差が出る。所定の削減率でのスコアは補間値で、実測の時間短縮率ではない。</p>
+
+<a href="https://arxiv.org/pdf/2510.13876#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-14">個別リンク</a></div>
+</details>
+<details id="p02-15" data-code="" data-group="2" data-theme="FFN全体の省略" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-15</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ FFN全体の省略</span></div>
+<div class="title" lang="en">DiffSkip: Differential Layer Skipping in Large Language Models</div>
+<div class="lead">attentionによる変化からFFNを読む前に判定し、実行しない場合は小さな補正器を使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2、Llama-3-8B-Instruct、同一ペナルティ。GSM8Kは平均9.6個省き67.9→57.2、XSumは5.1個省き12.2→12.8。</p>
+<p><strong class="risk">精度と移植の制約</strong>省略数は入力やタスクで変動。既存のモデルを固定しても判定器と補正器の学習が要る。</p>
+
+<a href="https://aclanthology.org/2025.findings-acl.377.pdf#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-15">個別リンク</a></div>
+</details>
+<details id="p02-16" data-code="2404.03865" data-group="2" data-theme="FFN全体の省略" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-16</code> <span>2024</span> <em>中間表現の再利用</em> <span>／ FFN全体の省略</span></div>
+<div class="title" lang="en">FFN-SkipLLM: A Hidden Gem for Autoregressive Decoding with Adaptive Feed Forward Skipping</div>
+<div class="lead">中間層でFFN前後のコサイン類似度を追い、以降のFFNを省く。attentionは残す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、FreebaseQA、約25%省略。全層79.02%、ランダム省略49.22%、提案法78.09%。</p>
+<p><strong class="risk">精度と移植の制約</strong>判定材料を得たFFN自体は既に計算済み。知識問題での近いスコアからコード生成の一致は言えない。</p>
+
+<a href="https://arxiv.org/pdf/2404.03865#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-16">個別リンク</a></div>
+</details>
+<details id="p02-17" data-code="2404.06954" data-group="2" data-theme="層の実行を決める" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-17</code> <span>2024</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">Accelerating Inference in Large Language Models with a Unified Layer Skipping Strategy</div>
+<div class="lead">系列に共通の固定した省略パターンを選び、実行順序がトークンごとに変わる費用を抑える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表4、A100、BLOOMZ-7B、WMT2022、バッチ1、ビーム幅4。目標2倍に対して51→90トークン/秒、BLEU 23.81→21.23。</p>
+<p><strong class="risk">精度と移植の制約</strong>ビーム探索を用いる翻訳での結果。単一候補の生成では演算量とメモリの関係が変わる。</p>
+
+<a href="https://arxiv.org/pdf/2404.06954#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-17">個別リンク</a></div>
+</details>
+<details id="p02-18" data-code="2501.02336" data-group="2" data-theme="層の実行を決める" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-18</code> <span>2025</span> <em>中間表現の再利用</em> <span>／ 層の実行を決める</span></div>
+<div class="title" lang="en">AdaSkip: Adaptive Sublayer Skipping for Accelerating Long-Context LLM Inference</div>
+<div class="lead">attentionとFFNを別々に評価し、入力処理と生成時の類似度で省く部分を変える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、Llama-3.1-8B-128k、目標8サブ層省略。生成は1.15倍、ROUGE-LはGovReport 34.2→30.9、MultiNews 25.8→24.0。</p>
+<p><strong class="risk">精度と移植の制約</strong>両タスクの平均入力が8千トークンを超え、QW41の上限4,096より長い。</p>
+
+<a href="https://arxiv.org/pdf/2501.02336#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-18">個別リンク</a></div>
+</details>
+<details id="p02-19" data-code="2601.13155" data-group="2" data-theme="FFN全体の省略" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>02-19</code> <span>2026</span> <em>中間表現の再利用</em> <span>／ FFN全体の省略</span></div>
+<div class="title" lang="en">Probe and Skip: Self-Predictive Token Skipping for Efficient Long-Context LLM Inference</div>
+<div class="lead">SPTSでは低ランクの予測器でFFNによる変化を見積もり、attentionとは別にトークンを選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1、Qwen2.5-7B-Instruct、A800、9〜24層。TTFTは1.36倍に高速化、LongBench平均47.76→47.50、RepoBench-P 66.84→65.47。</p>
+<p><strong class="risk">精度と移植の制約</strong>長い入力の処理が対象。継続生成の時間や、コード補完の一致を保証する結果ではない。</p>
+
+<a href="https://arxiv.org/pdf/2601.13155#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="02-reuse.md">分野別ノート</a><a href="#p02-19">個別リンク</a></div>
+</details>
+<details id="p03-01" data-code="2610.39761" data-group="3" data-theme="端末と検査コスト" data-y="2026" data-areas="3,4" data-pick="1">
+<summary><div><div class="identity"><code>03-01</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 端末と検査コスト</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU</div>
+<div class="lead">CPUへ戻る回数と、候補をまとめる効果を分ける</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>重み4ビット・活性8ビットの決定的な小バッチ検査と、幅ごとの実測時間に基づく制御を併用。</p>
+<p><strong>比較条件と結果</strong>表2・§5。Qwen2.5-0.5B、RTX PRO 5000 の GPU 内通常生成2.13→投機1.44 ms/個。GTX 1650 は4.22→3.75。</p>
+<p><strong class="risk">精度と移植の制約</strong>220問で同じ実行系の greedy 列と一致。幅8固定で2.7倍遅くなる統合 GPU の例もある。</p>
+<div class="tags">端末・小型モデル　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2610.39761#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-01">個別リンク</a></div>
+</details>
+<details id="p03-02" data-code="2611.12311" data-group="3" data-theme="端末と検査コスト" data-y="2026" data-areas="3,4,5" data-pick="0">
+<summary><div><div class="identity"><code>03-02</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 端末と検査コスト</span></div>
+<div class="title" lang="en">MNN-Pocket-0.3B Technical Report</div>
+<div class="lead">小型量子化モデルで候補生成を並列化し、埋め込みと出力行列を共有。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.3 表6。MNN-INT4、候補も INT4、単一要求。HumanEval は M5 で2.06倍、8 Gen 5 で1.38倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>greedy。Android の会話は0.88倍。量子化前後の同一性やスコア一致は示さない。</p>
+<div class="tags">端末・小型モデル　·　条件による逆転　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2611.12311#page=14" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 14頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-02">個別リンク</a></div>
+</details>
+<details id="p03-03" data-code="2612.35758" data-group="3" data-theme="外れた候補を使う" data-y="2026" data-areas="3,5" data-pick="1">
+<summary><div><div class="identity"><code>03-03</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 外れた候補を使う</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Just-in-Time Speculative Decoding</div>
+<div class="lead">外れた候補を予測器の教材にする</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>採択例と棄却例を分けて保持し、生成中に回帰で候補を学ぶ。</p>
+<p><strong>比較条件と結果</strong>表1・3。H100、HumanEval。Qwen3-0.6B は PLD 1.46倍、SAM-D 1.42倍、深さ8の本手法3.04倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>温度0.6の標本分布を保存。幅広い候補木、倍精度の回帰行列、入力処理込みの評価。</p>
+<div class="tags">端末・小型モデル　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2612.35758#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-03">個別リンク</a></div>
+</details>
+<details id="p03-04" data-code="2611.16714" data-group="3" data-theme="履歴・入力からの候補" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>03-04</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">Towards Green Text Generation: Memory-Based Speculative Decoding</div>
+<div class="lead">直前4トークンに対応する次のトークンを CPU の辞書で引き、先頭候補だけは直前の出力スコアで先に照合。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§3・表1–2。Mistral-7B、Mac の MPS、EU 法文。8個提案で KV キャッシュなし2.43倍、キャッシュあり1.16倍。後者の5個提案は1.26倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>greedy 判定でも FP16 丸め差により別実行との差が残る。辞書は最小145 MB、最大4.6 GB。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2611.16714#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-04">個別リンク</a></div>
+</details>
+<details id="p03-05" data-code="2510.15312" data-group="3" data-theme="端末と検査コスト" data-y="2025" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>03-05</code> <span>2025</span> <em>投機生成と検証</em> <span>／ 端末と検査コスト</span></div>
+<div class="title" lang="en">Accelerating Mobile Language Model via Speculative Decoding and NPU-Coordinated Execution</div>
+<div class="lead">入力処理時のスコアで検索候補を評価し、棄却した末尾のうち確信度の高い部分を再提案する sd.npu。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.3–4.4・図11。Android 3機種、Qwen2.5-0.5B など3モデル、4タスク。mllm の NPU 経路に対し1個あたり1.14–3.81倍高速。</p>
+<p><strong class="risk">精度と移植の制約</strong>本体で再検査。著者は個別の精度実験を省略。NPU 用実行グラフ等を含む総合効果。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2510.15312#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-05">個別リンク</a></div>
+</details>
+<details id="p03-06" data-code="2404.08698" data-group="3" data-theme="履歴・入力からの候補" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-06</code> <span>2024</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">Lossless Acceleration of Large Language Model via Adaptive N-gram Parallel Decoding</div>
+<div class="lead">ANPD は長い n-gram から短いものへ順に戻り、確定した語で表を更新する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。HumanEval、例示なし、CodeLLaMA-7B、RTX 3090 1枚で3.5985倍。13B は4枚で3.6665倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>最初の不一致で本体の出力を採用。並列検査の追加時間が小さい GPU が前提。</p>
+
+<a href="https://arxiv.org/pdf/2404.08698#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-06">個別リンク</a></div>
+</details>
+<details id="p03-07" data-code="2407.12021" data-group="3" data-theme="履歴・入力からの候補" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-07</code> <span>2024</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">Adaptive Draft-Verification for Efficient Large Language Model Decoding</div>
+<div class="lead">ADED は直近の生成から三つ組の遷移を更新し、モンテカルロ木探索で候補を配分。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1–2。Vicuna-7B、A6000、HumanEval、greedy。AR 25.49、REST 14.90、ADED 11.24 ms/個。</p>
+<p><strong class="risk">精度と移植の制約</strong>MT-Bench の検索用データだけで574 MB。Pi Zero W の RAM 全量を上回る。</p>
+
+<a href="https://arxiv.org/pdf/2407.12021#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-07">個別リンク</a></div>
+</details>
+<details id="p03-08" data-code="2602.24174" data-group="3" data-theme="履歴・入力からの候補" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>03-08</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">Task-Centric Acceleration of Small-Language Models</div>
+<div class="lead">TASC-spec は用途別コーパスと今の入力の n-gram を混合する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§6.2 表3。各タスク50例、混合係数0.75、ビーム幅1。EUR-LEX でコーパス単独1.49倍、混合2.17倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>本体が検査。語彙を変更する TASC-ft とは別の比較。コード生成やスコア一致の報告ではない。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2602.24174#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-08">個別リンク</a></div>
+</details>
+<details id="p03-09" data-code="2412.01447" data-group="3" data-theme="履歴・入力からの候補" data-y="2024" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>03-09</code> <span>2024</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">PLD+: Accelerating LLM inference by leveraging Language Model Artifacts</div>
+<div class="lead">複数箇所に同じ語列がある場合、隠れ状態か注意の値でコピー元を順位付け。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。Vicuna-7B、A100、greedy、コード編集。PLD 2.43倍、注意を使う版3.69倍、隠れ状態版3.83倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>本体の中間値を参照する費用がある。編集元を入力で与えている。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2412.01447#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-09">個別リンク</a></div>
+</details>
+<details id="p03-10" data-code="2507.01449" data-group="3" data-theme="履歴・入力からの候補" data-y="2025" data-areas="5" data-pick="1">
+<summary><div><div class="identity"><code>03-10</code> <span>2025</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">LogitSpec: Accelerating Retrieval-based Speculative Decoding via Next Next Token Speculation</div>
+<div class="lead">次点の語を次の検索に利用する</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>次の確定語を除く上位候補を、さらに次の語を探すための検索キーにする。</p>
+<p><strong>比較条件と結果</strong>§4 式4・表1。Vicuna-7B、HumanEval、単一要求、温度0。PLD 1.65倍、LogitSpec 2.24倍、平均採択2.62個。</p>
+<p><strong class="risk">精度と移植の制約</strong>既存の上位2 ID から得られる代替語は1個。論文の複数候補と条件が異なる。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2507.01449#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-10">個別リンク</a></div>
+</details>
+<details id="p03-11" data-code="2604.14885" data-group="3" data-theme="履歴・入力からの候補" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-11</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">RACER: Retrieval-Augmented Contextual Rapid Speculative Decoding</div>
+<div class="lead">検索した続きと、過去に出力スコアが高かった語のつながりを同じ木に入れ、余った枠を補う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。Vicuna-7B、RTX 4090、CPU 20コア、単一要求、greedy、HumanEval。Token Recycling 2.17倍、RACER 2.29倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>本体が検査。検索と木の構築を行う CPU の余力に依存。</p>
+
+<a href="https://arxiv.org/pdf/2604.14885#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-11">個別リンク</a></div>
+</details>
+<details id="p03-12" data-code="2606.05742" data-group="3" data-theme="履歴・入力からの候補" data-y="2026" data-areas="4,5" data-pick="0">
+<summary><div><div class="identity"><code>03-12</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 履歴・入力からの候補</span></div>
+<div class="title" lang="en">AdaPLD: Adaptive Retrieval and Reuse for Efficient Model-Free Speculative Decoding</div>
+<div class="lead">完全一致しない位置も隠れ状態の類似度で検索し、他の有望な続きを後の候補に残す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。CodeEditorBench、温度0。Vicuna-33B は PLD+ 2.90倍、AdaPLD 3.10倍。7B は AdaPLD 2.00倍、LogitSpec 2.08倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>類似は候補作成に限定。小さい本体では順位が逆転する。</p>
+<div class="tags">条件による逆転　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2606.05742#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-12">個別リンク</a></div>
+</details>
+<details id="p03-13" data-code="2502.17139" data-group="3" data-theme="コードの流用" data-y="2025" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>03-13</code> <span>2025</span> <em>投機生成と検証</em> <span>／ コードの流用</span></div>
+<div class="title" lang="en">FastCoder: Accelerating Repository-level Code Generation via Efficient Retrieval and Verification</div>
+<div class="lead">共通コード・対象リポジトリ・今の生成列の3種類を検索し、重み付きの木にまとめる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表I。DevEval、DeepSeek-Coder-1.3B、RTX 4090、単一要求、greedy。AR 20.00、REST 12.10、FastCoder 8.71 ms/個。</p>
+<p><strong class="risk">精度と移植の制約</strong>共通索引約0.9 GB、リポジトリ別60 KB–289 MB。最大64ノードの検査と CPU 28コアの条件。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2502.17139#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-13">個別リンク</a></div>
+</details>
+<details id="p03-14" data-code="2506.02780" data-group="3" data-theme="コードの流用" data-y="2025" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>03-14</code> <span>2025</span> <em>投機生成と検証</em> <span>／ コードの流用</span></div>
+<div class="title" lang="en">EfficientEdit: Accelerating Code Editing via Edit-Oriented Speculative Decoding</div>
+<div class="lead">元のコードを再利用する区間と新たに生成する区間を分ける。検査規則を固定した比較がある。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表II。CodeIF-Bench L2、Qwen2.5-Coder-32B と候補7B。greedy のまま元コード再利用を加えると1.77→6.93倍。Pass@1 は両方4.2。</p>
+<p><strong class="risk">精度と移植の制約</strong>別のエントロピー判定版は8.26倍、Pass@1 は4.5。判定も候補モデルも異なり、greedy 一致を主張できない。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2506.02780#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-14">個別リンク</a></div>
+</details>
+<details id="p03-15" data-code="2612.05048" data-group="3" data-theme="候補の数・木の深さ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-15</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 候補の数・木の深さ</span></div>
+<div class="title" lang="en">Native Draft Architectures for Speculative Decoding in the Coding Era</div>
+<div class="lead">Spancast は再帰的な状態とマスク位置の並列予測を組み合わせる。採択数と遅延の逆転を示す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。H100、Qwen3-8B、単一要求、greedy、HumanEval+。DFlash は9.12個で1.00 ms/個、Spancast は10.17個で1.13 ms/個。</p>
+<p><strong class="risk">精度と移植の制約</strong>専用の98.6M候補モデルが必要。採択が増えてもこの比較では遅い。</p>
+
+<a href="https://arxiv.org/pdf/2612.05048#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-15">個別リンク</a></div>
+</details>
+<details id="p03-16" data-code="2602.01274" data-group="3" data-theme="候補の数・木の深さ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-16</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 候補の数・木の深さ</span></div>
+<div class="title" lang="en">PACER: Blockwise Pre-verification for Speculative Decoding with Adaptive Length</div>
+<div class="lead">軽い予測器で候補をブロック単位で先に評価し、伸ばすかを決める。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図3・表6。HumanEval、DeepSeek-Coder 1.3B が候補、33B が本体。通常の投機2.07倍、PACER 2.31倍。固定長の最適条件と比べ本体呼び出し3,047→2,368回。</p>
+<p><strong class="risk">精度と移植の制約</strong>予測器が判断するのは候補作成を続けるかどうか。最終判定には本体が必要。</p>
+
+<a href="https://arxiv.org/pdf/2602.01274#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-16">個別リンク</a></div>
+</details>
+<details id="p03-17" data-code="2411.18462" data-group="3" data-theme="候補の数・木の深さ" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-17</code> <span>2024</span> <em>投機生成と検証</em> <span>／ 候補の数・木の深さ</span></div>
+<div class="title" lang="en">Draft Model Knows When to Stop: Self-Verification Speculative Decoding for Long-Form Generation</div>
+<div class="lead">SVIP は候補モデルの出力エントロピーから提案を止める位置を決める。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。Vicuna-7B、MT-Bench、文脈4K で EAGLE-2 の1.24倍から併用時1.41倍。128では2.70倍から2.80倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>候補モデルの分布を使う。上位2件だけではエントロピーを復元できない。</p>
+
+<a href="https://arxiv.org/pdf/2411.18462#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-17">個別リンク</a></div>
+</details>
+<details id="p03-18" data-code="2604.09731" data-group="3" data-theme="候補の数・木の深さ" data-y="2026" data-areas="4" data-pick="0">
+<summary><div><div class="identity"><code>03-18</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 候補の数・木の深さ</span></div>
+<div class="title" lang="en">SMART: When is it Actually Worth Expanding a Speculative Tree?</div>
+<div class="lead">候補木に枝を増やしたときの追加採択数と追加費用を、現在の木全体の効率と比べる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3。RTX Pro 6000、画像を含む3タスク平均。MSD に追加するとバッチ32は0.82→1.39倍、バッチ1は2.20→2.17倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>検査規則を維持。多要求での改善は単一要求では逆転。テキスト専用モデルの数値でもない。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2604.09731#page=13" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 13頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-18">個別リンク</a></div>
+</details>
+<details id="p03-19" data-code="2611.39543" data-group="3" data-theme="端末と検査コスト" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-19</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 端末と検査コスト</span></div>
+<div class="title" lang="en">SplitVerify: CPU-GPU Speculative Verification for Exact Long-Context Decoding</div>
+<div class="lead">長い KV を CPU と GPU に分け、複数候補のクエリで同じ KV を一緒に読む。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表4・§7.2。Llama-3.1-8B、PG-19、128K、H100 を23.8 GiB に制限、CPU 64コア。候補作成と検査を重ねた SD+Offload 比で decode 1.87倍、準備込み1.42倍、入力処理込み1.14倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>全 KV を使う検査。分割集約での FP32 ビット一致は未保証。ホストと GPU の別メモリを前提とする。</p>
+
+<a href="https://arxiv.org/pdf/2611.39543#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-19">個別リンク</a></div>
+</details>
+<details id="p03-20" data-code="2610.29210" data-group="3" data-theme="候補の数・木の深さ" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-20</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 候補の数・木の深さ</span></div>
+<div class="title" lang="en">Understanding Target Probability Reuse in Speculative Decoding</div>
+<div class="lead">接頭辞全体が一致する木の根で本体の確率を取得し、候補の順位付けに使える範囲を切り分ける。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表5。Qwen3-8B、greedy、出力上限1,024で最初の256個以降。候補側の順位付け比で期待採択数が予算8で22.6%、59で7.6%増加。</p>
+<p><strong class="risk">精度と移植の制約</strong>根の評価にも費用がある。数値は実時間の短縮率ではない。他の接頭辞に対応する確率を直接採用できない。</p>
+
+<a href="https://arxiv.org/pdf/2610.29210#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-20">個別リンク</a></div>
+</details>
+<details id="p03-21" data-code="2608.29748" data-group="3" data-theme="外れた候補を使う" data-y="2026" data-areas="1,5" data-pick="0">
+<summary><div><div class="identity"><code>03-21</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 外れた候補を使う</span></div>
+<div class="title" lang="en">ReTrace: Rejected-Trajectory Conditioning for Speculative Decoding</div>
+<div class="lead">ReTrace は棄却された候補モデル側の隠れ状態を、本体の訂正情報を基に選択して次の提案に使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。Qwen3-4B、HumanEval、温度0、幅16。DFlash 4.15倍、ReTrace 4.27倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>再利用は提案側に限定。修正後の本体の KV は別に必要。</p>
+<div class="tags">計算の再利用　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2608.29748#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-21">個別リンク</a></div>
+</details>
+<details id="p03-22" data-code="2610.26531" data-group="3" data-theme="外れた候補を使う" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>03-22</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 外れた候補を使う</span></div>
+<div class="title" lang="en">ReAnchor: Reusing Rejected Verifier States for Diffusion Drafting</div>
+<div class="lead">ReAnchor は棄却された本体側の隠れ状態を位置合わせし、訓練済み DFlash の追加提案に使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2・§4.2。H100、単一要求、4本体×8タスク。温度0では DFlash 比で速度が平均13.4%向上。温度1では平均6.9%。</p>
+<p><strong class="risk">精度と移植の制約</strong>温度1で速くなったのは32条件中27条件。誤った枝の状態で正しい履歴の KV を置き換えない。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2610.26531#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-22">個別リンク</a></div>
+</details>
+<details id="p03-23" data-code="2609.38510" data-group="3" data-theme="外れた候補を使う" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-23</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 外れた候補を使う</span></div>
+<div class="title" lang="en">DEdit: Iterative Draft Editing for Speculative Decoding</div>
+<div class="lead">本体に送る前に候補ブロックを双方向の情報を使って2回編集し直す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。Qwen3-4B、H100、単一要求、greedy、7評価の単純平均。DFlash 4.81倍、Domino 5.30倍、DEdit P3 5.72倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>比較手法の幅16に対し DEdit は幅32で継続学習済み。編集回数だけの効果とは言えない。</p>
+
+<a href="https://arxiv.org/pdf/2609.38510#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-23">個別リンク</a></div>
+</details>
+<details id="p03-24" data-code="2607.26627" data-group="3" data-theme="検査を緩める影響" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>03-24</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 検査を緩める影響</span></div>
+<div class="title" lang="en">Revisiting Lossy Verification in Speculative Decoding: Mechanisms, Trade-offs, and Failure Modes</div>
+<div class="lead">検査を緩めた場合、採択数と正答率が逆向きに動く例を分離。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§4.2 表2。判定器の訓練データを GSM8K 対 LiveCodeBench で9対1から1対9に変えると、MBPP+ の4閾値平均で1回の採択数5.82→8.34、Pass@1 は76.72→57.87。</p>
+<p><strong class="risk">精度と移植の制約</strong>分布を変える検査。採択数は速度ではなく、精度を保つ手法には数えられない。</p>
+
+<a href="https://arxiv.org/pdf/2607.26627#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-24">個別リンク</a></div>
+</details>
+<details id="p03-25" data-code="" data-group="3" data-theme="端末と検査コスト" data-y="2026" data-areas="3,4" data-pick="1">
+<summary><div><div class="identity"><code>03-25</code> <span>2026</span> <em>投機生成と検証</em> <span>／ 端末と検査コスト</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">An Empirical Study of Speculative Decoding for Small Language Models</div>
+<div class="lead">小型モデルでは確定数と速度の順位が逆転</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>小型本体で、候補を多く通せる別モデルが安い検索に負ける条件を同じ実行系で比較。</p>
+<p><strong>比較条件と結果</strong>表1。A5500、FP16、Qwen2.5-1.5B、単一要求、SpecBench 6タスク、3回。外部0.5B は0.83±0.02倍、PLD は1.52±0.02倍、EAGLE-2 は1.70倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>greedy 条件。外部モデルとのサイズ差や訓練の有無に依存し、Pi の0.5B本体とは異なる。</p>
+<div class="tags">端末・小型モデル　·　条件による逆転</div>
+<a href="https://aclanthology.org/2026.eacl-long.255.pdf#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="03-verify.md">分野別ノート</a><a href="#p03-25">個別リンク</a></div>
+</details>
+<details id="p04-01" data-code="" data-group="4" data-theme="LLMの語彙選択・補正" data-y="2026" data-areas="3" data-pick="1">
+<summary><div><div class="identity"><code>04-01</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ LLMの語彙選択・補正</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">HeadSkip: Characterizing and Accelerating ‘Small’ Language Models on Edge CPUs</div>
+<div class="lead">語彙を減らした速度と精度を同じ設定で読む</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>頻度順の先頭群と重複しない履歴 LRU を同時に採点し、生の logit で続行を決定。</p>
+<p><strong>比較条件と結果</strong>表II、§VII-C・E、図7。Core i9-13900HX と Raspberry Pi 5 で Gemma 3 1B、Qwen3 1.7B を評価し、最大45%の速度増。</p>
+<p><strong class="risk">精度と移植の制約</strong>Qwen の速度評価設定で GSM8K 82.34→71.49。Pi 5 と Zero W で CPU が違う。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://www.eecg.toronto.edu/~ganesa10/assets/pdfs/headskip-ispass2026.pdf#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-01">個別リンク</a></div>
+</details>
+<details id="p04-02" data-code="" data-group="4" data-theme="LLMの語彙選択・補正" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>04-02</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ LLMの語彙選択・補正</span></div>
+<div class="title" lang="en">Which Tokens Can a Device Afford to Score? Vocabulary Pruning by Log-Mass Maximization</div>
+<div class="lead">各文脈で保持する確率質量の対数を平均して語彙を選ぶ。少数言語を残す利点を定量化。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1・7。Qwen2.5-0.5B の1件ずつの FP16 出力層、1ステップ中央値を千個分に換算し 0.97→0.045 秒。10言語の chrF は全件 12.52→1,000語 8.41。</p>
+<p><strong class="risk">精度と移植の制約</strong>Coder 版や4ビットでの生成速度は未測定。較正時の言語構成と用途に依存。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://cdn.amazon.science/48/65/6b5c8db74362a04d3ad234831320/scipub-approval152134-50035824-which-tokens-can-a-device-afford-to-score-vocabulary-pruning-by-logmass-maximization.pdf#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-02">個別リンク</a></div>
+</details>
+<details id="p04-03" data-code="2602.13836" data-group="4" data-theme="LLMの語彙選択・補正" data-y="2026" data-areas="4" data-pick="1">
+<summary><div><div class="identity"><code>04-03</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ LLMの語彙選択・補正</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Speculative Decoding with a Speculative Vocabulary</div>
+<div class="lead">候補を集める費用で高速化が逆転</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>提案用の低次元出力で毎回上位2,048語を選び、候補の行取得と積を融合。</p>
+<p><strong>比較条件と結果</strong>表15・16。Qwen3 8B、Spec-Bench、5シード。表15の同著者 EAGLE-3 比 235.1→245.2 token/s。表16の別比較では融合なしで低下。</p>
+<p><strong class="risk">精度と移植の制約</strong>学習済みの提案モデルと本体検証が前提。生成器単体の語彙削除に保証は移らない。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2602.13836#page=15" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 15頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-03">個別リンク</a></div>
+</details>
+<details id="p04-04" data-code="2608.02703" data-group="4" data-theme="LLMの語彙選択・補正" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-04</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ LLMの語彙選択・補正</span></div>
+<div class="title" lang="en">ARCHead: Activation-Metric Residual Correction for Large Language Model Output Heads</div>
+<div class="lead">出力重みを圧縮した誤差を、隠れ状態の分布で重み付けした低ランク成分で補正。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3・8、p.7。Qwen3-8B-Base、WikiText-103、BF16 比で出力層容量 25.6%、相対 PPL 1.007。スループットは 4,468→4,467 token/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>1位一致は93.05%。全行が残り容量低減が時間短縮に結びつかなかった。</p>
+
+<a href="https://arxiv.org/pdf/2608.02703#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-04">個別リンク</a></div>
+</details>
+<details id="p04-05" data-code="2608.07152" data-group="4" data-theme="上界を使う厳密検索" data-y="2026" data-areas="2,4" data-pick="1">
+<summary><div><div class="identity"><code>04-05</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ 上界を使う厳密検索</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Exact Adaptive Hybrid Retrieval Without Fixed Top-L Cutoffs</div>
+<div class="lead">未読の行が上位に入らない条件を計算する</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>PVS は問合せ・各行の量子化誤差と有限精度の余裕を分け、未確定行を上界順に処理。</p>
+<p><strong>比較条件と結果</strong>§2.3.1、表1、付録A.1。Top-20 の検索系で全 FP32 走査時間÷PVS 時間は NFCorpus 0.915、SciFact 0.963、TREC-COVID 1.117、TREC-DL 2020 52.819。</p>
+<p><strong class="risk">精度と移植の制約</strong>小規模では Int8 の走査・区間・待ち行列が重い。非有限値・整数オーバーフロー等は失敗条件。</p>
+<div class="tags">上界と厳密な判定　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2608.07152#page=4" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 4頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-05">個別リンク</a></div>
+</details>
+<details id="p04-06" data-code="" data-group="4" data-theme="上界を使う厳密検索" data-y="2026" data-areas="2" data-pick="0">
+<summary><div><div class="identity"><code>04-06</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ 上界を使う厳密検索</span></div>
+<div class="title" lang="en">One-Sided Residual Certificates for Exact Quantized Image Retrieval</div>
+<div class="lead">一方向の残差上界に、問合せと残差の同符号の成分だけを使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§3.6 式7、表3。4KLSDB、HOG-128、符号なし4ビット、k=10。対称上界から OARC+ で元の行の再評価が平均 922.79→494.02 件。</p>
+<p><strong class="risk">精度と移植の制約</strong>46.46%は件数減。非負の画像特徴が前提。一般の符号付き版は両符号のノルムを持つ。</p>
+<div class="tags">上界と厳密な判定</div>
+<a href="https://www.mdpi.com/2078-2489/17/11/1054" target="_blank" rel="noopener noreferrer">論文を開く ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-06">個別リンク</a></div>
+</details>
+<details id="p04-07" data-code="1606.04278" data-group="4" data-theme="上界を使う厳密検索" data-y="2016" data-areas="2" data-pick="0">
+<summary><div><div class="identity"><code>04-07</code> <span>2016</span> <em>出力層と上位検索</em> <span>／ 上界を使う厳密検索</span></div>
+<div class="title" lang="en">Exact and efficient top-K inference for multi-target prediction by querying separable linear relational models</div>
+<div class="lead">各列を問合せの符号に応じた向きから読み、未読の全行と計算途中の1行を別々の上界で打ち切る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>定理1、算法3、§4.2 図2。協調フィルタリングで通常の閾値法と比べ、1候補あたりの評価は概ね半分。</p>
+<p><strong class="risk">精度と移植の制約</strong>計算時間は微増または微減。列別の整列索引やランダム参照も必要。</p>
+<div class="tags">上界と厳密な判定</div>
+<a href="https://arxiv.org/pdf/1606.04278#page=12" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 12頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-07">個別リンク</a></div>
+</details>
+<details id="p04-08" data-code="1210.6287" data-group="4" data-theme="上界を使う厳密検索" data-y="2012" data-areas="2" data-pick="0">
+<summary><div><div class="identity"><code>04-08</code> <span>2012</span> <em>出力層と上位検索</em> <span>／ 上界を使う厳密検索</span></div>
+<div class="title" lang="en">Fast Exact Max-kernel Search</div>
+<div class="lead">カバー木の代表点と半径から、内積を含むカーネルの上界を出し、部分木を除外。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>定理4.3、図5。k=1、2、5、10 で線形走査と比較。大規模データの多くで約1桁の短縮、MNIST は例外。</p>
+<p><strong class="risk">精度と移植の制約</strong>データの広がりとカーネルに依存。語彙埋め込みの木の重なりや QPU の同点処理は未評価。</p>
+<div class="tags">上界と厳密な判定</div>
+<a href="https://arxiv.org/pdf/1210.6287#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-08">個別リンク</a></div>
+</details>
+<details id="p04-09" data-code="2609.01820" data-group="4" data-theme="近似探索とデータ配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-09</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ 近似探索とデータ配置</span></div>
+<div class="title" lang="en">Index-Free Dynamic Edge Retrieval with Energy-Tail-Aware Partial Scans</div>
+<div class="lead">問合せの二乗和が大きい列から Int8 で走査。残りの寄与を推定し、候補を再評価。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§III 式9、表II。9データセット平均、目標二乗和90%、再評価なし→100件で Recall@10 が 0.6545→0.9919、0.246→0.312 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>残りの推定は近似。固定の補正でも 0.9915、0.287 ms。候補漏れは後段で回復できない。</p>
+
+<a href="https://arxiv.org/pdf/2609.01820#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-09">個別リンク</a></div>
+</details>
+<details id="p04-10" data-code="2503.04422" data-group="4" data-theme="近似探索とデータ配置" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-10</code> <span>2025</span> <em>出力層と上位検索</em> <span>／ 近似探索とデータ配置</span></div>
+<div class="title" lang="en">PDX: A Data Layout for Vector Similarity Search</div>
+<div class="lead">行を小分けし、各組の中では同じ次元を連続配置する。少数の次元だけを読むときの差を測定。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§6.2、表4。Graviton4 NEON、FP32 内積。行単位 SIMD 比で8次元 3.1倍、32次元超 1.9倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>カーネル単体。Pi Zero W は NEON 非搭載で、QW41 も行を束ねる配置をすでに使う。</p>
+
+<a href="https://arxiv.org/pdf/2503.04422#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-10">個別リンク</a></div>
+</details>
+<details id="p04-11" data-code="2212.07551" data-group="4" data-theme="近似探索とデータ配置" data-y="2022" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-11</code> <span>2022</span> <em>出力層と上位検索</em> <span>／ 近似探索とデータ配置</span></div>
+<div class="title" lang="en">Faster Maximum Inner Product Search in High Dimensions</div>
+<div class="lead">BanditMIPS は一部の座標で信頼区間を更新し、勝ち目の薄い行を順次除外。問合せの大きい成分を優先する派生法も比較。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図2。MovieLens で NEQ-MIPS 比、通常版と α 版で必要な標本数がそれぞれ約 1/20、1/27。</p>
+<p><strong class="risk">精度と移植の制約</strong>壁時計の倍率とは異なる。誤り確率を許す。Netflix では α 版が通常版にやや劣る。</p>
+
+<a href="https://arxiv.org/pdf/2212.07551#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-11">個別リンク</a></div>
+</details>
+<details id="p04-12" data-code="1812.06360" data-group="4" data-theme="近似探索とデータ配置" data-y="2018" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-12</code> <span>2018</span> <em>出力層と上位検索</em> <span>／ 近似探索とデータ配置</span></div>
+<div class="title" lang="en">A Bandit Approach to Maximum Inner Product Search</div>
+<div class="lead">BoundedME は有限個の次元を非復元抽出し、候補の段階的削減に伴い必要な標本数を調節。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図4。Netflix と Yahoo-Music の上位5件で、計算量を削ったときの適合率の低下が比較手法より緩やか。</p>
+<p><strong class="risk">精度と移植の制約</strong>許容誤差と失敗確率を指定する方式。境界の僅差や同点で同じ ID を返す保証はない。</p>
+
+<a href="https://arxiv.org/pdf/1812.06360#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-12">個別リンク</a></div>
+</details>
+<details id="p04-13" data-code="" data-group="4" data-theme="翻訳の語彙選択" data-y="2022" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-13</code> <span>2022</span> <em>出力層と上位検索</em> <span>／ 翻訳の語彙選択</span></div>
+<div class="title" lang="en">Revisiting Locality Sensitive Hashing for Vocabulary Selection in Fast Neural Machine Translation</div>
+<div class="lead">各出力語の SimHash と問合せのハミング距離を比較し、選んだ語を再採点する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。Xeon 1コア、西→英の生徒モデルで 3.01→5.08 文/秒、BLEU 42.2 を維持。表の +87% は教師比。</p>
+<p><strong class="risk">精度と移植の制約</strong>表3の別条件では独→英のバイアスありで BLEU 28.9→0.1。2,048ビット/行なら Qwen の補助表だけで約37.1 MiB。</p>
+
+<a href="https://aclanthology.org/2022.wmt-1.79.pdf#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-13">個別リンク</a></div>
+</details>
+<details id="p04-14" data-code="1806.00588" data-group="4" data-theme="翻訳の語彙選択" data-y="2018" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-14</code> <span>2018</span> <em>出力層と上位検索</em> <span>／ 翻訳の語彙選択</span></div>
+<div class="title" lang="en">Fast Locality Sensitive Hashing for Beam Search on GPU</div>
+<div class="lead">GPU 上のハッシュで候補を取り、ビーム間でまとめ、頻出語を足す。転送や選択の費用も分解。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。仏→英、K20 と Xeon。語彙 40,000→5,792、softmax 3.22倍、全体 1,178.5→574.3 秒で 2.05倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>BLEU 28.12→27.81。単一 greedy ではビーム展開や転送の削減分を見込めない。</p>
+
+<a href="https://arxiv.org/pdf/1806.00588#page=2" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 2頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-14">個別リンク</a></div>
+</details>
+<details id="p04-15" data-code="" data-group="4" data-theme="翻訳の語彙選択" data-y="2022" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-15</code> <span>2022</span> <em>出力層と上位検索</em> <span>／ 翻訳の語彙選択</span></div>
+<div class="title" lang="en">The Devil is in the Details: On the Pitfalls of Vocabulary Selection in Neural Machine Translation</div>
+<div class="lead">候補漏れが入力表現の種類によって偏り、平均的な翻訳指標から見えにくいことを示す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3。Wikiquote 英→独、k=200 の語彙選択で参照訳の再現率は直訳 96.5%、慣用訳 74.6%。k=1,000 でも 99.2% と 91.0%。</p>
+<p><strong class="risk">精度と移植の制約</strong>参照訳のカバレッジを測った結果。生成器の1位一致やコード補完の成功率への換算はできない。</p>
+
+<a href="https://aclanthology.org/2022.naacl-main.136.pdf#page=3" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 3頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-15">個別リンク</a></div>
+</details>
+<details id="p04-16" data-code="1706.03824" data-group="4" data-theme="翻訳の語彙選択" data-y="2017" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-16</code> <span>2017</span> <em>出力層と上位検索</em> <span>／ 翻訳の語彙選択</span></div>
+<div class="title" lang="en">Attention-based Vocabulary Selection for NMT Decoding</div>
+<div class="lead">その時点で注意の集まる原文語の対応表から、出力位置ごとに候補を変える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。独→英 newstest-2015、BPE 34,494語。対応を初めから学習、リスト長100で平均43候補、CPU 3.1倍、BLEU 27.9→27.8。</p>
+<p><strong class="risk">精度と移植の制約</strong>原文と訳語の対応を学習できる翻訳器の結果。自己回帰の自由生成には同じ対応表がない。</p>
+
+<a href="https://arxiv.org/pdf/1706.03824#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-16">個別リンク</a></div>
+</details>
+<details id="p04-17" data-code="1610.00072" data-group="4" data-theme="翻訳の語彙選択" data-y="2016" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>04-17</code> <span>2016</span> <em>出力層と上位検索</em> <span>／ 翻訳の語彙選択</span></div>
+<div class="title" lang="en">Vocabulary Selection Strategies for Neural Machine Translation</div>
+<div class="lead">同程度の候補数で、共起・主成分・単語対応による語彙選択を直接比較。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。英→独、単語対応の上位100を使い 100,000→平均1,093語、復号 1,524→143 ms。2015年の BLEU 22.5→22.2。</p>
+<p><strong class="risk">精度と移植の制約</strong>語彙数が1,036の共起方式では BLEU 20.6。語数だけでは精度を説明できない。</p>
+
+<a href="https://arxiv.org/pdf/1610.00072#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-17">個別リンク</a></div>
+</details>
+<details id="p04-18" data-code="" data-group="4" data-theme="計算済みの上位抽出" data-y="2026" data-areas="2" data-pick="0">
+<summary><div><div class="identity"><code>04-18</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ 計算済みの上位抽出</span></div>
+<div class="title" lang="en">Monte-Carlo TopK: Fast Top-K Selection for Vector Search Scores</div>
+<div class="lead">標本で閾値を仮置きし、全スコアを比較。候補が過少・過多のときは厳密選択へ戻す。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。RTX 4090、FAISS ANN10M、1,024問、k=64。選択は約15倍、検索全体は 2.62～2.83倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>MSSPACEV の最悪行でスコアは一致しても ID 重複率 0.125。境界の同点が原因。全スコア生成は残る。</p>
+<div class="tags">上界と厳密な判定</div>
+<a href="https://blog.qinjian.me/papers/papers/mc-topk/paper.pdf#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-18">個別リンク</a></div>
+</details>
+<details id="p04-19" data-code="2609.08450" data-group="4" data-theme="計算済みの上位抽出" data-y="2026" data-areas="2" data-pick="0">
+<summary><div><div class="identity"><code>04-19</code> <span>2026</span> <em>出力層と上位検索</em> <span>／ 計算済みの上位抽出</span></div>
+<div class="title" lang="en">Sample-Guided Exact Top-K Selection for Long-Context Sparse Attention</div>
+<div class="lead">標本で決めた境界を全行走査で検証し、不確かな境界付近だけ FP32 で順位を確定。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>pp.20–22、図7。Hy4-Preview のスコア、k=2,048、20条件。各条件で最速の外部厳密選択に対し 1.29～1.75倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>境界の同点 ID は任意。行列積後の長い配列が対象で k=2 の出力層にそのまま適用できない。</p>
+<div class="tags">上界と厳密な判定</div>
+<a href="https://arxiv.org/pdf/2609.08450#page=22" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 22頁 ↗</a>
+<a href="04-head.md">分野別ノート</a><a href="#p04-19">個別リンク</a></div>
+</details>
+<details id="p05-01" data-code="2610.31479" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="1,3,4" data-pick="1">
+<summary><div><div class="identity"><code>05-01</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon</div>
+<div class="lead">複数位置で4ビットの復元を共有する</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>4bitを一度だけ復元してレジスタ上で複数の入力行に使い回す。1行専用処理と別に評価。</p>
+<p><strong>比較条件と結果</strong>§2.3.2・表4。Apple SiliconのMLXで1行の全体速度比は0.993倍。Qwen3の2〜8行では射影演算が1.09〜1.20倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>Piにはすでに複数行で係数を共有する経路がある。投機生成の速度には採否も効く。</p>
+<div class="tags">計算の再利用　·　端末・小型モデル　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2610.31479#page=12" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 12頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-01">個別リンク</a></div>
+</details>
+<details id="p05-02" data-code="2612.05714" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="1,3,4" data-pick="1">
+<summary><div><div class="identity"><code>05-02</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Optimizing LLM Inference on Heterogeneous Edge SoCs with Operator-Level Controls</div>
+<div class="lead">同形状で配置の費用を見積もり、装置を分ける</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>同形状の行列で作業領域を共有し、最初の1個の費用を区別する。CPU・NPUで154形状を測定。</p>
+<p><strong>比較条件と結果</strong>表II。Orange Pi 5 Pro、Qwen2.5-0.5B Q8_0のdecodeでCPU 37.27、先着順23.30、HeteroInfer 41.70、提案41.77 tok/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>NPU向けの再量子化を含む。形状別配置の利得は特にprefillで大きい。</p>
+<div class="tags">計算の再利用　·　端末・小型モデル　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2612.05714#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-02">個別リンク</a></div>
+</details>
+<details id="p05-03" data-code="2610.35336" data-group="5" data-theme="投入・同期待ち" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>05-03</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 投入・同期待ち</span></div>
+<div class="title" lang="en">One Megakernel is Not Enough: Predicting Where to Cut for Streaming Inference</div>
+<div class="lead">入力処理と継続生成を同時に含むカーネルの境界を、レジスタ退避と同期を加味して選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§VI・図4周辺。H100 NVL、Llama-1B、バッチ1の入力1層の部分測定で、分離276 µsに対し一体化316 µs。</p>
+<p><strong class="risk">精度と移植の制約</strong>複数段階が重なる配信の評価。部分測定は単一要求のTTFTや生成速度とは異なる。</p>
+
+<a href="https://arxiv.org/pdf/2610.35336#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-03">個別リンク</a></div>
+</details>
+<details id="p05-04" data-code="2605.30571" data-group="5" data-theme="投入・同期待ち" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>05-04</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 投入・同期待ち</span></div>
+<div class="title" lang="en">Memory-Bound but Not Bandwidth-Limited: The Physical AI Inference Gap in Batch-1 LLM Decode</div>
+<div class="lead">同じ演算列を事前記録して再生し、メモリ待ちとホスト側の発行待ちを切り分ける。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。Qwen2.5-7B BF16、バッチ1、文脈2048。H100でCUDA Graphs使用時に14.828→11.776 ms、1.259倍。L4では1.028倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>10セッションの各中央値の平均。Pythonとフレームワークの費用が含まれ、Cからの投入費とは異なる。</p>
+
+<a href="https://arxiv.org/pdf/2605.30571#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-04">個別リンク</a></div>
+</details>
+<details id="p05-05" data-code="2609.12379" data-group="5" data-theme="投入・同期待ち" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>05-05</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 投入・同期待ち</span></div>
+<div class="title" lang="en">ForgeMegakernel: A General Framework for Efficient Auto-Regressive Model Decode Megakernels</div>
+<div class="lead">各SMで実行順を変え、依存先の完了と一時領域の再利用の両方をカウンタで管理する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。GSM8K 200問、Qwen3-4B、バッチ1、設定長128でSGLang 3,804→3,387 µs/token。</p>
+<p><strong class="risk">精度と移植の制約</strong>正答率は0.930→0.935。同条件の8Bは0.975→0.965。全出力の一致は示していない。</p>
+
+<a href="https://arxiv.org/pdf/2609.12379#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-05">個別リンク</a></div>
+</details>
+<details id="p05-06" data-code="2605.11581" data-group="5" data-theme="投入・同期待ち" data-y="2026" data-areas="4" data-pick="0">
+<summary><div><div class="identity"><code>05-06</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 投入・同期待ち</span></div>
+<div class="title" lang="en">Ada-MK: Adaptive MegaKernel Optimization via Automated DAG-based Search for LLM Inference</div>
+<div class="lead">SwiGLUのUp側の部分和が揃うとGate終了前に集約を開始。演算間の依存関係から実行順を探索。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.3〜5.4・図6、7。L20、Qwen3-1.7B GPTQ-W4A16、入力64・出力12、バッチ1で基本のTensorRT-LLM比で全体処理量が23.6%増加。</p>
+<p><strong class="risk">精度と移植の制約</strong>CSL、バッチ16ではvLLMを3.5%下回る。複数最適化の合計。Piでも既存の並行区間がある。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2605.11581#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-06">個別リンク</a></div>
+</details>
+<details id="p05-07" data-code="2607.00501" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-07</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span></div>
+<div class="title" lang="en">BaseRT: Best-in-Class LLM Inference on Apple Silicon via Native Metal</div>
+<div class="lead">Metalで生成専用の行列ベクトル積、作業領域の事前確保、複数トークンにまたがる同期削減を併用。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。M4 Pro、128トークン生成。Qwen3-0.6B Q4でllama.cpp 297.4、MLX 343.6、BaseRT 464.5 tok/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>量子化の公称ビット数を合わせた比較。Gemma4 26B-A4B Q4はMLX 69.3に対し62.2 tok/s。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2607.00501#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-07">個別リンク</a></div>
+</details>
+<details id="p05-08" data-code="2610.04537" data-group="5" data-theme="CPUとGPUの分担" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-08</code> <span>2026</span> <em>エッジ実行系</em> <span>／ CPUとGPUの分担</span></div>
+<div class="title" lang="en">PhaseGate: Phase-Aware CPU Retrieval Scheduling for On-Device LLMs on Unified Memory</div>
+<div class="lead">共用メモリでCPU検索がGPUの生成に干渉する。生成開始を合図に同時検索数を4から1に下げる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2。M4 Mac mini、Qwen2.5-1.5B 4bit、入力2048・出力128、FAISS併用。検索なしに対するTPOTの95パーセンタイル増加は時間基準で60%、段階基準で18%。</p>
+<p><strong class="risk">精度と移植の制約</strong>検索処理量の約2倍は同時数1固定に対する値。検索のないPiへの直接の倍率はない。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2610.04537#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-08">個別リンク</a></div>
+</details>
+<details id="p05-09" data-code="2510.21081" data-group="5" data-theme="CPUとGPUの分担" data-y="2025" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-09</code> <span>2025</span> <em>エッジ実行系</em> <span>／ CPUとGPUの分担</span></div>
+<div class="title" lang="en">Accelerating Mobile Inference through Fine-Grained CPU-GPU Co-Execution</div>
+<div class="lead">一般のニューラルネット。CPU・GPUが共有フラグを監視し、OpenCLのイベント通知を省く。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表4と周辺本文。Moto Edge Plus 2022、CPU 1コアとGPU、線形層2,039件の平均同期費用が162→7 µs。</p>
+<p><strong class="risk">精度と移植の制約</strong>細粒度の共有仮想メモリが必要。ポーリングには電力費用があり、Piもすでにレジスタを監視している。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2510.21081#page=14" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 14頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-09">個別リンク</a></div>
+</details>
+<details id="p05-10" data-code="2604.09083" data-group="5" data-theme="転送・読込と計算の重なり" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-10</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 転送・読込と計算の重なり</span></div>
+<div class="title" lang="en">EdgeFlow: Fast Cold Starts for LLMs on Mobile Devices</div>
+<div class="lead">モデル読み込みと入力処理を重ね、NPUの行列処理が滞ると初期の入力ブロックの計算をCPUに振る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.2・図10。Xiaomi 15 Pro、Qwen1.5-1.8Bなど4モデル。平均7bitの構成で強化版llm.npu INT8に対しコールド起動のTTFTが1.47倍高速。</p>
+<p><strong class="risk">精度と移植の制約</strong>4bit構成の速度比は1.63倍だが、INT8の3対照と比べて精度が相対22.48%低下。常駐後のdecodeは対象外。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2604.09083#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-10">個別リンク</a></div>
+</details>
+<details id="p05-11" data-code="2606.09682" data-group="5" data-theme="投入・同期待ち" data-y="2026" data-areas="4" data-pick="0">
+<summary><div><div class="identity"><code>05-11</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 投入・同期待ち</span></div>
+<div class="title" lang="en">AutoMegaKernel: A Statically-Checked Agent Harness for Self-Retargeting Megakernel Synthesis</div>
+<div class="lead">命令列の静的な検査と単調増加するカウンタを使う。カーネル統合とグラフ再生を分けて評価。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表11。RTX 5090、合成4層622.9 MB、1トークン。逐次発行4.44 ms、統合版1.23 ms、CUDAグラフ再生1.08 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>合成問題で強い対照に負けた例。依存関係を検査しても同一の生成品質までは保証しない。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2606.09682#page=13" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 13頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-11">個別リンク</a></div>
+</details>
+<details id="p05-12" data-code="2601.03324" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-12</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span></div>
+<div class="title" lang="en">Bare-Metal Tensor Virtualization: Overcoming the Memory Wall in Edge-AI Inference on ARM64</div>
+<div class="lead">重みをmmapし、活性や一時値の配列を分けて連続アクセスし、NEONを併用する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。M2 Pro、110M、256トークン。forward開始からlogit返却まででC++自動ベクトル化24→提案61.3 tok/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>OSのmmapを使う。Pi Zero WにNEONはなく、加算順も変わる。PyTorchの比較値は推定。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2601.03324#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-12">個別リンク</a></div>
+</details>
+<details id="p05-13" data-code="2610.33719" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="4" data-pick="1">
+<summary><div><div class="identity"><code>05-13</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">From Memory Savings to Decoding Speedups: Lossless Compression of LLM Weights and KV Cache</div>
+<div class="lead">復元命令が多いと、圧縮してもかえって遅い</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>ZipFusionはBF16の上位バイトを短い符号と例外で表し、転送1バイト当たりの復元命令数を抑える。</p>
+<p><strong>比較条件と結果</strong>§3・図11。GB200で既存の圧縮積は読出し約3割減でも3.0〜3.6倍遅い。提案の固定バッチでのdecodeはGB200・H100・RTX PRO 6000でSGLang比1.29〜1.35倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>BF16の可逆性を利用。4bit＋rANSの追加圧縮率を示す結果ではない。最大バッチの倍率には容量効果も入る。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2610.33719#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-13">個別リンク</a></div>
+</details>
+<details id="p05-14" data-code="2609.34727" data-group="5" data-theme="転送・読込と計算の重なり" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>05-14</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 転送・読込と計算の重なり</span></div>
+<div class="title" lang="en">Dynamic Flow, Static Graph: KV Cache Reuse for Efficient LLM Serving on Mobile NPUs</div>
+<div class="lead">再利用するKVをまとめて非同期転送し、CPU側の位置修正とNPU側の処理を重ねる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§6・図11、13、14。スマートフォン3種、4モデル、エージェントや質問応答など3用途で、接頭辞キャッシュ比でprefillが1.3〜2.5倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>選択的な再計算と再量子化を含む。再利用できる文脈を持つ要求が対象。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2609.34727#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-14">個別リンク</a></div>
+</details>
+<details id="p05-15" data-code="2606.25353" data-group="5" data-theme="重み復元と配置" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>05-15</code> <span>2026</span> <em>エッジ実行系</em> <span>／ 重み復元と配置</span></div>
+<div class="title" lang="en">Cache-Resident LLM Inference in GB-Scale Last-Level Caches</div>
+<div class="lead">重みの各部分を特定コア群の最終レベルキャッシュに残し、演算間の全体同期を緩める。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1、2。AMD EPYC 9684X、演算用4＋入出力用1ソケット構成のLlama-3.2-3B INT8、文脈4096、バッチ1。llama.cpp比でTPOT 48.6→4.2 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>著者は元モデルとの出力一致を報告。1ソケット1,152 MBのキャッシュを前提とし、表2では重み用と注意用にソケットを分けていない。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2606.25353#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-15">個別リンク</a></div>
+</details>
+<details id="p05-16" data-code="2501.08192" data-group="5" data-theme="転送・読込と計算の重なり" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>05-16</code> <span>2025</span> <em>エッジ実行系</em> <span>／ 転送・読込と計算の重なり</span></div>
+<div class="title" lang="en">PRESERVE: Prefetching Model Weights and KV-Cache in Distributed LLM Serving</div>
+<div class="lead">通信の待ち時間を、次の重みとKVをL2に先読みする時間として使う。L2容量で対象量を制限。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表1。Llama3-8B INT8、バッチ4、最大長16k。NPU 4台で128.2→80.6秒の1.59倍、8台で1.11倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>分散実行で通信と重なる時間が前提。単一のCPU・GPU共有DRAMでは同じ余裕があるとは限らない。</p>
+
+<a href="https://arxiv.org/pdf/2501.08192#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-16">個別リンク</a></div>
+</details>
+<details id="p05-17" data-code="2505.06461" data-group="5" data-theme="CPUとGPUの分担" data-y="2025" data-areas="3,4" data-pick="0">
+<summary><div><div class="identity"><code>05-17</code> <span>2025</span> <em>エッジ実行系</em> <span>／ CPUとGPUの分担</span></div>
+<div class="title" lang="en">Challenging GPU Dominance: When CPUs Outperform for On-Device LLM Inference</div>
+<div class="lead">単体で速いCPU・GPUを並行使用すると全体が遅くなる事例。CPU内での二種類の並列化とも比較。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§7.2。冷却したiPhone 15 Pro、llama.cpp。グラフ並列で約13、テンソル並列も入れると約15、GPUも同時に動かすと約6 tok/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>性能低下の原因の説明は仮説。共有帯域の競合だけを分離した結果ではない。</p>
+<div class="tags">端末・小型モデル　·　条件による逆転</div>
+<a href="https://arxiv.org/pdf/2505.06461#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-17">個別リンク</a></div>
+</details>
+<details id="p05-18" data-code="2609.14213" data-group="5" data-theme="CPUとGPUの分担" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>05-18</code> <span>2026</span> <em>エッジ実行系</em> <span>／ CPUとGPUの分担</span></div>
+<div class="title" lang="en">Partition-Aware Scheduling for Mobile Heterogeneous Inference Co-Execution</div>
+<div class="lead">一般の画像系ネットワーク。層単独の最速分割と全体の実行順を交互に更新し、同時実行の干渉を扱う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表5。Pixel 5、分割と順序の同時最適化を1とした平均遅延。分割のみ1.12、順序のみ1.31、反復解1.04。</p>
+<p><strong class="risk">精度と移植の制約</strong>表4のシミュレーションと区別。逐次依存の強い単一要求のLLMに同じ並列性があるとは限らない。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2609.14213#page=17" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 17頁 ↗</a>
+<a href="05-edge.md">分野別ノート</a><a href="#p05-18">個別リンク</a></div>
+</details>
+<details id="p06-01" data-code="2606.26666" data-group="6" data-theme="配置・演算のまとめ方" data-y="2026" data-areas="4" data-pick="1">
+<summary><div><div class="identity"><code>06-01</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 配置・演算のまとめ方</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">PersistentKV: Page-Aware Decode Scheduling for Long-Context LLM Serving on Commodity GPUs</div>
+<div class="lead">1回の注意と連続呼び出しで順位が変わる</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>PersistentKV はページ内の物理配置とKVヘッドの共有関係に沿って処理を分け、長さ・件数で分割法や元の実装を選ぶ。</p>
+<p><strong>比較条件と結果</strong>表1・2、RTX 3060、FP16、32対8、幅128。5シードの長さ別B1トレースでFlashInfer比1.403±0.065倍。単発8Kでは所要時間が逆に1.045倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>人為的に構成した履歴に対する注意処理の実時間。全層を通した生成速度ではない。B4では元の実装を選択。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2606.26666#page=5" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 5頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-01">個別リンク</a></div>
+</details>
+<details id="p06-02" data-code="2410.16663" data-group="6" data-theme="配置・演算のまとめ方" data-y="2024" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-02</code> <span>2024</span> <em>AttentionとKV</em> <span>／ 配置・演算のまとめ方</span></div>
+<div class="title" lang="en">FastAttention: Extend FlashAttention2 to NPUs and Low-resource GPUs for Efficient Inference</div>
+<div class="lead">FastAttention はNPU上で二段階のタイル分割、マスクのタイル化を行う。Voltaではデータの置き場所とCPUとの分担を変更。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>V100の注意処理でxFormersのFlashAttention比1.43倍。8台のV100では通常構成に対し最大1.46倍の全体高速化。</p>
+<p><strong class="risk">精度と移植の制約</strong>古いGPUでも個別の演算器に合う配置が必要。8 GPU環境とVideoCore IVでは常駐容量も命令も異なる。</p>
+
+<a href="https://arxiv.org/pdf/2410.16663#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-02">個別リンク</a></div>
+</details>
+<details id="p06-03" data-code="2607.19456" data-group="6" data-theme="配置・演算のまとめ方" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-03</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 配置・演算のまとめ方</span></div>
+<div class="title" lang="en">MoA-Structured Decode Attention DNF Derivation, KV-Cache Accumulation, GQA/MQA, and OpenACC Kernel</div>
+<div class="lead">MoA-Structured Decode は単一のQに対して必要な配列の添字とGQAのアドレスを導き、不要な配列の生成を区別する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2、C/OpenACC、CPUで同一演算順のFP32参照と差0。4,096位置の表中の比較は2.10 MB対67.11 MB。</p>
+<p><strong class="risk">精度と移植の制約</strong>後者は二次サイズの配列を数えた対照。既に1行を計算する実装で32倍の追加削減や速度向上にはならない。</p>
+
+<a href="https://arxiv.org/pdf/2607.19456#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-03">個別リンク</a></div>
+</details>
+<details id="p06-04" data-code="2607.11211" data-group="6" data-theme="配置・演算のまとめ方" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-04</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 配置・演算のまとめ方</span></div>
+<div class="title" lang="en">FastTPS: An Optimized Method for LLM Token Phase for AI accelerators</div>
+<div class="lead">FastTPS は複数の行列積をまとめ、結果を渡す場所をL3からL1へ移す。二つの回転処理も統合する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、AMD Ryzen AI 300系NPU、BF16、非融合比でLlama 3.2が2.64倍、Llama 2が5.30倍、Phi 3が5.95倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>非融合実装との差。既に複数の投射をまとめるQPUでは同じ部分を二重に数えられない。浮動小数点順序も要注意。</p>
+
+<a href="https://arxiv.org/pdf/2607.11211#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-04">個別リンク</a></div>
+</details>
+<details id="p06-05" data-code="2507.03153" data-group="6" data-theme="履歴の選択と転送" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-05</code> <span>2025</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">HGCA: Hybrid GPU-CPU Attention for Long Context LLM Inference</div>
+<div class="lead">HGCA は最近の密なKVと過去の疎なKVをGPU・CPUに分け、局所的な出力とlog-sum-expを結合する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図13、GPT-NeoX-12B。比較元HFはA6000を2台使って2,048生成まで、混成構成は1台で4,096生成を完了。全GPU版HGCAより混成のスループットは少し低い。</p>
+<p><strong class="risk">精度と移植の制約</strong>部分和の合成は全要素を含めれば実数上で同じ。古いKVの選別は近似。ここでの利点は主に容量。</p>
+
+<a href="https://arxiv.org/pdf/2507.03153#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-05">個別リンク</a></div>
+</details>
+<details id="p06-06" data-code="2505.13109" data-group="6" data-theme="履歴の選択と転送" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-06</code> <span>2025</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">FreeKV: Boosting KV Cache Retrieval for Efficient LLM Inference</div>
+<div class="lead">FreeKV は必要なKVを先に予測し、細粒度の補正と二重バッファで回収の待ちを減らす。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図7の説明、Qwen2.5-7B、InfiniGen比で長入力3.2倍、長生成5.4倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>取得・転送を行う方式同士の比較。全件が共有RAMに収まると、転送待ちと同じ機会はない。</p>
+
+<a href="https://arxiv.org/pdf/2505.13109#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-06">個別リンク</a></div>
+</details>
+<details id="p06-07" data-code="2606.04511" data-group="6" data-theme="履歴の選択と転送" data-y="2026" data-areas="4" data-pick="0">
+<summary><div><div class="identity"><code>06-07</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">SparDA: Sparse Decoupled Attention for Efficient Long-Context LLM Inference</div>
+<div class="lead">SparDA は次層のブロックを選ぶ小さな射影を1層先行させ、実際のQueryを待たずに転送する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表5、H100、NOSA-8B、32K。同じオフロード条件のSparseからB4で244.0→214.7、B32で1,244.9→1,579.9 token/s。</p>
+<p><strong class="risk">精度と移植の制約</strong>追加学習と疎な選択がある。件数が少ない時に逆転し、最大バッチを増やした効果は単一要求に含められない。</p>
+<div class="tags">条件による逆転</div>
+<a href="https://arxiv.org/pdf/2606.04511#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-07">個別リンク</a></div>
+</details>
+<details id="p06-08" data-code="2510.13602" data-group="6" data-theme="履歴の選択と転送" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-08</code> <span>2025</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">NOSA: Native and Offloadable Sparse Attention</div>
+<div class="lead">NOSA は推論時と同じ疎な選択を学習し、移動対象のKVを絞って同時に処理できる件数を増やす。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表6、ShadowKV比で最大1.83倍の生成スループット。96K、EB 64のFullAttnとの比較では実バッチ数に16倍の差がある。</p>
+<p><strong class="risk">精度と移植の制約</strong>学習済みの注意機構と実行系を組み合わせた結果。オフロードによる収容件数増を含む。</p>
+
+<a href="https://arxiv.org/pdf/2510.13602#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-08">個別リンク</a></div>
+</details>
+<details id="p06-09" data-code="2604.26837" data-group="6" data-theme="履歴の選択と転送" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-09</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">Unifying Sparse Attention with Hierarchical Memory for Scalable Long-Context LLM Serving</div>
+<div class="lead">Spin は選択の粒度の異なる実装を共通ページに収め、局所性に応じてLRUと要求別メモリ枠を変える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>A100、1秒1.5要求でvLLM比2.62〜5.66倍の全体スループット。</p>
+<p><strong class="risk">精度と移植の制約</strong>疎な選択そのものに加え、GPUとCPU間を往復する回数・件数の差を含む。</p>
+
+<a href="https://arxiv.org/pdf/2604.26837#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-09">個別リンク</a></div>
+</details>
+<details id="p06-10" data-code="2608.08097" data-group="6" data-theme="履歴の選択と転送" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-10</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 履歴の選択と転送</span></div>
+<div class="title" lang="en">OasisKV: Scaling In-Decode KV Cache Beyond HBM with Lookahead Sparse Prefetching</div>
+<div class="lead">OasisKV は先読み量を転送帯域に収め、必要なKVだけをHBMへ段階的に配置する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>要旨・§1、常駐2,048トークン、推論課題でvLLM比1.86倍の生成スループット。評価平均の密な注意との差は0.61ポイント以内と報告。</p>
+<p><strong class="risk">精度と移植の制約</strong>常駐量と全履歴長は違う。別のメモリ階層と先読みが前提。</p>
+
+<a href="https://arxiv.org/pdf/2608.08097#page=1" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 1頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-10">個別リンク</a></div>
+</details>
+<details id="p06-11" data-code="2612.18616" data-group="6" data-theme="木を使った近似" data-y="2026" data-areas="1" data-pick="1">
+<summary><div><div class="identity"><code>06-11</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 木を使った近似</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Treecode Attention: Multipole Far-Field Approximations for Sub-Linear Long-Context LLM Decoding on GPUs</div>
+<div class="lead">遠い履歴を木にまとめ、寄与を近似する</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>BIRCH-TC は重要な集合内だけ個別に計算し、残りは重心か、重心に二次の補正を加えた値で寄与を近似する。</p>
+<p><strong>比較条件と結果</strong>表2、RTX 5090、Qwen2.5-7B＋YaRN、128K、B1。BIRCH-HPは読み取るKV量19.4%で26.1→18.0 ms/個。検索3/3、KLは0.0007。木の構築は4.53秒。</p>
+<p><strong class="risk">精度と移植の制約</strong>捨てた位置をゼロ扱いする場合に比べて近似誤差を抑える。全ての入力で正解やIDが一致する保証はなく、木の構築も必要。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2612.18616#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-11">個別リンク</a></div>
+</details>
+<details id="p06-12" data-code="2612.21735" data-group="6" data-theme="木を使った近似" data-y="2026" data-areas="1" data-pick="0">
+<summary><div><div class="identity"><code>06-12</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 木を使った近似</span></div>
+<div class="title" lang="en">Virtualizing Long-Context KV Caches with Multipole Far-Field Approximations: Zero-Sync GPU-LRU Offloading Beyond VRAM Limits</div>
+<div class="lead">BIRCH-TC-LRU は要約と最近のKVをGPUに置き、詳細が必要になった葉だけをホストから読み、GPU上で置き換える。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>要旨、32 GB RTX 5090でLlama-3.1-8Bの128Kを22.7 GB、22.0 ms/個、LRUヒット率84.6%で処理。</p>
+<p><strong class="risk">精度と移植の制約</strong>全常駐だと41.6 GBを要した条件の収容例。近似を含み、PCIe転送や別VRAMがないPiとは事情が違う。</p>
+<div class="tags">計算の再利用</div>
+<a href="https://arxiv.org/pdf/2612.21735#page=1" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 1頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-12">個別リンク</a></div>
+</details>
+<details id="p06-13" data-code="2505.21487" data-group="6" data-theme="注意関数と表現の変更" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-13</code> <span>2025</span> <em>AttentionとKV</em> <span>／ 注意関数と表現の変更</span></div>
+<div class="title" lang="en">Hardware-Efficient Attention for Fast Decoding</div>
+<div class="lead">GLA は潜在表現を複数の組に分ける。1組当たりの幅を小さくし、GPUが並行して処理できる仕事の数を増やす。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.3、H100、ページ長64。潜在表現が2組×256のGLAと1組×512のFlashMLAを比較。クエリ長1で約20%速く、長さ2で2倍超。</p>
+<p><strong class="risk">精度と移植の制約</strong>同じ要素数でも演算の形が異なる。潜在表現への変換を含む新しいモデル構造で、既存のGQAと互換ではない。</p>
+
+<a href="https://arxiv.org/pdf/2505.21487#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-13">個別リンク</a></div>
+</details>
+<details id="p06-14" data-code="2605.21649" data-group="6" data-theme="注意関数と表現の変更" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-14</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 注意関数と表現の変更</span></div>
+<div class="title" lang="en">EntmaxKV: Support-Aware Decoding for Entmax Attention</div>
+<div class="lead">EntmaxKV はentmaxが確率をちょうどゼロにする性質を使い、分布から非ゼロ候補の範囲を推定する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.5・図5、履歴100万、選択を含めて注意処理3.6 ms。全件softmaxのFlashDecoding比2.88倍、全件entmax比5.5倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>全非ゼロ項を含む場合はentmaxと同じ値を得られる。選択での取りこぼしや、短い入力での選択費用があり、softmaxの出力一致は保証されない。</p>
+
+<a href="https://arxiv.org/pdf/2605.21649#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-14">個別リンク</a></div>
+</details>
+<details id="p06-15" data-code="2612.02459" data-group="6" data-theme="注意関数と表現の変更" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-15</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 注意関数と表現の変更</span></div>
+<div class="title" lang="en">Born Attention is Linear: Exact Sub-Quadratic Attention and Constant-State Inference from Quantum Measurement</div>
+<div class="lead">Born Attention は複素内積の絶対値の二乗を使い、過去の情報を次元の二乗に比例する大きさの状態にまとめる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>要旨、A100、GPT-2相当のヘッド構成、100万位置。1層の状態6.4 MB・0.12 ms/個、対するFlashAttention-2は3.2 GB・2.26 ms/個。</p>
+<p><strong class="risk">精度と移植の制約</strong>厳密なのはこの演算の変形。元のsoftmaxとは学習する関数が異なる。実数版GPTの比較では16Kで損失が0.77 nat大きい例がある。</p>
+
+<a href="https://arxiv.org/pdf/2612.02459#page=1" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 1頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-15">個別リンク</a></div>
+</details>
+<details id="p06-16" data-code="2511.06010" data-group="6" data-theme="複数要求の共有と配置" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-16</code> <span>2025</span> <em>AttentionとKV</em> <span>／ 複数要求の共有と配置</span></div>
+<div class="title" lang="en">MoSKA: Mixture of Shared KV Attention for Efficient Long-Sequence LLM Inference</div>
+<div class="lead">MoSKA は多くの要求で共有される長大な履歴を分け、ルータが選んだKVの専門ブロックだけにアクセスする。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>実験節、DGX H200を2台、Llama 3.1 8B、FP8、75%を省ける条件などで収容件数とメモリ帯域から処理量を試算。</p>
+<p><strong class="risk">精度と移植の制約</strong>共有率が高いと同時に多くの要求を処理できるというモデル上の効果。単一要求の実測値や、同じ重みで選択の精度を確認した結果ではない。</p>
+
+<a href="https://arxiv.org/pdf/2511.06010#page=4" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 4頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-16">個別リンク</a></div>
+</details>
+<details id="p06-17" data-code="2609.04105" data-group="6" data-theme="注意関数と表現の変更" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-17</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 注意関数と表現の変更</span></div>
+<div class="title" lang="en">Hardware-Aware FP4 FlashAttention-4</div>
+<div class="lead">Direct-P は注意の確率を低精度演算に渡す経路を短縮し、softmax周辺の変換コストを軽くする。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>GB200、非因果の順伝播を同論文のBF16実装と比べ最大2.13倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>自己回帰で1個を生成する状況とは異なる。分散学習でPとVにMXFP4を用いた構成では学習過程が基準から外れた。QW41の4ビット整数重みとも別形式。</p>
+
+<a href="https://arxiv.org/pdf/2609.04105#page=2" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 2頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-17">個別リンク</a></div>
+</details>
+<details id="p06-18" data-code="2606.29207" data-group="6" data-theme="複数要求の共有と配置" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>06-18</code> <span>2026</span> <em>AttentionとKV</em> <span>／ 複数要求の共有と配置</span></div>
+<div class="title" lang="en">KernelFlume: Elastic Core-Attention Scaling for Agentic Long-Context Decoding</div>
+<div class="lead">KernelFlume は重みを処理する計算機の数を保ち、履歴長で負荷の変わる注意だけを増減させる。クエリを先に送る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表の集計、6負荷、ServerlessLLM比で100万トークン当たり費用をA6000で21〜32%、H100で27〜61%削減。出力1個当たりの99パーセンタイルは各約74、34 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>負荷変動時も目標応答時間を守れるか、搭載台数を減らせるかを測る。費用減を1台の生成時間の減少率に読み替えられない。</p>
+
+<a href="https://arxiv.org/pdf/2606.29207#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="06-attention.md">分野別ノート</a><a href="#p06-18">個別リンク</a></div>
+</details>
+<details id="p07-01" data-code="2407.20042" data-group="7" data-theme="停止・差分・編集" data-y="2024" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-01</code> <span>2024</span> <em>コードと出力量</em> <span>／ 停止・差分・編集</span></div>
+<div class="title" lang="en">When to Stop? Towards Efficient Code Generation in LLMs with Excess Token Prevention</div>
+<div class="lead">CodeFast は軽量分類器で関数完成後の余計な続きを検出し、生成を終了する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表5、学習外のHumanEval系。CodeLlama-7BのPythonはPass@1がともに34.1で2.71倍、Goはともに15.0で2.11倍。</p>
+<p><strong class="risk">精度と移植の制約</strong>継続1個の高速化とは異なる。34BのPythonでは48.8→48.6。EOSの出方、回答の構成、上限で効果が変わる。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2407.20042#page=10" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 10頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-01">個別リンク</a></div>
+</details>
+<details id="p07-02" data-code="2604.27296" data-group="7" data-theme="停止・差分・編集" data-y="2026" data-areas="5" data-pick="1">
+<summary><div><div class="identity"><code>07-02</code> <span>2026</span> <em>コードと出力量</em> <span>／ 停止・差分・編集</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">To Diff or Not to Diff? Structure-Aware and Adaptive Output Formats for Efficient LLM-based Code Editing</div>
+<div class="lead">コードの全文と関数差分を選び分ける</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>AdaEdit は全文、ブロック、関数のどの単位を返すか学ぶ。行番号で壊れやすい差分を構文の単位で表す。</p>
+<p><strong>比較条件と結果</strong>表3、Qwen2.5-Coder-7B、入力コード300トークン超のCanItEdit 80問。全文648.30→関数差分＋AdaEdit 481.63トークン、Pass@1は39.75→40.69%。</p>
+<p><strong class="risk">精度と移植の制約</strong>§5.3の待ち時間指標は最初に反映可能になるまでのトークン数。秒ではなく、新規作成には既存の関数がない。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2604.27296#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-02">個別リンク</a></div>
+</details>
+<details id="p07-03" data-code="2407.03157" data-group="7" data-theme="停止・差分・編集" data-y="2024" data-areas="1,5" data-pick="0">
+<summary><div><div class="identity"><code>07-03</code> <span>2024</span> <em>コードと出力量</em> <span>／ 停止・差分・編集</span></div>
+<div class="title" lang="en">Let the Code LLM Edit Itself When You Edit the Code</div>
+<div class="lead">PIE は挿入や削除で位置が変わる後半について、Kに掛かった回転を外し、新しい位置の回転を掛ける。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2、A100、RepoBench-C-8kのPython挿入、DeepSeek-Coder 1.3B、XF-F。全再計算192→29 ms、次行の完全一致率22.42→22.30。</p>
+<p><strong class="risk">精度と移植の制約</strong>前の文脈の変化による中間表現の変化までは直せない。単純な流用は23 msでも完全一致率7.32。</p>
+<div class="tags">計算の再利用　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2407.03157#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-03">個別リンク</a></div>
+</details>
+<details id="p07-04" data-code="2605.29986" data-group="7" data-theme="文法・型の制約" data-y="2026" data-areas="1,5" data-pick="1">
+<summary><div><div class="identity"><code>07-04</code> <span>2026</span> <em>コードと出力量</em> <span>／ 文法・型の制約</span> <span class="mark">注目</span></div>
+<div class="title" lang="en">Accelerating Constrained Decoding with Token Space Compression</div>
+<div class="lead">文法にとって同じ候補をまとめる</div></div></summary>
+<div class="note">
+<p><strong>発想</strong>CFGZIP は文法にとって同じ遷移を起こすトークンをまとめ、許可マスクの計算を省く。</p>
+<p><strong>比較条件と結果</strong>表1〜3、Qwen-4B、C++で151,936語→3,057クラス。LLM込みの平均はXGrammar2が5.14秒、併用2.55秒、制約なし2.48秒。</p>
+<p><strong class="risk">精度と移植の制約</strong>論文の比較で元の文法エンジンとバイト一致。事前処理69.2秒。全語彙のロジット計算を省けるという結果ではない。</p>
+<div class="tags">計算の再利用　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2605.29986#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-04">個別リンク</a></div>
+</details>
+<details id="p07-05" data-code="2504.09246" data-group="7" data-theme="文法・型の制約" data-y="2025" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-05</code> <span>2025</span> <em>コードと出力量</em> <span>／ 文法・型の制約</span></div>
+<div class="title" lang="en">Type-Constrained Code Generation with Language Models</div>
+<div class="lead">型が成り立つ候補だけを残すと、構文や型エラーによる再試行を抑え得る。1回ごとの費用も比較できる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表4、Qwen2.5 32Bの合成1問の中央値。HumanEvalは7.3秒で制約なしより39.6%増、MBPPは4.9秒で54.8%増。</p>
+<p><strong class="risk">精度と移植の制約</strong>型の正しさと実行結果の正しさは異なる。1回の生成時間が長くなる反例。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2504.09246#page=18" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 18頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-05">個別リンク</a></div>
+</details>
+<details id="p07-06" data-code="2512.08266" data-group="7" data-theme="表記と語彙の変更" data-y="2025" data-areas="3,5" data-pick="0">
+<summary><div><div class="identity"><code>07-06</code> <span>2025</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">Token Sugar: Making Source Code Sweeter for LLMs through Token-Efficient Shorthand</div>
+<div class="lead">Token Sugar は頻出する長いコード片を可逆な略記にし、その略記を出せるように学習する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表II、Qwen2.5 1.5Bの生成で11.2%のトークン節約。Pass@1は26.2→25.6%、略記の展開失敗は0。</p>
+<p><strong class="risk">精度と移植の制約</strong>展開の成功と元モデルの出力の一致は別。学習用コードを変換したときの15.1%と区別。</p>
+<div class="tags">端末・小型モデル　·　コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2512.08266#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-06">個別リンク</a></div>
+</details>
+<details id="p07-07" data-code="2404.16333" data-group="7" data-theme="表記と語彙の変更" data-y="2024" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-07</code> <span>2024</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">AI Coders Are Among Us: Rethinking Programming Language Grammar Towards Efficient Code Generation</div>
+<div class="lead">SimPy は人間が読みやすいPythonの文法・書式の一部を、生成負担の低い構文に変換する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表2、同一コーパスでCodeLlamaのトークナイザーでは0.97B→0.84Bで13.5%減、GPT2では34.7%減。</p>
+<p><strong class="risk">精度と移植の制約</strong>表3で学習条件によりPass@1が上下。Qwenの辞書で同じ節約率になるとは限らない。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2404.16333#page=7" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 7頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-07">個別リンク</a></div>
+</details>
+<details id="p07-08" data-code="2607.09957" data-group="7" data-theme="入力短縮と前倒し" data-y="2026" data-areas="3" data-pick="0">
+<summary><div><div class="identity"><code>07-08</code> <span>2026</span> <em>コードと出力量</em> <span>／ 入力短縮と前倒し</span></div>
+<div class="title" lang="en">Context-Aware Subtitle Translation on CPU: Deployment-Driven Training, Evaluation, and Latency Design</div>
+<div class="lead">Sotto は次の入力が届く前に確定済みの履歴を出力ゼロで処理する。字幕を待つ時間を使う。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表3、Sotto-0.6B、Core i5-13500。字幕到着後の平均265→182 ms、p95は388→312 ms。さらに専用語彙を使って平均140 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>初めの差には処理の前倒しが含まれる。入力が変わると再利用できない。専用語彙の効果とは区別する。</p>
+<div class="tags">端末・小型モデル</div>
+<a href="https://arxiv.org/pdf/2607.09957#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-08">個別リンク</a></div>
+</details>
+<details id="p07-09" data-code="2510.00446" data-group="7" data-theme="入力短縮と前倒し" data-y="2025" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-09</code> <span>2025</span> <em>コードと出力量</em> <span>／ 入力短縮と前倒し</span></div>
+<div class="title" lang="en">LongCodeZip: Compress Long Context for Code Language Models</div>
+<div class="lead">LongCodeZip は指示に対する関数の寄与を比べてから、関数内のブロックを予算に合わせて選ぶ。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表IXの解説、長いコード補完、Qwen2.5-Coder-7B。生成段階が15.70→6.59秒、圧縮に別途2.58秒。</p>
+<p><strong class="risk">精度と移植の制約</strong>圧縮も足すと9.17秒。入力が短ければ費用が勝る。全ての依存関係を保存する保証はない。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2510.00446#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-09">個別リンク</a></div>
+</details>
+<details id="p07-10" data-code="2410.22793" data-group="7" data-theme="入力短縮と前倒し" data-y="2024" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-10</code> <span>2024</span> <em>コードと出力量</em> <span>／ 入力短縮と前倒し</span></div>
+<div class="title" lang="en">Less is More: DocString Compression in Code Generation</div>
+<div class="lead">ShortenDoc はコード生成用の仕様文の中で、圧縮できる語を選別する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.1、HumanEvalで仕様文を30%短縮。DeepSeekCoder-6.7Bなどでは未圧縮よりPass@1が上がった。MBPPは38%、CodeHarmonyは25%の条件。</p>
+<p><strong class="risk">精度と移植の制約</strong>各データで削減率を選んだ比較。日本語での境界条件の保全や端末上の短縮時間は不明。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2410.22793#page=14" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 14頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-10">個別リンク</a></div>
+</details>
+<details id="p07-11" data-code="2506.01084" data-group="7" data-theme="表記と語彙の変更" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>07-11</code> <span>2025</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">zip2zip: Inference-Time Adaptive Tokenization via Online Compression</div>
+<div class="lead">zip2zip はLZWで直前までの頻出列を新しいトークンにし、入出力の埋め込みを動的に作る。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>表5、Phi-3.5-4B、Apple M1、入力512＋出力256でdecode 7.5→10.1 token/s。入力256ではprefill 165.0→145.5に低下。</p>
+<p><strong class="risk">精度と移植の制約</strong>生成中も新しい記号を扱えるよう学習が要る。異なる分割を比べるなら復元したバイト数と所要時間も必要。</p>
+
+<a href="https://arxiv.org/pdf/2506.01084#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-11">個別リンク</a></div>
+</details>
+<details id="p07-12" data-code="2510.17115" data-group="7" data-theme="表記と語彙の変更" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>07-12</code> <span>2025</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">DVAGen: Dynamic Vocabulary Augmented Generation</div>
+<div class="lead">DVAGen はフレーズの検索と生成をバッチ化。語数に加えて復号済みのUTF-8バイト毎秒で比べる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>図7、Qwen3-0.6Bを生成と句の符号化に計2本使用。単件ずつ処理する動的語彙手法に対し、バッチ処理で約7倍の生成効率。</p>
+<p><strong class="risk">精度と移植の制約</strong>7倍は単一の要求時間を表さない。2本分の常駐と検索が必要。</p>
+
+<a href="https://arxiv.org/pdf/2510.17115#page=6" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 6頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-12">個別リンク</a></div>
+</details>
+<details id="p07-13" data-code="2503.19693" data-group="7" data-theme="表記と語彙の変更" data-y="2025" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>07-13</code> <span>2025</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">AdaptiVocab: Enhancing LLM Efficiency in Focused Domains through Lightweight Vocabulary Adaptation</div>
+<div class="lead">AdaptiVocab は特定分野でよく続く記号を語彙に入れ、埋め込みを適応させる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5・表2、最大3トークンの列、変更1万項目。Mistral-v0.3等で入力22.9〜27.9%、出力24.9〜27.6%減。</p>
+<p><strong class="risk">精度と移植の制約</strong>学習前の新しい埋め込みでは品質が低い。節約したトークンの割合は速度比と同一ではない。</p>
+
+<a href="https://arxiv.org/pdf/2503.19693#page=9" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 9頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-13">個別リンク</a></div>
+</details>
+<details id="p07-14" data-code="2611.27326" data-group="7" data-theme="表記と語彙の変更" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>07-14</code> <span>2026</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">Reasoning in Fewer Tokens: Concept-Normalized Multilingual Scratchpads and Reversible Model-Adaptive Reasoning Codes</div>
+<div class="lead">頻出する推論中の表現を専用文字に可逆置換し、その表現で推論できるよう自己蒸留する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>要旨・表5、Llama-3.1-8BとQwen2.5の14B・32B、4課題。生成トークンは平均14.7%減、正答率も平均1.6ポイント低下。</p>
+<p><strong class="risk">精度と移植の制約</strong>可逆なのは文字列の符号。vLLMのバッチ評価で所要時間の優位は確定しない。</p>
+
+<a href="https://arxiv.org/pdf/2611.27326#page=1" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 1頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-14">個別リンク</a></div>
+</details>
+<details id="p07-15" data-code="2604.00491" data-group="7" data-theme="実行と生成の並行" data-y="2026" data-areas="5" data-pick="0">
+<summary><div><div class="identity"><code>07-15</code> <span>2026</span> <em>コードと出力量</em> <span>／ 実行と生成の並行</span></div>
+<div class="title" lang="en">Executing as You Generate: Hiding Execution Latency in LLM Code Interpreters</div>
+<div class="lead">EAGER は出力中に構文木から完結した部分を認識し、後続の生成とインタプリタの処理時間を重ねる。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>PandasPlotBench、Gemini-3.1。エラーのない実行で生成から実行完了まで1,440→903 ms。</p>
+<p><strong class="risk">精度と移植の制約</strong>結果を実行まで含めて受け取る場合の比較。コードを表示するだけの用途にはこの差はない。</p>
+<div class="tags">コード生成・編集</div>
+<a href="https://arxiv.org/pdf/2604.00491#page=8" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 8頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-15">個別リンク</a></div>
+</details>
+<details id="p07-16" data-code="2612.02368" data-group="7" data-theme="表記と語彙の変更" data-y="2026" data-areas="" data-pick="0">
+<summary><div><div class="identity"><code>07-16</code> <span>2026</span> <em>コードと出力量</em> <span>／ 表記と語彙の変更</span></div>
+<div class="title" lang="en">Shorter Sequences, Faster Models: Sequence Length Compression as a Stackable Primitive for LLM Training and Inference</div>
+<div class="lead">埋め込みと本体の間の正規化・射影で、系列を束ねた状態のまま処理できるよう事前学習する。</div></div></summary>
+<div class="note">
+
+<p><strong>比較条件と結果</strong>§5.2・図4、537M、A100。履歴32K〜65KでKV量を1/8に揃えると、GQA単独も系列圧縮の組み合わせもMHA比で約7倍のdecodeスループットに集まる。</p>
+<p><strong class="risk">精度と移植の制約</strong>速度用モデルはランダム初期化、学習長は8K、比較元が少なくとも4系列を載せられる長さで報告。短い単一要求への倍率ではない。</p>
+
+<a href="https://arxiv.org/pdf/2612.02368#page=11" target="_blank" rel="noopener noreferrer">論文を開く ・ PDF 11頁 ↗</a>
+<a href="07-output.md">分野別ノート</a><a href="#p07-16">個別リンク</a></div>
+</details>
+</section></main>
+<footer><a href="#top">先頭へ戻る ↑</a>　／　<a href="papers.csv" download>文献表を保存</a><p>2026年12月24日 UTC までの公開資料。arXivは初出年、その他は掲載年等を表示。査読前の報告、専用回路の試算、検索・翻訳などの関連研究も含みます。横断テーマは代表例の選択です。複数の検索語は空白で区切ると、すべての語を含む文献を表示します。</p></footer>
+<script>(function(){
+  const get=id=>document.getElementById(id);
+  const normalize=s=>s.normalize("NFKC").toLowerCase().replace(/[\u2010-\u2015\u2212]/g,"-").replace(/\s+/g," ").trim();
+  const q=get("q"),domain=get("domain"),theme=get("theme"),year=get("year"),count=get("count"),empty=get("empty");
+  const chips=Array.from(document.querySelectorAll("[data-choice]"));
+  const rows=Array.from(document.querySelectorAll("details")).map(el=>({el,group:el.dataset.group,y:el.dataset.y,areas:el.dataset.areas.split(","),pick:el.dataset.pick==="1",text:normalize(el.textContent+" "+el.dataset.code)}));
+  let choice="all";
+  function refresh(){
+    const terms=normalize(q.value).split(" ").filter(Boolean);
+    for(const btn of chips)btn.setAttribute("aria-pressed",String(btn.dataset.choice===choice));
+    let n=0;
+    for(const r of rows){
+      const match=(choice==="all"||(choice==="picks"?r.pick:r.areas.includes(choice)))&&
+        (!domain.value||r.group===domain.value)&&(!theme.value||r.el.dataset.theme===theme.value)&&
+        (!year.value||(year.value==="older"?r.y<"2024":r.y===year.value))&&terms.every(t=>r.text.includes(t));
+      r.el.hidden=!match;if(match)n++;
+    }
+    count.textContent=n+" / "+rows.length+" 件";empty.hidden=n!==0;
+  }
+  function reset(){q.value=domain.value=theme.value=year.value="";choice="all";refresh()}
+  function jump(){
+    const el=get(location.hash.slice(1));
+    if(!el||el.tagName!=="DETAILS")return;
+    if(el.hidden)reset();
+    el.open=true;el.scrollIntoView({block:"start"});
+  }
+  q.addEventListener("input",refresh);
+  year.addEventListener("change",refresh);
+  domain.addEventListener("change",()=>{theme.value="";refresh()});
+  theme.addEventListener("change",()=>{const opt=theme.selectedOptions[0];if(opt&&opt.dataset.group)domain.value=opt.dataset.group;refresh()});
+  for(const b of chips)b.addEventListener("click",()=>{choice=b.dataset.choice;refresh()});
+  get("reset").addEventListener("click",()=>{reset();q.focus()});
+  get("expand").addEventListener("click",()=>{for(const r of rows)if(!r.el.hidden)r.el.open=true});
+  get("collapse").addEventListener("click",()=>{for(const r of rows)r.el.open=false});
+  for(const link of document.querySelectorAll(".quick a"))link.addEventListener("click",()=>{setTimeout(jump,0)});
+  window.addEventListener("hashchange",jump);
+  refresh();jump();
+})();</script></body></html>

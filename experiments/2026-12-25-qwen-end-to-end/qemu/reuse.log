@@ -1,0 +1,120 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=702fbcd6 model=be34a60c layout=qw41
+入力受付まで 3.305 秒（Mac上の実時間）
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大3トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 23 10 20 15322 11319 47685 18600 16161 99590 126600 1773 151645 198 151644 77091 198
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 1 16 415a1158 23 414ea49c 77870579
+PIECE 1 16 31
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 2 18 418bb5cb 19 41709f10 82562438
+PIECE 2 18 33
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 3 151645 415f909c 271 41236b0f 87248235
+PIECE 3 151645 -
+TEXT 13
+STATS tokens=3 eos=1 first_us=77870579 decode_us=9377656 total_us=87248235 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2761018 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=97638 p_qkv=5254343 p_attn=557437 p_out=4058895 p_ff=44152694 p_down=22414265 p_head=1327921 p_top=3484 d_misc=5510 d_qkv=505242 d_attn=51956 d_out=335468 d_ff=3819108 d_down=2002331 d_head=2650634 d_top=6725
+[done]
+RESULT tokens=3 first_us=77870579 decode_us=9377656 total_us=87248235 wall_first_us=77873059 wall_us=87253580 tok_s=0.21327 text="13"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 5598 264 33789 729 429 11367 220 16 22 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 1 73594 41ab0912 95456 418be3aa 37447030
+PIECE 1 73594 606060
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 2 35788 41d20702 81 419d8dd6 42154822
+PIECE 2 35788 72757374
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 3 198 41a4b5cb 271 415c1169 46753428
+PIECE 3 198 0a
+TEXT ```rust\x0a
+STATS tokens=3 eos=0 first_us=37447030 decode_us=9306398 total_us=46753428 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2761018 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=42456 p_qkv=2476533 p_attn=362165 p_out=1890603 p_ff=20895269 p_down=10471299 p_head=1304200 p_top=3586 d_misc=5657 d_qkv=493457 d_attn=52094 d_out=325593 d_ff=3800311 d_down=1997748 d_head=2624225 d_top=7043
+[done]
+RESULT tokens=3 first_us=37447030 decode_us=9306398 total_us=46753428 wall_first_us=37448452 wall_us=46756510 tok_s=0.21491 text="```rust\n"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 5598 264 33789 729 429 11367 220 16 24 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 32
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 1 73594 41aad992 95456 418b5290 20523489
+PIECE 1 73594 606060
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 2 35788 41d1cf67 81 419d18e3 25053648
+PIECE 2 35788 72757374
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 3 198 41a49776 271 415be430 29786301
+PIECE 3 198 0a
+TEXT ```rust\x0a
+STATS tokens=3 eos=0 first_us=20523489 decode_us=9262812 total_us=29786301 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2761018 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=23337 p_qkv=1323810 p_attn=219721 p_out=1010840 p_ff=11027032 p_down=5625057 p_head=1289205 p_top=3566 d_misc=5641 d_qkv=503551 d_attn=54170 d_out=325770 d_ff=3801966 d_down=1976824 d_head=2587712 d_top=6899
+[done]
+RESULT tokens=3 first_us=20523489 decode_us=9262812 total_us=29786301 wall_first_us=20524564 wall_us=29788862 tok_s=0.21592 text="```rust\n"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 5598 264 33789 729 429 11367 220 16 24 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 41
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 1 73594 41aad992 95456 418b5290 4544483
+PIECE 1 73594 606060
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 2 35788 41d1cf67 81 419d18e3 9171298
+PIECE 2 35788 72757374
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 3 198 41a49776 271 415be430 13736605
+PIECE 3 198 0a
+TEXT ```rust\x0a
+STATS tokens=3 eos=0 first_us=4544483 decode_us=9192122 total_us=13736605 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2761018 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=2775 p_qkv=244446 p_attn=25464 p_out=161366 p_ff=1854329 p_down=970789 p_head=1281057 p_top=3566 d_misc=5619 d_qkv=499918 d_attn=51904 d_out=332474 d_ff=3743866 d_down=1962719 d_head=2588269 d_top=7091
+[done]
+RESULT tokens=3 first_us=4544483 decode_us=9192122 total_us=13736605 wall_first_us=4545750 wall_us=13739308 tok_s=0.21758 text="```rust\n"
+あなた >

@@ -1,0 +1,32 @@
+training answers=256 single=106161 hit=140293 miss=139966 us
+refit identical=true; use frozen L0
+L0 bytes=88 sha256=929341085d8782a1fd6262371402d06af48b11a945191dda77d0bc39368bd0b1
+dev5      n=  263 pair=  84 miss=  18 single=  77 time_ms= 22478.397 tps=11.70012
+LRU512    n=  511 pair= 160 miss=  42 single= 149 time_ms= 44143.441 tps=11.57590
+valid     n= 6234 pair=2400 miss= 300 single=1134 time_ms=499079.574 tps=12.49099
+broad6    n= 7247 pair=2527 miss= 460 single=1733 time_ms=602881.784 tps=12.02060
+sum       n=13481 pair=4927 miss= 760 single=2867 time_ms=1101961.358 tps=12.23364
+L1 bytes=88 sha256=5f23adf8474ef28504e230a247e541b5c4badca7ad3e5974aab3ccd625eae459
+dev5      n=  263 pair=  87 miss=  36 single=  53 time_ms= 22870.800 tps=11.49938
+LRU512    n=  511 pair= 171 miss=  70 single=  99 time_ms= 44297.662 tps=11.53560
+valid     n= 6234 pair=2505 miss= 473 single= 751 time_ms=497364.794 tps=12.53406
+broad6    n= 7247 pair=2653 miss= 717 single=1224 time_ms=602494.015 tps=12.02834
+sum       n=13481 pair=5158 miss=1190 single=1975 time_ms=1099858.809 tps=12.25703
+L2 bytes=88 sha256=0a0126970bb46c02335600728898aabc97b6e0757742d0f9bf3b4d27c5404aaf
+dev5      n=  263 pair=  86 miss=  23 single=  68 time_ms= 22503.364 tps=11.68714
+LRU512    n=  511 pair= 165 miss=  49 single= 132 time_ms= 44019.931 tps=11.60838
+valid     n= 6234 pair=2444 miss= 356 single= 990 time_ms=497803.378 tps=12.52302
+broad6    n= 7247 pair=2575 miss= 526 single=1571 time_ms=601655.522 tps=12.04510
+sum       n=13481 pair=5019 miss= 882 single=2561 time_ms=1099458.900 tps=12.26149
+L3 bytes=88 sha256=a93a6ddc3a6fc3b63f9c977c33449e0f12a01d28319d737047b6c3b6cb39acce
+dev5      n=  263 pair=  87 miss=  29 single=  60 time_ms= 22634.165 tps=11.61960
+LRU512    n=  511 pair= 169 miss=  61 single= 112 time_ms= 44137.475 tps=11.57746
+valid     n= 6234 pair=2485 miss= 422 single= 842 time_ms=497081.319 tps=12.54121
+broad6    n= 7247 pair=2619 miss= 641 single=1368 time_ms=602373.821 tps=12.03074
+sum       n=13481 pair=5104 miss=1063 single=2210 time_ms=1099455.140 tps=12.26153
+perfect selection among causal proposals (oracle)
+dev5      n=  263 pair=  99 miss=   0 single=  65 time_ms= 20789.472 tps=12.65063
+LRU512    n=  511 pair= 199 miss=   0 single= 113 time_ms= 39914.500 tps=12.80237
+valid     n= 6234 pair=2662 miss=   0 single= 910 time_ms=470066.476 tps=13.26195
+broad6    n= 7247 pair=2909 miss=   0 single=1429 time_ms=559816.406 tps=12.94532
+sum       n=13481 pair=5571 miss=   0 single=2339 time_ms=1029882.882 tps=13.08984

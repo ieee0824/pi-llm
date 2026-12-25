@@ -1,0 +1,9 @@
+=== RUN   TestQwenRail
+    rail_test.go:115: m=768 k=32 flow3=704 rail3=539
+    rail_test.go:115: m=768 k=64 flow3=1340 rail3=1011
+    rail_test.go:115: m=4608 k=896 flow3=107181 rail3=79623
+    rail_test.go:115: m=768 k=4864 flow3=96740 rail3=71811
+    rail_test.go:126: 24 layers main panels: flow3=7466448 rail3=5545368 25.730% saved, issue-only at 300MHz 99.553 -> 73.938 ms
+--- PASS: TestQwenRail (1.74s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	2.148s

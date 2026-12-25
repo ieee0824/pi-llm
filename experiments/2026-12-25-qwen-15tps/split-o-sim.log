@@ -1,0 +1,169 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=13fdd0ac model=be34a60c layout=qw41
+入力受付まで 2.550 秒（Mac上の実時間）
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大4057トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > source=ram image_crc=13fdd0ac model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+あなた > source=ram image_crc=13fdd0ac model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+plan only action=keep payload_usb_estimate=0 payload_usb_max=0
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+ERROR context
+[done]
+入力と生成上限の合計は4,096トークンまでです。質問を短くするか、/length で上限を下げてください。
+あなた > 最大4056トークンに変更しました。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 1 17 41636a50 16 415d01b8 59468113
+PIECE 1 17 32
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 2 151645 416d8d26 10 414e997a 63199321
+PIECE 2 151645 -
+TEXT 2
+STATS tokens=2 eos=1 first_us=59468113 decode_us=3731208 total_us=63199321 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2171775 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=75486 p_qkv=3998511 p_attn=433042 p_out=3086061 p_ff=33772825 p_down=17026365 p_head=1073814 p_top=819 d_misc=2194 d_qkv=199484 d_attn=19981 d_out=129722 d_ff=1534682 d_down=784911 d_head=1059136 d_top=695
+[done]
+RESULT tokens=2 first_us=59468113 decode_us=3731208 total_us=63199321 wall_first_us=59468812 wall_us=63201591 tok_s=0.26801 text="2"
+あなた > 最大8トークンに変更しました。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 24
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419ceff6 95456 4194db88 27132797
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74e58 10821 419f7be1 30891542
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab844d 52917 41734e8f 34649172
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b072da 396 419b6b58 38407891
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b64725 74483 41924c14 42175322
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c8641c 13149 41a0146a 46017562
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c61970 1339 415ad4bd 49864897
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a236e1 397 4196cb8a 53710912
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=27132797 decode_us=26578115 total_us=53710912 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2171775 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=31851 p_qkv=1809383 p_attn=281635 p_out=1364176 p_ff=15015602 p_down=7559145 p_head=1069436 p_top=841 d_misc=16141 d_qkv=1377029 d_attn=151971 d_out=928324 d_ff=10866189 d_down=5663173 d_head=7568274 d_top=6124
+[done]
+RESULT tokens=8 first_us=27132797 decode_us=26578115 total_us=53710912 wall_first_us=27133623 wall_us=53712782 tok_s=0.26337 text="```c\n#include <stdio.h>\n\n"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 40
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419ceff6 95456 4194db88 3775531
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74e58 10821 419f7be1 7482698
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab844d 52917 41734e8f 11284765
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b072da 396 419b6b58 15092617
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b64725 74483 41924c14 18870217
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c8641c 13149 41a0146a 22636047
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c61970 1339 415ad4bd 26515866
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a236e1 397 4196cb8a 30286803
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=3775531 decode_us=26511272 total_us=30286803 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2171775 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=2199 p_qkv=191044 p_attn=20553 p_out=130199 p_ff=1526411 p_down=813712 p_head=1090024 p_top=901 d_misc=15770 d_qkv=1376294 d_attn=150719 d_out=920209 d_ff=10839809 d_down=5660177 d_head=7541328 d_top=6129
+[done]
+RESULT tokens=8 first_us=3775531 decode_us=26511272 total_us=30286803 wall_first_us=3776419 wall_us=30288478 tok_s=0.26404 text="```c\n#include <stdio.h>\n\n"
+あなた >

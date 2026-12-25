@@ -1,0 +1,103 @@
+integer_groups=100000 exact, group=32, range=-32512..32512
+signed_groups=100000 all exact including zero-high, mixed signs and sum=4095
+groups=8994816 columns=4320 max_weight_l1=207 global_cap=158 group_cap_p10=218 median=235 p90=250 max=255
+experiments/2026-12-25-qwen-15tps/trio-pair.log
+ base n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+plain/all n=122 agree=122 second=121 pi_label=122 mean_abs_peakprob_delta=0.0019855 delta_nll=-0.0012447 changed_mean_gap=0.00000 max_gap=0.00000
+plain/up n=122 agree=121 second=119 pi_label=121 mean_abs_peakprob_delta=0.0013822 delta_nll=-0.0006511 changed_mean_gap=0.00167 max_gap=0.00167
+plain/down n=122 agree=122 second=121 pi_label=122 mean_abs_peakprob_delta=0.0008830 delta_nll=+0.0003276 changed_mean_gap=0.00000 max_gap=0.00000
+global/all n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0018246 delta_nll=-0.0000185 changed_mean_gap=0.07235 max_gap=0.07235
+global/up n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0010436 delta_nll=+0.0003584 changed_mean_gap=0.00000 max_gap=0.00000
+global/down n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0007541 delta_nll=+0.0001497 changed_mean_gap=0.00000 max_gap=0.00000
+column/all n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0009119 delta_nll=+0.0005061 changed_mean_gap=0.00167 max_gap=0.00167
+column/up n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0008689 delta_nll=+0.0000089 changed_mean_gap=0.00000 max_gap=0.00000
+column/down n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0005930 delta_nll=-0.0000223 changed_mean_gap=0.00000 max_gap=0.00000
+low/all n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0011289 delta_nll=-0.0000255 changed_mean_gap=0.00167 max_gap=0.00167
+low/up n=122 agree=121 second=120 pi_label=121 mean_abs_peakprob_delta=0.0010417 delta_nll=-0.0000843 changed_mean_gap=0.00167 max_gap=0.00167
+low/down n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0006976 delta_nll=+0.0003903 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/all n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0007667 delta_nll=-0.0003562 changed_mean_gap=0.00167 max_gap=0.00167
+bounded/up n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0008811 delta_nll=+0.0001020 changed_mean_gap=0.00167 max_gap=0.00167
+bounded/down n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0006805 delta_nll=+0.0002273 changed_mean_gap=0.00167 max_gap=0.00167
+l1/all n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0006753 delta_nll=-0.0003370 changed_mean_gap=0.00000 max_gap=0.00000
+l1/up n=122 agree=122 second=122 pi_label=122 mean_abs_peakprob_delta=0.0004568 delta_nll=-0.0002449 changed_mean_gap=0.00000 max_gap=0.00000
+l1/down n=122 agree=121 second=121 pi_label=121 mean_abs_peakprob_delta=0.0004255 delta_nll=+0.0004325 changed_mean_gap=0.00167 max_gap=0.00167
+experiments/2026-12-25-qwen-15tps/trio-prior.log
+ base n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+plain/all n=141 agree=140 second=138 pi_label=140 mean_abs_peakprob_delta=0.0036530 delta_nll=+0.0024470 changed_mean_gap=0.07415 max_gap=0.07415
+plain/up n=141 agree=139 second=137 pi_label=139 mean_abs_peakprob_delta=0.0030311 delta_nll=+0.0004797 changed_mean_gap=0.04837 max_gap=0.07415
+plain/down n=141 agree=141 second=138 pi_label=141 mean_abs_peakprob_delta=0.0018567 delta_nll=+0.0006523 changed_mean_gap=0.00000 max_gap=0.00000
+global/all n=141 agree=141 second=137 pi_label=141 mean_abs_peakprob_delta=0.0029787 delta_nll=+0.0015612 changed_mean_gap=0.00000 max_gap=0.00000
+global/up n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0021300 delta_nll=+0.0001199 changed_mean_gap=0.00000 max_gap=0.00000
+global/down n=141 agree=141 second=139 pi_label=141 mean_abs_peakprob_delta=0.0016300 delta_nll=+0.0000463 changed_mean_gap=0.00000 max_gap=0.00000
+column/all n=141 agree=141 second=139 pi_label=141 mean_abs_peakprob_delta=0.0022734 delta_nll=-0.0003013 changed_mean_gap=0.00000 max_gap=0.00000
+column/up n=141 agree=141 second=137 pi_label=141 mean_abs_peakprob_delta=0.0015795 delta_nll=-0.0003532 changed_mean_gap=0.00000 max_gap=0.00000
+column/down n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0010714 delta_nll=+0.0002227 changed_mean_gap=0.00000 max_gap=0.00000
+low/all n=141 agree=140 second=140 pi_label=140 mean_abs_peakprob_delta=0.0022381 delta_nll=+0.0010304 changed_mean_gap=0.02258 max_gap=0.02258
+low/up n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0019464 delta_nll=+0.0003019 changed_mean_gap=0.00000 max_gap=0.00000
+low/down n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0011576 delta_nll=-0.0000318 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/all n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0017270 delta_nll=-0.0002985 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/up n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0013284 delta_nll=-0.0001544 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/down n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0010559 delta_nll=-0.0003975 changed_mean_gap=0.00000 max_gap=0.00000
+l1/all n=141 agree=141 second=140 pi_label=141 mean_abs_peakprob_delta=0.0011920 delta_nll=+0.0007805 changed_mean_gap=0.00000 max_gap=0.00000
+l1/up n=141 agree=141 second=139 pi_label=141 mean_abs_peakprob_delta=0.0010551 delta_nll=+0.0004997 changed_mean_gap=0.00000 max_gap=0.00000
+l1/down n=141 agree=141 second=141 pi_label=141 mean_abs_peakprob_delta=0.0008696 delta_nll=-0.0002961 changed_mean_gap=0.00000 max_gap=0.00000
+experiments/2026-12-25-qwen-15tps/trio-long.log
+ base n=255 agree=255 second=255 pi_label=255 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+plain/all n=255 agree=255 second=247 pi_label=255 mean_abs_peakprob_delta=0.0029430 delta_nll=+0.0000178 changed_mean_gap=0.00000 max_gap=0.00000
+plain/up n=255 agree=255 second=251 pi_label=255 mean_abs_peakprob_delta=0.0025659 delta_nll=-0.0004479 changed_mean_gap=0.00000 max_gap=0.00000
+plain/down n=255 agree=254 second=249 pi_label=254 mean_abs_peakprob_delta=0.0020868 delta_nll=+0.0008535 changed_mean_gap=0.13347 max_gap=0.13347
+global/all n=255 agree=255 second=250 pi_label=255 mean_abs_peakprob_delta=0.0028286 delta_nll=+0.0001650 changed_mean_gap=0.00000 max_gap=0.00000
+global/up n=255 agree=255 second=250 pi_label=255 mean_abs_peakprob_delta=0.0022158 delta_nll=+0.0007602 changed_mean_gap=0.00000 max_gap=0.00000
+global/down n=255 agree=255 second=251 pi_label=255 mean_abs_peakprob_delta=0.0018618 delta_nll=+0.0007465 changed_mean_gap=0.00000 max_gap=0.00000
+column/all n=255 agree=255 second=251 pi_label=255 mean_abs_peakprob_delta=0.0018664 delta_nll=-0.0001394 changed_mean_gap=0.00000 max_gap=0.00000
+column/up n=255 agree=255 second=252 pi_label=255 mean_abs_peakprob_delta=0.0015943 delta_nll=-0.0001795 changed_mean_gap=0.00000 max_gap=0.00000
+column/down n=255 agree=255 second=250 pi_label=255 mean_abs_peakprob_delta=0.0011746 delta_nll=+0.0004276 changed_mean_gap=0.00000 max_gap=0.00000
+low/all n=255 agree=255 second=252 pi_label=255 mean_abs_peakprob_delta=0.0022989 delta_nll=+0.0007313 changed_mean_gap=0.00000 max_gap=0.00000
+low/up n=255 agree=255 second=250 pi_label=255 mean_abs_peakprob_delta=0.0015884 delta_nll=+0.0000976 changed_mean_gap=0.00000 max_gap=0.00000
+low/down n=255 agree=255 second=253 pi_label=255 mean_abs_peakprob_delta=0.0015074 delta_nll=+0.0004865 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/all n=255 agree=255 second=253 pi_label=255 mean_abs_peakprob_delta=0.0016813 delta_nll=-0.0000550 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/up n=255 agree=255 second=249 pi_label=255 mean_abs_peakprob_delta=0.0014726 delta_nll=-0.0001286 changed_mean_gap=0.00000 max_gap=0.00000
+bounded/down n=255 agree=255 second=251 pi_label=255 mean_abs_peakprob_delta=0.0011678 delta_nll=+0.0001775 changed_mean_gap=0.00000 max_gap=0.00000
+l1/all n=255 agree=255 second=251 pi_label=255 mean_abs_peakprob_delta=0.0011665 delta_nll=-0.0000190 changed_mean_gap=0.00000 max_gap=0.00000
+l1/up n=255 agree=255 second=252 pi_label=255 mean_abs_peakprob_delta=0.0009765 delta_nll=-0.0001513 changed_mean_gap=0.00000 max_gap=0.00000
+l1/down n=255 agree=255 second=252 pi_label=255 mean_abs_peakprob_delta=0.0009013 delta_nll=+0.0000622 changed_mean_gap=0.00000 max_gap=0.00000
+experiments/2026-12-25-qwen-10tps/trio-cross.log
+ base n=564 agree=564 second=564 pi_label=564 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+plain/all n=564 agree=561 second=551 pi_label=561 mean_abs_peakprob_delta=0.0034082 delta_nll=-0.0005748 changed_mean_gap=0.02542 max_gap=0.04820
+plain/up n=564 agree=561 second=557 pi_label=561 mean_abs_peakprob_delta=0.0030036 delta_nll=+0.0003169 changed_mean_gap=0.03157 max_gap=0.04820
+plain/down n=564 agree=561 second=554 pi_label=561 mean_abs_peakprob_delta=0.0021455 delta_nll=-0.0005791 changed_mean_gap=0.03163 max_gap=0.04820
+global/all n=564 agree=561 second=554 pi_label=561 mean_abs_peakprob_delta=0.0029004 delta_nll=+0.0000233 changed_mean_gap=0.01949 max_gap=0.04065
+global/up n=564 agree=562 second=561 pi_label=562 mean_abs_peakprob_delta=0.0021996 delta_nll=+0.0000332 changed_mean_gap=0.00790 max_gap=0.01311
+global/down n=564 agree=560 second=556 pi_label=560 mean_abs_peakprob_delta=0.0017212 delta_nll=-0.0003916 changed_mean_gap=0.01505 max_gap=0.02944
+column/all n=564 agree=561 second=559 pi_label=561 mean_abs_peakprob_delta=0.0020680 delta_nll=+0.0004192 changed_mean_gap=0.01372 max_gap=0.01512
+column/up n=564 agree=563 second=561 pi_label=563 mean_abs_peakprob_delta=0.0016861 delta_nll=-0.0000069 changed_mean_gap=0.04820 max_gap=0.04820
+column/down n=564 agree=563 second=562 pi_label=563 mean_abs_peakprob_delta=0.0011947 delta_nll=+0.0002902 changed_mean_gap=0.00269 max_gap=0.00269
+low/all n=564 agree=560 second=554 pi_label=560 mean_abs_peakprob_delta=0.0025685 delta_nll=-0.0001440 changed_mean_gap=0.03158 max_gap=0.04820
+low/up n=564 agree=563 second=560 pi_label=563 mean_abs_peakprob_delta=0.0019489 delta_nll=+0.0001996 changed_mean_gap=0.00269 max_gap=0.00269
+low/down n=564 agree=561 second=558 pi_label=561 mean_abs_peakprob_delta=0.0015325 delta_nll=-0.0005946 changed_mean_gap=0.03163 max_gap=0.04820
+bounded/all n=564 agree=562 second=560 pi_label=562 mean_abs_peakprob_delta=0.0018184 delta_nll=+0.0002850 changed_mean_gap=0.01606 max_gap=0.02944
+bounded/up n=564 agree=562 second=560 pi_label=562 mean_abs_peakprob_delta=0.0016192 delta_nll=+0.0003116 changed_mean_gap=0.03065 max_gap=0.04820
+bounded/down n=564 agree=562 second=560 pi_label=562 mean_abs_peakprob_delta=0.0011051 delta_nll=+0.0002151 changed_mean_gap=0.01814 max_gap=0.03358
+l1/all n=564 agree=563 second=558 pi_label=563 mean_abs_peakprob_delta=0.0013383 delta_nll=+0.0005443 changed_mean_gap=0.01311 max_gap=0.01311
+l1/up n=564 agree=563 second=562 pi_label=563 mean_abs_peakprob_delta=0.0010805 delta_nll=+0.0000634 changed_mean_gap=0.01311 max_gap=0.01311
+l1/down n=564 agree=564 second=563 pi_label=564 mean_abs_peakprob_delta=0.0008384 delta_nll=+0.0002069 changed_mean_gap=0.00000 max_gap=0.00000
+combined
+ base n=1082 agree=1082 second=1082 pi_label=1082 mean_abs_peakprob_delta=0.0000000 delta_nll=+0.0000000 changed_mean_gap=0.00000 max_gap=0.00000
+plain/all n=1082 agree=1078 second=1057 pi_label=1078 mean_abs_peakprob_delta=0.0031701 delta_nll=-0.0001169 changed_mean_gap=0.03760 max_gap=0.07415
+plain/up n=1082 agree=1076 second=1064 pi_label=1076 mean_abs_peakprob_delta=0.0027212 delta_nll=+0.0000487 changed_mean_gap=0.03219 max_gap=0.07415
+plain/down n=1082 agree=1078 second=1062 pi_label=1078 mean_abs_peakprob_delta=0.0019517 delta_nll=+0.0000212 changed_mean_gap=0.05709 max_gap=0.13347
+global/all n=1082 agree=1078 second=1062 pi_label=1078 mean_abs_peakprob_delta=0.0027724 delta_nll=+0.0002524 changed_mean_gap=0.03270 max_gap=0.07235
+global/up n=1082 agree=1080 second=1073 pi_label=1080 mean_abs_peakprob_delta=0.0020640 delta_nll=+0.0002525 changed_mean_gap=0.00790 max_gap=0.01311
+global/down n=1082 agree=1078 second=1068 pi_label=1078 mean_abs_peakprob_delta=0.0016334 delta_nll=-0.0000053 changed_mean_gap=0.01505 max_gap=0.02944
+column/all n=1082 agree=1078 second=1070 pi_label=1078 mean_abs_peakprob_delta=0.0019169 delta_nll=+0.0002035 changed_mean_gap=0.01071 max_gap=0.01512
+column/up n=1082 agree=1081 second=1072 pi_label=1081 mean_abs_peakprob_delta=0.0015584 delta_nll=-0.0000909 changed_mean_gap=0.04820 max_gap=0.04820
+column/down n=1082 agree=1081 second=1075 pi_label=1081 mean_abs_peakprob_delta=0.0011060 delta_nll=+0.0002785 changed_mean_gap=0.00269 max_gap=0.00269
+low/all n=1082 agree=1076 second=1067 pi_label=1076 mean_abs_peakprob_delta=0.0022996 delta_nll=+0.0002287 changed_mean_gap=0.02510 max_gap=0.04820
+low/up n=1082 agree=1080 second=1070 pi_label=1080 mean_abs_peakprob_delta=0.0017613 delta_nll=+0.0001568 changed_mean_gap=0.00218 max_gap=0.00269
+low/down n=1082 agree=1079 second=1073 pi_label=1079 mean_abs_peakprob_delta=0.0013836 delta_nll=-0.0001555 changed_mean_gap=0.03163 max_gap=0.04820
+bounded/all n=1082 agree=1079 second=1075 pi_label=1079 mean_abs_peakprob_delta=0.0016556 delta_nll=+0.0000565 changed_mean_gap=0.01127 max_gap=0.02944
+bounded/up n=1082 agree=1079 second=1070 pi_label=1079 mean_abs_peakprob_delta=0.0014635 delta_nll=+0.0001235 changed_mean_gap=0.02099 max_gap=0.04820
+bounded/down n=1082 agree=1079 second=1072 pi_label=1079 mean_abs_peakprob_delta=0.0010656 delta_nll=+0.0001277 changed_mean_gap=0.01265 max_gap=0.03358
+l1/all n=1082 agree=1081 second=1071 pi_label=1081 mean_abs_peakprob_delta=0.0012040 delta_nll=+0.0003429 changed_mean_gap=0.01311 max_gap=0.01311
+l1/up n=1082 agree=1081 second=1075 pi_label=1081 mean_abs_peakprob_delta=0.0009823 delta_nll=+0.0000349 changed_mean_gap=0.01311 max_gap=0.01311
+l1/down n=1082 agree=1081 second=1077 pi_label=1081 mean_abs_peakprob_delta=0.0008107 delta_nll=+0.0001327 changed_mean_gap=0.00167 max_gap=0.00167

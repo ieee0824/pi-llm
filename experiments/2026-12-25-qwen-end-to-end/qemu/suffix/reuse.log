@@ -1,0 +1,66 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=702fbcd6 model=be34a60c layout=qw41
+入力受付まで 3.839 秒（Mac上の実時間）
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大3トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 134218 8863 29412 135540 82587 126631 99590 126600 71215 1773 19 22 151645 198 151644 77091 198
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 19 41719195 16 412e5dda 93488800
+PIECE 1 19 34
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 22 4190fc4b 151645 4147c89b 99098409
+PIECE 2 22 37
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 151645 4176f143 271 410b5708 104726139
+PIECE 3 151645 -
+TEXT 47
+STATS tokens=3 eos=1 first_us=93488800 decode_us=11237339 total_us=104726139 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=3243092 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=116311 p_qkv=6360328 p_attn=689061 p_out=4892942 p_ff=52770927 p_down=27059370 p_head=1591884 p_top=3477 d_misc=6833 d_qkv=584153 d_attn=64287 d_out=410394 d_ff=4535556 d_down=2453047 d_head=3175053 d_top=7114
+[done]
+RESULT tokens=3 first_us=93488800 decode_us=11237339 total_us=104726139 wall_first_us=93490403 wall_us=104730529 tok_s=0.17798 text="47"
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 134218 8863 29412 135540 82587 126631 99590 126600 71215 1773 23 17 151645 198 151644 77091 198
+PREFIX 34
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 23 41643439 16 411ac95e 19873214
+PIECE 1 23 38
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 17 4189c47f 151645 4150fb3a 26214484
+PIECE 2 17 32
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 151645 41777a93 271 411095eb 33126654
+PIECE 3 151645 -
+TEXT 82
+STATS tokens=3 eos=1 first_us=19873214 decode_us=13253440 total_us=33126654 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=3243092 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=20332 p_qkv=1221995 p_attn=203112 p_out=928565 p_ff=10396417 p_down=5321995 p_head=1774257 p_top=5443 d_misc=7788 d_qkv=645937 d_attn=71855 d_out=449987 d_ff=5201113 d_down=2815748 d_head=4044567 d_top=15088
+[done]
+RESULT tokens=3 first_us=19873214 decode_us=13253440 total_us=33126654 wall_first_us=19874643 wall_us=33135936 tok_s=0.15090 text="82"
+あなた >
