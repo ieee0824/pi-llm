@@ -1,0 +1,24 @@
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大256トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > greedy repeat_penalty=1.20 repeat_ngram=4 history=output
+入力 34トークンを処理中（CPU+GPU Y）
+  入力 16/34トークンを処理しました。
+  入力 32/34トークンを処理しました。
+GoでHello Worldを実行するには、以下のようなコードを実行します：
+
+```go
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, World!")
+}
+```
+
+このコードは、Go言語の標準ライブラリ"fmt`を使用して、`fmt.Println`関数を呼び出すことで、"Hello, World!"を表示します。
+
+Goは、Go语言のプログラミング言語です。Goは、プログラミングのための言語であり、他の言語と異なるパフォーマンスを実現するための特徴があります。
+first 2.664 s   decode 11.54108 tok/s   total 13.755 s
+あなた >
