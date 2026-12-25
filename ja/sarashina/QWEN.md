@@ -13,6 +13,7 @@ cd ~/Documents/ChatGPT/pi-llm
 
 - `--keep-open` でUSB接続を保つ。各行は独立した質問。前の回答は次の質問には渡さない。
 - 特に指定しなければ常に最高スコアのトークンを選ぶ。候補を変えてみたいときは `--sample` を付ける。表示したシードを `--sample=42` のように指定すると固定できる。どちらもモデルの転送や再学習は不要。
+- 同じ一文が繰り返されるときは[先読み付きの反復ペナルティ](#先読み付きの反復ペナルティ)も試せる。専用のRAM版で `--repeat-penalty=1.20 --repeat-ngram=4` を使う。
 - `--reuse` は同じセッションの直前の質問と一致する冒頭のKVだけを再利用する。全く同じ質問でも最後の位置は再計算する。
 - `/length 256` で生成上限の変更、`/quit` で終了。`--ram` 付きでは `/status`、`/plan`、`/reload` も使える。
 - 通常は最初の質問でGPUを検査してから使う。GPUの誤差・応答の検査が通らない場合は処理を止める。ARMのみで実行するには `--cpu` を追加する。
@@ -144,6 +145,37 @@ make qwen-trio-ffn-span
 |`qwen-trio-ffn-span`|12.493個/秒|5.53個/秒|4.917秒|
 
 2つのFFN版は1位・2位のIDと点数のビットが最初の1個も含む576個で `read2` と一致。`qwen-trio` は両順位のIDが一致し、点数のビットには差があった。質問別の継続速度は11.14〜13.60個/秒で、15個/秒には届かなかった。速度の差は主に生成中に出ており、最初の待ち時間はほぼ同じ。別にGoでLRUキャッシュを実装する既出の1問を256個生成したときは、`read2` 10.704、`ffn` 10.910、`ffn-span` 10.960個/秒だった。[結果と限界](../../experiments/2026-12-25-qwen-ffn-redesign.md)と[4方式の対応・再現手順](../../experiments/2026-12-25-qwen-ffn-redesign/README.md)。
+
+## 先読み付きの反復ペナルティ
+
+実験版 `qwen-trio-penalty` は `qwen-trio-ffn-span` と同じ4bitの重み、4,096トークンのKV、先読みと候補検索を使う。今回の回答の中で繰り返した候補の点数を下げ、本体の判定に通った先読みだけを採用する。質問や前の回答は減点の対象外。何度使っていても1ステップにつき同じIDを減点するのは1回。候補の禁止や強制終了はしない。
+
+初回は[モデルを変換](#変換とビルド)してから実行する。電源を切った後の再転送は2行目だけでよい。
+
+```sh
+make qwen-trio-penalty
+./build/pillm dev chat --qwen --ram --keep-open --length 256 --repeat-penalty=1.20 --repeat-ngram=4
+```
+
+`./build/pillm dev status` が `greedy_penalty=true` を返す間は、次のコマンドで直ちに試せる。対話を終えるには `/quit`。別のプロセスから同時にUSBを開かない。
+
+```sh
+./build/pillm dev chat --qwen --keep-open --length 256 --repeat-penalty=1.20 --repeat-ngram=4
+./build/pillm dev ask --qwen --length 256 --repeat-penalty=1.20 --repeat-ngram=4 'Goでhello worldやって'
+```
+
+|実験条件|起動済みの版に渡すオプション|どの候補を減点するか|
+|---|---|---|
+|A|指定なし、または `--repeat-penalty=1.00`|減点なし|
+|B|`--repeat-penalty=1.05`|生成済みの全ID|
+|C|`--repeat-penalty=1.10`|生成済みの全ID|
+|D|`--repeat-penalty=1.20 --repeat-ngram=4`|直前の3個に続けると、すでに出た4個の並びが完成するID|
+
+Pi Zero Wで別の8問を2巡したときは、AからDで継続生成12.93→12.17個/秒、4個の並びの重複率35.74→15.82%だった。長さを同じに揃えても26.12→10.91%。説明文には誤答や同じ意味の言い換えが残る。
+
+係数は1.00〜2.00、小数第2位まで。正の点数は割り、負の点数は掛ける。`--repeat-ngram` は1か4で、既定は1。`--sample` との併用は不可。CPUとQEMUで補正の挙動を試すこともできるが、先読みは実機のCPU+GPU Yで働く。`--trace` の `repeat_x100` は係数の100倍、`repeat_n` は並びの長さ、`verified / proposed` は実際の先読み採用数と提案数。
+
+**RAM版の選択に注意。** `--qwen --ram` は通常は標準版を選ぶ。`--repeat-penalty` を明示した場合に限り、1.00でも専用版を選ぶ。同じ起動イメージで比較するときは起動後の `--ram` を外す。起動時に古い版が動いている場合は `make qwen-trio-penalty` でCLIも更新してから上の初回手順を使う。[実験記録](../../experiments/2026-12-25-qwen-trio-penalty.md)と[ログの見方](../../experiments/2026-12-25-qwen-trio-penalty/README.md)。
 
 ## 標準版の実機で測った時間
 

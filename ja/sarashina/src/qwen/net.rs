@@ -29,8 +29,13 @@ include!("../activation.rs");
 pub(crate) fn guard_sqrt(v: f64) -> f32 {
     sqrt(v) as f32
 }
+#[cfg(feature = "qwen-penalty")]
+#[path = "penalty.rs"]
+pub(crate) mod penalty;
 #[path = "sample.rs"]
 pub(crate) mod sample;
+#[cfg(all(feature = "qwen-penalty", feature = "qwen-depth3"))]
+compile_error!("greedy penalties support at most two verified positions");
 #[cfg(feature = "qwen-twin")]
 #[path = "twin.rs"]
 pub(crate) mod twin;
@@ -582,6 +587,8 @@ impl Network {
         let merged: Option<Prediction> = None;
         if merged.is_none() && !interrupted() {
             embed.apply(&a[..D], &mut self.logits);
+            #[cfg(feature = "qwen-penalty")]
+            self.index.penalty[0].dense(0, &mut self.logits[..crate::text::PIECES]);
         }
         self.clock.mark(6);
         if interrupted() {

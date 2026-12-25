@@ -1,0 +1,116 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=616d01b8 model=be34a60c layout=qw41
+入力受付まで 3.114 秒（Mac上の実時間）
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大7トークン。/length 48 で長さを変更、/quit で終了できます。
+/status で状態を確認、/plan で変更を見積もり、/reload で手元のビルドをRAMに反映できます。
+あなた > greedy repeat_penalty=1.20 repeat_ngram=4 history=output
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 16 16 16 16 16 16 16 16 16 151645 198 151644 77091 198
+PREFIX 0
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+TOKEN 1 16 41629527 40 41484028 55660748
+PIECE 1 16 31
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 2 16 416ff6b3 17 411e60bf 60313035
+PIECE 2 16 31
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 3 16 418141f0 11 412a242b 64970457
+PIECE 3 16 31
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 4 16 418c867e 11 4137ad8d 69613477
+PIECE 4 16 31
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 5 16 416505f5 220 413197bb 74360831
+PIECE 5 16 31
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 6 16 416b316e 15 41199fd7 79036717
+PIECE 6 16 31
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 7 16 4168a25a 15 41190460 83667607
+PIECE 7 16 31
+TEXT 1111111
+STATS tokens=7 eos=0 first_us=55660748 decode_us=28006859 total_us=83667607 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2486516 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 repeat_x100=120 repeat_n=4 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=75832 p_qkv=3784747 p_attn=388252 p_out=2898321 p_ff=31272098 p_down=15942502 p_head=1295081 p_top=1041 d_misc=14465 d_qkv=1489564 d_attn=114560 d_out=1000813 d_ff=11275301 d_down=6003272 d_head=8102342 d_top=5084
+[done]
+RESULT tokens=7 first_us=55660748 decode_us=28006859 total_us=83667607 wall_first_us=55661588 wall_us=83670352 tok_s=0.21423 text="1111111"
+あなた > greedy repeat_penalty=1.20 repeat_ngram=4 history=output
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 16 16 16 16 16 16 16 16 16 151645 198 151644 77091 198
+PREFIX 38
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+TOKEN 1 16 41629527 40 41484028 4654544
+PIECE 1 16 31
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 2 16 416ff6b3 17 411e60bf 9308564
+PIECE 2 16 31
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 3 16 418141f0 11 412a242b 14055426
+PIECE 3 16 31
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 4 16 418c867e 11 4137ad8d 18754734
+PIECE 4 16 31
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 5 16 416505f5 220 413197bb 23483275
+PIECE 5 16 31
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 6 16 416b316e 15 41199fd7 28231558
+PIECE 6 16 31
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 7 16 4168a25a 15 41190460 32966652
+PIECE 7 16 31
+TEXT 1111111
+STATS tokens=7 eos=0 first_us=4654544 decode_us=28312108 total_us=32966652 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2486516 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 repeat_x100=120 repeat_n=4 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=2410 p_qkv=252795 p_attn=17934 p_out=167947 p_ff=1881579 p_down=1002531 p_head=1327899 p_top=944 d_misc=14801 d_qkv=1518598 d_attn=116183 d_out=1031155 d_ff=11407243 d_down=6079537 d_head=8138404 d_top=5289
+[done]
+RESULT tokens=7 first_us=4654544 decode_us=28312108 total_us=32966652 wall_first_us=4655005 wall_us=32968182 tok_s=0.21192 text="1111111"
+あなた >

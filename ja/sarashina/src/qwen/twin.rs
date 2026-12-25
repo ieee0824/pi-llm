@@ -81,6 +81,7 @@ impl Twin {
         ids: &[usize],
         more: bool,
         #[cfg(feature = "qwen-depth3")] remaining: usize,
+        #[cfg(feature = "qwen-penalty")] _repeat: (super::penalty::Rule, &[usize]),
         mut progress: impl FnMut(usize),
     ) -> Option<Prediction> {
         let past = ids.len() - 1;
@@ -181,6 +182,10 @@ impl Twin {
         if crate::accel::active() {
             super::norm(&net.x[..2 * D], norm, &mut net.a[..2 * D]);
             net.clock.mark(0);
+            // This mask is private to the speculative row. Recompute it
+            // for every proposal, even immediately after a rejection.
+            #[cfg(feature = "qwen-penalty")]
+            net.index.penalty[1].prepare(_repeat.0, _repeat.1, Some(choice));
             #[cfg(feature = "qwen-hot")]
             let [p, extra] = net
                 .index

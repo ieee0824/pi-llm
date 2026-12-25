@@ -44,7 +44,7 @@ func devSimFlags(args []string) ([]string, bool, error) {
 	return takeDevFlag(args, "--prepack")
 }
 
-// Keep options after -- as literal prompt text, and never treat a length
+// Keep options after -- as literal prompt text, and never treat an option
 // value as a flag. Used before either chat or single-prompt parsing.
 func takeDevFlag(args []string, flag string) ([]string, bool, error) {
 	out := make([]string, 0, len(args))
@@ -63,7 +63,7 @@ func takeDevFlag(args []string, flag string) ([]string, bool, error) {
 			continue
 		}
 		out = append(out, v)
-		if v == "--length" && len(args) > 0 {
+		if (v == "--length" || v == "--repeat-penalty" || v == "--repeat-ngram") && len(args) > 0 {
 			out = append(out, args[0])
 			args = args[1:]
 		}
@@ -82,7 +82,7 @@ func (s saraWindow) simOptions(args []string) (limit int, reuse bool, frame stri
 	if q, ram, e := s.askOptions(args); e == nil && !ram {
 		return 0, false, q, nil
 	}
-	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast | --qwen [--trace]] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
+	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast | --qwen [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
 }
 
 // Keep one emulated Pi across prompts, including code-only updates. No
@@ -105,12 +105,19 @@ func (s saraWindow) simPair() (devImage, *os.File, error) {
 }
 
 func (s saraWindow) simBuild(fast bool) (devImage, *os.File, error) {
+	return s.simVariant(fast, false)
+}
+
+func (s saraWindow) simVariant(fast, penalty bool) (devImage, *os.File, error) {
 	path, target := devKernelPath, "sarashina-dev"
 	if s == saraKV2048 {
 		path, target = devKVKernelPath, "sarashina-dev-kv2048"
 	}
 	if s == qwen4096 {
 		path, target = devQwenKernelPath, "qwen-zero"
+		if penalty {
+			path, target = devQwenPenaltyPath, "qwen-trio-penalty"
+		}
 	}
 	modelDir := filepath.Dir(path)
 	if fast {
@@ -376,7 +383,7 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 		return fmt.Errorf("qemu-system-arm が必要です: %w", err)
 	}
 	started := time.Now()
-	k, model, err := window.simBuild(fast)
+	k, model, err := window.simVariant(fast, sample.penalty != 0)
 	if err != nil {
 		return err
 	}
@@ -411,7 +418,7 @@ func devSimSession(ctx context.Context, args []string, input io.Reader, w io.Wri
 			return devUpdateCommand(devConnected(g.device), []string{"status"}, w)
 		}
 		updating := time.Now()
-		next, m, e := window.simBuild(fast)
+		next, m, e := window.simVariant(fast, sample.penalty != 0)
 		if e != nil {
 			fmt.Fprintf(w, "ビルドを確認できないため、現在のQEMUを使い続けます。%v\n", e)
 			return nil

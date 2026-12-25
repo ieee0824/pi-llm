@@ -1,0 +1,10 @@
+source=ram image_crc=5e665404 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+plan only target_image=616d01b8 target_model=be34a60c target_layout=qw41 resume=false
+kernel bytes=7194332 resume=0 copy_estimate=0 usb_estimate=7194332 usb_max=7194332
+model bytes=309012032 source=ram resume=0 sd=0 usb=0
+payload_usb_estimate=7194332 payload_usb_max=7194332 before_framing=true

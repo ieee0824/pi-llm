@@ -316,6 +316,7 @@ impl Search {
         x: &[f32],
         scratch: &mut [f32],
         ps: &mut [Prediction],
+        #[cfg(feature = "qwen-penalty")] penalties: &[crate::net::penalty::Mask],
     ) -> Result<(), u32> {
         let n = ps.len();
         assert!(n >= 1 && n <= 2 && self.ready && x.len() == D * n);
@@ -369,6 +370,8 @@ impl Search {
                 }
                 gather(m, &x[col * D..][..D], &ids, &mut vals)?;
                 for (&id, &score) in ids.iter().zip(&vals) {
+                    #[cfg(feature = "qwen-penalty")]
+                    let score = penalties[col].score(id as usize, score);
                     insert(p, id as usize, score)
                 }
             }
@@ -376,7 +379,13 @@ impl Search {
         tick(&mut t, &mut self.times[3]);
         let tail = m.rows(ROWS, REST);
         tail.gpu(x, n, scratch, REST, false, || {})?;
-        for (p, row) in ps.iter_mut().zip(scratch.chunks_exact(REST)) {
+        for (_col, (p, row)) in ps
+            .iter_mut()
+            .zip(scratch.chunks_exact_mut(REST))
+            .enumerate()
+        {
+            #[cfg(feature = "qwen-penalty")]
+            penalties[_col].dense(ROWS, &mut row[..PIECES - ROWS]);
             let q = Prediction::ranked(&row[..PIECES - ROWS]);
             insert(p, ROWS + q.best, q.score);
             insert(p, ROWS + q.second, q.runner);

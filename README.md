@@ -115,6 +115,8 @@ Macに変換済みの重みと実行ファイルがある場合は、最後の1�
 
 [同じQwenでFFNを組み直した実験](experiments/2026-12-25-qwen-ffn-redesign.md)では、未使用の4問を順序を変えて各3回測定。継続生成は従来の `read2` が12.017、[`qwen-trio-ffn-span`](ja/sarashina/QWEN.md#ffnを1536行ずつ処理する版) が12.493トークン/秒（+3.96%）。入力込みは5.44→5.53。生成した576個の1位・2位のIDと両点数が一致した。目標の15には届いていない。[比較表と再現手順](experiments/2026-12-25-qwen-ffn-redesign/README.md)。
 
+[先読みを残した反復ペナルティ](ja/sarashina/QWEN.md#先読み付きの反復ペナルティ)を試すには、`make qwen-trio-penalty` の後に `./build/pillm dev chat --qwen --ram --keep-open --length 256 --repeat-penalty=1.20 --repeat-ngram=4`。出力済みの4個の並びがもう一度完成するときに減点する。起動後は `--ram` を外し、補正のオプションを省くと元の動作に戻る。[実機での比較](experiments/2026-12-25-qwen-trio-penalty.md)と[ログの再集計](experiments/2026-12-25-qwen-trio-penalty/README.md)。
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。

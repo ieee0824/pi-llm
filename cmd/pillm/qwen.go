@@ -138,6 +138,20 @@ func (d *device) qwenDiagnostic(w io.Writer) error {
 type qwenSample struct {
 	enabled, random bool
 	seed            uint32
+	penalty, ngram  int // integer hundredths and order, zero when omitted
+}
+
+func parseQwenPenalty(raw string) (int, error) {
+	whole, frac, dot := strings.Cut(raw, ".")
+	bad := errors.New("--repeat-penalty requires 1.00..2.00 with up to two decimal places")
+	if whole != "1" && whole != "2" || dot && (len(frac) == 0 || len(frac) > 2) || strings.Trim(frac, "0123456789") != "" {
+		return 0, bad
+	}
+	n, err := strconv.Atoi(whole + (frac + "00")[:2])
+	if err != nil || n > 200 {
+		return 0, bad
+	}
+	return n, nil
 }
 
 func (s saraWindow) sampling(args []string) ([]string, qwenSample, error) {
@@ -149,9 +163,32 @@ func (s saraWindow) sampling(args []string) ([]string, qwenSample, error) {
 	for len(args) > 0 {
 		v := args[0]
 		if v == "--" || !strings.HasPrefix(v, "--") {
-			return append(rest, args...), opt, nil
+			rest = append(rest, args...)
+			break
 		}
 		args = args[1:]
+		key, val, inline := strings.Cut(v, "=")
+		if key == "--repeat-penalty" || key == "--repeat-ngram" {
+			if !inline && len(args) > 0 {
+				val, args = args[0], args[1:]
+			}
+			if key == "--repeat-penalty" {
+				if opt.penalty != 0 {
+					return nil, opt, errors.New("duplicate --repeat-penalty")
+				}
+				n, err := parseQwenPenalty(val)
+				if err != nil {
+					return nil, opt, err
+				}
+				opt.penalty = n
+			} else {
+				if opt.ngram != 0 || val != "1" && val != "4" {
+					return nil, opt, errors.New("specify --repeat-ngram=1 or --repeat-ngram=4 once")
+				}
+				opt.ngram = int(val[0] - '0')
+			}
+			continue
+		}
 		if v == "--sample" || strings.HasPrefix(v, "--sample=") {
 			if opt.enabled {
 				return nil, opt, errors.New("duplicate --sample")
@@ -174,11 +211,26 @@ func (s saraWindow) sampling(args []string) ([]string, qwenSample, error) {
 			args = args[1:]
 		}
 	}
+	if opt.ngram != 0 && opt.penalty == 0 {
+		return nil, opt, errors.New("--repeat-ngram requires --repeat-penalty")
+	}
+	if opt.penalty != 0 {
+		if opt.enabled {
+			return nil, opt, errors.New("choose either --sample or --repeat-penalty")
+		}
+		if opt.ngram == 0 {
+			opt.ngram = 1
+		}
+	}
 	return rest, opt, nil
 }
 
 // New random seed per prompt, or use the requested reproducible seed.
 func (o qwenSample) apply(frame string, w io.Writer) string {
+	if o.penalty != 0 {
+		fmt.Fprintf(w, "greedy repeat_penalty=%d.%02d repeat_ngram=%d history=output\n", o.penalty/100, o.penalty%100, o.ngram)
+		return fmt.Sprintf(":%%%d%03d%s", o.ngram, o.penalty, frame[1:])
+	}
 	if !o.enabled {
 		return frame
 	}

@@ -201,8 +201,10 @@ pub fn service() {
         let _ = write!(&mut p, "Pi-LLM ready sara-dev8 {s} {n:08x}\r\n");
         #[cfg(all(feature = "scale-lut", not(feature = "prefix-cache")))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev7 {s} {n:08x}\r\n");
-        #[cfg(feature = "qwen")]
+        #[cfg(all(feature = "qwen", not(feature = "qwen-penalty")))]
         let _ = write!(&mut p, "Pi-LLM ready qwen-dev2 {s} {n:08x}\r\n");
+        #[cfg(feature = "qwen-penalty")]
+        let _ = write!(&mut p, "Pi-LLM ready qwen-dev3 {s} {n:08x}\r\n");
         #[cfg(all(feature = "pitch", not(any(feature = "scale-lut", feature = "qwen"))))]
         let _ = write!(&mut p, "Pi-LLM ready sara-dev6 {s} {n:08x}\r\n");
         #[cfg(all(feature = "dev-fast", not(feature = "pitch")))]
@@ -419,6 +421,12 @@ fn infer(
     };
     #[cfg(feature = "qwen")]
     let (mut sampler, num) = crate::net::sample::parse(num)?;
+    #[cfg(feature = "qwen-penalty")]
+    let (rule, num) = if sampler.is_none() {
+        crate::net::penalty::Rule::parse(num)?
+    } else {
+        (crate::net::penalty::Rule::OFF, num)
+    };
     let limit = num.parse::<usize>().map_err(|_| "limit")?;
     let mut ids = [0; CTX];
     let n = s.tok.encode(prompt, &mut ids)?;
@@ -462,6 +470,8 @@ fn infer(
     #[cfg(feature = "qwen-hot")]
     s.net.index.clear();
     'decode: for i in 0..limit {
+        #[cfg(feature = "qwen-penalty")]
+        s.net.index.penalty[0].prepare(rule, &ids[n..end], None);
         #[cfg(feature = "qwen-pricing")]
         let before = (twin.tries, twin.hits);
         #[cfg(feature = "qwen-clock")]
@@ -509,7 +519,15 @@ fn infer(
                     progress,
                 );
                 #[cfg(not(feature = "qwen-depth3"))]
-                let prediction = twin.next(&mut s.net, file, &ids[..end], i + 1 < limit, progress);
+                let prediction = twin.next(
+                    &mut s.net,
+                    file,
+                    &ids[..end],
+                    i + 1 < limit,
+                    #[cfg(feature = "qwen-penalty")]
+                    (rule, &ids[n..end]),
+                    progress,
+                );
                 prediction
             } else {
                 s.net
@@ -677,6 +695,13 @@ fn infer(
     }
     #[cfg(feature = "qwen-twin")]
     say!(out, " proposed={} verified={}", twin.tries, twin.hits);
+    #[cfg(feature = "qwen-penalty")]
+    say!(
+        out,
+        " repeat_x100={} repeat_n={}",
+        rule.hundredths,
+        rule.order
+    );
     #[cfg(feature = "qwen-pricing")]
     {
         prices[1] += queued.unwrap_or(0);

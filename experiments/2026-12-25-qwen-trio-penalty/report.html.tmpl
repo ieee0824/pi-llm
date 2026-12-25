@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Qwenの先読みと反復ペナルティ｜Pi Zero W 実測</title>
+<style>
+:root{--bg:#faf9f5;--ink:#232722;--mute:#536059;--line:#cecfc5;--leaf:#326653;--rpt:#b14119;--pale:#e9eae2;--paper:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#161a18;--ink:#f4f2eb;--mute:#bdc8c0;--line:#414944;--leaf:#88c5a5;--rpt:#ff9668;--pale:#2c3530;--paper:#101210}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0 auto;padding:2.6rem clamp(1.1rem,5vw,4.5rem) 5.5rem;max-width:1150px;color:var(--ink);background:var(--bg);font:16px/1.7 system-ui,'Hiragino Sans','Yu Gothic',sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header{border-top:5px solid var(--ink);padding-top:1rem}
+a{color:var(--leaf);text-decoration-thickness:1px;text-underline-offset:.24em}
+.kicker,nav,.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;align-items:baseline}
+.kicker{justify-content:space-between;color:var(--mute);font-size:.85rem;letter-spacing:.055em}
+h1,h2{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;line-height:1.45}
+h1{font-size:clamp(1.9rem,4.5vw,3rem);margin:1.2rem 0 .8rem;letter-spacing:.02em}
+h2{font-size:1.7rem;margin:0}
+p{max-width:53em;margin:.5rem 0 1rem}
+nav{margin:1.1rem 0 1.7rem}
+section{margin-top:3.2rem;border-top:2px solid var(--ink);padding-top:1.1rem}
+.note,small,.meta,footer{font-size:.87rem;color:var(--mute)}
+.wrap{overflow-x:auto;margin:1.2rem 0 .6rem;scrollbar-color:var(--mute) var(--pale)}
+table{border-collapse:collapse;width:100%;white-space:nowrap;line-height:1.55}
+th,td{padding:.6rem .7rem;text-align:right;border-bottom:1px solid var(--line)}
+thead th{font-size:.83rem;color:var(--mute);vertical-align:bottom}
+th:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:var(--bg)}
+td:nth-child(2),td:nth-child(3){font-weight:650}
+td small{display:block;font-size:.76rem;font-weight:400}
+.legend{font-size:.84rem;color:var(--mute);margin:1.4rem 0 .6rem}
+i{display:inline-block;vertical-align:baseline;width:.85em;height:.8em;background:var(--leaf);margin-right:.35em}
+.repeat,i.repeat{fill:var(--rpt);background:var(--rpt)}
+.pad{fill:var(--pale);background:var(--pale)}
+.normal{fill:var(--leaf)}
+article{margin:1.8rem 0 2.5rem}
+h3{margin:0 0 .6rem;line-height:1.6;font-size:1.06rem;font-weight:600}
+h3 span{font:600 .91rem ui-monospace,monospace;color:var(--leaf);padding-right:.75rem}
+h3 small{display:inline-block;font-weight:400;padding-left:.8em;font-size:.77rem}
+.cutoff{fill:var(--ink);background:var(--ink)}
+i.cutoff{width:2px}
+details{border-top:1px solid var(--line)}
+article details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:grid;gap:.8rem;align-items:center;grid-template-columns:10.2rem minmax(6rem,1fr) 5.6rem 6.9rem 6.6rem;padding:.68rem 0;font-size:.89rem}
+summary::-webkit-details-marker{display:none}
+summary strong::before{content:"＋";color:var(--leaf);display:inline-block;width:1.55rem}
+details[open] summary strong::before{content:"−"}
+summary:hover,summary:focus-visible,details[open] summary{background:var(--pale)}
+svg{width:100%;height:.92rem;display:block}
+summary span{text-align:right;white-space:nowrap}
+summary .rate{color:var(--rpt);font-weight:bold}
+.meta{padding:.7rem 1rem}
+pre{background:var(--paper);padding:1.1rem;border-left:3px solid var(--leaf);margin:0 0 1.2rem;font: .91rem/1.7 ui-monospace,Menlo,monospace;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{padding-top:1.3rem;border-top:1px solid var(--ink)}
+@media(max-width:800px){body{padding-top:1.25rem}summary{grid-template-columns:1fr auto auto;gap:.25rem .9rem}summary strong{grid-column:1/3}summary svg{grid-row:2;grid-column:1/-1;margin:.3rem 0}summary .rate{grid-column:3}summary span:nth-last-child(2){grid-column:2}td,th{padding:.55rem .55rem}table{font-size:.88rem}.meta{padding:.6rem .1rem}.wrap{border-right:1px solid var(--line)}}
+@media print{body{padding:0;font-size:11pt}article{break-inside:avoid}a{text-decoration:none}.wrap{overflow:visible}table{font-size:9pt}th,td{padding:.25rem}summary{font-size:9pt;grid-template-columns:8.2rem 1fr 4rem 5.25rem 5.3rem}nav{display:none}}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="kicker"><b>PI-LLM　実験記録</b><span>2026.12.25　／　Raspberry Pi Zero W</span></div>
+<h1>先読みを残して、反復を減らせるか</h1>
+<p>Qwen2.5-Coder 0.5B Instruct の同じ4bitモデルで、すでに出力したトークンの点数を下げました。どの条件も先読みした候補を本体で検証し、補正後の最高点を選びます。</p>
+<nav>{{range .}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}<a href="#dev-4">Goの反復例</a><a href="#method">指標の読み方</a></nav>
+</header>
+{{range .}}
+<section id="{{.ID}}">
+<h2>{{.Title}}</h2>
+<p class="note">{{.About}}</p>
+{{if .Comparison}}<p>{{.Comparison}}</p>{{end}}
+<div class="wrap" tabindex="0" aria-label="条件別の実測表。幅が狭いときは横にスクロールできます">
+<table>
+<thead><tr><th scope="col">減点対象と係数</th><th scope="col">継続生成<br>tok/s</th><th scope="col">反復率<br>重複 / 全窓</th><th scope="col">同じ長さでの<br>反復率</th><th scope="col">先読み<br>採用率</th><th scope="col">ループ<br>あり</th><th scope="col">自然<br>終了</th><th scope="col">平均待ち時間<br>初回 / 全体</th></tr></thead>
+<tbody>{{range .Rows}}
+<tr><th scope="row">{{.Label}}</th><td>{{.Speed}}<small>{{.SpeedDelta}}</small></td><td>{{.Rep}}<small>{{.Duplicates}} / {{.Windows}}</small></td><td>{{.Common}}</td><td>{{.Acceptance}}</td><td>{{.Loops}}/{{.Count}}</td><td>{{.EOS}}</td><td>{{.First}} / {{.Seconds}} 秒</td></tr>
+{{end}}</tbody></table>
+</div>
+<div class="legend"><span><i></i>生成したトークン</span><span><i class="repeat"></i>重複した4個組の末尾</span><span><i class="pad"></i>残った枠</span><span><i class="cutoff"></i>共通長の境界</span></div>
+<p class="note">バーの幅はどれも256トークン分。長さからは終了記号を除きました。行を開くと生成文と時間の内訳を読めます。出力には誤りや途中で切れたコードが含まれます。</p>
+{{$group := .ID}}{{range .Items}}
+<article id="{{$group}}-{{.Ord}}">
+<h3><span>問{{.Ord}}</span>{{.Prompt}}<small>共通長 {{.Common}} 個</small></h3>
+{{$common := .Common}}
+{{range .Answers}}
+<details><summary>
+<strong>{{.Label}}</strong>
+<svg aria-hidden="true" viewBox="0 0 256 1" preserveAspectRatio="none" shape-rendering="crispEdges">
+<rect class="pad" width="256" height="1"/><rect class="normal" width="{{.Length}}" height="1"/>
+{{range .Marks}}<rect class="repeat" x="{{.X}}" width="{{.Width}}" height="1"/>{{end}}
+{{if lt $common 256}}<rect class="cutoff" x="{{$common}}" width="1" height="1"/>{{end}}
+</svg>
+<span class="rate">{{.Rep}}</span><span>{{.Speed}} tok/s</span><span>{{.Length}}個・{{.End}}</span>
+</summary>
+<div class="meta">初回 {{.First}} 秒　全体 {{.Total}} 秒　先読み採用 {{.Acceptance}}　重複 {{.Duplicates}} / {{.Windows}}{{if .Period}}　周期 {{.Period}} の連続反復 {{.Span}} 個{{end}}</div>
+<pre>{{.Text}}</pre>
+</details>
+{{end}}
+</article>
+{{end}}
+<a href="#top">上に戻る</a>
+</section>
+{{end}}
+<footer id="method">
+<h2>指標の読み方</h2>
+<p>反復率は、各回答で4個ずつ1トークンずらして取り出した並びのうち、すでに同じ並びが出た割合です。回答ごとの重複数と全窓数をそれぞれ合計して求めました。入力と終了記号は除きます。コードで必要な繰り返しも数えます。</p>
+<p>共通長の比較では、同じ質問の最短の回答に揃えて冒頭だけを集計しました。ループは周期1〜64で同じ列が3周以上、かつ24個以上連続した回答です。Dは直前の3個と同じ並びの後に以前出たIDだけを減点します。A〜Dとも再学習はしていません。</p>
+<p>継続生成は最初の1個を除く出力数をその生成時間で割った値です。機器表示と同じく終了記号を数えます。初回は入力処理から最初の出力まで、全体は最後の出力までです。USBの転送準備、起動や冷却は含みません。</p>
+<p>実行条件　QW41 C（be34a60c）　BF16 KV　ARM 1 GHz ＋ VideoCore IV 300 MHz　RAM起動 616d01b8</p>
+</footer>
+</body></html>
