@@ -1,0 +1,32 @@
+experiments/2026-12-25-qwen-10tps/speed-confirm2.log
+ requests=12 proposed=258 verified=177 full_rescan=0
+ p count=12 ms=4257.21858 misc=124.16400 qkv=267.86600 attn=357.52083 out=230.33192 ff=2100.90575 down=1132.02433 head=37.92850 top=0.00125 outside=6.47600
+ d count=564 ms=109.79105 misc=3.30492 qkv=6.81973 attn=5.99270 out=5.90859 ff=44.65358 down=23.37172 head=19.13363 top=0.00030 outside=0.60588
+experiments/2026-12-25-qwen-10tps/search-confirm2.log
+ requests=12 proposed=222 verified=180 full_rescan=12
+ p count=12 ms=4250.10908 misc=124.02242 qkv=263.10175 attn=355.23892 out=226.80892 ff=2104.47583 down=1132.32408 head=37.52483 top=0.00150 outside=6.61083
+ d count=564 ms=91.69931 misc=3.12066 qkv=6.41494 attn=4.88761 out=5.50850 ff=42.23820 down=22.40404 head=6.28002 top=0.00044 outside=0.84491
+experiments/2026-12-25-qwen-10tps/turncheck-512.log
+ positions=2..64 decode=9.99174
+ positions=65..128 decode=10.49523
+ positions=129..192 decode=9.73778
+ positions=193..256 decode=9.51296
+ positions=257..320 decode=10.48426
+ positions=321..384 decode=9.40872
+ positions=385..448 decode=9.88450
+ positions=449..512 decode=9.72144
+ requests=1 proposed=202 verified=160 full_rescan=9
+ p count=1 ms=5561.06500 misc=164.46700 qkv=338.91100 attn=553.90100 out=292.05200 ff=2708.86600 down=1457.95900 head=37.26300 top=0.00200 outside=7.64400
+ d count=511 ms=101.11151 misc=3.14421 qkv=6.46205 attn=14.25142 out=5.55131 ff=42.57670 down=22.58123 head=5.64946 top=0.00042 outside=0.89470
+experiments/2026-12-25-qwen-10tps/triocheck-512.log
+ positions=2..64 decode=10.04745
+ positions=65..128 decode=10.57035
+ positions=129..192 decode=9.85195
+ positions=193..256 decode=9.70190
+ positions=257..320 decode=11.01288
+ positions=321..384 decode=9.91033
+ positions=385..448 decode=10.52675
+ positions=449..512 decode=10.59724
+ requests=1 proposed=202 verified=160 full_rescan=9
+ p count=1 ms=5561.65000 misc=164.47400 qkv=338.95900 attn=554.16700 out=292.04800 ff=2708.71900 down=1458.08500 head=37.55300 top=0.00200 outside=7.64300
+ d count=511 ms=97.46788 misc=3.14502 qkv=6.45747 attn=10.63689 out=5.53442 ff=42.56935 down=22.57733 head=5.65108 top=0.00042 outside=0.89590

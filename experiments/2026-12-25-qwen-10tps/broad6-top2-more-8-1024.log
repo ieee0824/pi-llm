@@ -1,0 +1,25 @@
+train=220633 held=6234 dev=774 dims=1792,1024,1024 weights=2883584 batch=512
+epoch=1 loss=1.67257 train=47.47% teacher-validation=3833/6234(61.49%) dev=290/774(37.47%)
+epoch=2 loss=0.79270 train=62.17% teacher-validation=4076/6234(65.38%) dev=312/774(40.31%)
+epoch=3 loss=0.56465 train=67.25% teacher-validation=4089/6234(65.59%) dev=307/774(39.66%)
+epoch=4 loss=0.43315 train=70.59% teacher-validation=4206/6234(67.47%) dev=324/774(41.86%)
+epoch=5 loss=0.33344 train=73.24% teacher-validation=4256/6234(68.27%) dev=320/774(41.34%)
+epoch=6 loss=0.26262 train=75.16% teacher-validation=4312/6234(69.17%) dev=323/774(41.73%)
+epoch=7 loss=0.20713 train=76.87% teacher-validation=4338/6234(69.59%) dev=325/774(41.99%)
+epoch=8 loss=0.16571 train=78.13% teacher-validation=4377/6234(70.21%) dev=328/774(42.38%)
+epoch=9 loss=0.13565 train=79.11% teacher-validation=4414/6234(70.81%) dev=335/774(43.28%)
+epoch=10 loss=0.11317 train=80.01% teacher-validation=4439/6234(71.21%) dev=333/774(43.02%)
+epoch=11 loss=0.09863 train=80.55% teacher-validation=4442/6234(71.25%) dev=328/774(42.38%)
+epoch=12 loss=0.09058 train=80.89% teacher-validation=4475/6234(71.78%) dev=333/774(43.02%)
+ teacher-validation=4475/6234(71.78%)
+  teacher-validation p>=0.00 tries=2967/6234 hit=2516 rate=84.80% projection_ms=139.330
+  teacher-validation p>=0.50 tries=2850/6234 hit=2471 rate=86.70% projection_ms=138.790
+  teacher-validation p>=0.75 tries=2526/6234 hit=2318 rate=91.77% projection_ms=137.819
+  teacher-validation p>=0.90 tries=2214/6234 hit=2121 rate=95.80% projection_ms=137.799
+  teacher-validation p>=0.98 tries=1716/6234 hit=1700 rate=99.07% projection_ms=139.734
+ dev=333/774(43.02%)
+  dev p>=0.00 tries=311/774 hit=206 rate=66.24% projection_ms=149.725
+  dev p>=0.50 tries=278/774 hit=203 rate=73.02% projection_ms=147.058
+  dev p>=0.75 tries=211/774 hit=176 rate=83.41% projection_ms=144.751
+  dev p>=0.90 tries=164/774 hit=152 rate=92.68% projection_ms=143.884
+  dev p>=0.98 tries=126/774 hit=120 rate=95.24% projection_ms=145.054

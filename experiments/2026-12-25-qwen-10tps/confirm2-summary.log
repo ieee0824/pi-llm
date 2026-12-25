@@ -1,0 +1,27 @@
+experiments/2026-12-25-qwen-10tps/base-confirm2.log
+ input1 length=61 runs=3 min/median/max 6.35278 6.35494 6.35570
+ input2 length=47 runs=3 min/median/max 6.44346 6.44419 6.44428
+ input3 length=45 runs=3 min/median/max 6.45740 6.46029 6.46369
+ input4 length=52 runs=3 min/median/max 6.41316 6.41464 6.41630
+ n=564 decode_us=87875839 decode=6.418146 host=6.413355 mean_first=4.3682s elapsed=140.2944s overall=4.10565 host_total=140.3666s peak_temp=71.287C active_Hz=999998000..1000000000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=576 both_bits=576 max_selected_diff=0 verified=0/0 shortlist=0/0
+ rotations=6.417191,6.418571,6.418677 sample_sd=0.000829 stop_eos=0
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/speed-confirm2.log
+ input1 length=61 runs=3 min/median/max 8.75644 8.76238 8.76741
+ input2 length=47 runs=3 min/median/max 9.93618 9.94460 9.94722
+ input3 length=45 runs=3 min/median/max 7.61129 7.61386 7.61677
+ input4 length=52 runs=3 min/median/max 10.73210 10.73760 10.74614
+ n=564 decode_us=61922155 decode=9.108210 host=9.098269 mean_first=4.2572s elapsed=113.0088s overall=5.09695 host_total=113.0843s peak_temp=71.287C active_Hz=1000000000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=561 both_bits=0 max_selected_diff=0.0077037811 verified=177/258 shortlist=279/645
+ rotations=9.108104,9.105884,9.110644 sample_sd=0.002382 stop_eos=0 v3d_Hz=299999000..300000000
+ confirm_ok=false
+experiments/2026-12-25-qwen-10tps/search-confirm2.log
+ input1 length=61 runs=3 min/median/max 10.34777 10.34927 10.35153
+ input2 length=47 runs=3 min/median/max 12.02016 12.02850 12.02998
+ input3 length=45 runs=3 min/median/max 9.72146 9.72340 9.72859
+ input4 length=52 runs=3 min/median/max 11.87129 11.87365 11.88897
+ n=564 decode_us=51718413 decode=10.905207 host=10.890063 mean_first=4.2501s elapsed=102.7197s overall=5.60749 host_total=102.7973s peak_temp=70.750C active_Hz=999998000..1000002000 idle_Hz=700000000..700000000
+ complete_equal=12/12 compared_on_same_prefix=576 selected=576 second=561 both_bits=0 max_selected_diff=0.0077037811 verified=180/222 shortlist=279/606
+ rotations=10.909521,10.902228,10.903875 sample_sd=0.003825 stop_eos=0 v3d_Hz=299999000..300000000 search_build_us=5753660 search_n=273 full_rescan=12
+ confirm_ok=true

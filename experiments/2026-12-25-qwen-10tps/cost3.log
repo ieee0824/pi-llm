@@ -1,0 +1,16 @@
+experiments/2026-12-25-qwen-10tps/search-confirm3.log
+ requests=12 proposed=222 verified=183 full_rescan=3
+ p count=12 ms=4690.20892 misc=139.14850 qkv=289.57708 attn=422.00167 out=249.66542 ff=2305.32558 down=1240.01333 head=37.39550 top=0.00142 outside=7.08042
+ d count=564 ms=91.35541 misc=3.10392 qkv=6.37759 attn=5.06107 out=5.47871 ff=41.96575 down=22.27103 head=6.24822 top=0.00042 outside=0.84870
+experiments/2026-12-25-qwen-10tps/trio-confirm3.log
+ requests=12 proposed=222 verified=183 full_rescan=3
+ p count=12 ms=4690.04642 misc=139.14833 qkv=289.59775 attn=421.89208 out=249.68733 ff=2305.22008 down=1240.02308 head=37.37917 top=0.00192 outside=7.09667
+ d count=564 ms=90.86150 misc=3.10528 qkv=6.37080 attn=4.59057 out=5.47213 ff=41.94961 down=22.26742 head=6.25587 top=0.00041 outside=0.84940
+experiments/2026-12-25-qwen-10tps/recall-confirm3.log
+ requests=12 proposed=222 verified=183 full_rescan=3
+ p count=12 ms=4689.10458 misc=139.16442 qkv=289.60967 attn=420.82617 out=249.69092 ff=2305.21875 down=1240.02133 head=37.47000 top=0.00167 outside=7.10167
+ d count=564 ms=93.37269 misc=3.10388 qkv=6.37659 attn=5.06533 out=5.47585 ff=41.95655 down=22.26859 head=8.27376 top=0.00044 outside=0.85170
+experiments/2026-12-25-qwen-10tps/trio-recall-confirm3.log
+ requests=12 proposed=222 verified=183 full_rescan=3
+ p count=12 ms=4689.10242 misc=139.18833 qkv=289.59567 attn=420.75267 out=249.71900 ff=2305.21600 down=1240.03708 head=37.48983 top=0.00175 outside=7.10208
+ d count=564 ms=92.90092 misc=3.10614 qkv=6.37245 attn=4.59709 out=5.47294 ff=41.95503 down=22.26477 head=8.27986 top=0.00044 outside=0.85221

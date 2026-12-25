@@ -1,0 +1,27 @@
+source=ram image_crc=6d9bfd79 model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+kernel bytes=5455552 resume=0
+kernel 5455552/5455552 100.00% elapsed=6.079s 0.897 MB/s sent=5455552 reused=0
+model reused, 0 bytes sent
+waiting for packing
+waiting for boot
+waiting for checking
+waiting for packing
+source=ram image_crc=3dc2873d model_bytes=309012032 model_crc=be34a60c valid=true phase=idle kernel_at=0 model_at=0
+prefix_cache=true
+sampling=true
+model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384
+quoted=true
+stream=true
+mode=Y gpu_checked=false arm_mib=448 layout=qw41
+RAM ready
+update_total_us=18513776
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大64トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > GPUとCPUの計算結果を照合中
+Qwen GPU check failed (FAULT gqa past=1023 row=0 h=0 dim=111 want=3e4d9e50 got=3e4fbade ERROR attention-numeric). Use --qwen --cpu for ARM

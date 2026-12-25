@@ -1,0 +1,37 @@
+seq=1 kind=final-pair n=64 winner=64 top2=64 label_old=64 label_half=64
+seq=2 kind=final-pair n=60 winner=60 top2=60 label_old=60 label_half=60
+seq=3 kind=final n=48 winner=48 top2=48 label_old=48 label_half=48
+seq=4 kind=final n=48 winner=48 top2=48 label_old=48 label_half=48
+seq=5 kind=final n=48 winner=48 top2=48 label_old=48 label_half=48
+seq=6 kind=final-512 n=512 winner=512 top2=511 label_old=512 label_half=512
+seq=7 kind=go n=128 winner=128 top2=127 label_old=97 label_half=97
+seq=8 kind=go n=128 winner=128 top2=128 label_old=86 label_half=86
+seq=9 kind=go n=128 winner=128 top2=128 label_old=92 label_half=92
+seq=10 kind=go n=128 winner=128 top2=127 label_old=75 label_half=75
+seq=11 kind=go n=128 winner=128 top2=127 label_old=69 label_half=69
+seq=12 kind=go n=128 winner=128 top2=127 label_old=91 label_half=91
+seq=13 kind=rust n=128 winner=128 top2=127 label_old=57 label_half=57
+seq=14 kind=rust n=128 winner=128 top2=126 label_old=61 label_half=61
+seq=15 kind=rust n=128 winner=128 top2=127 label_old=76 label_half=76
+seq=16 kind=rust n=128 winner=128 top2=128 label_old=57 label_half=57
+change sequence=17 position=117 old=579 new=8889
+seq=17 kind=rust n=128 winner=127 top2=126 label_old=75 label_half=75
+seq=18 kind=rust n=128 winner=128 top2=128 label_old=80 label_half=80
+seq=19 kind=c-asm n=128 winner=128 top2=127 label_old=82 label_half=82
+change sequence=20 position=123 old=323 new=311
+seq=20 kind=c-asm n=128 winner=127 top2=127 label_old=51 label_half=50
+seq=21 kind=c-asm n=128 winner=128 top2=127 label_old=76 label_half=76
+seq=22 kind=c-asm n=128 winner=128 top2=128 label_old=91 label_half=91
+seq=23 kind=c-asm n=128 winner=128 top2=127 label_old=92 label_half=92
+seq=24 kind=c-asm n=128 winner=128 top2=128 label_old=66 label_half=66
+seq=25 kind=notes n=128 winner=128 top2=126 label_old=30 label_half=30
+seq=26 kind=notes n=128 winner=128 top2=125 label_old=32 label_half=32
+change sequence=27 position=54 old=131620 new=107479
+seq=27 kind=notes n=128 winner=127 top2=125 label_old=35 label_half=35
+change sequence=28 position=96 old=46160 new=102111
+seq=28 kind=notes n=128 winner=127 top2=127 label_old=30 label_half=30
+change sequence=29 position=78 old=50 new=17254
+seq=29 kind=notes n=128 winner=127 top2=122 label_old=28 label_half=28
+seq=30 kind=notes n=128 winner=128 top2=127 label_old=30 label_half=30
+set=0 n=780 winner=780 top2=779 label_old=780 label_half=780
+set=1 n=3072 winner=3067 top2=3042 label_old=1559 label_half=1558

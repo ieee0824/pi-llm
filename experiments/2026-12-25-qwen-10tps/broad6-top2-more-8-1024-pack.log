@@ -1,0 +1,13 @@
+draft bytes=1806336 sha=c540e24c6ee189914fa98e3fa599c2f97ad08d1b02a61218350cfa41a84e89ca
+ teacher-validation=4457/6234(71.50%)
+  teacher-validation p>=0.00 tries=2970/6234 hit=2502 rate=84.24% projection_ms=139.624
+  teacher-validation p>=0.50 tries=2860/6234 hit=2467 rate=86.26% projection_ms=138.981
+  teacher-validation p>=0.75 tries=2513/6234 hit=2319 rate=92.28% projection_ms=137.648
+  teacher-validation p>=0.90 tries=2211/6234 hit=2115 rate=95.66% projection_ms=137.875
+  teacher-validation p>=0.98 tries=1716/6234 hit=1693 rate=98.66% projection_ms=139.863
+ dev=331/774(42.76%)
+  dev p>=0.00 tries=315/774 hit=205 rate=65.08% projection_ms=150.251
+  dev p>=0.50 tries=284/774 hit=198 rate=69.72% projection_ms=148.367
+  dev p>=0.75 tries=208/774 hit=177 rate=85.10% projection_ms=144.319
+  dev p>=0.90 tries=168/774 hit=155 rate=92.26% projection_ms=143.815
+  dev p>=0.98 tries=125/774 hit=120 rate=96.00% projection_ms=144.960

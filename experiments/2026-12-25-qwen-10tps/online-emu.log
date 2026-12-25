@@ -1,0 +1,25 @@
+=== RUN   TestOnlineAttention
+=== RUN   TestOnlineAttention/1
+    attention_test.go:149: maximum absolute difference 0
+=== RUN   TestOnlineAttention/2
+    attention_test.go:149: maximum absolute difference 1.4506288e-07
+=== RUN   TestOnlineAttention/19
+    attention_test.go:149: maximum absolute difference 2.5845336e-07
+=== RUN   TestOnlineAttention/127
+    attention_test.go:149: maximum absolute difference 3.0214706e-07
+=== RUN   TestOnlineAttention/128
+    attention_test.go:149: maximum absolute difference 2.7749437e-07
+=== RUN   TestOnlineAttention/513
+    attention_test.go:149: maximum absolute difference 4.1723251e-07
+=== RUN   TestOnlineAttention/4096
+    attention_test.go:149: maximum absolute difference 9.5367431e-07
+--- PASS: TestOnlineAttention (0.26s)
+    --- PASS: TestOnlineAttention/1 (0.00s)
+    --- PASS: TestOnlineAttention/2 (0.00s)
+    --- PASS: TestOnlineAttention/19 (0.00s)
+    --- PASS: TestOnlineAttention/127 (0.01s)
+    --- PASS: TestOnlineAttention/128 (0.01s)
+    --- PASS: TestOnlineAttention/513 (0.03s)
+    --- PASS: TestOnlineAttention/4096 (0.21s)
+PASS
+ok  	github.com/ieee0824/pi-llm/experiments/2026-12-23-sarashina-q4-gpu/qpu	0.611s

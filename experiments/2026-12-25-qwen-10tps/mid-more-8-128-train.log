@@ -1,0 +1,25 @@
+train=176009 held=6234 dev=774 dims=1792,128,1024 weights=360448 batch=512
+epoch=1 loss=2.50538 train=35.72% teacher-validation=3053/6234(48.97%) dev=212/774(27.39%)
+epoch=2 loss=1.39967 train=51.15% teacher-validation=3369/6234(54.04%) dev=224/774(28.94%)
+epoch=3 loss=1.11898 train=56.42% teacher-validation=3505/6234(56.22%) dev=249/774(32.17%)
+epoch=4 loss=0.95343 train=59.83% teacher-validation=3561/6234(57.12%) dev=241/774(31.14%)
+epoch=5 loss=0.82941 train=62.51% teacher-validation=3671/6234(58.89%) dev=244/774(31.52%)
+epoch=6 loss=0.73181 train=64.83% teacher-validation=3733/6234(59.88%) dev=250/774(32.30%)
+epoch=7 loss=0.65240 train=66.78% teacher-validation=3748/6234(60.12%) dev=256/774(33.07%)
+epoch=8 loss=0.58894 train=68.42% teacher-validation=3833/6234(61.49%) dev=266/774(34.37%)
+epoch=9 loss=0.53454 train=69.95% teacher-validation=3825/6234(61.36%) dev=261/774(33.72%)
+epoch=10 loss=0.49242 train=71.12% teacher-validation=3886/6234(62.34%) dev=260/774(33.59%)
+epoch=11 loss=0.46050 train=72.21% teacher-validation=3868/6234(62.05%) dev=257/774(33.20%)
+epoch=12 loss=0.43833 train=72.90% teacher-validation=3904/6234(62.62%) dev=255/774(32.95%)
+ teacher-validation=3904/6234(62.62%)
+  teacher-validation p>=0.00 tries=3171/6234 hit=2306 rate=72.72% projection_ms=145.593
+  teacher-validation p>=0.50 tries=2739/6234 hit=2207 rate=80.58% projection_ms=142.361
+  teacher-validation p>=0.75 tries=2209/6234 hit=1955 rate=88.50% projection_ms=140.803
+  teacher-validation p>=0.90 tries=1760/6234 hit=1655 rate=94.03% projection_ms=141.079
+  teacher-validation p>=0.98 tries=1139/6234 hit=1114 rate=97.81% projection_ms=143.787
+ dev=255/774(32.95%)
+  dev p>=0.00 tries=377/774 hit=173 rate=45.89% projection_ms=160.853
+  dev p>=0.50 tries=298/774 hit=159 rate=53.36% projection_ms=155.482
+  dev p>=0.75 tries=189/774 hit=116 rate=61.38% projection_ms=151.590
+  dev p>=0.90 tries=122/774 hit=87 rate=71.31% projection_ms=149.580
+  dev p>=0.98 tries=70/774 hit=60 rate=85.71% projection_ms=148.687

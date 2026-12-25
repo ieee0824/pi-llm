@@ -1,0 +1,17 @@
+teacher_batches=12 nonzero_ids=11850
+extra=6 base=12288
+gate=build/qwen-10tps/risk-6-12288.bin sha=5017e9617ab5d5e2b2f2f0308b72e114aa49ab5469cdadf041fdbd2a2286c605
+groups: C+Go, prior, LRU, code, teacher12, extended 0-5, extended 6-7, [extended 8 only on final]
+set=0 omitted=1/124
+set=1 omitted=5/144
+set=2 omitted=16/512
+set=3 omitted=85/3072
+set=4 omitted=26/6298
+set=5 omitted=0/73384
+set=6 omitted=192/24334
+initial cutoff=0.0000 fallback_percent/miss1/changed_runner 16.94/0/3 53.47/0/4 30.08/0/33 68.72/2/28 33.80/0/36 40.99/0/0 42.51/8/254
+stricter cutoff=0.5000 fallback_percent/miss1/changed_runner 23.39/0/3 56.94/0/4 35.16/0/32 72.20/1/24 38.84/0/33 45.60/0/0 47.11/5/237
+stricter cutoff=1.0000 fallback_percent/miss1/changed_runner 33.06/0/3 56.94/0/4 40.82/0/29 75.65/0/15 43.73/0/31 50.13/0/0 51.39/3/223
+stricter cutoff=1.5000 fallback_percent/miss1/changed_runner 41.13/0/3 63.19/0/4 47.27/0/28 78.68/0/15 48.94/0/27 54.49/0/0 55.92/3/207
+stricter cutoff=2.0000 fallback_percent/miss1/changed_runner 46.77/0/3 71.53/0/4 52.34/0/27 82.10/0/13 53.86/0/23 58.99/0/0 60.38/2/187
+stricter cutoff=3.0000 fallback_percent/miss1/changed_runner 58.06/0/1 77.08/0/4 63.48/0/26 87.47/0/7 63.85/0/18 66.88/0/0 67.80/1/137
