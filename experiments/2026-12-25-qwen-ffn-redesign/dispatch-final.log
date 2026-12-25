@@ -1,0 +1,50 @@
+ok  	command-line-arguments	0.502s
+PASS ARM1176 variant=row1 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=row2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=row3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=line layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=run layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=row192 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=stage layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=stage192 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=hoist layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=even layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=ring6 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=ring8 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=mixed layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=byte layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=ahead layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-mixed layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-byte layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-ahead layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-tile layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-roll layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-oct layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-up-oct layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=edge-linear layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=fuse2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=sync-fuse2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=fuse3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=fold1 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=fold2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=fold3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=penta1 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=penta2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=penta3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=braid2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=braid3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=warm2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=octave2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=span2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=span-suf3 layers=24 widths=1,2 invalid=3
+build/qwen-ffn-redesign/spill.bin: OK
+PASS ARM1176 variant=spill2 layers=24 widths=1,2 invalid=3
+build/qwen-ffn-redesign/spill.bin: OK
+PASS ARM1176 variant=spillwide2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=octave-suf3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=suf1 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=suf2 layers=24 widths=1,2 invalid=3
+PASS ARM1176 variant=suf3 layers=24 widths=1,2 invalid=3
+PASS ARM1176 Rust stage calls=16 cancellations=32 errors=128
+PASS ARM1176 Rust stage192 calls=16 cancellations=32 errors=128
+PASS ARM1176 Rust spill2 calls=16 cancellations=32 errors=129

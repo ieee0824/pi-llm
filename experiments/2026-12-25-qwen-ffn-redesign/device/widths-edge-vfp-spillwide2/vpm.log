@@ -1,0 +1,30 @@
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大2トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 17 488 220 19 284 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 34 6
+LAYER 34 12
+LAYER 34 18
+LAYER 34 24
+TOKEN 1 17 418763a7 785 4171e782 2702917
+PIECE 1 17 32
+LAYER 35 6
+LAYER 35 12
+LAYER 35 18
+LAYER 35 24
+TOKEN 2 488 41902f3e 323 4146cb89 2798784
+PIECE 2 488 202b
+TEXT 2 +
+STATS tokens=2 eos=0 first_us=2702917 decode_us=95867 total_us=2798784 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=71826 flags=0 sd_mode=0 load_us=12560269 attention_jobs=24 attention_us=1415 attention_error_ppm=41 proposed=0 verified=0 shortlist=1 offered=1 full_rescan=0 search_build_us=5731563 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=637 search_error_bits=902248601 v3d=300000000 vpm_user_256b=16 p_misc=82693 p_qkv=172633 p_attn=186946 p_out=145202 p_ff=1335362 p_down=737024 p_head=37219 p_top=1 d_misc=3126 d_qkv=5689 d_attn=3502 d_out=5364 d_ff=51030 d_down=24616 d_head=2313 d_top=2
+[done]
+RESULT tokens=2 first_us=2702917 decode_us=95867 total_us=2798784 wall_first_us=2703221 wall_us=2804925 tok_s=10.43112 text="2 +"
+あなた >

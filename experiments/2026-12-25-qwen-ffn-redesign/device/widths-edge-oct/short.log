@@ -1,0 +1,68 @@
+1行ずつ入力して Enter を押してください。毎回独立した質問として送ります。
+Qwen2.5-Coder 0.5B、4bit。会話テンプレートを含む入力と生成の合計は4,096トークンまでです。
+生成は最大8トークン。/length 48 で長さを変更、/quit で終了できます。
+あなた > GPUとCPUの計算結果を照合中
+Qwen GPU照合 13472点、最大誤差 |差|/(1+|参照|) = 5.5e-06
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 264 356 729 429 31340 458 526 13 6119 1172 13 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 1 73594 419cf8ee 95456 4194e2c7 3501659
+PIECE 1 73594 606060
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 2 66 41b74fc6 10821 419f7f3c 3642406
+PIECE 2 66 63
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 3 198 41ab8472 52917 41734d3b 3642589
+PIECE 3 198 0a
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 4 1067 41b0709a 396 419b6cb1 3786273
+PIECE 4 1067 23696e636c756465
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 5 366 41b642b7 74483 41924eac 3786448
+PIECE 5 366 203c
+LAYER 46 6
+LAYER 46 12
+LAYER 46 18
+LAYER 46 24
+TOKEN 6 10345 41c862d2 13149 41a017aa 3926563
+PIECE 6 10345 737464696f
+LAYER 47 6
+LAYER 47 12
+LAYER 47 18
+LAYER 47 24
+TOKEN 7 860 41c614e6 1339 415afbdb 3926799
+PIECE 7 860 2e68
+LAYER 48 6
+LAYER 48 12
+LAYER 48 18
+LAYER 48 24
+TOKEN 8 1339 41a238d7 397 4196cb94 4031186
+PIECE 8 1339 3e0a0a
+TEXT ```c\x0a#include <stdio.h>\x0a\x0a
+STATS tokens=8 eos=0 first_us=3501659 decode_us=529527 total_us=4031186 run_arm=1000000000 end_arm=1000000000 idle_arm=700000000 boost_error=0 temp_mc=64294 flags=0 sd_mode=0 load_us=12402266 attention_jobs=96 attention_us=8240 attention_error_ppm=41 proposed=3 verified=3 shortlist=3 offered=7 full_rescan=0 search_build_us=5773770 search_n=4 search_proj_us=574 search_rank_us=13815 search_gather_us=7654 search_tail_us=2507 search_diff=637 search_error_bits=902248601 v3d=300000000 jobs=685 gpu_us=378999 cycles=868928816 stall=136774776 quads=222077440 miss=13879840 l2hit=444328 l2miss=14190783 submit=23487 during=119875 wait=262960 invalidate=2371 collect=23087 query=0 dot=0 softmax=0 value=0 q_idle=74419484 scoreboard=0 ic_hit=217232204 ic_miss=96599 uc_hit=145729569 uc_miss=658672 vdw_stall=0 vcd_stall=0 polls=3000415 arm_z=1 arm_flow=7 br_n=3 br_cycles=244983832 branches=8340616 br_miss=79620 dep_n=2 dep_cycles=140183749 ifetch_stall=2819182 dep_stall=75638594 cache_n=2 cache_cycles=143695512 arm_i_miss=38833 arm_d_miss=661300 w0_1_0=48 w0_1_1=8203 w0_1_2=8210 w0_1_3=18604800 w0_1_4=7940892 w0_1_5=634448 w0_1_6=6609 w0_1_7=8787 w0_1_8=408716 w0_1_9=0 w0_3_0=24 w0_3_1=22536 w0_3_2=22542 w0_3_3=37120896 w0_3_4=31500680 w0_3_5=669644 w0_3_6=3246 w0_3_7=12866 w0_3_8=976735 w0_3_9=0 w0_4_0=24 w0_4_1=23808 w0_4_2=23814 w0_4_3=37120896 w0_4_4=36311232 w0_4_5=705792 w0_4_6=3024 w0_4_7=12816 w0_4_8=976907 w0_4_9=0 w0_5_0=24 w0_5_1=18473 w0_5_2=18477 w0_5_3=33161472 w0_5_4=17185752 w0_5_5=303048 w0_5_6=2952 w0_5_7=22896 w0_5_8=886823 w0_5_9=0 w0_6_0=33 w0_6_1=5090 w0_6_2=5095 w0_6_3=11129456 w0_6_4=440904 w0_6_5=2329072 w0_6_6=2197 w0_6_7=16016 w0_6_8=172631 w0_6_9=0 w0_7_0=24 w0_7_1=6647 w0_7_2=6652 w0_7_3=9739776 w0_7_4=193584 w0_7_5=8107520 w0_7_6=1414 w0_7_7=14832 w0_7_8=154139 w0_7_9=0 w0_10_0=24 w0_10_1=3861 w0_10_2=3862 w0_10_3=7253376 w0_10_4=307308 w0_10_5=1404220 w0_10_6=2160 w0_10_7=11232 w0_10_8=112704 w0_10_9=0 w1_1_0=144 w1_1_1=30455 w1_1_2=30486 w1_1_3=94925952 w1_1_4=1550152 w1_1_5=3743896 w1_1_6=23976 w1_1_7=50544 w1_1_8=1235592 w1_1_9=0 w1_3_0=72 w1_3_1=77047 w1_3_2=77066 w1_3_3=192696192 w1_3_4=15671284 w1_3_5=5326372 w1_3_6=14094 w1_3_7=108937 w1_3_8=2954577 w1_3_9=0 w1_4_0=72 w1_4_1=40108 w1_4_2=78381 w1_4_3=192696192 w1_4_4=16015476 w1_4_5=10922496 w1_4_6=13923 w1_4_7=105177 w1_4_8=2953734 w1_4_9=0 w1_5_0=72 w1_5_1=68655 w1_5_2=68668 w1_5_3=171977472 w1_5_4=8967896 w1_5_5=1494452 w1_5_6=13329 w1_5_7=160333 w1_5_8=2685347 w1_5_9=0 w1_6_0=76 w1_6_1=12370 w1_6_2=12385 w1_6_3=28643136 w1_6_4=411424 w1_6_5=7107812 w1_6_6=6507 w1_6_7=56620 w1_6_8=300158 w1_6_9=0 w1_7_0=72 w1_7_1=27212 w1_7_2=27223 w1_7_3=41112576 w1_7_4=585500 w1_7_5=33074932 w1_7_6=5328 w1_7_7=88848 w1_7_8=485424 w1_7_9=0 w1_10_0=72 w1_10_1=15204 w1_10_2=15218 w1_10_3=30537216 w1_10_4=628480 w1_10_5=5355916 w1_10_6=8040 w1_10_7=66817 w1_10_8=351376 w1_10_9=0 jq1_n=0 jq1_min=0 jq1_max=0 jq1_exec=0 jq1_tm=0 jq1_idle=0 jq1_uc=0 jq1_l2=0 jq2_n=192 jq2_min=38658 jq2_max=38696 jq2_exec=113530752 jq2_tm=9491044 jq2_idle=4378344 jq2_uc=59331 jq2_l2=1644308 jout_n=0 jout_min=0 jout_max=0 jout_exec=0 jout_tm=0 jout_idle=0 jout_uc=0 jout_l2=0 jgate_n=96 jgate_min=99583 jgate_max=99608 jgate_exec=229817088 jgate_tm=47171964 jgate_idle=5996016 jgate_uc=121803 jgate_l2=3931312 jup_n=96 jup_min=63916 jup_max=102195 jup_exec=229817088 jup_tm=52326708 jup_idle=11628288 jup_uc=117993 jup_l2=3930641 jdown_n=96 jdown_min=87128 jdown_max=87145 jdown_exec=205138944 jdown_tm=26153648 jdown_idle=1797500 jdown_uc=183229 jdown_l2=3572170 jhead_n=109 jhead_min=17460 jhead_max=17480 jhead_exec=39772592 jhead_tm=852328 jhead_idle=9436884 jhead_uc=72636 jhead_l2=472789 jdend_n=96 jdend_min=33859 jdend_max=33875 jdend_exec=50852352 jdend_tm=779084 jdend_idle=41182452 jdend_uc=103680 jdend_l2=639563 jgend_n=0 jgend_min=0 jgend_max=0 jgend_exec=0 jgend_tm=0 jgend_idle=0 jgend_uc=0 jgend_l2=0 juend_n=0 juend_min=0 juend_max=0 juend_exec=0 juend_tm=0 juend_idle=0 juend_uc=0 juend_l2=0 p_misc=99609 p_qkv=224546 p_attn=262037 p_out=189371 p_ff=1745254 p_down=937718 p_head=37065 p_top=1 d_misc=19517 d_qkv=29555 d_attn=21262 d_out=29393 d_ff=253465 d_down=133296 d_head=38673 d_top=1
+[done]
+RESULT tokens=8 first_us=3501659 decode_us=529527 total_us=4031186 wall_first_us=3502003 wall_us=4040777 tok_s=13.21934 text="```c\n#include <stdio.h>\n\n"
+あなた >
