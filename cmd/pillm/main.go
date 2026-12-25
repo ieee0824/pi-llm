@@ -28,6 +28,7 @@ pillm dev sim [--kv2048 | --kv-fast | --qwen] [--prepack] [--length N] [--reuse 
   --qwen selects Qwen2.5-Coder-0.5B-Instruct Q4, BF16 KV, 4096 tokens (make qwen-zero).
   With --qwen, use --cpu for ARM-only or --trace for token IDs and timings.
   --qwen --sample[=SEED] uses the Coder sampling settings. Default is greedy.
+  --qwen --repeat-penalty=1.05 [--repeat-ngram=4] keeps greedy verification (make qwen-trio-penalty).
   --kv2048 selects the K8V7 build (make sarashina-dev-kv2048). With --ram, use the original SD model and send only firmware.
   --kv-fast selects optimized K8V7 attention for 2048 tokens (make sarashina-dev-kv-fast).
   sim uses scalar VFP. On the Pi add --ram for ARM1176 short vectors.

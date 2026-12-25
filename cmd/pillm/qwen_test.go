@@ -86,6 +86,26 @@ func TestQwenDevice(t *testing.T) {
 			t.Fatal(w.String(), e)
 		}
 	}
+	for _, tc := range []struct {
+		frame string
+		echo  string
+		ok    bool
+	}{
+		{"%4120", " repeat_x100=120 repeat_n=4", true},
+		{"%1105", " repeat_n=1 repeat_x100=105", true},
+		{"%4120", " repeat_x100=120 repeat_n=1", false},
+		{"%4120", " repeat_x100=105 repeat_n=4", false},
+		{"%4120", "", false},
+		{"%4100", " repeat_x100=100 repeat_n=4", true},
+		{"", " repeat_x100=100 repeat_n=1", true},
+		{"", " repeat_x100=120 repeat_n=4", false},
+	} {
+		dev := device{new(bytes.Buffer), bufio.NewReader(strings.NewReader(strings.Replace(response, "load_us=7", "load_us=7"+tc.echo, 1)))}
+		_, err := dev.saraGenerateWindow(":~Y"+tc.frame+"6 31\n", io.Discard, true, qwen4096)
+		if (err == nil) != tc.ok || err != nil && !strings.Contains(err.Error(), "repetition penalty") {
+			t.Fatal(tc, err)
+		}
+	}
 	var check strings.Builder
 	fmt.Fprintln(&check, qwenBanner)
 	for i := 1; i <= 10; i++ {
@@ -123,5 +143,64 @@ func TestQwenSampling(t *testing.T) {
 	rest, s, e = qwen4096.sampling([]string{"--", "--sample"})
 	if e != nil || s.apply(":4 31\n", io.Discard) != ":4 31\n" || len(rest) != 2 {
 		t.Fatal(rest, s, e)
+	}
+}
+
+func TestGreedyPenaltyOptions(t *testing.T) {
+	params, window, _, err := devWindow(strings.Fields("--repeat-penalty 1.20 --qwen --repeat-ngram 4 --trace --length 8"))
+	if err != nil || window != qwen4096 {
+		t.Fatal(window, err)
+	}
+	params, _, trace, err := window.qwenFlags(params)
+	if err != nil || !trace || strings.Join(params, " ") != "--repeat-penalty 1.20 --repeat-ngram 4 --length 8" {
+		t.Fatal(params, err)
+	}
+	for _, tc := range []struct{ flags, prefix string }{
+		{"--repeat-penalty=1.05", ":%1105"},
+		{"--repeat-penalty 1.1", ":%1110"},
+		{"--repeat-ngram 4 --repeat-penalty=1.20", ":%4120"},
+		{"--repeat-ngram=1 --repeat-penalty=2", ":%1200"},
+		{"--repeat-penalty=1", ":%1100"},
+	} {
+		args, opt, err := qwen4096.sampling(strings.Fields(tc.flags + " --length 5 -- --repeat-penalty=2"))
+		if err != nil || strings.Join(args, " ") != "--length 5 -- --repeat-penalty=2" || opt.apply(":5 31\n", io.Discard) != tc.prefix+"5 31\n" {
+			t.Fatal(tc, args, opt, err)
+		}
+	}
+	for _, bad := range []string{"--repeat-penalty", "--repeat-penalty=.2", "--repeat-penalty=1.", "--repeat-penalty=1.123", "--repeat-penalty=1e0", "--repeat-penalty=nan", "--repeat-penalty=0.99", "--repeat-penalty=2.01", "--repeat-penalty=1 --repeat-penalty=1", "--repeat-penalty=1.1 --sample=1", "--sample --repeat-penalty 1.05", "--repeat-ngram=4", "--repeat-penalty=1.1 --repeat-ngram=2", "--repeat-penalty=1.1 --repeat-ngram=1 --repeat-ngram=4"} {
+		if _, _, err := qwen4096.sampling(strings.Fields(bad)); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+	opts := devChatOptions{window: qwen4096, penalty: true}
+	if !slices.Equal(opts.updateArgs("run"), []string{"run", "--if-changed", devQwenPenaltyPath, devQwenModelPath}) {
+		t.Fatal(opts)
+	}
+}
+
+func TestGreedyPenaltyProtocol(t *testing.T) {
+	const ready = "Pi-LLM ready qwen-dev%d ready be34a60c\nDEV info ram 4ef3c76c 126b2640 be34a60c 1 idle 00000000 00000000 00000000 00000000\nDEV caps Y 1 1c000000 qw41\n"
+	for _, version := range []int{1, 2, 3} {
+		var buf bytes.Buffer
+		reply := fmt.Sprintf(ready, version)
+		if x, e := modelFor(strings.Split(reply, "\n")[0]); x != "qwen" || e != nil {
+			t.Fatal(x, e)
+		}
+		d := device{&buf, bufio.NewReader(strings.NewReader(reply))}
+		err := d.devAskEngine(io.Discard, ":%41206 31\n", "0000000000000001", qwen4096, false, true)
+		if version < 3 {
+			if err == nil || !strings.Contains(err.Error(), "qwen-trio-penalty") || strings.Contains(buf.String(), ":~") {
+				t.Fatal(version, err, buf.String())
+			}
+		} else if err == nil || !strings.HasSuffix(buf.String(), ":~@0000000000000001Y%41206 31\n") {
+			t.Fatal(err, buf.String())
+		}
+	}
+	for _, bad := range []string{"%", "%1", "%110", "%9100", "%1x00", "%1099", "%4201", "%1105$00000001", "$00000001%1105"} {
+		var buf bytes.Buffer
+		d := device{&buf, bufio.NewReader(strings.NewReader(""))}
+		if _, err := d.saraGenerateWindow(":~Y"+bad+"6 31\n", io.Discard, false, qwen4096); err == nil || buf.Len() != 0 {
+			t.Fatal(bad, err, buf.String())
+		}
 	}
 }

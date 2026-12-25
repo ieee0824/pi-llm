@@ -74,7 +74,7 @@ func modelFor(ready string) (string, error) {
 		return "en", nil
 	}
 	if len(f) > 3 {
-		if f[2] == "qwen-dev1" || f[2] == "qwen-dev2" {
+		if qwenProtocol(f[2]) {
 			return "qwen", nil
 		}
 		if f[2] == "sara-v1" || devProtocol(f[2]) {

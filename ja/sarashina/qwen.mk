@@ -424,7 +424,7 @@ QW_PANEL := $(QW_TUNE) QW_STREAM=4 QW_PIPE=1 QW_FLOW=1
 QW_SEARCH := qwen-join,qwen-online,qwen-clock,qwen-plane,qwen-adjust,qwen-rank,qwen-rescue,qwen-map,qwen-fitted,qwen-route,qwen-turn,qwen-recheck,qwen-cap512,qwen-screen,qwen-guard
 QW_OVERLAP := $(QW_SEARCH),qwen-overlap-ff,qwen-vgate,qwen-early-mul
 QW_PIPELINE := $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1 QW_ISSUE=2 QW_SETUP=3
-QW_EXPERIMENTS := qwen-strict qwen-full qwen-speed qwen-search qwen-trio qwen-trio-overlap qwen-trio-stream qwen-trio-ffn qwen-trio-ffn-span qwen-recall qwen-trio-recall
+QW_EXPERIMENTS := qwen-strict qwen-full qwen-speed qwen-search qwen-trio qwen-trio-overlap qwen-trio-stream qwen-trio-ffn qwen-trio-ffn-span qwen-trio-penalty qwen-recall qwen-trio-recall
 .PHONY: $(QW_EXPERIMENTS)
 qwen-trio: QW_PRESET := QW_FEATURES=$(QW_SEARCH) $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1
 # Development measurements and accuracy comparisons are in the 15 t/s study.
@@ -435,6 +435,7 @@ QW_FFN := $(QW_OVERLAP),qwen-plane-qkv,qwen-plane-o,qwen-gate-run,qwen-row,qwen-
 QW_FFN_FLAGS := $(QW_PIPELINE) QW_LOOP=1 QW_READ=2 QW_EDGE=2 QW_ROW=2 QW_LATCH=octave
 qwen-trio-ffn: QW_PRESET := QW_FEATURES=$(QW_FFN) $(QW_FFN_FLAGS)
 qwen-trio-ffn-span: QW_PRESET := QW_FEATURES=$(QW_FFN),qwen-row-wide $(QW_FFN_FLAGS) QW_SUFFIX_READ=3
+qwen-trio-penalty: QW_PRESET := QW_FEATURES=$(QW_FFN),qwen-row-wide,qwen-penalty $(QW_FFN_FLAGS) QW_SUFFIX_READ=3
 qwen-recall: QW_PRESET := QW_FEATURES=$(QW_SEARCH),qwen-recall $(QW_PANEL) QW_SHARE_KV=1
 qwen-trio-recall: QW_PRESET := QW_FEATURES=$(QW_SEARCH),qwen-recall $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1
 qwen-search: QW_PRESET := QW_FEATURES=$(QW_SEARCH) $(QW_PANEL) QW_SHARE_KV=1

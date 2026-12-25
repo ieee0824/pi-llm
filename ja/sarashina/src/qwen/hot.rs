@@ -28,6 +28,8 @@ pub(crate) struct Index {
     pub(crate) tried: usize,
     #[cfg(feature = "qwen-recheck")]
     pub(crate) rechecked: usize,
+    #[cfg(feature = "qwen-penalty")]
+    pub(crate) penalty: [crate::net::penalty::Mask; 2],
 }
 impl Index {
     fn put(&mut self, m: Matrix<'_>, id: usize) {
@@ -218,6 +220,39 @@ impl Index {
             max <= bound && scores[1536..3072].iter().all(|&x| x <= bound)
         }
     }
+    #[cfg(all(target_os = "none", feature = "qwen-penalty"))]
+    fn correct_full(
+        &self,
+        embed: Matrix<'_>,
+        x: &[f32],
+        y: &mut [f32],
+        row: usize,
+        raw: Prediction,
+    ) -> Option<Prediction> {
+        let mask = &self.penalty[row];
+        if !mask.needs_dense(&raw) {
+            return Some(raw);
+        }
+        // The GPU reduction retained only the top two per lane. Recover
+        // all original scores before applying penalties and ranking again.
+        embed.head(x, y)?;
+        mask.dense(0, &mut y[..PIECES]);
+        Some(Prediction::ranked(&y[..PIECES]))
+    }
+    #[cfg(all(target_os = "none", feature = "qwen-rescue"))]
+    fn rescan(
+        &self,
+        embed: Matrix<'_>,
+        x: &[f32],
+        y: &mut [f32],
+        _row: usize,
+    ) -> Option<Prediction> {
+        let raw = embed.greedy_head(x, y)?;
+        #[cfg(feature = "qwen-penalty")]
+        return self.correct_full(embed, x, y, _row, raw);
+        #[cfg(not(feature = "qwen-penalty"))]
+        Some(raw)
+    }
     #[cfg(all(target_os = "none", feature = "qwen-join"))]
     pub(crate) fn joint(
         &mut self,
@@ -227,6 +262,18 @@ impl Index {
         y: &mut [f32],
     ) -> Option<[Prediction; 2]> {
         if self.used == 0 || self.seen[choice / 32] & (1 << (choice % 32)) == 0 {
+            #[cfg(feature = "qwen-penalty")]
+            {
+                let [a, b] = embed.double_head(x, y)?;
+                let a = self.correct_full(embed, &x[..D], y, 0, a)?;
+                let b = if a.best == choice {
+                    self.correct_full(embed, &x[D..], y, 1, b)?
+                } else {
+                    b
+                };
+                return Some([a, b]);
+            }
+            #[cfg(not(feature = "qwen-penalty"))]
             return embed.double_head(x, y);
         }
         self.tried += 2;
@@ -242,6 +289,10 @@ impl Index {
         if let Err(e) = m.gpu(x, 2, y, n, false, || {}) {
             super::fail(e);
             return None;
+        }
+        #[cfg(feature = "qwen-penalty")]
+        for (mask, scores) in self.penalty.iter().zip(y.chunks_exact_mut(n)) {
+            mask.indexed(&self.ids[..self.used], scores);
         }
         let a = self.best(&y[..n]);
         let b = self.best(&y[n..2 * n]);
@@ -259,16 +310,26 @@ impl Index {
         {
             let mut p = [a, b];
             let both = !fa && !fb && !all_a && !all_b && p[0].best == choice;
-            let expand =
-                |v: &mut super::rescue::Search, x: &[f32], y: &mut [f32], p: &mut [Prediction]| {
-                    if let Err(e) = v.expand(embed, x, y, p) {
-                        super::fail(e);
-                        return None;
-                    }
-                    Some(())
-                };
+            let expand = |v: &mut super::rescue::Search,
+                          x: &[f32],
+                          y: &mut [f32],
+                          p: &mut [Prediction],
+                          _row: usize| {
+                if let Err(e) = v.expand(
+                    embed,
+                    x,
+                    y,
+                    p,
+                    #[cfg(feature = "qwen-penalty")]
+                    &self.penalty[_row..],
+                ) {
+                    super::fail(e);
+                    return None;
+                }
+                Some(())
+            };
             if both {
-                expand(&mut self.search, x, y, &mut p)?;
+                expand(&mut self.search, x, y, &mut p, 0)?;
             } else {
                 if fa {
                     self.served += 1
@@ -277,9 +338,9 @@ impl Index {
                     {
                         self.rechecked += 1;
                     }
-                    p[0] = embed.greedy_head(&x[..D], y)?;
+                    p[0] = self.rescan(embed, &x[..D], y, 0)?;
                 } else {
-                    expand(&mut self.search, &x[..D], y, &mut p[..1])?
+                    expand(&mut self.search, &x[..D], y, &mut p[..1], 0)?
                 }
                 if p[0].best == choice {
                     if fb {
@@ -289,9 +350,9 @@ impl Index {
                         {
                             self.rechecked += 1;
                         }
-                        p[1] = embed.greedy_head(&x[D..], y)?;
+                        p[1] = self.rescan(embed, &x[D..], y, 1)?;
                     } else {
-                        expand(&mut self.search, &x[D..], y, &mut p[1..])?
+                        expand(&mut self.search, &x[D..], y, &mut p[1..], 1)?
                     }
                 }
             }
@@ -337,13 +398,15 @@ impl Index {
             super::fail(e);
             return None;
         }
+        #[cfg(feature = "qwen-penalty")]
+        self.penalty[0].indexed(&self.ids[..self.used], y);
         let p = self.best(y);
         #[cfg(feature = "qwen-recheck")]
         let confident = {
             let margin = self.margin(&p, y);
             if margin < -10. {
                 self.rechecked += 1;
-                return _embed.greedy_head(x, y);
+                return self.rescan(_embed, x, y, 0);
             }
             margin > 0.
         };
@@ -356,7 +419,14 @@ impl Index {
         #[cfg(feature = "qwen-rescue")]
         {
             let mut pair = [p];
-            if let Err(e) = self.search.expand(_embed, x, y, &mut pair) {
+            if let Err(e) = self.search.expand(
+                _embed,
+                x,
+                y,
+                &mut pair,
+                #[cfg(feature = "qwen-penalty")]
+                &self.penalty,
+            ) {
                 super::fail(e);
                 return None;
             }

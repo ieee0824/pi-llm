@@ -137,6 +137,7 @@ type saraResult struct {
 	flags                                 uint64
 	profiles                              []saraProfile
 	boostError                            uint64
+	repeatX100, repeatN                   uint64 // requested response settings, zero for legacy frames
 }
 
 func (r saraResult) rate() float64 {
@@ -183,6 +184,17 @@ func (r *saraResult) statsFor(line string, limit int, window saraWindow) error {
 			return fmt.Errorf("missing %s in timing report", key)
 		}
 	}
+	if window == qwen4096 {
+		factor, hasFactor := values["repeat_x100"]
+		order, hasOrder := values["repeat_n"]
+		if r.repeatX100 != 0 {
+			if factor != r.repeatX100 || order != r.repeatN {
+				return fmt.Errorf("Qwen repetition penalty mismatch (got %d/%d, expected %d/%d)", factor, order, r.repeatX100, r.repeatN)
+			}
+		} else if (hasFactor || hasOrder) && (factor != 100 || order != 1) {
+			return fmt.Errorf("unexpected Qwen repetition penalty in timing report")
+		}
+	}
 	n := len(r.ids)
 	if n == 0 || uint64(n) != values["tokens"] || n > limit || values["eos"] > 1 || (values["eos"] == 1) != window.eos(r.ids[n-1]) || (n != limit && values["eos"] == 0) {
 		return fmt.Errorf("token count or EOS mismatch")
@@ -225,7 +237,17 @@ func (d *device) saraGenerateWindow(frame string, w io.Writer, trace bool, windo
 	if len(length) >= 2 && strings.IndexByte(saraModes, length[0]) >= 0 {
 		mode, length = length[:1], length[1:]
 	}
-	if window == qwen4096 && strings.HasPrefix(length, "$") {
+	if window == qwen4096 && strings.HasPrefix(length, "%") {
+		if len(length) < 6 || length[1] != '1' && length[1] != '4' {
+			return r, fmt.Errorf("invalid Qwen penalty")
+		}
+		n, err := strconv.ParseUint(length[2:5], 10, 16)
+		if err != nil || n < 100 || n > 200 {
+			return r, fmt.Errorf("invalid Qwen penalty")
+		}
+		r.repeatX100, r.repeatN = n, uint64(length[1]-'0')
+		length = length[5:]
+	} else if window == qwen4096 && strings.HasPrefix(length, "$") {
 		if len(length) < 10 {
 			return r, fmt.Errorf("invalid Qwen seed")
 		}

@@ -83,7 +83,7 @@ func devAskOptions(args []string) (string, bool, error) {
 }
 
 func (s saraWindow) askOptions(args []string) (string, bool, error) {
-	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED]]] [--ram] [--length N] [--] PROMPT"
+	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--ram] [--length N] [--] PROMPT"
 	limit := 6
 	var ram, haveLength bool
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
@@ -158,6 +158,9 @@ func (d *device) devAskEngine(w io.Writer, frame, session string, window saraWin
 		return err
 	}
 	if window == qwen4096 {
+		if strings.HasPrefix(frame, ":%") && !v.penalty {
+			return fmt.Errorf("先読み付き反復ペナルティには make qwen-trio-penalty の後に --ram を付けてください")
+		}
 		if strings.HasPrefix(frame, ":$") && !v.sample {
 			return fmt.Errorf("サンプリング対応版が必要です。--qwen --ram で更新してください")
 		}

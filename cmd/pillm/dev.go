@@ -22,6 +22,7 @@ import (
 // binary data; a new connection first verifies the advertised protocol.
 const (
 	devQwenKernelPath      = "build/qwen/boot/kernel.img"
+	devQwenPenaltyPath     = "build/qwen-trio-penalty/boot/kernel.img"
 	devQwenModelPath       = "build/qwen/boot/model.sfm"
 	devKernelPath          = "build/sarashina/dev/boot/kernel.img"
 	devKVKernelPath        = "build/sarashina/dev-kv2048/boot/kernel.img"
@@ -33,8 +34,12 @@ const (
 	devChunk               = 32768
 )
 
+func qwenProtocol(id string) bool {
+	return id == "qwen-dev1" || id == "qwen-dev2" || id == "qwen-dev3"
+}
+
 func devProtocol(id string) bool {
-	if id == "qwen-dev1" || id == "qwen-dev2" {
+	if qwenProtocol(id) {
 		return true
 	}
 	version, ok := strings.CutPrefix(id, "sara-dev")
@@ -220,7 +225,7 @@ func (k devImage) openModel(path string) (*os.File, error) {
 }
 
 type devInfo struct {
-	sample                                                  bool
+	sample, penalty                                         bool
 	window                                                  saraWindow
 	source, phase                                           string
 	image                                                   uint32
@@ -274,6 +279,9 @@ func (v devInfo) print(w io.Writer) {
 	if v.window == qwen4096 {
 		if v.sample {
 			fmt.Fprintln(w, "sampling=true")
+		}
+		if v.penalty {
+			fmt.Fprintln(w, "greedy_penalty=true")
 		}
 		fmt.Fprintln(w, "model=Qwen2.5-Coder-0.5B-Instruct context=4096 kv=BF16 input_bytes=16384")
 	}
@@ -380,8 +388,9 @@ func (d *device) devWaitInterval(w io.Writer, interval time.Duration) (devInfo, 
 			if v.valid != (f[3] == "ready") || v.valid && v.model.crc != uint32(val) {
 				return v, fmt.Errorf("status and RAM model disagree")
 			}
-			if f[2] == "qwen-dev1" || f[2] == "qwen-dev2" {
-				v.sample = f[2] == "qwen-dev2"
+			if qwenProtocol(f[2]) {
+				v.sample = f[2] != "qwen-dev1"
+				v.penalty = f[2] == "qwen-dev3"
 				v.window = qwen4096
 				v.prefix, v.caps, v.quoted, v.stream, v.fast = true, true, true, true, true
 				return v, nil

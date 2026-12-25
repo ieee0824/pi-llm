@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED]]] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
+const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
 
 // The optimized image uses the same tokenizer and lengths as K8V7.
 // The flag identifies a local build, not a new device protocol.
@@ -53,6 +53,7 @@ type devChatOptions struct {
 	window                            saraWindow
 	limit                             int
 	ram, reuse, delta, keepOpen, fast bool
+	penalty                           bool
 }
 
 func chatOptions(args []string) (devChatOptions, error) {
@@ -105,6 +106,9 @@ func (o devChatOptions) updateArgs(action string) []string {
 	}
 	args := []string{action, "--if-changed"}
 	if o.window == qwen4096 {
+		if o.penalty {
+			return append(args, devQwenPenaltyPath, devQwenModelPath)
+		}
 		return append(args, "--qwen")
 	}
 	if o.window == saraKV2048 {
@@ -167,6 +171,7 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 		return fmt.Errorf("Piで高速化版を指定するには --kv-fast --ram を使用してください。起動済みのK8V7版には --kv2048 で接続できます")
 	}
 	opts.fast = fast
+	opts.penalty = sample.penalty != 0
 	var initial func(*device) error
 	if opts.ram {
 		initial, err = prepareDevUpdate(opts.updateArgs("run"), w)
