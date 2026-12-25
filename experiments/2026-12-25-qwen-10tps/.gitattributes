@@ -1,0 +1,3 @@
+assets/*.bin binary
+# Raw USB traces end with the interactive prompt and its space.
+*.log -text whitespace=-blank-at-eol linguist-generated=true

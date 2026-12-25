@@ -2,6 +2,38 @@
 //! the direct VC4 kernels. Only the QPU output scratch needs invalidation.
 #[cfg(target_os = "none")]
 use crate::usb;
+#[cfg(feature = "qwen-hot")]
+#[path = "hot.rs"]
+pub(crate) mod hot;
+#[cfg(feature = "qwen-rank")]
+#[path = "rank.rs"]
+mod rank;
+#[cfg(feature = "qwen-rescue")]
+#[path = "rescue.rs"]
+mod rescue;
+#[cfg(feature = "qwen-weave")]
+use crate::sfm::stripe::WOVEN;
+#[cfg(all(
+    feature = "qwen-weave",
+    any(
+        feature = "qwen-join",
+        feature = "qwen-scan",
+        feature = "qwen-half",
+        feature = "qwen-center"
+    )
+))]
+compile_error!("mixed Qwen embedding layouts are not supported");
+#[cfg(all(
+    feature = "qwen-plane",
+    any(
+        feature = "qwen-half",
+        feature = "qwen-center",
+        feature = "qwen-scan",
+        feature = "qwen-weave",
+        feature = "qwen-two"
+    )
+))]
+compile_error!("plane is a standalone QW41 layout");
 use crate::{
     net::{D, F, KV, VOCAB},
     BATCH,
@@ -21,7 +53,21 @@ struct Jobs {
     count: u32,
     bundles: [u32; 12],
     reuse_input: u32,
+    #[cfg(feature = "qwen-plane")]
+    panel: u32,
+    #[cfg(feature = "qwen-ping")]
+    bank: u32,
 }
+
+#[cfg(any(
+    feature = "qwen-center",
+    feature = "qwen-two",
+    feature = "qwen-bank",
+    feature = "qwen-plane",
+    test
+))]
+#[path = "center.rs"]
+mod center;
 
 #[cfg(target_os = "none")]
 extern "C" {
@@ -41,6 +87,8 @@ extern "C" {
         stride: u32,
         jobs: *const Jobs,
     ) -> u32;
+    #[cfg(feature = "qwen-weave")]
+    fn hal_q_scan(width: u32);
     fn hal_q_wait() -> u32;
     #[cfg(feature = "qwen-counters")]
     fn hal_q_count_start();
@@ -48,6 +96,8 @@ extern "C" {
     fn hal_q_count_stop(v: *mut u32) -> u32;
     #[cfg(feature = "qwen-counters")]
     fn hal_q_max_us() -> u32;
+    #[cfg(feature = "qwen-shapes")]
+    fn hal_q_min_us() -> u32;
     fn hal_q_output(count: u32) -> *const f32;
 }
 
@@ -55,6 +105,12 @@ extern "C" {
 pub struct Matrix<'a> {
     codes: &'a [u8],
     scales: &'a [f32],
+    #[cfg(feature = "qwen-weave")]
+    woven: bool,
+    #[cfg(feature = "qwen-plane")]
+    panel: usize,
+    #[cfg(feature = "qwen-plane")]
+    pitch: usize,
     pub rows: usize,
     cols: usize,
 }
@@ -174,6 +230,12 @@ impl<'a> Matrix<'a> {
         Self {
             codes,
             scales: floats(scales),
+            #[cfg(feature = "qwen-weave")]
+            woven: rows == VOCAB,
+            #[cfg(feature = "qwen-plane")]
+            panel: crate::sfm::stripe::panel_rows(rows, cols),
+            #[cfg(feature = "qwen-plane")]
+            pitch: crate::sfm::stripe::panel_width(rows, cols),
             rows,
             cols,
         }
@@ -193,11 +255,41 @@ impl<'a> Matrix<'a> {
         Self {
             codes,
             scales,
+            #[cfg(feature = "qwen-weave")]
+            woven: self.woven && start < WOVEN,
+            #[cfg(feature = "qwen-plane")]
+            pitch: self.pitch,
+            #[cfg(feature = "qwen-plane")]
+            panel: if start < self.panel {
+                assert!(start % self.pitch == 0 && n % self.pitch == 0 && start + n <= self.panel);
+                n
+            } else {
+                0
+            },
             rows: n,
             cols: self.cols,
         }
     }
+    #[cfg(target_os = "none")]
+    fn span(self, start: usize, max: usize) -> usize {
+        #[cfg(feature = "qwen-plane")]
+        if start < self.panel {
+            assert!(max >= self.pitch);
+            return (max / self.pitch * self.pitch).min(self.panel - start);
+        }
+        max.min(self.rows - start)
+    }
     fn word(&self, r: usize, c: usize) -> usize {
+        #[cfg(feature = "qwen-plane")]
+        if r < self.panel {
+            return (((r / self.pitch * (self.cols / 32) + c / 32) * 5 + c % 32 / 8) * self.pitch
+                + r % self.pitch)
+                * 4;
+        }
+        #[cfg(feature = "qwen-weave")]
+        if self.woven && r < WOVEN {
+            return (r / 192 * (self.cols / 32) + c / 32) * 3840 + (c % 32 / 8) * 768 + r % 192 * 4;
+        }
         if cfg!(feature = "qwen-fast") {
             (r / 64 * (self.cols / 32) + c / 32) * 1280 + (c % 32 / 8) * 256 + r % 64 * 4
         } else {
@@ -205,6 +297,22 @@ impl<'a> Matrix<'a> {
         }
     }
     fn scale(self, r: usize, g: usize) -> f32 {
+        #[cfg(feature = "qwen-plane")]
+        if r < self.panel {
+            return self.scales
+                [((r / self.pitch * (self.cols / 32) + g) * 5 + 4) * self.pitch + r % self.pitch];
+        }
+        #[cfg(feature = "qwen-weave")]
+        if self.woven && r < WOVEN {
+            return self.scales[(r / 192 * (self.cols / 32) + g) * 960 + 768 + r % 192];
+        }
+        #[cfg(feature = "qwen-half")]
+        {
+            let off =
+                (r / 64 * (self.cols / 32) + (g & !1)) * 1280 + 1024 + (r % 64) * 4 + 2 * (g % 2);
+            crate::sfm::stripe::expand(u16::from_le_bytes([self.codes[off], self.codes[off + 1]]))
+        }
+        #[cfg(not(feature = "qwen-half"))]
         if cfg!(feature = "qwen-fast") {
             self.scales[(r / 64 * (self.cols / 32) + g) * 320 + 256 + r % 64]
         } else {
@@ -298,9 +406,9 @@ impl<'a> Matrix<'a> {
                     #[repr(align(4))]
                     struct Strip([u8; 256]);
                     let mut data = Strip([0; 256]);
-                    let base = self.word(row, g * 32);
                     for (w, d) in data.0.chunks_exact_mut(64).enumerate() {
-                        d.copy_from_slice(&self.codes[base + w * 256..][..64]);
+                        let offset = self.word(row, g * 32 + w * 8);
+                        d.copy_from_slice(&self.codes[offset..][..64]);
                     }
                     data
                 };
@@ -355,7 +463,16 @@ impl<'a> Matrix<'a> {
         reuse: bool,
         during: impl FnOnce(),
     ) -> Result<(), u32> {
-        self.gpu_op::<false>(x, n, y, stride, reuse, during)
+        self.gpu_op::<false>(
+            x,
+            n,
+            y,
+            stride,
+            reuse,
+            #[cfg(feature = "qwen-ping")]
+            None,
+            during,
+        )
     }
 
     #[cfg(target_os = "none")]
@@ -366,6 +483,7 @@ impl<'a> Matrix<'a> {
         y: &mut [f32],
         stride: usize,
         reuse: bool,
+        #[cfg(feature = "qwen-ping")] bank: Option<(u32, &mut *const f32)>,
         during: impl FnOnce(),
     ) -> Result<(), u32> {
         assert!(
@@ -379,6 +497,20 @@ impl<'a> Matrix<'a> {
         let mut last = stamp();
         let mut jobs = jobs(self.rows);
         jobs.reuse_input = reuse as u32;
+        #[cfg(feature = "qwen-ping")]
+        if let Some((no, _)) = bank.as_ref() {
+            assert!(!GATE && n == 2 && (1..=2).contains(no));
+            jobs.bank = *no;
+        }
+        #[cfg(feature = "qwen-plane")]
+        {
+            assert!(self.panel == 0 || self.panel == self.rows);
+            jobs.panel = if self.panel == 0 {
+                0
+            } else {
+                (self.pitch / 192) as u32
+            };
+        }
         let p = self.codes.as_ptr();
         let scales = self.scales.as_ptr();
         // The job never crosses a bank. The HAL borrows p and the scale
@@ -387,6 +519,11 @@ impl<'a> Matrix<'a> {
         #[cfg(feature = "qwen-counters")]
         unsafe {
             hal_q_count_start()
+        }
+        #[cfg(feature = "qwen-weave")]
+        if self.woven {
+            assert!(n == 1 && self.rows % 192 == 0);
+            unsafe { hal_q_scan(12) };
         }
         let err = unsafe {
             hal_q_submit_direct(
@@ -403,10 +540,15 @@ impl<'a> Matrix<'a> {
                 &jobs,
             )
         };
+        #[cfg(feature = "qwen-weave")]
+        if self.woven {
+            unsafe { hal_q_scan(0) };
+        }
         if err != 0 {
             return Err(err);
         }
-        // This callback can only touch a disjoint, completed gate.
+        // Use only disjoint, completed data in the callback (the gate,
+        // a previous output tile, or the other DMA bank).
         // Wait even if service() observed a USB cancellation.
         #[cfg(feature = "qwen-counters")]
         record(8, &mut last);
@@ -424,12 +566,42 @@ impl<'a> Matrix<'a> {
         let err = unsafe { hal_q_wait() };
         #[cfg(feature = "qwen-counters")]
         unsafe {
-            let mut c = [0u32; 6];
+            let mut c = [0u32; 15];
             if hal_q_count_stop(c.as_mut_ptr()) != 0 {
+                #[cfg(feature = "qwen-shapes")]
+                {
+                    let slot = match (self.cols, self.rows, GATE) {
+                        (F, 128, _) => 7,
+                        (D, 256, false) => 8,
+                        (D, 256, true) => 9,
+                        (F, _, _) => 5,
+                        (D, 384, _) => 0,
+                        (D, 768 | 1152, _) => 1,
+                        (D, D, _) => 2,
+                        (D, F | 2432 | 4608 | 2304, false) => 3,
+                        (D, F | 2432 | 4608 | 2304, true) => 4,
+                        _ => 6,
+                    };
+                    for (idx, n) in [
+                        1,
+                        hal_q_min_us(),
+                        hal_q_max_us(),
+                        c[0],
+                        c[1],
+                        c[6],
+                        c[11],
+                        c[5],
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        SHAPES[slot][idx] += u64::from(n);
+                    }
+                }
                 COUNTS[0] += 1;
                 COUNTS[1] += hal_q_max_us() as u64;
                 for (i, v) in c.into_iter().enumerate() {
-                    COUNTS[i + 2] += u64::from(v);
+                    COUNTS[if i < 6 { i + 2 } else { i + 11 }] += u64::from(v);
                 }
             }
         }
@@ -445,6 +617,11 @@ impl<'a> Matrix<'a> {
         }
         #[cfg(feature = "qwen-counters")]
         record(11, &mut last);
+        #[cfg(feature = "qwen-ping")]
+        if let Some((_, dst)) = bank {
+            *dst = out;
+            return Ok(());
+        }
         // Do not retain this slice past the next synchronous submission.
         let values = unsafe { core::slice::from_raw_parts(out, len) };
         for (a, src) in values.chunks_exact(self.rows).enumerate() {
@@ -477,20 +654,33 @@ impl<'a> Matrix<'a> {
     #[cfg(target_os = "none")]
     fn tiles(self, x: &[f32], y: &mut [f32], same: bool, mut during: impl FnMut(usize, usize)) {
         let n = x.len() / self.cols;
-        // 3840 = 12 workers × 20 bundles × 16 lanes. FFN has two
-        // equally sized tiles, down has one uninterrupted 4864-wide row.
-        let tile = if self.rows == F { F / 2 } else { 3840 };
-        for r in (0..self.rows).step_by(tile) {
+        // The 16-input batches still use two equal FFN tiles. An
+        // optional single-input job can hold the full 4864-row vector.
+        let tile = if self.rows == F {
+            if cfg!(feature = "qwen-wide")
+                && (n == 1
+                    || ((cfg!(feature = "qwen-two") || cfg!(feature = "qwen-guide")) && n == 2))
+            {
+                F
+            } else {
+                F / 2
+            }
+        } else {
+            3840
+        };
+        let mut r = 0;
+        while r < self.rows {
             crate::service();
             if usb::cancelled() || failed() {
                 return;
             }
-            let part = self.rows(r, tile.min(self.rows - r));
+            let part = self.rows(r, self.span(r, tile));
             let reuse = cfg!(feature = "qwen-shared") && (r != 0 || same);
             if let Err(e) = part.gpu(x, n, &mut y[r..], self.rows, reuse, || during(r, part.rows)) {
                 fail(e);
                 return;
             }
+            r += part.rows;
         }
     }
 
@@ -500,7 +690,11 @@ impl<'a> Matrix<'a> {
         if !active() {
             return None;
         }
-        const TILE: usize = 3840;
+        const TILE: usize = if cfg!(feature = "qwen-wide-head") {
+            15360
+        } else {
+            3840
+        };
         // Only the last tile contains padding. It needs two valid
         // candidates to merge its local top two into the global list.
         const _: () =
@@ -518,12 +712,16 @@ impl<'a> Matrix<'a> {
             best.insert(start + part.second, part.runner);
         };
         let mut prev = 0;
-        for r in (0..self.rows).step_by(TILE) {
+        let mut r = 0;
+        while r < self.rows {
             crate::service();
             if usb::cancelled() || failed() {
                 return None;
             }
-            let m = self.rows(r, TILE.min(self.rows - r));
+            let len = self.span(r, TILE);
+            #[cfg(feature = "qwen-weave")]
+            let len = if r < WOVEN { len.min(WOVEN - r) } else { len };
+            let m = self.rows(r, len);
             let (done, next) = y.split_at_mut(r);
             if let Err(e) = m.gpu(x, 1, next, self.rows, r != 0, || {
                 if r != 0 {
@@ -534,9 +732,133 @@ impl<'a> Matrix<'a> {
                 return None;
             }
             prev = r;
+            r += len;
         }
         rank(prev, &y[prev..crate::text::PIECES]);
         Some(best)
+    }
+
+    #[cfg(all(target_os = "none", feature = "qwen-ping", not(feature = "qwen-rank")))]
+    pub(crate) fn double_head(
+        self,
+        x: &[f32],
+        scratch: &mut [f32],
+    ) -> Option<[crate::net::Prediction; 2]> {
+        use crate::net::Prediction;
+        const S: usize = 15360;
+        if !active() {
+            return None;
+        }
+        assert!(self.rows == VOCAB && self.cols == D && x.len() == 2 * D && scratch.len() >= 2 * S);
+        let mut pair = core::array::from_fn(|_| Prediction {
+            best: 0,
+            score: f32::NEG_INFINITY,
+            second: 0,
+            runner: f32::NEG_INFINITY,
+        });
+        let mut consume = |ptr: *const f32, start: usize, rows: usize| {
+            // SAFETY: a successful wait and cache invalidation precede
+            // every read. Only the other bank can have an active DMA, and
+            // this slice never escapes into a later reuse of the bank.
+            let values = unsafe { core::slice::from_raw_parts(ptr, rows * 2) };
+            let live = rows.min(crate::text::PIECES - start);
+            for (a, p) in pair.iter_mut().enumerate() {
+                let row = &values[a * rows..][..rows];
+                if row.iter().any(|v| !v.is_finite()) {
+                    return false;
+                }
+                let r = Prediction::ranked(&row[..live]);
+                p.insert(start + r.best, r.score);
+                p.insert(start + r.second, r.runner);
+            }
+            true
+        };
+        let mut prev = None;
+        let mut bank = 1;
+        let mut r = 0;
+        while r < self.rows {
+            crate::service();
+            if failed() || usb::cancelled() {
+                return None;
+            }
+            let m = self.rows(r, self.span(r, S));
+            let mut raw = core::ptr::null();
+            let mut finite = true;
+            let status =
+                m.gpu_op::<false>(x, 2, scratch, S, r != 0, Some((bank, &mut raw)), || {
+                    if let Some((p, start, count)) = prev {
+                        finite = consume(p, start, count);
+                    }
+                });
+            if let Err(e) = status {
+                fail(e);
+                return None;
+            }
+            if !finite {
+                fail(14);
+                return None;
+            }
+            prev = Some((raw, r, m.rows));
+            bank = 3 - bank;
+            r += m.rows;
+        }
+        let (p, start, count) = prev?;
+        if !consume(p, start, count) {
+            fail(14);
+            return None;
+        }
+        Some(pair)
+    }
+    #[cfg(all(
+        target_os = "none",
+        feature = "qwen-join",
+        not(any(feature = "qwen-ping", feature = "qwen-rank"))
+    ))]
+    pub(crate) fn double_head(
+        self,
+        x: &[f32],
+        scratch: &mut [f32],
+    ) -> Option<[crate::net::Prediction; 2]> {
+        use crate::net::Prediction;
+        const S: usize = 15360;
+        assert!(self.rows == VOCAB && self.cols == D && x.len() == 2 * D && scratch.len() >= 4 * S);
+        let mut pair = [0, 1].map(|_| Prediction {
+            best: 0,
+            score: f32::NEG_INFINITY,
+            second: 0,
+            runner: f32::NEG_INFINITY,
+        });
+        let mut consume = |pos: usize, tile: &[f32]| {
+            let live = self.span(pos, S).min(crate::text::PIECES - pos);
+            for (a, p) in pair.iter_mut().enumerate() {
+                let r = Prediction::ranked(&tile[a * S..][..live]);
+                p.insert(pos + r.best, r.score);
+                p.insert(pos + r.second, r.runner);
+            }
+        };
+        let (mut prev, mut next) = scratch[..4 * S].split_at_mut(2 * S);
+        let mut start = 0;
+        let mut r = 0;
+        while r < self.rows {
+            crate::service();
+            if failed() || usb::cancelled() {
+                return None;
+            }
+            let m = self.rows(r, self.span(r, S));
+            if let Err(e) = m.gpu(x, 2, next, S, r != 0, || {
+                if r != 0 {
+                    consume(start, prev)
+                }
+            }) {
+                fail(e);
+                return None;
+            }
+            core::mem::swap(&mut prev, &mut next);
+            start = r;
+            r += m.rows;
+        }
+        consume(start, prev);
+        Some(pair)
     }
 
     // Submit the first rows last. Their input is already in q_input,
@@ -566,11 +888,53 @@ impl<'a> Matrix<'a> {
         true
     }
 
+    #[cfg(all(target_os = "none", feature = "qwen-five"))]
+    fn joined_down(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        const _: () = assert!(D == 896 && F == 4864);
+        extern "C" {
+            fn hal_q_five(codes: *const u8, x: *const f32, n: u32) -> u32;
+        }
+        let n = x.len() / F;
+        assert!(
+            self.panel == 768
+                && self.pitch == 768
+                && self.rows == D
+                && self.cols == F
+                && (1..=2).contains(&n)
+                && x.len() == n * F
+                && y.len() == n * D
+        );
+        let e = unsafe { hal_q_five(self.codes.as_ptr(), x.as_ptr(), n as u32) };
+        if e != 0 {
+            return Err(e);
+        }
+        let p = unsafe { hal_q_output((960 * n) as u32) };
+        if p.is_null() {
+            return Err(13);
+        }
+        let data = unsafe { core::slice::from_raw_parts(p, n * 960) };
+        for (got, dst) in data.chunks_exact(960).zip(y.chunks_exact_mut(D)) {
+            if !copy_checked(&got[..D], dst) || got[D..].iter().any(|v| !v.is_finite()) {
+                return Err(14);
+            }
+        }
+        Ok(())
+    }
     pub fn apply(self, x: &[f32], y: &mut [f32]) {
         let n = x.len() / self.cols;
         assert!(n > 0 && n <= BATCH && x.len() == n * self.cols && y.len() == self.rows * n);
         #[cfg(target_os = "none")]
         if active() {
+            #[cfg(feature = "qwen-five")]
+            if self.rows == D && self.cols == F && n <= 2 {
+                crate::service();
+                if !usb::cancelled() {
+                    if let Err(e) = self.joined_down(x, y) {
+                        fail(e)
+                    }
+                }
+                return;
+            }
             return self.tiles(x, y, false, |_, _| {});
         }
         self.arm(x, y)
@@ -593,22 +957,36 @@ impl<'a> Matrix<'a> {
         }
         #[cfg(all(target_os = "none", feature = "qwen-fast"))]
         if active() {
-            for start in [0, F / 2] {
+            let len = if cfg!(feature = "qwen-wide")
+                && (x.len() == D
+                    || ((cfg!(feature = "qwen-two") || cfg!(feature = "qwen-guide"))
+                        && x.len() == 2 * D))
+            {
+                F
+            } else {
+                F / 2
+            };
+            let mut start = 0;
+            while start < F {
+                let len = up.span(start, len);
                 crate::service();
                 if usb::cancelled() {
                     break;
                 }
-                if let Err(e) = up.rows(start, F / 2).gpu_op::<true>(
+                if let Err(e) = up.rows(start, len).gpu_op::<true>(
                     x,
                     x.len() / D,
                     &mut gate[start..],
                     F,
                     true,
+                    #[cfg(feature = "qwen-ping")]
+                    None,
                     || {},
                 ) {
                     fail(e);
                     break;
                 }
+                start += len;
             }
             return true;
         }
@@ -630,13 +1008,22 @@ impl<'a> Matrix<'a> {
 }
 
 fn jobs(rows: usize) -> Jobs {
-    assert!(rows.is_multiple_of(128) && rows > 0 && rows <= 4096);
+    let max_rows = if cfg!(feature = "qwen-wide") {
+        15360
+    } else {
+        4096
+    };
+    assert!(rows.is_multiple_of(128) && rows > 0 && rows <= max_rows);
     let n = rows / 16;
     let k = n.min(12);
     let mut j = Jobs {
         count: k as u32,
         bundles: [0; 12],
         reuse_input: 0,
+        #[cfg(feature = "qwen-plane")]
+        panel: 0,
+        #[cfg(feature = "qwen-ping")]
+        bank: 0,
     };
     for i in 0..k {
         j.bundles[i] = (n / k + usize::from(i < n % k)) as u32
@@ -645,7 +1032,17 @@ fn jobs(rows: usize) -> Jobs {
 }
 
 #[cfg(all(feature = "qwen-counters", target_os = "none"))]
-pub(crate) static mut COUNTS: [u64; 17] = [0; 17];
+pub(crate) static mut COUNTS: [u64; 26] = [0; 26];
+
+#[cfg(all(feature = "qwen-scan", target_os = "none"))]
+#[path = "scan.rs"]
+pub(crate) mod scan;
+#[cfg(all(feature = "qwen-shapes", target_os = "none"))]
+pub(crate) static mut SHAPES: [[u64; 8]; 10] = [[0; 8]; 10];
+
+#[cfg(all(feature = "qwen-counters", target_os = "none"))]
+#[path = "pmu.rs"]
+pub(crate) mod pmu;
 
 #[cfg(all(feature = "qwen-counters", target_os = "none"))]
 pub(crate) fn stamp() -> u32 {
@@ -673,11 +1070,11 @@ pub fn verified() -> bool {
     unsafe { VERIFIED }
 }
 #[cfg(target_os = "none")]
-fn active() -> bool {
+pub(crate) fn active() -> bool {
     unsafe { RUN_GPU }
 }
 #[cfg(target_os = "none")]
-fn fail(code: u32) {
+pub(crate) fn fail(code: u32) {
     unsafe {
         FAULT = code;
         VERIFIED = false;
@@ -727,7 +1124,12 @@ fn check_codes(out: &mut impl Write) -> Result<usize, &'static str> {
                 let b = base + (j % 32 / 8) * 256 + j % 4;
                 p.0[b] |= nibble(r, j) << ((j / 4 % 2) * 4);
                 let scale = if j < 32 { 1f32 } else { -1f32 };
-                p.0[base + 1024 + j % 4] = scale.to_le_bytes()[j % 4];
+                p.0[base + 1024 + j % 4] = if cfg!(feature = "qwen-half") {
+                    // Packed +1, -1. Both residual words equal 0x7000.
+                    (if j < 32 { 0xbc00_3c00u32 } else { 0x7000_7000 }).to_le_bytes()[j % 4]
+                } else {
+                    scale.to_le_bytes()[j % 4]
+                };
                 j += 1;
             }
             r += 1;
@@ -767,7 +1169,11 @@ fn check_codes(out: &mut impl Write) -> Result<usize, &'static str> {
 }
 
 #[cfg(target_os = "none")]
-pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
+pub fn check(
+    file: &[u8],
+    out: &mut impl Write,
+    #[cfg(feature = "qwen-rescue")] index: &mut hot::Index,
+) -> Result<(), &'static str> {
     unsafe {
         VERIFIED = false;
         RUN_GPU = false;
@@ -800,14 +1206,29 @@ pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
     for (m, n) in [
         (qkv, 1),
         (o, 2),
-        (gate.rows(0, F / 2), 3),
-        (up.rows(F / 2, F / 2), 4),
-        (down, 1),
-        (down, 2),
-        (down, 16),
+        (gate.rows(0, gate.span(0, F / 2)), 3),
+        (
+            up.rows(up.span(0, F / 2), up.span(up.span(0, F / 2), F / 2)),
+            4,
+        ),
+        (down.rows(0, down.span(0, D)), 1),
+        (down.rows(0, down.span(0, D)), 2),
+        (down.rows(0, down.span(0, D)), 16),
+        #[cfg(feature = "qwen-plane")]
+        (down.rows(768, 128), 2),
+        #[cfg(feature = "qwen-plane")]
+        (up.rows(4608, 256), 1),
+        #[cfg(feature = "qwen-plane")]
+        (embed.rows(0, 3840), 2),
         (qkv, 15),
         (embed.rows(0, 3840), 1),
         (embed.rows(VOCAB - 2176, 2176), 1),
+        #[cfg(feature = "qwen-six")]
+        (gate.rows(0, 1152), 1),
+        #[cfg(feature = "qwen-six")]
+        (gate.rows(2304, 1152), 2),
+        #[cfg(feature = "qwen-six")]
+        (up.rows(1152, 1152), 16),
     ] {
         crate::service();
         if usb::cancelled() {
@@ -854,7 +1275,53 @@ pub fn check(file: &[u8], out: &mut impl Write) -> Result<(), &'static str> {
         }
         let _ = write!(out, "QCHECK {} {} {n} {count}\r\n", m.rows, m.cols);
     }
+    #[cfg(feature = "qwen-five")]
+    for n in [1, 2] {
+        if let Err(e) = down.joined_down(&x[..F * n], &mut y[..D * n]) {
+            fail(e);
+            return Err("gpu-down");
+        }
+        for col in 0..n {
+            for row in (0..D).step_by(16).chain([767, 831, 895]) {
+                let want = down.dot(row, &x[col * F..][..F]);
+                let got = y[col * D + row];
+                let diff = (want - got).abs() / (1. + want.abs());
+                if !diff.is_finite() || diff > 0.0002 {
+                    let _ = write!(
+                        out,
+                        "FAULT joined-down n={n} col={col} row={row} want={:08x} got={:08x}\r\n",
+                        want.to_bits(),
+                        got.to_bits()
+                    );
+                    fail(15);
+                    return Err("gpu-down-mismatch");
+                }
+            }
+        }
+    }
+    #[cfg(feature = "qwen-rank")]
+    if let Err(e) = embed
+        .check_rank::<1>(&x, &mut y)
+        .and_then(|_| embed.check_rank::<2>(&x, &mut y))
+    {
+        fail(e);
+        return Err("gpu-rank");
+    }
+    #[cfg(feature = "qwen-rescue")]
+    if let Err(e) = index.search.init(embed, &index.fixed, &mut y) {
+        fail(e);
+        let _ = write!(
+            out,
+            "FAULT search qpu={e} mismatches={} err={:08x}\r\n",
+            index.search.test[0], index.search.test[1]
+        );
+        return Err("gpu-search");
+    }
     unsafe { VERIFIED = true }
+    #[cfg(feature = "qwen-scan")]
+    scan::measure(embed.rows(0, 3840), down.rows(0, 768), &x, &mut y)?;
+    #[cfg(feature = "qwen-online")]
+    crate::net::online::check(out)?;
     let _ = write!(out, "QPASS {count} {:08x}\r\n", worst.to_bits());
     Ok(())
 }

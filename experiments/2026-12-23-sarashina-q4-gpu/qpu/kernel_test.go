@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"fmt"
 	"math"
+	"math/bits"
 	"os"
 	"testing"
 )
@@ -39,11 +40,14 @@ func program(t *testing.T, name string) []instruction {
 type lane struct {
 	r                                      [6]uint32
 	a, b                                   [32]uint32
-	fifo                                   [3]uint32
+	fifo                                   [4]uint32
+	deep                                   bool
+	second                                 [4]uint32
+	pending, limit                         int
 	requests                               []uint32
 	queued                                 int
-	locked, zero                           bool
-	vpm                                    [4]uint32
+	locked, zero, negative                 bool
+	vpm                                    [12]uint32 // 3 query heads x 4 horizontal vectors, one mutex owner
 	written, rows, start, gap, id, uniform uint32
 	memory, output                         map[uint32]uint32
 }
@@ -94,11 +98,16 @@ func (s *lane) store(n, v uint32, b bool) {
 	switch n {
 	case 32, 33, 34, 35:
 		s.r[n-32] = v
+	case 37: // r5rep receives a constant literal or a uniform stride
+		if !b || (v != 0x417f0001 && v != 0xf0f0f0f0 && (v == 0 || v%64 != 0 || v > 768)) {
+			panic("unsupported r5 broadcast")
+		}
+		s.r[5] = v
 	case 39:
 	case 40:
 		s.uniform = v
 	case 48:
-		if !s.locked || s.written >= 4 {
+		if !s.locked || s.written >= uint32(len(s.vpm)) {
 			panic("unlocked or overflowing VPM")
 		}
 		s.vpm[s.written] = v
@@ -115,11 +124,13 @@ func (s *lane) store(n, v uint32, b bool) {
 		case 2:
 			s.rows = v >> 23 & 127
 			s.start = v >> 7 & 127
-			if v&0x007fc07f != 0x104000 || s.rows < 1 || s.rows > 4 {
+			if v&0x007fc07f != 0x104000 || s.rows < 1 || s.start+s.rows > uint32(len(s.vpm)) {
 				panic("unexpected DMA store")
 			}
 		case 3:
-			if v != 0xc0000000 && v != 0xc00000c0 {
+			// Aligned 16-row strips, or the gap from one row of a
+			// two-position output to the next. No horizontal pitch flag.
+			if v&0xffff003f != 0xc0000000 || v&0xffff > 15360*4-64 {
 				panic("unexpected DMA stride")
 			}
 			s.gap = v & 0xffff
@@ -144,8 +155,22 @@ func (s *lane) store(n, v uint32, b bool) {
 			panic("mutex not held")
 		}
 		s.locked = false
+	case 52: // Reciprocal and base-2 exponential, checked for delay by vc4asm.
+		s.r[4] = math.Float32bits(1 / math.Float32frombits(v))
+	case 54:
+		s.r[4] = math.Float32bits(float32(math.Exp2(float64(math.Float32frombits(v)))))
+	case 60:
+		if s.pending >= s.limit {
+			panic("too many TMU1 requests")
+		}
+		s.requests = append(s.requests, v)
+		s.second[s.pending] = s.load(v)
+		s.pending++
 	case 56:
-		if s.queued >= len(s.fifo) {
+		if s.limit > 0 && s.queued >= s.limit {
+			panic("too many TMU0 requests")
+		}
+		if s.queued >= len(s.fifo) || !s.deep && s.queued >= 3 {
 			panic("too many TMU requests")
 		}
 		s.requests = append(s.requests, v)
@@ -165,6 +190,10 @@ func (s *lane) cond(c uint32) bool {
 		return s.zero
 	case 3:
 		return !s.zero
+	case 4:
+		return s.negative
+	case 5:
+		return !s.negative
 	}
 	panic("unsupported write condition")
 }
@@ -176,6 +205,12 @@ func aluAdd(op, x, y uint32) uint32 {
 		return math.Float32bits(math.Float32frombits(x) + math.Float32frombits(y))
 	case 2:
 		return math.Float32bits(math.Float32frombits(x) - math.Float32frombits(y))
+	case 3:
+		return math.Float32bits(min(math.Float32frombits(x), math.Float32frombits(y)))
+	case 4:
+		return math.Float32bits(max(math.Float32frombits(x), math.Float32frombits(y)))
+	case 17:
+		return x << (y & 31)
 	case 8:
 		return math.Float32bits(float32(int32(y)))
 	case 12:
@@ -184,10 +219,14 @@ func aluAdd(op, x, y uint32) uint32 {
 		return x - y
 	case 14:
 		return x >> (y & 31)
+	case 16:
+		return bits.RotateLeft32(x, -int(y&31))
 	case 20:
 		return x & y
 	case 21:
 		return x | y
+	case 22:
+		return x ^ y
 	}
 	panic(fmt.Sprintf("unsupported add ALU op %d", op))
 }
@@ -203,6 +242,15 @@ func aluMul(op, x, y uint32) uint32 {
 		if x == y {
 			return x
 		} // v8min x,x encodes a move
+	case 7: // v8subs, saturated subtraction on four unsigned bytes
+		var out uint32
+		for shift := 0; shift < 32; shift += 8 {
+			a, b := (x>>shift)&255, (y>>shift)&255
+			if a > b {
+				out |= (a - b) << shift
+			}
+		}
+		return out
 	}
 	panic(fmt.Sprintf("unsupported mul ALU op %d", op))
 }
@@ -214,7 +262,7 @@ func (s *lane) execute(code []instruction) (int, int) {
 	conversions := 0
 	for step := 0; step < 8000000; step++ {
 		if pc == stop {
-			if s.locked || s.queued != 0 || s.written != 0 {
+			if s.locked || s.queued != 0 || s.pending != 0 || s.written != 0 {
 				panic("unfinished transaction")
 			}
 			return step, conversions
@@ -229,33 +277,74 @@ func (s *lane) execute(code []instruction) (int, int) {
 		pc++
 		sig := h >> 28
 		if sig == 15 {
-			if (h>>20)&15 != 3 || h&(3<<18) != 2<<18 || l%8 != 0 || branch != -1 {
-				panic("expected relative anynz branch")
+			cond := (h >> 20) & 15
+			if (cond != 3 && cond != 2 && cond != 15) || h&(3<<18) != 2<<18 || l%8 != 0 || branch != -1 {
+				panic("expected relative branch")
 			}
-			if !s.zero {
+			if cond == 15 || s.cond(cond) {
 				branch = pc + 3
 				destination = branch + int(int32(l))/8
 			}
 			continue
 		}
-		swap := h&(1<<12) != 0
-		var sum, product uint32
-		if sig == 14 {
-			if h>>25&7 != 0 {
-				panic("expected simple load")
+		s.issue(l, h, nil)
+		switch sig {
+		case 1, 13, 14:
+		case 10:
+			if s.queued == 0 {
+				panic("empty TMU")
 			}
-			sum, product = l, l
+			s.r[4] = s.fifo[0]
+			copy(s.fifo[:], s.fifo[1:])
+			s.queued--
+		case 11:
+			if s.pending == 0 {
+				panic("empty TMU1")
+			}
+			s.r[4] = s.second[0]
+			copy(s.second[:], s.second[1:])
+			s.pending--
+		case 3:
+			stop = pc + 2
+		default:
+			panic(fmt.Sprintf("unexpected signal %d", sig))
+		}
+	}
+	panic("kernel did not end")
+}
+
+func (s *lane) issue(l, h uint32, rot *[6]uint32) {
+	sig := h >> 28
+	swap := h&(1<<12) != 0
+	var sum, product uint32
+	if sig == 14 {
+		if h>>25&7 != 0 {
+			panic("expected simple load")
+		}
+		sum, product = l, l
+	} else {
+		a := s.read((l>>18)&63, false)
+		b := (l >> 12) & 63
+		if sig == 13 {
+			if b == 32 {
+				b = math.Float32bits(1)
+			} else if b == 33 {
+				b = math.Float32bits(2.0)
+			} else if b >= 48 && rot != nil {
+				b = 0
+			} else if b >= 16 {
+				panic("unexpected immediate")
+			}
 		} else {
-			a := s.read((l>>18)&63, false)
-			b := (l >> 12) & 63
-			if sig == 13 {
-				if b >= 16 {
-					panic("unexpected immediate")
+			b = s.read(b, true)
+		}
+		if unpack := h >> 25 & 7; unpack != 0 {
+			if unpack == 1 || unpack == 2 {
+				if l>>29 != 1 || h&(1<<24) != 0 || l&7 != 6 {
+					panic("expected A half scale in fmul")
 				}
+				a = halfAsFloat(a >> (16 * (unpack - 1)) & 65535)
 			} else {
-				b = s.read(b, true)
-			}
-			if unpack := h >> 25 & 7; unpack != 0 {
 				if unpack < 4 || h&(1<<24) != 0 {
 					panic("unsupported unpack")
 				}
@@ -267,38 +356,27 @@ func (s *lane) execute(code []instruction) (int, int) {
 					a = math.Float32bits(float32(a) * 0x1.0101p-8)
 				}
 			}
-			src := [8]uint32{s.r[0], s.r[1], s.r[2], s.r[3], s.r[4], s.r[5], a, b}
-			sum = aluAdd(l>>24&31, src[l>>9&7], src[l>>6&7])
-			product = aluMul(l>>29, src[l>>3&7], src[l&7])
 		}
-		if h>>20&15 != 0 {
-			panic("unexpected packing")
+		src := [8]uint32{s.r[0], s.r[1], s.r[2], s.r[3], s.r[4], s.r[5], a, b}
+		sum = aluAdd(l>>24&31, src[l>>9&7], src[l>>6&7])
+		if rot != nil {
+			copy(src[:4], rot[:4])
 		}
-		if s.cond(h >> 17 & 7) {
-			s.store(h>>6&63, sum, swap)
-		}
-		if s.cond(h >> 14 & 7) {
-			s.store(h&63, product, !swap)
-		}
-		if h&(1<<13) != 0 {
-			s.zero = sum == 0
-		}
-		switch sig {
-		case 1, 13, 14:
-		case 10:
-			if s.queued == 0 {
-				panic("empty TMU")
-			}
-			s.r[4] = s.fifo[0]
-			copy(s.fifo[:], s.fifo[1:])
-			s.queued--
-		case 3:
-			stop = pc + 2
-		default:
-			panic(fmt.Sprintf("unexpected signal %d", sig))
-		}
+		product = aluMul(l>>29, src[l>>3&7], src[l&7])
 	}
-	panic("kernel did not end")
+	if h>>20&15 != 0 {
+		panic("unexpected packing")
+	}
+	if s.cond(h >> 17 & 7) {
+		s.store(h>>6&63, sum, swap)
+	}
+	if s.cond(h >> 14 & 7) {
+		s.store(h&63, product, !swap)
+	}
+	if h&(1<<13) != 0 {
+		s.zero = sum == 0
+		s.negative = int32(sum) < 0
+	}
 }
 
 func TestQPU4(t *testing.T) {
@@ -446,4 +524,26 @@ func testProgram(t *testing.T, code []instruction, width uint32, name string) {
 			}
 		})
 	}
+}
+
+// QW41 C uses finite normal scale factors. Tests include zero.
+func halfAsFloat(h uint32) uint32 {
+	exp := h >> 10 & 31
+	if h&0x7fff == 0 {
+		return h << 16
+	}
+	if exp == 0 || exp == 31 {
+		panic("non-normal FP16 scale")
+	}
+	return (h&32768)<<16 | (exp+112)<<23 | (h&1023)<<13
+}
+func floatAsHalf(x float32) uint32 {
+	bits := math.Float32bits(x) + 4096
+	if x == 0 {
+		return 0
+	}
+	if e := bits >> 23 & 255; e < 113 || e > 142 {
+		panic("scale outside normal f16")
+	}
+	return (bits >> 16 & 0x8000) | (((bits >> 23 & 255) - 112) << 10) | (bits >> 13 & 1023)
 }

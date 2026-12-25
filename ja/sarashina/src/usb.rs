@@ -347,7 +347,12 @@ fn infer(
     #[cfg(feature = "qwen")]
     if line == b":T" {
         unsafe { hal_boost_begin() }
-        let result = crate::accel::check(file, out);
+        let result = crate::accel::check(
+            file,
+            out,
+            #[cfg(feature = "qwen-rescue")]
+            &mut s.net.index,
+        );
         unsafe { hal_boost_end() }
         return result;
     }
@@ -446,6 +451,12 @@ fn infer(
     let mut eos = false;
     #[cfg(feature = "qwen-clock")]
     let mut prefill = [0u64; 8];
+    #[cfg(feature = "qwen-counters")]
+    let mut cpu = crate::accel::pmu::Profile::default();
+    #[cfg(feature = "qwen-twin")]
+    let mut twin = crate::net::twin::Twin::default();
+    #[cfg(feature = "qwen-hot")]
+    s.net.index.clear();
     'decode: for i in 0..limit {
         #[cfg(feature = "qwen-clock")]
         if i < 2 {
@@ -453,11 +464,44 @@ fn infer(
         }
         #[cfg(all(feature = "qpu", not(feature = "qwen")))]
         crate::accel::clear();
+        #[cfg(all(target_os = "none", feature = "qwen-rank"))]
+        {
+            s.net.reduce_head = i > 0 && sampler.is_none() && _mode == b'Y';
+        }
+        #[cfg(feature = "qwen-hot")]
+        if i > 0 && sampler.is_none() && _mode == b'Y' {
+            s.net.index.add(
+                file,
+                if i == 1 {
+                    &ids[..end]
+                } else {
+                    &ids[end - 1..end]
+                },
+            );
+        }
         let pred = loop {
             let to = end.min(used + BATCH);
-            let result = s.net.advance(file, used, &ids[used..to], to == end, |l| {
+            #[cfg(feature = "qwen-counters")]
+            let pmu = crate::accel::pmu::Sample::begin(i, _mode);
+            let progress = |l| {
                 say!(out, "LAYER {to} {l}\r\n");
-            });
+            };
+            #[cfg(feature = "qwen-twin")]
+            let result = if i > 0 && sampler.is_none() && _mode == b'Y' {
+                assert!(used + 1 == to && to == end);
+                twin.next(&mut s.net, file, &ids[..end], i + 1 < limit, progress)
+            } else {
+                s.net
+                    .advance(file, used, &ids[used..to], to == end, progress)
+            };
+            #[cfg(not(feature = "qwen-twin"))]
+            let result = s
+                .net
+                .advance(file, used, &ids[used..to], to == end, progress);
+            #[cfg(feature = "qwen-counters")]
+            if let Some(sample) = pmu {
+                sample.finish(&mut cpu);
+            }
             #[cfg(feature = "qpu")]
             if crate::accel::failed() {
                 unsafe { hal_boost_end() }
@@ -477,17 +521,28 @@ fn infer(
             Some(sampler) => s.net.sample(sampler, &ids[..end]),
             None => pred,
         };
+        #[cfg(feature = "qwen-route")]
+        twin.remember_runner(pred.second);
         let elapsed = now() - start;
         #[cfg(all(feature = "qpu", not(feature = "qwen")))]
         if profile {
             crate::accel::report(out, i + 1);
         }
         if count == 0 {
+            #[cfg(feature = "qwen-online")]
+            unsafe {
+                crate::net::online::JOBS = 0;
+                crate::net::online::MICROS = 0;
+            }
             #[cfg(feature = "qwen-clock")]
             {
                 #[cfg(feature = "qwen-counters")]
                 unsafe {
-                    crate::accel::COUNTS = [0; 17]
+                    crate::accel::COUNTS = [0; 26];
+                    #[cfg(feature = "qwen-shapes")]
+                    {
+                        crate::accel::SHAPES = [[0; 8]; 10];
+                    }
                 }
                 prefill = s.net.clock.sums;
                 s.net.clock.sums.fill(0);
@@ -557,6 +612,36 @@ fn infer(
         )
     };
     say!(out,"STATS tokens={count} eos={} first_us={first} decode_us={} total_us={last} run_arm={arm1} end_arm={arm2} idle_arm={idle} boost_error={err} temp_mc={temp} flags={flags} sd_mode={mode} load_us={load}",eos as u8,last-first);
+    #[cfg(feature = "qwen-online")]
+    {
+        let (jobs, us, err) = unsafe {
+            (
+                crate::net::online::JOBS,
+                crate::net::online::MICROS,
+                crate::net::online::ERROR,
+            )
+        };
+        say!(
+            out,
+            " attention_jobs={jobs} attention_us={us} attention_error_ppm={err}"
+        );
+    }
+    #[cfg(feature = "qwen-twin")]
+    say!(out, " proposed={} verified={}", twin.tries, twin.hits);
+    #[cfg(feature = "qwen-hot")]
+    say!(
+        out,
+        " shortlist={} offered={}",
+        s.net.index.served,
+        s.net.index.tried
+    );
+    #[cfg(feature = "qwen-rescue")]
+    {
+        #[cfg(feature = "qwen-recheck")]
+        say!(out, " full_rescan={}", s.net.index.rechecked);
+        let (build, [n, project, probe, gather, tail], [diff, err]) = s.net.index.search_stats();
+        say!(out, " search_build_us={build} search_n={n} search_proj_us={project} search_rank_us={probe} search_gather_us={gather} search_tail_us={tail} search_diff={diff} search_error_bits={err}");
+    }
     #[cfg(feature = "qwen-clock")]
     {
         extern "C" {
@@ -582,11 +667,51 @@ fn infer(
             "dot",
             "softmax",
             "value",
+            "q_idle",
+            "scoreboard",
+            "ic_hit",
+            "ic_miss",
+            "uc_hit",
+            "uc_miss",
+            "vdw_stall",
+            "vcd_stall",
+            "polls",
         ]
         .into_iter()
         .zip(unsafe { crate::accel::COUNTS })
         {
             say!(out, " {k}={v}");
+        }
+        #[cfg(feature = "qwen-counters")]
+        if _mode == b'Y' {
+            let (z, parts) = crate::accel::pmu::flow();
+            say!(out, " arm_z={z} arm_flow={parts}");
+        }
+        #[cfg(feature = "qwen-counters")]
+        for (k, v) in crate::accel::pmu::NAMES.into_iter().zip(cpu.0) {
+            say!(out, " {k}={v}");
+        }
+        #[cfg(feature = "qwen-scan")]
+        for (m, times) in unsafe { crate::accel::scan::PROBE }.into_iter().enumerate() {
+            for (j, row) in times.into_iter().enumerate() {
+                for (i, n) in row.into_iter().enumerate() {
+                    say!(out, " w{m}_{j}_{i}={n}");
+                }
+            }
+        }
+        #[cfg(feature = "qwen-shapes")]
+        for (key, values) in [
+            "q1", "q2", "out", "gate", "up", "down", "head", "dend", "gend", "uend",
+        ]
+        .into_iter()
+        .zip(unsafe { crate::accel::SHAPES })
+        {
+            for (part, n) in ["n", "min", "max", "exec", "tm", "idle", "uc", "l2"]
+                .into_iter()
+                .zip(values)
+            {
+                say!(out, " j{key}_{part}={n}");
+            }
         }
         for (label, row) in [("p", &prefill), ("d", &s.net.clock.sums)] {
             for (name, &us) in ["misc", "qkv", "attn", "out", "ff", "down", "head", "top"]

@@ -69,12 +69,31 @@ func rotate(x []float32, t int) {
 }
 
 func (r *reference) forward(ids []int, tail int) []float32 {
+	return r.forwardRows(ids, tail, nil)
+}
+
+// Non-nil streams batch one new token from each independent sequence.
+// Only the dense weight reads are shared. RoPE and KV are per sequence.
+func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []float32 {
 	n := len(ids)
+	if streams != nil && (len(streams) != n || tail != n) {
+		panic("one token per stream")
+	}
+	row := func(i int) (*reference, int) {
+		if streams != nil {
+			return streams[i], streams[i].pos
+		}
+		return r, r.pos + i
+	}
 	x := make([]float32, d*n)
 	for i, id := range ids {
 		copy(x[i*d:], r.m[q.Emb][id*d:(id+1)*d])
 	}
-	scores := make([]float64, r.pos+n)
+	size := r.pos + n
+	for _, s := range streams {
+		size = max(size, s.pos+1)
+	}
+	scores := make([]float64, size)
 	for l := 0; l < q.L; l++ {
 		key := func(s string) string { return q.Layer(l, s) }
 		a := norm(x, r.m[key("input_layernorm.weight")])
@@ -89,25 +108,29 @@ func (r *reference) forward(ids []int, tail int) []float32 {
 		}
 		queries, keys, values := linear("q"), linear("k"), linear("v")
 		for i := 0; i < n; i++ {
-			rotate(queries[i*d:(i+1)*d], r.pos+i)
-			rotate(keys[i*kv:(i+1)*kv], r.pos+i)
+			_, pos := row(i)
+			rotate(queries[i*d:(i+1)*d], pos)
+			rotate(keys[i*kv:(i+1)*kv], pos)
 		}
-		for j, v := range [][]float32{keys, values} {
+		for _, v := range [][]float32{keys, values} {
 			for i, x := range v {
 				u := math.Float32bits(x)
 				v[i] = math.Float32frombits((u + 0x7fff + (u >> 16 & 1)) & 0xffff0000)
 			}
-			r.cache[l][j] = append(r.cache[l][j], v...)
 		}
 		context := make([]float32, d*n)
 		for i := 0; i < n; i++ {
+			owner, pos := row(i)
+			cache := &owner.cache[l]
+			cache[0] = append(cache[0], keys[i*kv:(i+1)*kv]...)
+			cache[1] = append(cache[1], values[i*kv:(i+1)*kv]...)
 			for h := 0; h < d/head; h++ {
 				start := i*d + h*head
 				query := queries[start : start+head]
 				off := h / (d / kv) * head
 				peak := math.Inf(-1)
-				for t := 0; t <= r.pos+i; t++ {
-					k := r.cache[l][0][t*kv+off:]
+				for t := 0; t <= pos; t++ {
+					k := cache[0][t*kv+off:]
 					var z float32
 					for j, x := range query {
 						z += x * k[j]
@@ -116,12 +139,12 @@ func (r *reference) forward(ids []int, tail int) []float32 {
 					peak = max(peak, scores[t])
 				}
 				sum := 0.0
-				for t := 0; t <= r.pos+i; t++ {
+				for t := 0; t <= pos; t++ {
 					scores[t] = math.Exp(scores[t] - peak)
 					sum += scores[t]
 				}
-				for t := 0; t <= r.pos+i; t++ {
-					v := r.cache[l][1][t*kv+off:]
+				for t := 0; t <= pos; t++ {
+					v := cache[1][t*kv+off:]
 					p := float32(scores[t] / sum)
 					for j := 0; j < head; j++ {
 						context[start+j] += p * v[j]
@@ -144,7 +167,13 @@ func (r *reference) forward(ids []int, tail int) []float32 {
 			x[i] += down[i]
 		}
 	}
-	r.pos += n
+	if streams == nil {
+		r.pos += n
+	} else {
+		for _, s := range streams {
+			s.pos++
+		}
+	}
 	return r.linear(q.Emb, norm(x[(n-tail)*d:], r.m[q.Final]), d)
 }
 

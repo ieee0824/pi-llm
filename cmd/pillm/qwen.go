@@ -109,7 +109,11 @@ func (d *device) qwenDiagnostic(w io.Writer) error {
 			rows++
 			checks = c
 		case "QPASS":
-			if len(f) != 3 || rows != 10 || passed || f[1] != strconv.Itoa(checks) {
+			// The 768-row kernels also check the two residual tiles
+			// and the two-position output projection.
+			// Six-slot FFN tiles add 1,824 checks across three more shapes.
+			complete := rows == 10 || (rows == 13 && checks == 13472) || (rows == 16 && checks == 15296)
+			if len(f) != 3 || !complete || passed || f[1] != strconv.Itoa(checks) {
 				return fmt.Errorf("incomplete GPU test %q", line)
 			}
 			bits, e := strconv.ParseUint(f[2], 16, 32)
