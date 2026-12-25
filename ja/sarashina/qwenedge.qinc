@@ -1,0 +1,311 @@
+# Cross 2x256 or down 128 only. G>=2, with the existing raw input
+# and descriptor ABI. Four independent sums preserve (0+1)+(2+3).
+# Words 0..3 and then the FP32 scale are consumed in strict order.
+# Every address, including all four in the priming sequence, is valid.
+
+.macro coeff, part, current, next, source, norm
+    .set left, rb16+part%4
+    .set right, rb20+part%4
+    .set dst0, left
+    .set dst1, right
+    # Finish the two odd chains directly in A. These registers no
+    # longer contain pending addresses of W0, W1 or W2.
+    .if word == 3 && part == 5
+        .set dst0, ra24
+        .set dst1, ra25
+    .endif
+    .if word == 0 && part < 4
+        # This word initializes rather than adds to an accumulator.
+        # r1 = next group's W0. Carry its four addresses until part 6.
+        fsub next, next, ra7; fmul left, current, unif
+        .if WIDTH == 2
+            fmul right, current, unif
+        .endif
+        .if part == 0
+            mov ra23, r1; fmul current, source, norm
+        .elseif part == 1
+            add ra24, r1, rb6; fmul current, source, norm
+        .elseif part == 2
+            add ra25, r1, rb10; fmul current, source, norm
+        .else
+            add ra26, r1, rb12; fmul current, source, norm
+        .endif
+    .else
+        fsub next, next, ra7; fmul r1, current, unif
+        .if WIDTH == 2
+            fadd dst0, left, r1; fmul r1, current, unif
+            .set dst, dst1
+            .set prev, right
+        .else
+            .set dst, dst0
+            .set prev, left
+        .endif
+        .if part == 5
+            # Last unpack from this word, before retiring the next.
+            fadd dst, prev, r1; fmul current, source, norm; ldtmu0
+        .elseif part == 6
+            .if !tail
+                fadd dst, prev, r1; mov t0s, ra23+word
+            .else
+                fadd dst, prev, r1
+            .endif
+        .else
+            fadd dst, prev, r1; fmul current, source, norm
+        .endif
+    .endif
+.endm
+
+mov ra0, unif
+mov ra1, unif
+mov ra2, unif
+.ifset WAVE
+    mov ra3, unif
+.else
+    mov -, unif
+.endif
+mov ra4, unif
+mov rb0, unif
+mov rb1, unif
+.rep i,3
+    mov -, unif
+.endr
+sub ra6, unif, 1
+mov -, unif
+mov -, unif
+mov rb4, unif
+.if WIDTH == 2
+    .rep i,3
+        mov -, unif
+    .endr
+    ldi ra16, 0xbfffffc0
+    mov rb11, unif
+.endif
+ldi ra7, 0x41000000
+ldi rb14, 0x41000000
+ldi rb8, 0x0f0f0f0f
+ldi rb13, 0xf0f0f0f0
+ldi r0, 0x437f0001
+ldi r5rep, 0x417f0001
+ldi rb6, 256
+ldi rb10, 512
+ldi rb12, 768
+ldi rb9, 1280
+mov rb7, 1
+mul24 r1, elem_num, rb0
+.if WIDTH == 2
+    add rb11, ra16, rb11
+.endif
+add ra2, ra2, r1
+.ifset WAVE
+    # A fully synchronous predecessor produced this vector. The
+    # first wave reads the dedicated all-zero initializer instead.
+    add ra3, ra3, r1
+    ldi rb15, 512
+    mov t0s, ra3
+    .if WIDTH == 2
+        add t0s, ra3, rb15
+    .endif
+.endif
+.ifset SPILL
+    # Four workers produce 2 bundles x 48 individual products. A DMA
+    # block is SPILL groups, two positions and 16 consecutive outputs.
+    ldi rb15, SPILL*2*64
+    ldi rb28, 3*48*2*64
+.endif
+:bundle
+.ifset SPILL
+    mov ra14, SPILL
+.endif
+mov unif_addr, ra4
+mov ra13, ra2
+mov ra15, ra6
+.ifset WAVE
+    add ra13, ra13, rb6; mov t0s, ra13
+    ldtmu0
+    add ra13, ra13, rb6; mov t0s, ra13
+    .if WIDTH == 2
+        mov ra20, r4; ldtmu0
+        mov ra21, r4
+    .else
+        mov ra20, r4
+    .endif
+.else
+    add ra13, ra13, rb6; mov t0s, ra13
+    mov ra20, 0
+    add ra13, ra13, rb6; mov t0s, ra13
+    mov ra21, 0
+.endif
+add ra13, ra13, rb6; mov t0s, ra13
+nop
+add ra13, ra13, rb6; mov t0s, ra13
+:group
+.rep tail, 2
+    .if !tail
+        sub.setf ra15, ra15, rb7; ldtmu0
+    .else
+        ldtmu0
+    .endif
+    and ra18, r4, rb8; mov t0s, ra13
+    add r1, ra13, rb6
+    and ra19, r4, rb13; fmul r2, ra18.8af, r0
+    .rep word, 4
+        fsub r3, r2, rb14; fmul r2, ra18.8bf, r0
+        coeff 0, r3, r2, ra18.8cf, r0
+        coeff 1, r2, r3, ra18.8df, r0
+        coeff 2, r3, r2, ra19.8af, r5
+        coeff 3, r2, r3, ra19.8bf, r5
+        coeff 4, r3, r2, ra19.8cf, r5
+        coeff 5, r2, r3, ra19.8df, r5
+        coeff 6, r3, r2, ra19, r5
+        .if word < 3
+            and ra18, r4, rb8; fmul r1, r2, unif
+            .if WIDTH == 2
+                fadd rb19, rb19, r1; fmul r1, r2, unif
+                fadd rb23, rb23, r1; fmul r2, ra18.8af, r0
+                and ra19, r4, rb13
+            .else
+                fadd rb19, rb19, r1
+                and ra19, r4, rb13; fmul r2, ra18.8af, r0
+            .endif
+        .else
+            mov r3, rb16; fmul r1, r2, unif
+            .if WIDTH == 2
+                fadd ra26, rb19, r1; fmul r1, r2, unif
+                fadd ra27, rb23, r1
+            .else
+                fadd ra26, rb19, r1
+            .endif
+        .endif
+    .endr
+    fadd r3, r3, ra24
+    .if WIDTH == 1
+        add ra13, ra13, rb9
+        fadd r1, rb18, ra26
+        .if !tail
+            brr.anynz -, :group
+        .endif
+        fadd r1, r3, r1
+        fmul r1, r1, r4
+        fadd ra20, ra20, r1
+    .else
+        fadd r1, rb18, ra26
+        fadd r2, rb20, ra25
+        fadd r1, r3, r1
+        fadd r3, rb22, ra27; fmul r1, r1, r4
+        fadd r2, r2, r3
+        .ifset SPILL
+            # Retain the individual scaled products in the same order.
+            # No partial accumulation: the ARM finishes in group order.
+            add ra13, ra13, rb9; fmul r2, r2, r4
+            .if SPILL == 8
+                # The lane index in rb0 and the cross offset in rb1 are
+                # dead. Use four more paired registers to combine DMAs.
+                mov ra28, ra29; mov rb0, rb1
+                mov ra29, ra30; mov rb1, rb2
+            .else
+                mov ra8, ra9; mov rb24, rb25
+            .endif
+            .if !tail
+                sub.setf ra14, ra14, 1
+                brr.anynz -, :next_product
+            .endif
+            .if SPILL == 8
+                mov ra30, ra31; mov rb2, rb3
+                mov ra31, ra8; mov rb3, rb24
+                mov ra8, ra9; mov rb24, rb25
+            .else
+                mov ra9, ra10; mov rb25, rb26
+                mov ra10, ra11; mov rb26, rb27
+                mov ra11, r1; mov rb27, r2
+            .endif
+            mov -, mutex_acq
+            mov vw_setup, vpm_setup(0, 1, h32(0))
+            .if SPILL == 8
+                # The last three shifts are in the group branch slots,
+                # so read groups 6..8 at their original locations.
+                .rep offset, 4
+                    mov vpm, ra28+offset
+                    mov vpm, rb0+offset
+                .endr
+                mov vpm, ra8
+                mov vpm, rb24
+                mov vpm, ra10
+                mov vpm, rb26
+                mov vpm, ra11
+                mov vpm, rb27
+                mov vpm, r1
+                mov vpm, r2
+            .else
+                .rep offset, 4
+                    mov vpm, ra8+offset
+                    mov vpm, rb24+offset
+                .endr
+            .endif
+            mov vw_setup, vdw_setup_1(0)
+            mov vw_setup, vdw_setup_0(2*SPILL,16,dma_h32(0,0))
+            mov vw_addr, ra1
+            mov -, vw_wait
+            mov mutex_rel, 0
+            add ra1, ra1, rb15
+            .if !tail
+                mov ra14, SPILL
+              :next_product
+                mov.setf -, ra15
+                brr.anynz -, :group
+                .if SPILL == 8
+                    mov ra9, ra10; mov rb25, rb26
+                    mov ra10, ra11; mov rb26, rb27
+                    mov ra11, r1; mov rb27, r2
+                .else
+                    nop
+                    nop
+                    nop
+                .endif
+            .endif
+        .else
+            .if !tail
+                brr.anynz -, :group
+            .endif
+            add ra13, ra13, rb9
+            fadd ra20, ra20, r1; fmul r2, r2, r4
+            fadd ra21, ra21, r2
+        .endif
+    .endif
+.endr
+
+.ifset SPILL
+    # The next 64-row strip is four 16-row output bundles away.
+    sub.setf ra0, ra0, 1
+    brr.anynz -, :bundle
+    add ra1, ra1, rb28
+    add ra2, ra2, rb4
+    nop
+.else
+# A single write per 16-row bundle. Only one crossing can occur.
+mov -, mutex_acq
+mov vw_setup, vpm_setup(0, 1, h32(0))
+mov vpm, ra20
+.if WIDTH == 2
+    mov vpm, ra21
+    mov vw_setup, rb11
+.else
+    mov vw_setup, vdw_setup_1(0)
+.endif
+mov vw_setup, vdw_setup_0(WIDTH,16,dma_h32(0,0))
+mov vw_addr, ra1
+mov -, vw_wait
+mov mutex_rel, 0
+.ifset WAVE
+    # Exactly one bundle per participant in this wave.
+.else
+    add ra2, ra2, rb1
+    sub.setf ra0, ra0, 1
+    brr.anynz -, :bundle
+    add ra1, ra1, rb6
+    add ra2, ra2, rb4
+    mov rb1, 0
+.endif
+.endif
+thrend
+nop
+nop

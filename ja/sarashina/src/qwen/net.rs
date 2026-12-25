@@ -119,7 +119,10 @@ fn norm(src: &[f32], weight: &[f32], dst: &mut [f32]) {
         }
     }
 }
-fn combine<const MUL: bool>(dst: &mut [f32], src: &[f32]) {
+#[cfg(all(target_os = "none", feature = "qwen-short"))]
+pub(crate) use vector::sum_three;
+
+pub(crate) fn combine<const MUL: bool>(dst: &mut [f32], src: &[f32]) {
     #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
     vector::combine::<MUL>(dst, src);
     #[cfg(not(all(target_arch = "arm", feature = "qwen-fast")))]
@@ -260,8 +263,30 @@ pub(crate) fn activate(gate: &mut [f32], start: usize, len: usize) {
     }
 }
 
+#[cfg(all(target_os = "none", feature = "qwen-vgate"))]
+pub(crate) fn check_gate() -> bool {
+    vector::check_gate()
+}
+
+#[cfg(all(
+    target_os = "none",
+    feature = "qwen-gate-run",
+    feature = "qwen-stage-ff"
+))]
+pub(crate) fn activate_from(src: &[f32], dst: &mut [f32]) -> bool {
+    vector::gate_run::process(Some(src), dst)
+}
+
 pub(crate) fn activate_slice(slice: &mut [f32]) {
-    #[cfg(feature = "qwen-fast")]
+    #[cfg(all(target_arch = "arm", feature = "qwen-gate-run"))]
+    if slice.len() % 8 == 0 {
+        assert!(vector::gate_run::process(None, slice));
+        return;
+    }
+    #[cfg(all(
+        feature = "qwen-fast",
+        not(all(target_arch = "arm", feature = "qwen-gate-run"))
+    ))]
     if slice.len() % 8 == 0 {
         for p in slice.as_chunks_mut::<8>().0 {
             vector::gate8(p);
@@ -440,7 +465,7 @@ impl Network {
             self.clock.mark(0);
             let project = Matrix::read(&mut b, QKV, D);
             #[cfg(all(target_os = "none", feature = "qwen-fast"))]
-            let overlap = !(cfg!(feature = "qwen-online") && n <= 2)
+            let overlap = !(cfg!(feature = "qwen-online") && (n <= 2 || crate::accel::three(n)))
                 && project.split_qkv(a, qkv, CUT, |suffix| {
                     Attn::prepare(suffix, &bias[CUT..], past, D + KV - CUT);
                     self.attn.group(&mut self.cache[l], past, suffix, 1, tmp);
@@ -457,6 +482,24 @@ impl Network {
             #[cfg(all(feature = "qwen-online", target_os = "none"))]
             let gpu_attn = if n <= 2 && crate::accel::active() {
                 online::run(&mut self.cache[l], past, qkv, bias, tmp)?;
+                true
+            } else if crate::accel::three(n) {
+                // Prefix pair cannot see the extra row. Append it only
+                // after the pair has completed causal attention.
+                online::run(
+                    &mut self.cache[l],
+                    past,
+                    &mut qkv[..2 * QKV],
+                    bias,
+                    &mut tmp[..2 * D],
+                )?;
+                online::run(
+                    &mut self.cache[l],
+                    past + 2,
+                    &mut qkv[2 * QKV..],
+                    bias,
+                    &mut tmp[2 * D..],
+                )?;
                 true
             } else {
                 false

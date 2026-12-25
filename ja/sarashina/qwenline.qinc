@@ -1,0 +1,462 @@
+# Same dot as qwenrow, with k (not slot) as the inner loop.
+# Four overlapping TMU requests, 192 consecutive rows per word.
+# No jumping back in the middle of an activation vector.
+.set FULL_K, 1
+.ifset UNROLL
+    .set RUN, 4
+.else
+    .set RUN, 1
+.endif
+.set LO, ra18
+.set HI, ra19
+.set NORM, rb16
+.set LMASK, rb18
+.set TOTAL, rb8
+.set PITCH, rb31
+.include "qwenzero.qinc"
+
+.ifset WINDOW
+    .set EXTRA, 2
+    .set DUAL, 1
+.else
+    .set EXTRA, 1
+    .set DUAL, 0
+.endif
+# With an even lookahead, the arriving and departing words have
+# the same parity. No conditional writes to either TMU FIFO.
+.ifset OCTET
+    .set LANES, 8
+.else
+    .set LANES, 4
+.endif
+.ifset ROLL
+    .set ROTATE, 1
+.else
+    .set ROTATE, 0
+.endif
+.ifset TILE4
+    .set TILED, 1
+    .set LAST_REQUEST, 9-WINDOW
+.else
+    .set TILED, 0
+    .set LAST_REQUEST, -1
+.endif
+.set ADVANCE_TILE, 19
+.ifset ADJACENT
+    .set LINEAR_TILES, 1
+.else
+    .set LINEAR_TILES, 0
+.endif
+.macro request, idx
+    .set inc, PITCH
+    .if TILED && !LINEAR_TILES
+        # Address arithmetic follows requests, not their later returns.
+        .if idx == ADVANCE_TILE
+            .set inc, rb27
+        .endif
+    .endif
+    .if DUAL && idx%2
+        add ra2, ra2, inc; mov t1s, ra2
+    .else
+        add ra2, ra2, inc; mov t0s, ra2
+    .endif
+.endm
+
+mov ra0, unif
+mov ra1, unif
+mov ra2, unif
+mov ra4, unif
+mov ra6, unif
+mov rb17, unif
+ldi r5rep, 0xf0f0f0f0
+ldi LMASK, 0x0f0f0f0f
+.if !PRIME || WIDTH != 1
+    ldi NORM, 0x437f0001
+.endif
+.ifset CONTIGUOUS
+    ldi PITCH, 768
+    ldi rb22, LANES*768
+.else
+    ldi PITCH, 3072
+    ldi rb21, 768
+    ldi rb22, 2304
+.endif
+.if TILED
+    mov rb26, 1
+.else
+    mov rb26, RUN
+.endif
+mul24 r1, elem_num, 4
+add ra2, ra2, r1
+.if PRIME && WIDTH == 1
+    ldi r1, 0x437f0001
+.endif
+
+.ifset PREPARE_TWO
+    ldi r3, 0x0f0f0f0f
+.endif
+.if LINEAR_TILES
+    ldi rb28, 528*WIDTH
+.elseif TILED
+    # One slot spans G*5 planes of 768 bytes. On plane 19 advance to
+    # the next slot's matching tile, or return to slot 0 for tile t+1.
+    ldi rb29, 3840
+    ldi rb30, 14592
+    mul24 r0, ra6, rb29
+    sub rb24, r0, rb30
+    mul24 r0, r0, LANES-1
+    .if ROTATE
+        sub ra12, PITCH, r0
+    .else
+        sub rb25, PITCH, r0
+    .endif
+    mov rb23, r0
+    ldi rb28, 528*WIDTH
+.endif
+.if LANES == 8
+    # The host only selects this program for a complete gate or up.
+    shr ra0, ra0, 1
+.endif
+:panel
+mov ra11, LANES
+.if TILED
+    mov ra13, ra4
+    .if ROTATE
+        .rep z, WIDTH
+            mov ra24+z, 0; mov rb0+z, 0
+            .if LANES == 8
+                mov ra26+z, 0; mov rb2+z, 0
+                mov ra8+z, 0; mov rb4+z, 0
+                mov ra16+z, 0
+            .else
+                mov ra26+z, 0
+            .endif
+        .endr
+    .else
+        .rep z, 3*WIDTH
+            mov rb0+z, 0
+        .endr
+    .endif
+.endif
+:slot
+mov unif_addr, ra4
+.ifset CONTIGUOUS
+.else
+    mov ra10, ra2
+.endif
+request 0
+.if LANES == 8
+    shl ra15, ra6, 1
+.else
+    mov ra15, ra6
+.endif
+request 1
+mov TOTAL, 0
+request 2
+.if WIDTH == 2
+    mov TOTAL+1, 0
+.else
+    nop
+.endif
+request 3
+.ifset WINDOW
+    .rep extra, WINDOW-4
+        nop
+        request extra
+    .endr
+.endif
+:group
+.if TILED
+    sub.setf ra11, ra11, rb26; ldtmu0
+    .if !LINEAR_TILES
+        mov rb27, rb24
+    .endif
+    .if LINEAR_TILES
+        add.ifz ra13, ra13, rb28
+        mov.ifz ra11, LANES
+    .elseif ROTATE
+        add.ifz ra13, ra13, rb28
+        mov.ifz ra11, LANES; mov.ifz rb27, ra12
+    .else
+        mov.ifz rb27, rb25
+        add.ifz ra13, ra13, rb28
+        mov.ifz ra11, 4
+    .endif
+    sub.setf ra15, ra15, 1
+.else
+    sub.setf ra15, ra15, rb26; ldtmu0
+.endif
+# At depth 4 the final branch follows the scale request in group
+# 3. At depth 6 or 8 it falls in group 2. In each case the drain
+# finishes only the unconsumed suffix and has no new requests.
+.rep iter, RUN+EXTRA
+    .set tail, iter >= RUN
+    .set first_word, 0
+    .if tail
+        .set group_id, iter-EXTRA
+    .else
+        .set group_id, iter
+    .endif
+    .if iter == RUN
+        :drain
+        .ifset WINDOW
+            .set first_word, 10-WINDOW
+        .else
+            .set first_word, 1
+        .endif
+    .endif
+    .rep j,4-first_word
+        .set w, j+first_word
+        .set advanced, 0
+        .ifset PREPARE_TWO
+            .set advanced, group_id > 0
+        .endif
+        .set TOP, HI
+        .if SUBWORD && w == 3
+            .set TOP, ra23
+        .endif
+        .set LOW, LO
+        .if PRIME && w == 1
+            .set TOP, ra21
+            .if WIDTH == 2 || advanced
+                .set LOW, ra20
+            .else
+                and LO, r4, LMASK
+            .endif
+        .elseif PRIME && WIDTH == 2 && w == 0
+            and LO, r4, LMASK; mov r3, LMASK
+        .elseif PRIME && WIDTH == 1 && group_id > 0 && w == 0
+            # LO was decoded while scaling the preceding group.
+        .else
+            and LO, r4, LMASK
+        .endif
+        .if advanced && w == 0
+            # The previous group's issue and load are already complete.
+        .elseif PACED && w >= 2
+            # The request has already been sent by term.
+        .elseif !tail
+            .if TILED && group_id == 2 && w == LAST_REQUEST
+                request ADVANCE_TILE
+            .else
+                request (group_id+w)
+            .endif
+        .elseif !PRIME || w != 1 || WIDTH != 2
+            nop
+        .endif
+        term w*8+0, LOW.8af
+        term w*8+1, LOW.8bf
+        term w*8+2, LOW.8cf
+        term w*8+3, LOW.8df
+        term w*8+4, TOP.8af
+        term w*8+5, TOP.8bf
+        term w*8+6, TOP.8cf
+        term w*8+7, TOP.8df
+    .endr
+    .if PRIME && WIDTH == 1 && !tail
+        .if DUAL && group_id%2
+            fadd r0, r0, r2; mov t1s, ra2
+        .else
+            fadd r0, r0, r2; mov t0s, ra2
+        .endif
+        add ra2, ra2, PITCH; fmul r0, r0, r1
+    .else
+        .if PRIME && WIDTH == 2 && group_id < RUN-1
+            fadd r0, r0, r2; mov r2, TOTAL+1
+        .else
+            fadd r0, r0, r2
+        .endif
+        .if !tail && !PACED
+            request group_id
+        .endif
+    .endif
+    .if WIDTH == 1
+        .if DELAY == 2
+            fadd r0, r0, r3
+        .endif
+        .if !PRIME
+            fmul r0, r0, NORM
+        .elseif tail
+            fmul r0, r0, r1
+        .endif
+        .if group_id == RUN-1 && !tail && !TILED
+            brr -, :group
+        .endif
+        .if PRIME && group_id < RUN-1
+            .ifset PREPARE_TWO
+                # Prepare both nibbles of the next two words across
+                # this boundary. Keep a cycle between LO write/read.
+                .if group_id%2 == 0
+                    fsub r0, r0, unif; mov r2, r4; ldtmu1
+                .else
+                    fsub r0, r0, unif; mov r2, r4; ldtmu0
+                .endif
+                and LO, r4, LMASK; fmul r0, r0, r2
+                .if !tail
+                    request (group_id+1)
+                .else
+                    nop
+                .endif
+                .if group_id%2 == 0
+                    fadd TOTAL, TOTAL, r0; v8subs HI, r4, LO; ldtmu0
+                .else
+                    fadd TOTAL, TOTAL, r0; v8subs HI, r4, LO; ldtmu1
+                .endif
+            .else
+                .if DUAL && group_id%2 == 0
+                    fsub r0, r0, unif; mov r3, r4; ldtmu1
+                .else
+                    fsub r0, r0, unif; mov r3, r4; ldtmu0
+                .endif
+                and LO, r4, LMASK; fmul r0, r0, r3
+                fadd TOTAL, TOTAL, r0
+            .endif
+        .else
+            fsub r0, r0, unif
+            fmul r0, r0, r4
+            .if group_id < RUN-1
+                fadd TOTAL, TOTAL, r0; ldtmu0
+            .else
+                fadd TOTAL, TOTAL, r0
+            .endif
+        .endif
+    .else
+        fadd r1, r1, r3; fmul r0, r0, NORM
+        fsub r0, r0, unif; fmul r1, r1, NORM
+        .if group_id == RUN-1 && !tail && !TILED
+            brr -, :group
+        .endif
+        fsub r1, r1, unif; fmul r0, r0, r4
+        .if PRIME && group_id < RUN-1
+            .if DUAL && group_id%2 == 0
+                fadd TOTAL, TOTAL, r0; fmul r1, r1, r4; ldtmu1
+            .else
+                fadd TOTAL, TOTAL, r0; fmul r1, r1, r4; ldtmu0
+            .endif
+        .else
+            fadd TOTAL, TOTAL, r0; fmul r1, r1, r4
+            .if group_id < RUN-1
+                fadd TOTAL+1, TOTAL+1, r1; ldtmu0
+            .else
+                fadd TOTAL+1, TOTAL+1, r1
+            .endif
+        .endif
+    .endif
+    .if TILED && group_id == RUN-1 && !tail
+        # Preserve each row's left-to-right running sum. After rotating
+        # the queue TOTAL holds the next slot's accumulator.
+        mov unif_addr, ra13
+        .if ROTATE
+            # T <- sum, sum <- A, A <- B, B <- D, D <- T. Use
+            # both ALUs and opposite register files for the first two.
+            .rep z, WIDTH
+                .if z == WIDTH-1 && LANES == 4
+                    brr -, :group
+                .endif
+                mov ra28+z, TOTAL+z; mov TOTAL+z, ra24+z
+                mov ra24+z, rb0+z; mov rb0+z, ra26+z
+                .if LANES == 8
+                    .if z == WIDTH-1
+                        brr -, :group
+                    .endif
+                    mov ra26+z, rb2+z; mov rb2+z, ra8+z
+                    mov ra8+z, rb4+z; mov rb4+z, ra16+z
+                    mov ra16+z, ra28+z
+                .else
+                    mov ra26+z, ra28+z
+                .endif
+            .endr
+        .else
+            .rep z, WIDTH
+                mov rb0+3*WIDTH+z, TOTAL+z
+            .endr
+            .rep z, WIDTH
+                mov TOTAL+z, rb0+z
+            .endr
+            .rep z, 3*WIDTH
+                .if z == 3*WIDTH-3
+                    brr -, :group
+                .endif
+                mov rb0+z, rb0+z+WIDTH
+            .endr
+        .endif
+    .endif
+.endr
+
+.if TILED
+    .if !LINEAR_TILES
+        # The last slot finishes this panel. Undo its backwards wrap.
+        add ra2, ra2, rb23
+    .endif
+    .if !ROTATE
+        .rep z, WIDTH
+            mov rb0+3*WIDTH+z, TOTAL+z
+        .endr
+    .endif
+.else
+# Shift in one complete vector. The four results go out in the
+# original order, sharing one DMA descriptor per position.
+sub.setf ra11, ra11, 1
+.rep i, 3*WIDTH
+    mov rb0+i, rb0+i+WIDTH
+.endr
+brr.anynz -, :slot
+.ifset CONTIGUOUS
+    nop
+.else
+    add.ifnz ra2, ra10, rb21
+.endif
+mov rb0+3*WIDTH, TOTAL
+.if WIDTH == 2
+    mov rb7, TOTAL+1
+.else
+    nop
+.endif
+.ifset CONTIGUOUS
+    # The final scale request advanced directly to the next slot.
+.else
+    # The last SIMD vector starts at offset 3*768. ra2 now points
+    # that far into the next panel, even when there is no next one.
+    sub ra2, ra2, rb22
+.endif
+.endif
+mov -, mutex_acq
+.rep a, WIDTH
+    mov vw_setup, vpm_setup(0, 1, h32(0))
+    .if ROTATE
+        mov vpm, ra24+a
+        mov vpm, rb0+a
+        mov vpm, ra26+a
+        .if LANES == 8
+            mov vpm, rb2+a
+            mov vpm, ra8+a
+            mov vpm, rb4+a
+            mov vpm, ra16+a
+        .endif
+        mov vpm, TOTAL+a
+    .else
+        .rep i,4
+            mov vpm, rb0+i*WIDTH+a
+        .endr
+    .endif
+    mov vw_setup, vdw_setup_1(704)
+    mov vw_setup, vdw_setup_0(LANES,16,dma_h32(0,0))
+    .if a == 0
+        mov vw_addr, ra1
+    .else
+        add vw_addr, ra1, rb17
+    .endif
+    mov -, vw_wait
+.endr
+mov mutex_rel, 0
+sub.setf ra0, ra0, 1
+brr.anynz -, :panel
+.ifset CONTIGUOUS
+    add ra1, ra1, rb22
+.else
+    add ra1, ra1, PITCH
+.endif
+nop
+nop
+thrend
+nop
+nop

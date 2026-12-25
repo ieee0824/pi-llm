@@ -7,6 +7,8 @@ use super::{interrupted, vector, Matrix, Network, Prediction, CTX, D, VOCAB};
 
 #[derive(Default)]
 pub(crate) struct Twin {
+    #[cfg(feature = "qwen-depth3")]
+    pub third: third::Trial,
     ready: Option<(usize, usize)>,
     pub tries: usize,
     pub hits: usize,
@@ -21,6 +23,10 @@ pub(crate) struct Twin {
 #[cfg(feature = "qwen-route")]
 #[path = "route.rs"]
 mod route;
+
+#[cfg(feature = "qwen-depth3")]
+#[path = "third.rs"]
+mod third;
 
 #[cfg(feature = "qwen-guide")]
 #[path = "guide.rs"]
@@ -74,6 +80,7 @@ impl Twin {
         file: &[u8],
         ids: &[usize],
         more: bool,
+        #[cfg(feature = "qwen-depth3")] remaining: usize,
         mut progress: impl FnMut(usize),
     ) -> Option<Prediction> {
         let past = ids.len() - 1;
@@ -84,6 +91,23 @@ impl Twin {
         let mut b = &file[64..];
         let embed = Matrix::read(&mut b, VOCAB, D);
         let norm = vector(&mut b, D);
+        #[cfg(all(target_os = "none", feature = "qwen-depth3"))]
+        if self.ready.is_none() {
+            if let Some(pair) = self.third.ready.take() {
+                assert_eq!(pair, (past, ids[past]));
+                net.clock.mark(8);
+                for l in [6, 12, 18, 24] {
+                    progress(l);
+                }
+                if interrupted() {
+                    return None;
+                }
+                self.hits += 1;
+                // The lookup table only now contains the committed second
+                // guess, so only now may it be used to score row three.
+                return net.predict(embed, norm, 2);
+            }
+        }
         if let Some(pair) = self.ready.take() {
             assert_eq!(pair, (past, ids[past]));
             net.clock.mark(8);
@@ -133,6 +157,22 @@ impl Twin {
             None => return net.advance(file, past, &ids[past..], true, progress),
         };
         self.tries += 1;
+        #[cfg(all(target_os = "none", feature = "qwen-depth3"))]
+        let proposal = if crate::accel::active() {
+            third::propose(ids, choice, remaining, cfg!(feature = "qwen-try3"))
+        } else {
+            None
+        };
+        #[cfg(all(target_os = "none", feature = "qwen-depth3"))]
+        if let Some(z) = proposal {
+            self.tries += 1;
+            crate::accel::with_three(|| {
+                net.advance(file, past, &[ids[past], choice, z], false, progress)
+            });
+        } else {
+            net.advance(file, past, &[ids[past], choice], false, progress);
+        }
+        #[cfg(not(all(target_os = "none", feature = "qwen-depth3")))]
         net.advance(file, past, &[ids[past], choice], false, progress);
         if interrupted() {
             return None;
@@ -148,6 +188,10 @@ impl Twin {
             #[cfg(not(feature = "qwen-hot"))]
             let [p, extra] = embed.double_head(&net.a[..2 * D], &mut net.logits)?;
             net.clock.mark(6);
+            #[cfg(feature = "qwen-depth3")]
+            if let Some(z) = proposal {
+                self.third.begin(past, z, p.best == choice, extra.best);
+            }
             if p.best == choice {
                 self.ready = Some((past + 1, choice));
                 self.next_prediction = Some(extra);

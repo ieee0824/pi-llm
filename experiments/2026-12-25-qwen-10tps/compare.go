@@ -113,8 +113,11 @@ func scan(path string) []span {
 func rate(n, us int64) float64 { return float64(n) * 1e6 / float64(us) }
 func main() {
 	confirm := flag.Bool("confirm", false, "require the 4 x 3 rotation, no reuse, 48 tokens or EOS")
+	target := flag.Float64("target", 10, "minimum decode tokens per second for confirm_ok")
+	ids := flag.Bool("ids", false, "require the same sequence, length and EOS as the reference")
 	strict := flag.Bool("strict", false, "fail unless both IDs and scores match every position")
 	flag.Parse()
+	require(*target > 0 && !math.IsInf(*target, 0), "invalid decode target")
 	require(flag.NArg() > 0, "need reference log then zero or more test logs")
 	var ref []span
 	for _, path := range flag.Args() {
@@ -237,7 +240,10 @@ func main() {
 				fmt.Printf(" search_build_us=%d search_n=%d full_rescan=%d", build, extraSearch, fullScan)
 			}
 			fmt.Println()
-			fmt.Printf(" confirm_ok=%v\n", r >= 10 && identical == len(logs))
+			fmt.Printf(" confirm_ok=%v\n", r >= *target && identical == len(logs))
+		}
+		if *ids {
+			require(identical == len(logs), "output mismatch")
 		}
 		if *strict {
 			require(identical == len(logs) && eq == common && bits == common, "bitwise mismatch")

@@ -1,0 +1,94 @@
+# Read a pre-scaled pair once. The first output slot uses the uniform
+# port for position 1 at the same time as the add side saves it in B.
+# Position 0 was saved one issue earlier. One instruction separates
+# its write and read. Both dots keep the original order within a row.
+.macro pair_term, j, src
+    mov rb1+j*2, unif; fmul r3, src, unif
+    .if word == 0 && j == 0
+        mov r1, r3; fmul r2, src, rb0
+        mov r0, r2; mov rb2, unif
+    .elseif j == 7
+        fadd ra1+PART0, r1, r3; fmul r2, src, rb14
+        .if FIVE_AHEAD && word == 2
+            fadd ra0+PART0, r0, r2; mov r1, ra3+PART0; ldtmu1
+        .elseif word > 0
+            fadd ra0+PART0, r0, r2; mov r1, ra3+PART0; ldtmu0
+        .else
+            fadd ra0+PART0, r0, r2; ldtmu0
+        .endif
+    .else
+        fadd r1, r1, r3; fmul r2, src, rb0+j*2
+        fadd r0, r0, r2; mov rb2+j*2, unif
+    .endif
+.endm
+.macro fuse_pair
+    .if word == 0
+        .if !EARLY
+            ldtmu0
+        .endif
+        and LO, r4, LMASK
+    .else
+        and LO, r4, LMASK; mov r0, ra0+PART0
+    .endif
+    .if TWO_BASES
+        add ra3, ra3, STRIDE; mov t0s, ra3
+    .elseif FIVE_AHEAD && word == 1
+        add ra2, ra2, STRIDE; mov t1s, ra2
+    .else
+        add ra2, ra2, STRIDE; mov t0s, ra2
+    .endif
+    .ifset WARM_X
+        .if word == 0
+            mov t1s, ra10
+        .endif
+    .endif
+    and HI, r4, HIGH_NIBBLES; mov rb0, unif
+    pair_term 0, LO.8af
+    pair_term 1, LO.8bf
+    pair_term 2, LO.8cf
+    pair_term 3, LO.8df
+    pair_term 4, HI.8af
+    pair_term 5, HI.8bf
+    pair_term 6, HI.8cf
+    pair_term 7, HI.8df
+.endm
+
+# Start the odd product while saving this input, then retire it only
+# after the preceding even one. No permutation or new rounding on ARM.
+.macro single_pair, j, even, odd, prior, pending
+    mov rb1+j, unif; fmul pending, odd, unif
+    .if j == 0
+        and HI, r4, HIGH_NIBBLES; fmul r2, even, rb0
+    .elseif j == 2 && word == 0
+        fadd r0, prior, r0; fmul r2, even, rb2
+    .else
+        fadd r0, r0, prior; fmul r2, even, rb0+j
+    .endif
+    .if j == 0 && word == 0
+        mov r0, r2; mov rb2, unif
+    .elseif j == 6
+        fadd r0, r0, r2
+    .else
+        fadd r0, r0, r2; mov rb2+j, unif
+    .endif
+.endm
+.macro fuse_single
+    .if word == 0 && !EARLY
+        ldtmu0
+    .endif
+    and LO, r4, LMASK; mov rb0, unif
+    .if FIVE_AHEAD && word == 1
+        add ra2, ra2, STRIDE; mov t1s, ra2
+    .else
+        add ra2, ra2, STRIDE; mov t0s, ra2
+    .endif
+    single_pair 0, LO.8af, LO.8bf, r1, r3
+    single_pair 2, LO.8cf, LO.8df, r3, r1
+    single_pair 4, HI.8af, HI.8bf, r1, r3
+    single_pair 6, HI.8cf, HI.8df, r3, r1
+    .if FIVE_AHEAD && word == 2
+        fadd ra0+PART0, r0, r1; ldtmu1
+    .else
+        fadd ra0+PART0, r0, r1; ldtmu0
+    .endif
+.endm

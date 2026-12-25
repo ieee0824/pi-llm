@@ -13,8 +13,9 @@ func TestQwenStriped(t *testing.T) {
 	for _, p := range []struct {
 		name  string
 		width uint32
-	}{{"gemv4qwen", 1}, {"gemv4qwenhi", 1}, {"gemv4qwenpair", 2}, {"gemv4qwenburstpair", 2}, {"gemv4qwenburstquad", 4}, {"gemv4qwentwo", 2}, {"gemv4qwenquad", 4}, {"gemv4qwenhalf", 1}, {"gemv4qwenhalfpair", 2}, {"gemv4qwenhalfquad", 4}} {
+	}{{"gemv4qwen", 1}, {"gemv4qwenhi", 1}, {"gemv4qwencross1", 1}, {"gemv4qwencross2", 2}, {"gemv4qwencross3", 3}, {"gemv4qwenburst3", 3}, {"gemv4qwenpair", 2}, {"gemv4qwenburstpair", 2}, {"gemv4qwenburstquad", 4}, {"gemv4qwentwo", 2}, {"gemv4qwenquad", 4}, {"gemv4qwenhalf", 1}, {"gemv4qwenhalfpair", 2}, {"gemv4qwenhalfquad", 4}} {
 		code := program(t, p.name)
+		cross := strings.Contains(p.name, "cross")
 		half := strings.Contains(p.name, "half")
 		folded := p.name == "gemv4qwentwo"
 		for _, k := range []uint32{64, 896, 4864} {
@@ -26,6 +27,12 @@ func TestQwenStriped(t *testing.T) {
 					cases = append(cases, 3840/3)
 				}
 			}
+			if cross {
+				if k != 896 {
+					continue
+				}
+				cases = []uint32{128, 192}
+			}
 			for _, m := range cases {
 				t.Run(fmt.Sprint(p.name, "/", k, "/", m), func(t *testing.T) {
 					const U, H, X, Y uint32 = 0x41000000, 0x45000000, 0x42000000, 0x43000000
@@ -34,6 +41,9 @@ func TestQwenStriped(t *testing.T) {
 					n := p.width * 2
 					if folded {
 						n = 2
+					}
+					if cross {
+						n = p.width
 					}
 					if p.width == 1 {
 						n = 1
@@ -45,6 +55,13 @@ func TestQwenStriped(t *testing.T) {
 					for id := range uint32(64) {
 						first := H + id/16*64
 						u := []uint32{m / 64, Y + id/16*64, first, first + 1024, X, 4, 4, n / p.width, 4 * k * p.width, 4 * m * p.width, groups, 1, 1, k * 40, k * 40, 0, 0, 4 * m}
+						if cross {
+							// Test both the middle group and the two ordinary groups.
+							u[6] = 0
+							if m == 192 && id%2 == 0 {
+								u[6] = 4608 * k * 5 / 8
+							}
+						}
 						mem := map[uint32]uint32{}
 						for i, v := range u {
 							mem[U+uint32(i)*4] = v
@@ -65,15 +82,19 @@ func TestQwenStriped(t *testing.T) {
 							}
 						}
 						for r := id; r < m; r += 64 {
+							base := H
+							if cross && r >= 64 {
+								base += u[6]
+							}
 							for j := range k {
-								pos := H + 1280*(r/64*groups+j/32) + 256*(j/8%4) + 4*(r%64)
+								pos := base + 1280*(r/64*groups+j/32) + 256*(j/8%4) + 4*(r%64)
 								mem[pos] |= weight(r, j) << ((j%4)*8 + j%8/4*4)
 							}
 							for g := range groups {
 								if half {
 									mem[H+1280*(r/64*groups+(g&^1))+1024+4*(r%64)] |= floatAsHalf(scale(r, g)) << (g % 2 * 16)
 								} else {
-									mem[H+1280*(r/64*groups+g)+1024+4*(r%64)] = math.Float32bits(scale(r, g))
+									mem[base+1280*(r/64*groups+g)+1024+4*(r%64)] = math.Float32bits(scale(r, g))
 								}
 							}
 						}
