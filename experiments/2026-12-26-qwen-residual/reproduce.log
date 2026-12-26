@@ -1,0 +1,109 @@
+ok  	github.com/ieee0824/pi-llm/cmd/qwenpack	1.395s
+ok  	github.com/ieee0824/pi-llm/internal/qwen	0.439s
+QFC1 ce519a1423b32c46daf2dfc4f3cee2066562e7101d0e2dfc9ae2c7b63fe4d2a0 -> QW41 a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf (309012032 bytes, exact)
+verify-old in 3.238s
+2 upper      363089718/493961216 residuals, zero 26.4943%, fit 0.0003%, nnz/128 p50 94 p95 102 max 117
+2 center     271264213/493961216 residuals, zero 45.0839%, fit 0.0206%, nnz/128 p50 71 p95 83 max 107
+2 topMatrix  271223296/493961216 residuals, zero 45.0922%, fit 0.0213%, nnz/128 p50 71 p95 83 max 107
+2 top128     254488540/493961216 residuals, zero 48.4801%, fit 0.0272%, nnz/128 p50 67 p95 76 max 89
+2 top32      216624781/493961216 residuals, zero 56.1454%, fit 0.0434%, nnz/128 p50 57 p95 64 max 76
+3 upper      243975480/493961216 residuals, zero 50.6084%, fit 0.0004%, nnz/128 p50 63 p95 72 max 92
+3 center     123423075/493961216 residuals, zero 75.0136%, fit 1.4022%, nnz/128 p50 32 p95 43 max 69
+3 topMatrix  123372539/493961216 residuals, zero 75.0238%, fit 1.3989%, nnz/128 p50 32 p95 43 max 71
+3 top128     112641103/493961216 residuals, zero 77.1964%, fit 2.2084%, nnz/128 p50 29 p95 39 max 55
+3 top32       79821704/493961216 residuals, zero 83.8405%, fit 16.3750%, nnz/128 p50 21 p95 28 max 41
+survey in 6.212s
+encoded 75/339 pages in 5s
+encoded 150/339 pages in 9s
+encoded 225/339 pages in 13s
+encoded 300/339 pages in 17s
+flat2        294788164 B (+4.60301% saved) base=123490304 position=0 corrections=123490304 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+flat3        294788164 B (+4.60301% saved) base=185235456 position=0 corrections=61745152 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+match2       295259788 B (+4.45039% saved) base=123490304 position=494521 corrections=123467407 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=796 spills=0 exact
+match3       295136714 B (+4.49022% saved) base=185235456 position=1214310 corrections=60879392 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=54110 spills=0 exact
+pack in 31.671s
+encoded 75/339 pages in 12s
+encoded 150/339 pages in 23s
+encoded 225/339 pages in 33s
+encoded 300/339 pages in 46s
+wrap2        280702720 B (+9.16123% saved) base=122918014 position=60097534 corrections=49879616 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+wrap3        279832718 B (+9.44278% saved) base=183251646 position=48773516 corrections=0 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+clip2        277178070 B (+10.30185% saved) base=109172838 position=0 corrections=120197676 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+clip3        277176800 B (+10.30226% saved) base=178492628 position=0 corrections=50876616 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+peak2        276847490 B (+10.40883% saved) base=105855576 position=12638202 corrections=110546156 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+peak3        276849060 B (+10.40832% saved) base=172880906 position=12638202 corrections=43522396 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+pack in 1m31.642s
+dev sample 37 pages, 52068352 coefficients, QFC1 codes 24219215 B, 29.439862s
+ends3-00 24205536 B delta -13679
+ends3-01 24212033 B delta -7182
+ends3-02 24222903 B delta +3688
+ends3-03 24244915 B delta +25700
+ends3-04 24205909 B delta -13306
+ends3-05 24212709 B delta -6506
+ends3-06 24223146 B delta +3931
+ends3-07 24244820 B delta +25605
+ends3-08 24256393 B delta +37178
+ends3-09 24252015 B delta +32800
+ends3-10 24276696 B delta +57481
+ends3-11 24299771 B delta +80556
+ends3-12 24255275 B delta +36060
+ends3-13 24251315 B delta +32100
+ends3-14 24275676 B delta +56461
+ends3-15 24298910 B delta +79695
+direct2 24283935 B delta +64720
+direct3 24431751 B delta +212536
+flag2 26033610 B delta +1814395
+flag3 26022258 B delta +1803043
+ends2 24205420 B delta -13795
+ends3 24205536 B delta -13679
+probe in 29.978s
+encoded 75/339 pages in 10s
+encoded 150/339 pages in 17s
+encoded 225/339 pages in 24s
+encoded 300/339 pages in 32s
+flag2        294786238 B (+4.60364% saved) base=123490304 position=20971 corrections=123467407 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=796 spills=0 exact
+flag3        294709000 B (+4.62863% saved) base=185235456 position=786596 corrections=60879392 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=54110 spills=0 exact
+direct2      278271204 B (+9.94810% saved) base=123490304 position=0 corrections=106973344 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+direct3      279627588 B (+9.50916% saved) base=185235456 position=0 corrections=46584576 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+ends2        276605765 B (+10.48706% saved) base=104016918 position=22552637 corrections=102228654 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+ends3        276606983 B (+10.48666% saved) base=169532450 position=22552637 corrections=36714340 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+pack in 1m4.978s
+encoded 75/339 pages in 27s
+encoded 150/339 pages in 50s
+encoded 225/339 pages in 1m17s
+encoded 300/339 pages in 1m46s
+tune2        276525002 B (+10.51319% saved) base=104007990 position=22506806 corrections=102202650 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+tune3        276526026 B (+10.51286% saved) base=169526040 position=22506598 corrections=36685832 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+pack in 2m15.974s
+split0       276818702 B (+10.41815% saved) base=130535928 position=12183930 corrections=86291288 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+hybrid0      276738887 B (+10.44398% saved) base=228911417 position=0 corrections=19914 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+split        276582565 B (+10.49456% saved) base=128464882 position=22266909 corrections=78043218 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+hybrid       276566180 B (+10.49987% saved) base=132487143 position=21513253 corrections=74758228 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+best         276524346 B (+10.51340% saved) base=126175588 position=22506784 corrections=80034418 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+bestMix      276522311 B (+10.51406% saved) base=127137928 position=22284623 corrections=79292204 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+For mixed files the base field includes any retained QFC1 payloads, excluding the tag.
+mix in 39.134s
+FMatrix integer dot check: 169 matrices, 2bit 15436288, 3bit 15436288, zero mismatches, synthetic 32-wide int8 input
+dot in 8.341s
+checked 75 of 339 pages
+checked 150 of 339 pages
+checked 225 of 339 pages
+checked 300 of 339 pages
+same4        276451902 B (+10.53685% saved) base=206137562 position=22506784 corrections=0 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+same4 1293f1c21be43a64519f70221fb2b61f807a848f1af89cdd2fb8a2ddf2aa2f05 split wins 0 ties 0 loses 339
+tune4        276450500 B (+10.53730% saved) base=206131584 position=22511360 corrections=0 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+tune4 ddae06ca797b2d181366b48ada5a1ba5410e8c4d81274a368b55c69986638761 split wins 0 ties 0 loses 339
+controlled in 37.366s
+best minus same4: 339 pages, 22506784 identical position bytes, lengths +16736 B, states +66944 B, tables +8368 B, words -19604 B, total +72444 B
+audit in 872ms
+verified 26 archives, 339 pages each, and 30872576 integer dot products
+report in 4.823s
+re-encoded 75 pages
+re-encoded 150 pages
+re-encoded 225 pages
+re-encoded 300 pages
+best-repeat  276524346 B (+10.51340% saved) base=126175588 position=22506784 corrections=80034418 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+best 424675b4377289c988541518c349fa9621b8a1c3713a6ceb6f89e98df8adc016 reproduced
+bestMix-repeat 276522311 B (+10.51406% saved) base=127137928 position=22284623 corrections=79292204 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+bestMix c30e7c580b7a0511cd4e1ea003002bc616dd12710d573abe6f7a28f43ea0818e reproduced
+replay in 43.787s

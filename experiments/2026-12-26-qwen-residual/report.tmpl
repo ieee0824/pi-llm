@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Qwenの4bitを分けたら、補正はいくつ残るか</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.7 system-ui,-apple-system,sans-serif;color:#222720;margin:0;background:#fbfaf7;font-variant-numeric:tabular-nums}
+main{max-width:1010px;margin:auto;padding:2.5rem 5% 5rem}
+header{border-top:3px solid;padding-top:.8rem}
+header small,footer{font:13px/1.6 ui-monospace,monospace}
+h1{font-size:clamp(26px,4.1vw,40px);line-height:1.35;margin:.65em 0 0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:22px;margin:2.4rem 0 .7rem;border-top:1px solid;padding-top:1rem}
+p{margin:.65rem 0 1rem}
+b{color:#144839}
+.controls{display:flex;gap:.75em;flex-wrap:wrap}
+label{font-size:13px;font-weight:bold}
+select{display:block;border:1px solid #9faaa1;background:white;font:inherit;padding:.55rem .7rem;color:inherit;border-radius:4px}
+.scroll{max-width:100%;overflow:auto}
+table{width:100%;border-collapse:collapse;background:white;font-size:14px;white-space:nowrap}
+th,td{border-bottom:1px solid #e2e2dd;padding:.4em .68em;text-align:right}
+th:first-child{text-align:left}
+thead th, tfoot th, tfoot td{background:#eeeae2}
+td button{border:0;font:inherit;background:none;width:100%;min-height:34px;color:inherit;cursor:pointer;text-align:right;padding:.3rem .55rem}
+th[scope=row]{position:sticky;left:0;background:#f5f3ee}
+#map td{padding:0;border:1px solid #fff}
+button:hover,button:focus-visible,button[aria-pressed=true]{outline:2px solid #9c532b;outline-offset:-2px}
+#focus{background:#f2eee6;padding:.75em 1em;border-left:3px solid #9c532b;margin:1rem 0;font-size:14px}
+.stat{font-size:14px;color:#464f44}
+.meters{margin:1.5em 0;display:grid;gap:.5em}
+.meter{display:grid;align-items:center;grid-template-columns:11em 1fr 8.8em;gap:.6em;font-size:14px}
+.bar{background:#eae7df;height:16px}.bar i{height:100%;display:block;background:#386b58}
+.meter:first-child i{background:#888d85}
+.meter strong{text-align:right}
+footer{border-top:1px solid #cacac1;margin-top:3rem;padding-top:1em;overflow-wrap:anywhere}
+@media(max-width:650px){main{padding:1.2rem 4% 3rem}table{font-size:12px}
+.meter{grid-template-columns:1fr 9em;gap:.2rem}.bar{grid-column:1/-1;grid-row:2}
+th,td{padding:.38em .45em}td button{padding:.22rem .4rem}h2{font-size:19px}}
+</style>
+<main>
+<header><small>PI-LLM　/　2026.12.26　/　MAC ARM64</small>
+<h1>Qwenの4bitを分けたら、<br>補正はいくつ残るか</h1>
+<p>Qwen2.5-Coder-0.5B-Instruct の24層と共有埋め込みで、整数 <b>493,961,216個</b>を調べました。元の4bit版を完全に復元できる26通りの保存方法を比べています。</p>
+<p>4bitの重みは−8から＋7までの整数です。例えば基本値を3bitの−4から＋3に絞ると、＋6は基本値＋3と補正＋3に分けて保存できます。補正がゼロになる場所が多ければ、補正の保存を省けそうです。</p></header>
+<section><h2>ファイル全体の容量</h2>
+<div id="meters" class="meters"></div>
+<p id="summary"></p>
+<p class="stat">1 MB は100万バイト。重みの倍率、バイアス、位置情報、表、ヘッダ、検査用ハッシュを含みます。トークナイザ、推論プログラムやKVキャッシュは含みません。</p></section>
+<section><h2>分けたことで何バイト変わったか</h2>
+<p id="paired"></p>
+<div class="scroll"><table><thead><tr><th>保存した部分</th><th>2・3bit分割 (B)</th><th>分割なし (B)</th><th>差 (B)</th></tr></thead><tbody id="costs"></tbody></table></div>
+<p class="stat">どちらも−8と＋7の位置を先に記録します。残りの整数を基本値と補正に分けると、復号に使う状態や表を個別に持つ費用が増えます。表はその差が生まれた部分を比較しています。差は分割した側のバイト数から、分割しなかった側を引いた値です。</p></section>
+<section>
+<h2>層を選んで、補正の偏りを見る</h2>
+<div class="controls">
+<label>基本値<select id="width"><option value="2">2bit</option><option value="3" selected>3bit</option></select></label>
+<label>表す整数の選び方<select id="mode">
+<option value="center">中央の連続した値</option><option value="upper">上位ビット</option><option value="topMatrix">行列ごとの頻出値</option><option value="top128">128個ごとの頻出値</option><option value="top32">32個ごとの頻出値</option>
+</select></label>
+<label>指標<select id="metric"><option value="zero_pct">補正ゼロ率 (%)</option><option value="fit16_pct">16個以下の区間率 (%)</option><option value="p50_nnz128">補正数の中央値 / 128</option><option value="p95_nnz128">補正数の95百分位 / 128</option></select></label>
+</div>
+<p class="stat" id="overview"></p>
+<div id="focus" aria-live="polite"></div>
+<div class="scroll"><table id="map"></table></div>
+<p class="stat">各セルを押すと詳細が上に出ます。濃い色ほど表示値が大きく、色の範囲は表示中の表に合わせます。層番号は0から始まります。Q・K・V・OはAttentionの射影、Gate・Up・DownはFFNの射影です。全体には共有埋め込みを1回含みます。頻出値は辞書の費用を引く前の疎性の上限であり、実ファイルの条件とは区別しています。</p>
+</section>
+<section><h2>圧縮方法ごとの結果</h2>
+<p>FMatrixの3候補辞書は、128列のうち補正が16個以下なら使えます。多ければ密なビット列に戻します。別の方式では、よく出る値ほど短く記録するFMatrixのrANSを使いました。</p>
+<div class="scroll"><table><thead><tr><th>基本行列と補正の扱い</th><th>2bit (B)</th><th>3bit (B)</th></tr></thead><tbody id="sizes"></tbody></table></div>
+<p class="stat">単純分割も倍率とベクトルには従来版の圧縮を適用。2bitと3bitは基本行列が表現できる値の数を示します。rANSで基本値自体も符号化する方式では、保存時の符号長は一定ではありません。</p>
+<label>ページごとの方式選択<select id="pick"><option value="best">分割したものだけ</option><option value="bestMix">旧QFC1も選択可</option></select></label>
+<p class="stat" id="which"></p>
+<div class="scroll"><table><thead><tr><th>行列</th><th>2bit</th><th>3bit</th><th>旧方式</th><th>QFC1との差 (B)</th></tr></thead><tbody id="picked"></tbody></table></div>
+<p class="stat">個数の単位は最大2,048行のページです。1枚の行列が複数ページになる場合があります。差が負なら旧版より小さくなりました。倍率・参照は全方式で共通です。</p>
+</section>
+<footer>復元先 QW41 C　/　SHA-256<br>a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf<br>Macでのファイル比較。Pi実機の速度・使用メモリの測定は含みません。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), num=n=>(+n).toLocaleString('en-US'), pct=n=>(+n).toFixed(2)+'%';
+function csv(s){const [keys,...rows]=s.trim().split('\n').map(line=>line.split(','));return rows.map(row=>Object.fromEntries(keys.map((k,i)=>[k,row[i]])))}
+const results=csv(`@@sizes@@`), survey=csv(`@@sparsity@@`), pages=csv(`@@pages@@`), audit=csv(`@@audit@@`);
+const size=name=>Number(results.find(x=>x.name===name).file_B), original=309012032,qfc=276739223;
+const meters=[['実機版 QW41',original],['前回の可逆版 QFC1',qfc],['2・3bit分割',size('best')],['旧方式も併用',size('bestMix')],['分割なし・同じ設定',size('same4')],['分割なし・設定再選択',size('tune4')]];
+el('meters').innerHTML=meters.map(([name,n])=>`<div class="meter"><span>${name}</span><div class="bar"><i style="width:${100*n/original}%"></i></div><strong>${(Math.round(n/1000)/1000).toFixed(3)} MB</strong></div>`).join('');
+el('summary').innerHTML=`全ページを分けた場合は <b>${num(size('best'))} B</b>。旧方式も選べると ${num(size('bestMix'))} B になりました。26条件の最小は、端の値を同じ方法で処理して残りを分けずに保存した <b>${num(size('tune4'))} B</b>。実機版から${pct((1-size('tune4')/original)*100)}、前回の可逆版からは${num(qfc-size('tune4'))} B減りました。展開後は全条件で実機版と全バイト一致しました。`;
+const sum=key=>audit.reduce((n,x)=>n+Number(x[key]),0), signed=x=>(x>0?'+':'')+num(x);
+const larger=audit.filter(x=>x.delta_B>0).length;
+el('paired').textContent=`端の値の位置と頻度表の設定をそろえると、${larger===audit.length?'全'+larger:larger+' / '+audit.length}ページで分割した方が大きくなり、合計で${num(sum('delta_B'))} B増えました。端の値の位置を記録した${num(sum('identical_position_B'))} Bは完全に一致しました。`;
+el('costs').innerHTML=Object.entries({words:'符号列の本体',lengths:'長さ欄',tables:'頻度表',states:'復号の初期状態'}).map(([k,label])=>{
+ const a=sum('split_'+k+'_B'),b=sum('control_'+k+'_B');
+ return `<tr><th scope="row">${label}</th><td>${num(a)}</td><td>${num(b)}</td><td>${signed(a-b)}</td></tr>`;
+}).join('');
+const names=['Q','K','V','O','Gate','Up','Down'],keys=names.map(k=>k.toLowerCase()), display=k=>k==='embedding'?'共有埋め込み':names[keys.indexOf(k)];
+const title=(n,k)=>n==-1?display(k):'層 '+n+' / '+display(k);
+let focusKey='model.layers.16.self_attn.v_proj.weight';
+function heat(){
+ const w=el('width').value,m=el('mode').value,f=el('metric').value;
+ const data=survey.filter(x=>x.bits===w&&x.base===m);
+ const all=data.find(x=>x.scope==='all'), mat=data.filter(x=>x.scope==='matrix');
+ const lo=Math.min(...mat.map(x=>+x[f])),hi=Math.max(...mat.map(x=>+x[f]));
+ const fmt=v=>f.endsWith('pct')?(+v).toFixed(2):v;
+ const byName=new Map(mat.map(x=>[x.name,x]));
+ const lookup=new Map(pages.map(r=>[r.layer+'/'+r.role,r.matrix]));
+ function cell(n,k){
+  const r=byName.get(lookup.get(n+'/'+k)),shade=(+r[f]-lo)/(hi-lo||1),value=fmt(r[f]);
+  return `<td style="background:rgba(50,115,86,${.04+.47*shade})"><button data-id="${r.name}" aria-label="${title(n,k)} ${value}" aria-pressed="${focusKey===r.name}">${value}</button></td>`
+ }
+ const map=el('map');
+ map.innerHTML='<thead><tr><th>層</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+Array.from({length:24},(_,i)=>'<tr><th scope="row">'+i+'</th>'+keys.map(k=>cell(i,k)).join('')+'</tr>').join('')+'</tbody><tfoot><tr><th>共有埋め込み</th>'+cell(-1,'embedding')+'<td colspan="6">全体　'+fmt(all[f])+'</td></tr></tfoot>';
+ const baseInfo=m==='center'?(w==='3'?'−4〜3の8値':'−2〜1の4値'):el('mode').selectedOptions[0].textContent;
+ el('overview').textContent=baseInfo+'を使用。全体で補正ゼロ '+pct(all.zero_pct)+'、128個中16個以下の区間 '+pct(all.fit16_pct)+'。色の範囲 '+fmt(lo)+'〜'+fmt(hi)+'。';
+ function focus(name){
+  focusKey=name;const r=byName.get(name),a=pages.find(p=>p.matrix===name);
+  el('focus').innerHTML=`<b>${title(a.layer,a.role)}</b>　${num(r.coefficients)}個中、補正あり ${num(r.nonzero)}個。ゼロ率 ${pct(r.zero_pct)}。<br>128個ごとの補正数は中央値 ${r.p50_nnz128}、95百分位 ${r.p95_nnz128}、最大 ${r.max_nnz128}。16個以下は ${num(r.fit16)} / ${num(r.tiles128)} 区間（${pct(r.fit16_pct)}）。`;
+  for(const btn of map.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.id===name));
+ }
+ map.onclick=e=>{if(e.target.dataset.id){focus(e.target.dataset.id); if(el('focus').getBoundingClientRect().bottom<0)el('focus').scrollIntoView({block:'start'})}};
+ focus(focusKey);
+}
+const methods={flat:'単純分割',match:'3候補辞書',wrap:'剰余と位置を別々に符号化',clip:'端の値だけ補正を記録',peak:'−8の位置を先に記録',flag:'3候補辞書＋切替情報を圧縮',direct:'基本値を固定幅で残し、補正を圧縮',ends:'−8と＋7の位置を条件付きで記録',tune:'上記の頻度表をページごとに選択'};
+el('sizes').innerHTML=Object.entries(methods).map(([k,v])=>`<tr><th scope="row">${v}</th><td>${num(size(k+'2'))}</td><td>${num(size(k+'3'))}</td></tr>`).join('');
+function picked(){
+ const m=el('pick').value;
+ el('which').textContent='全339ページで '+num(size(m))+' B。方式を区別する1ページ1バイトも含みます。';
+ el('picked').innerHTML=['embedding',...keys,'all'].map(k=>{
+  let counts=[0,0,0],d=0;
+  for(const p of pages.filter(p=>k==='all'||k===p.role)){
+   const name=p[m+'_selected'];counts[name==='QFC1'?2:name.endsWith('2')?0:1]++;d+=p[m]-p.QFC1_B;
+  }
+  return '<tr><th scope="row">'+(k==='all'?'合計':display(k))+'</th>'+counts.map(n=>'<td>'+n+'</td>').join('')+'<td>'+num(d)+'</td></tr>';
+ }).join('');
+}
+for(const id of ['width','mode','metric'])el(id).onchange=heat;
+el('pick').onchange=picked;heat();picked()
+</script></html>
