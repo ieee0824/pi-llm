@@ -95,6 +95,17 @@ build/pillm usb --kin-bench
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
+## Intel NUC向けの x64 UEFI をMacのVMで試す
+
+[手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwenのトークン化・24層の推論・復号を行う。実機のディスクは使わない。
+
+```sh
+make qwen-fetch
+make nuc-kit
+./build/pillm nuc sim --info
+./build/pillm nuc sim --length 4 '1+1は？ 数字だけで答えて。'
+```
+
 ## Qwen2.5-Coder 0.5B Instruct を4bitで使う
 
 [ビルドと使い方](ja/sarashina/QWEN.md)・[量子化と移植の記録](experiments/2026-12-24-qwen-coder-zero.md)。開発用SDのある初代Zero W向け。USBでRAMに転送し、Pi側でトークン分割、24層の推論、出力の復号を行う。電源を切るとSD版に戻る。

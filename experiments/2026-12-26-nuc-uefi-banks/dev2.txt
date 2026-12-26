@@ -1,0 +1,25 @@
+=== RUN   TestNucBanks
+=== RUN   TestNucBanks/boot-1
+    nuc_banks_test.go:163:
+        two backends 3072 MiB each
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+        NUC MEMORY conventional_mib=6093
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+        NUC MP total=4 enabled=4
+        NUC READ bytes=309012032 addr=0x69889000
+        NUC MODEL QW41 309012032 be34a60c
+        READY pillm-nuc/1
+        SNAP Linear 0x7df78000 verified=42560 lines bytes=2723840
+        SNAP Bit6 0x7df78000 verified=42560 lines bytes=2723840
+        SNAP Xor8 0x7df78000 verified=42560 lines bytes=2723840
+        SNAP Linear 0x1ffd67000 verified=42560 lines bytes=2723840
+        SNAP Bit6 0x1ffd67000 verified=42560 lines bytes=2723840
+        SNAP Xor8 0x1ffd67000 verified=42560 lines bytes=2723840
+        SNAP Pair 0x7e0c4000 0x1ffd67000 verified=42560 lines bytes=2723840
+        NUC PASS
+
+--- PASS: TestNucBanks (4.93s)
+    --- PASS: TestNucBanks/boot-1 (4.93s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	5.362s

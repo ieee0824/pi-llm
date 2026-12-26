@@ -427,6 +427,7 @@ impl Network {
         ids: &[usize],
         last: bool,
         mut progress: impl FnMut(usize),
+        #[cfg(target_os = "uefi")] gate_check: &mut crate::GateCheck<'_>,
     ) -> Option<Prediction> {
         self.clock.mark(8);
         let n = ids.len();
@@ -533,7 +534,15 @@ impl Network {
             let gate_matrix = Matrix::read(&mut b, F, D);
             let up_matrix = Matrix::read(&mut b, F, D);
             self.clock.mark(0);
-            let fused = gate_matrix.gate_up(up_matrix, a, gate, up);
+            let fused = gate_matrix.gate_up(
+                up_matrix, a, gate, up,
+                #[cfg(target_os = "uefi")]
+                gate_check,
+            );
+            #[cfg(target_os = "uefi")]
+            if gate_check.result.is_err() {
+                return None;
+            }
             self.clock.mark(4);
             if interrupted() {
                 return None;

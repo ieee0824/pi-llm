@@ -1,0 +1,8 @@
+=== RUN   TestNucGPT
+=== RUN   TestNucGPT/info
+    nuc_headless_test.go:179: /usr/sbin/gpt: exit status 1 gpt create: operation not permitted: create
+--- FAIL: TestNucGPT (0.04s)
+    --- FAIL: TestNucGPT/info (0.04s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	0.518s
+FAIL

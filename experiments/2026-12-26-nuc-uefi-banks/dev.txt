@@ -1,0 +1,11 @@
+=== RUN   TestNucBanks
+=== RUN   TestNucBanks/boot-1
+    nuc_banks_test.go:163:
+        two backends 3072 MiB each
+
+    nuc_banks_test.go:165: waiting for READY pillm-nuc/1: EOF (QEMU: "qemu-system-x86_64: Dumping guest memory cannot be disabled on this host\n")
+--- FAIL: TestNucBanks (0.38s)
+    --- FAIL: TestNucBanks/boot-1 (0.37s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	0.835s
+FAIL

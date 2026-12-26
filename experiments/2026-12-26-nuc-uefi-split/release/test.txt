@@ -1,0 +1,15 @@
+=== RUN   TestNucSplitComparison
+    nuc_confirm_test.go:264: results build/nuc/gate-2151461397 EFI dff314206fc92f9bf7a81e7f874108fe376688bc8bc3d774dbd954b8ba054f97
+=== RUN   TestNucSplitComparison/normal
+=== RUN   TestNucSplitComparison/Bit6
+    nuc_confirm_test.go:323: NUC SPLIT Bit6 calls=120 rows=4902912
+=== RUN   TestNucSplitComparison/Xor8
+    nuc_confirm_test.go:298: NUC read: EOF
+        waiting for NUC PASS: EOF (QEMU: "qemu-system-x86_64: terminating on signal 15 from pid 19404 (<unknown process>)\n")
+--- FAIL: TestNucSplitComparison (845.51s)
+    --- PASS: TestNucSplitComparison/normal (326.95s)
+    --- PASS: TestNucSplitComparison/Bit6 (424.74s)
+    --- FAIL: TestNucSplitComparison/Xor8 (93.82s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	845.990s
+FAIL

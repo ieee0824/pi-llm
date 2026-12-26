@@ -1,0 +1,71 @@
+=== RUN   TestNucGPT
+=== RUN   TestNucGPT/info
+    nuc_headless_test.go:83: ESP check
+        ** build/nuc/headless-2956487334/esp.fat
+        ** Phase 1 - Preparing FAT
+        ** Phase 2 - Checking Directories
+        ** Phase 3 - Checking for Orphan Clusters
+        Warning: 4 files, 518116 KiB free (129529 clusters)
+    nuc_headless_test.go:83: GPT disk bytes=1000000000000 ESP start=2048 sectors=1048576 FAT32
+    nuc_headless_test.go:83: EFI files on disk
+         Volume in drive : is PILLM
+         Volume Serial Number is 07F8-4860
+        Directory for ::/EFI/BOOT
+
+        .            <DIR>     2026-12-26   9:14
+        ..           <DIR>     2026-12-26   9:14
+        BOOTX64  EFI   5235200 2026-12-26   9:14
+                3 files           5 235 200 bytes
+                                530 550 784 bytes free
+
+    nuc_headless_test.go:143: TCP
+        READY pillm-nuc/1
+        PONG
+        NUC PONG
+        INFO CPU sse2=1 avx2_hw=0 avx512f_hw=0 xcr0=0x0 signature=000106a3
+        INFO MEMORY conventional_mib=65485
+        INFO PROTO snp=1 tcp4_binding=0 serial=0 mp=1 gop=0
+        INFO MP total=4 enabled=4
+        INFO PCI nvme 0000:00:01.0 id=1b36:0010 class=010802
+        INFO PCI ethernet 0000:00:02.0 id=8086:100e class=020000
+        INFO PCI sata 0000:00:1f.2 id=8086:2922 class=010601
+        INFO DIMM handle=1100 kib=67108864
+        INFO SMBIOS devices=1 unknown=0 total_kib=67108864 maps=0
+        DONE info
+        BYE
+        output "CPU sse2=1 avx2_hw=0 avx512f_hw=0 xcr0=0x0 signature=000106a3\nMEMORY conventional_mib=65485\nPROTO snp=1 tcp4_binding=0 serial=0 mp=1 gop=0\nMP total=4 enabled=4\nPCI nvme 0000:00:01.0 id=1b36:0010 class=010802\nPCI ethernet 0000:00:02.0 id=8086:100e class=020000\nPCI sata 0000:00:1f.2 id=8086:2922 class=010601\nDIMM handle=1100 kib=67108864\nSMBIOS devices=1 unknown=0 total_kib=67108864 maps=0\n"
+=== RUN   TestNucGPT/qwen
+    nuc_headless_test.go:83: ESP check
+        ** build/nuc/headless-2537706380/esp.fat
+        ** Phase 1 - Preparing FAT
+        ** Phase 2 - Checking Directories
+        ** Phase 3 - Checking for Orphan Clusters
+        Warning: 5 files, 216344 KiB free (54086 clusters)
+    nuc_headless_test.go:83: GPT disk bytes=1000000000000 ESP start=2048 sectors=1048576 FAT32
+    nuc_headless_test.go:83: EFI files on disk
+         Volume in drive : is PILLM
+         Volume Serial Number is 3548-8870
+        Directory for ::/EFI/BOOT
+
+        .            <DIR>     2026-12-26   9:14
+        ..           <DIR>     2026-12-26   9:14
+        BOOTX64  EFI   5235200 2026-12-26   9:14
+                3 files           5 235 200 bytes
+                                221 536 256 bytes free
+
+    nuc_headless_test.go:143: TCP
+        READY pillm-nuc/1
+        PONG
+        NUC PONG
+        INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+        PROGRESS 16 6
+        PROGRESS 16 12
+        NUC read: EOF
+        output ""
+    nuc_headless_test.go:145: receiver=exit status 1 read=<nil> context=<nil> VM=context canceled "qemu-system-x86_64: terminating on signal 15 from pid 19404 (<unknown process>)\n"
+--- FAIL: TestNucGPT (104.16s)
+    --- PASS: TestNucGPT/info (3.98s)
+    --- FAIL: TestNucGPT/qwen (100.18s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	104.692s
+FAIL

@@ -1,0 +1,16 @@
+NUC START x64-uefi
+NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1485
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+READY pillm-nuc/1
+NUC PONG
+CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+MEMORY conventional_mib=1485
+PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+MP total=4 enabled=4
+PCI usb 0000:00:01.0 id=1b36:000d class=0c0330
+PCI sata 0000:00:1f.2 id=8086:2922 class=010601
+DIMM handle=1100 kib=1572864
+SMBIOS devices=1 unknown=0 total_kib=1572864 maps=0
+NUC PASS

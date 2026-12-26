@@ -1,0 +1,24 @@
+SARA_ASSETS="$PWD/build/qwen/assets" cargo +nightly-2026-02-12 build --locked -Zjson-target-spec -Zbuild-std=core,alloc \
+	  -Zbuild-std-features=compiler-builtins-mem --target build/nuc/x64-sse2.json \
+	  --manifest-path nuc/Cargo.toml --release --target-dir build/nuc/target
+    Finished `release` profile [optimized] target(s) in 0.06s
+mkdir -p build/nuc/guest/EFI/BOOT
+cp build/nuc/target/x64-sse2/release/pillm-nuc.efi build/nuc/guest/EFI/BOOT/BOOTX64.EFI
+NUC_CONFIRM=1 go test -buildvcs=false -count=1 -v -timeout=145m -run '^TestNucConfirmation$' ./cmd/pillm
+=== RUN   TestNucConfirmation
+    nuc_confirm_test.go:232: results build/nuc/confirmation-3780300350
+    nuc_confirm_test.go:179: boot 1 question 1 304.19s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:179: boot 1 question 2 311.10s match=true tokens=2/2 runners=2
+    nuc_confirm_test.go:179: boot 1 question 3 290.81s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:179: boot 2 question 2 329.71s match=true tokens=2/2 runners=2
+    nuc_confirm_test.go:179: boot 2 question 3 333.38s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:179: boot 2 question 1 367.68s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:179: boot 3 question 3 370.01s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:232: boot 3: NUC read: EOF (QEMU: "qemu-system-x86_64: terminating on signal 15 from pid 19404 (<unknown process>)\n") (see build/nuc/confirmation-3780300350/run-3.log)
+    nuc_confirm_test.go:232: matched 7/9, tokens 29/29, runners 29/29, max |delta| 0.010650635 / 0.0093717575, elapsed s 329.708 [290.810,370.006]
+    nuc_confirm_test.go:232: incomplete or inconsistent answers, see build/nuc/confirmation-3780300350
+--- FAIL: TestNucConfirmation (2664.44s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	2664.667s
+FAIL
+make: *** [nuc-confirm] Error 1

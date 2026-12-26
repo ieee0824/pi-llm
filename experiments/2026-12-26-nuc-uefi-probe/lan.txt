@@ -1,0 +1,55 @@
+=== RUN   TestNucInventory
+=== RUN   TestNucInventory/USB
+    nuc_vm_test.go:275: console
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+        NUC MEMORY conventional_mib=1483
+        NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+        NUC MP total=4 enabled=4
+        NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+        NUC TCP connected
+        NUC PASS
+        TCP
+        READY pillm-nuc/1
+        PONG
+        INFO CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+        INFO MEMORY conventional_mib=1483
+        INFO PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+        INFO MP total=4 enabled=4
+        INFO PCI usb 0000:00:01.0 id=1b36:000d class=0c0330
+        INFO PCI ethernet 0000:00:02.0 id=1af4:1000 class=020000
+        INFO PCI sata 0000:00:1f.2 id=8086:2922 class=010601
+        INFO DIMM handle=1100 kib=1572864
+        INFO SMBIOS devices=1 unknown=0 total_kib=1572864 maps=0
+        DONE info
+        BYE
+=== RUN   TestNucInventory/NVMe-display
+    nuc_vm_test.go:275: console
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+        NUC MEMORY conventional_mib=65479
+        NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=2
+        NUC MP total=4 enabled=4
+        NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+        NUC TCP connected
+        NUC PASS
+        TCP
+        READY pillm-nuc/1
+        PONG
+        INFO CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+        INFO MEMORY conventional_mib=65479
+        INFO PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=2
+        INFO MP total=4 enabled=4
+        INFO PCI nvme 0000:00:01.0 id=1b36:0010 class=010802
+        INFO PCI display 0000:00:02.0 id=1af4:1050 class=038000
+        INFO PCI ethernet 0000:00:03.0 id=1af4:1000 class=020000
+        INFO PCI sata 0000:00:1f.2 id=8086:2922 class=010601
+        INFO DIMM handle=1100 kib=67108864
+        INFO SMBIOS devices=1 unknown=0 total_kib=67108864 maps=0
+        DONE info
+        BYE
+--- PASS: TestNucInventory (3.59s)
+    --- PASS: TestNucInventory/USB (1.84s)
+    --- PASS: TestNucInventory/NVMe-display (1.75s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	3.851s

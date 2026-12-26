@@ -432,3 +432,5 @@ pixel-sequence-image:
 include ja/sarashina/Makefile
 
 include ja/sarashina/qwen.mk
+
+include nuc/Makefile

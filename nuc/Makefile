@@ -1,0 +1,64 @@
+# x64 EFI guest. Use the same pinned rust-src toolchain as the Pi build.
+NUC_DIR := build/nuc
+NUC_ESP ?= $(NUC_DIR)/guest
+NUC_TARGET := $(NUC_DIR)/x64-sse2.json
+NUC_CARGO = SARA_ASSETS="$(abspath $(QW))/assets" cargo +$(SZ_TOOLCHAIN)
+
+# Rust's stock UEFI target uses soft float, even on x64. Keep its entry point,
+# linkage and no-red-zone ABI, but compile everything, including core, for SSE2.
+$(NUC_TARGET): nuc/Makefile
+	mkdir -p $(NUC_DIR)
+	rustc +$(SZ_TOOLCHAIN) -Zunstable-options --target x86_64-unknown-uefi --print target-spec-json > $@.base
+	sed -e '/"rustc-abi": "softfloat"/d' -e 's/-mmx,-sse,+soft-float/-mmx,+sse,+sse2/' \
+	  -e 's/"singlethread": true/"singlethread": false/' $@.base > $@.tmp
+	grep -q '+sse2' $@.tmp
+	mv $@.tmp $@
+
+.PHONY: nuc-efi
+nuc-efi: $(NUC_TARGET) $(QW)/assets/index.rs
+	$(NUC_CARGO) build --locked -Zjson-target-spec -Zbuild-std=core,alloc \
+	  -Zbuild-std-features=compiler-builtins-mem --target $(NUC_TARGET) \
+	  --manifest-path nuc/Cargo.toml --release --target-dir $(NUC_DIR)/target
+	mkdir -p "$(NUC_ESP)/EFI/BOOT"
+	cp $(NUC_DIR)/target/x64-sse2/release/pillm-nuc.efi "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI"
+
+# Staging trees only. These recipes never mount a volume or open a raw disk.
+.PHONY: nuc-kit
+nuc-kit: nuc-efi cli
+	mkdir -p $(NUC_DIR)/kit/info/EFI/BOOT $(NUC_DIR)/kit/qwen/EFI/BOOT
+	cp "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI" $(NUC_DIR)/kit/info/EFI/BOOT/
+	cp "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI" $(NUC_DIR)/kit/qwen/EFI/BOOT/
+	printf '%s\n' 'info tcp 10.0.2.15 10.0.2.100 24041' > $(NUC_DIR)/kit/info/nuc.cfg
+	printf '%s\n' 'tcp 10.0.2.15 10.0.2.100 24041' > $(NUC_DIR)/kit/qwen/nuc.cfg
+	cp $(QW)/boot/model.sfm $(NUC_DIR)/kit/qwen/
+
+.PHONY: nuc-test nuc-check nuc-confirm
+nuc-test: nuc-kit
+	$(NUC_CARGO) test --locked --release --lib --manifest-path nuc/Cargo.toml --target-dir $(NUC_DIR)/target
+	NUC_VM_TEST=1 go test -buildvcs=false -count=1 -v -timeout=20m -run '^TestNuc(Wire|Interactive|Options|VM|Inventory|Kit)$$' ./cmd/pillm
+
+nuc-check: nuc-efi build/qwenpack
+	NUC_DEV_VERIFY=1 go test -buildvcs=false -count=1 -v -timeout=50m -run '^TestNucDevelopment$$' ./cmd/pillm
+
+nuc-confirm: nuc-efi build/qwenpack
+	NUC_CONFIRM=1 go test -buildvcs=false -count=1 -v -timeout=145m -run '^TestNucConfirmation$$' ./cmd/pillm
+
+.PHONY: nuc-split
+nuc-split: nuc-efi
+	NUC_SPLIT=1 go test -buildvcs=false -count=1 -v -timeout=100m -run '^TestNucSplitComparison$$' ./cmd/pillm
+
+.PHONY: nuc-banks
+nuc-banks: nuc-efi
+	NUC_BANK_TEST=1 go test -buildvcs=false -count=1 -v -timeout=6m -run '^TestNucBanks$$' ./cmd/pillm
+
+.PHONY: nuc-headless
+nuc-headless: nuc-kit
+	NUC_HEADLESS=1 go test -buildvcs=false -count=1 -v -timeout=25m -run '^TestNucHeadless$$' ./cmd/pillm
+
+.PHONY: nuc-nvme
+nuc-nvme: nuc-kit
+	NUC_NVME=1 go test -buildvcs=false -count=1 -v -timeout=25m -run '^TestNucNVMe$$' ./cmd/pillm
+
+.PHONY: nuc-gpt
+nuc-gpt: nuc-kit
+	NUC_GPT=1 go test -buildvcs=false -count=1 -v -timeout=25m -run '^TestNucGPT$$' ./cmd/pillm

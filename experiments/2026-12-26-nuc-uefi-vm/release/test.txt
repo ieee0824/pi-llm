@@ -1,0 +1,15 @@
+=== RUN   TestNucConfirmation
+    nuc_confirm_test.go:232: results build/nuc/confirmation-2186353727
+    nuc_confirm_test.go:179: boot 1 question 1 287.90s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:179: boot 1 question 2 352.37s match=true tokens=2/2 runners=2
+    nuc_confirm_test.go:179: boot 1 question 3 324.93s match=true tokens=5/5 runners=5
+    nuc_confirm_test.go:232: boot 2: NUC read: EOF
+        waiting for NUC PASS: EOF (QEMU: "qemu-system-x86_64: terminating on signal 15 from pid 19404 (<unknown process>)\n") (see build/nuc/confirmation-2186353727/run-2.log)
+    nuc_confirm_test.go:232: boot 3: NUC read: EOF
+        waiting for NUC PASS: EOF (QEMU: "qemu-system-x86_64: terminating on signal 15 from pid 19614 (<unknown process>)\n") (see build/nuc/confirmation-2186353727/run-3.log)
+    nuc_confirm_test.go:232: matched 3/9, tokens 12/12, runners 12/12, max |delta| 0.010650635 / 0.0093717575, elapsed s 324.925 [287.905,352.370]
+    nuc_confirm_test.go:232: incomplete or inconsistent answers, see build/nuc/confirmation-2186353727
+--- FAIL: TestNucConfirmation (1317.57s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	1317.817s
+FAIL
