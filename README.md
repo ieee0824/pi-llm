@@ -117,6 +117,8 @@ Macに変換済みの重みと実行ファイルがある場合は、最後の1�
 
 [先読みを残した反復ペナルティ](ja/sarashina/QWEN.md#先読み付きの反復ペナルティ)を試すには、`make qwen-trio-penalty` の後に `./build/pillm dev chat --qwen --ram --keep-open --length 256 --repeat-penalty=1.20 --repeat-ngram=4`。出力済みの4個の並びがもう一度完成するときに減点する。起動後は `--ram` を外し、補正のオプションを省くと元の動作に戻る。[実機での比較](experiments/2026-12-25-qwen-trio-penalty.md)と[ログの再集計](experiments/2026-12-25-qwen-trio-penalty/README.md)。
 
+[Qwenの4bit重みを分けた実験](experiments/2026-12-26-qwen-residual.md)では、Macで全169行列を調べて26通りの可逆圧縮を比較した。3bitの基本値に収まる係数は75.01%あったが、128個中16個以下の補正で済んだ区間は1.40%だった。保存量が最も小さかったのは、−8と＋7の位置を先に記録し、残りの14値をまとめた方式で、309.01 MBから276.45 MBになった。Piで使うときは元の4bit版に展開する。[層別の表と再現手順](experiments/2026-12-26-qwen-residual/README.md)。
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。
