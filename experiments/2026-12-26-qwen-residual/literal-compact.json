@@ -1,0 +1,57 @@
+{
+  "Name": "literal-compact",
+  "ModelSHA": "a29bb42eeb8396923bf63c4a350afdcdad3353a659bc5291e6a8f341ae8bb1bf",
+  "ArchiveSHA": "ce519a1423b32c46daf2dfc4f3cee2066562e7101d0e2dfc9ae2c7b63fe4d2a0",
+  "Bytes": 276739223,
+  "Blocks": 339,
+  "Other": 143104,
+  "Overhead": 2848,
+  "Codes": 228932006,
+  "Scales": 47661265,
+  "Parts": {
+    "down": {
+      "Codes": 48341067,
+      "Scales": 10078902
+    },
+    "embedding": {
+      "Codes": 62551720,
+      "Scales": 12953543
+    },
+    "gate": {
+      "Codes": 48721169,
+      "Scales": 10138142
+    },
+    "k": {
+      "Codes": 1279040,
+      "Scales": 301400
+    },
+    "o": {
+      "Codes": 9085633,
+      "Scales": 1902348
+    },
+    "q": {
+      "Codes": 8929422,
+      "Scales": 1899122
+    },
+    "up": {
+      "Codes": 48768787,
+      "Scales": 10094814
+    },
+    "v": {
+      "Codes": 1255168,
+      "Scales": 292994
+    }
+  },
+  "BackrefBytes": 106303,
+  "ReusedBlocks": 34,
+  "ReusedGroups": 68107,
+  "Choices": {
+    "conditional": 27,
+    "ctx": 107,
+    "peak": 205,
+    "scales-0": 13,
+    "scales-1": 89,
+    "scales-2": 203,
+    "scales-3": 34
+  }
+}

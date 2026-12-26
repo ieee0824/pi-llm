@@ -1,0 +1,6 @@
+split0       276818702 B (+10.41815% saved) base=130535928 position=12183930 corrections=86291288 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+hybrid0      276738887 B (+10.44398% saved) base=228911417 position=0 corrections=19914 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+split        276582565 B (+10.49456% saved) base=128464882 position=22266909 corrections=78043218 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+hybrid       276566180 B (+10.49987% saved) base=132487143 position=21513253 corrections=74758228 tags=339 scale+refs=47661265 vec=143104 overhead=2848 matched=0 spills=0 exact
+For mixed files the base field includes any retained QFC1 payloads, excluding the tag.
+mix in 23.219s
