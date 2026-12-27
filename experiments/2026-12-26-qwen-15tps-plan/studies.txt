@@ -1,0 +1,56 @@
+# Each row gives the report name, modes and ordered blocks.
+# The "phases" and "prices" modes use only the instrumented firmware.
+instrument table,decision,phases,prices,cadence,rates,impact time1-old time1-profile time2-profile time2-old
+g1 table g1-down g1-gate g1-chain
+gpu table,decision gpu1-old gpu1-gate gpu1-mask gpu1-gate-mask gpu2-gate-mask gpu2-mask gpu2-gate gpu2-old
+route table,decision route1-old route1-skip route1-next route1-wide route1-price route2-price route2-wide route2-next route2-skip route2-old
+check table,decision,cadence,rates,impact check1-old check1-price check2-price check2-old
+aux table aux1-old aux1-bank1 aux1-bank2 aux1-banks aux1-borrow aux1-prefetch aux1-inputs aux1-clean aux1-qkv aux1-o aux1-project aux1-feed aux1-tile aux1-stable3 aux1-stable aux1-rotate aux1-steady aux1-head
+lanes table,parts lanes1-old lanes1-condense lanes1-alternate lanes1-halves lanes1-stripe1 lanes1-stripe2
+scans table,parts scans1-old scans1-ranked scans1-bands scans1-scores
+prefix table,parts pre1-old pre1-prefix8 pre1-prefix12 pre1-prefix16
+refine table,decision,parts,cadence refine1-old refine1-inputs refine1-mix5 refine2-mix5 refine2-inputs refine2-old
+hints table,parts hints1-old hints1-prefetch hints1-lines64 hints1-lines128 hints1-lines192 hints1-fetch0 hints1-fetch32 hints1-fetch64 hints1-fetch128
+cluster table,parts local1-old local1-cluster12 local1-cluster1 local1-cluster2 local1-cluster3 local1-cluster4 local1-cluster6
+vocab table,parts vocab1-old vocab1-rankread vocab1-pickread vocab1-vocabread
+budget table,prices,phases,split,ceiling,cadence budget1-mix5 budget1-mixprobe budget2-mixprobe budget2-mix5
+touch table,parts touch1-old touch1-banks touch1-touch32 touch1-touch64 touch1-early32 touch1-early64 touch1-early96 touch1-early128
+cover table,parts cover1-old cover1-cover cover1-stable3 cover1-cover3 cover1-steady cover1-flowkv
+lex table,parts lex1-old lex1-lex lex1-pickread lex1-lexread
+perf table,perf perf1-width0 perf1-width5 perf2r-width5 perf2r-width0
+cascade table,parts,cadence cascade1-old cascade1-peel cascade1-cascade cascade1-mix5 cascade1-overfeed
+rotary table,parts rotary1-old rotary1-angles rotary1-heads rotary1-scatter rotary1-turnmix
+duplex2 table,parts duplex1-old duplex1-alternate2 duplex1-halves2
+sums table,parts sums1-old sums1-sums sums1-accum sums1-mac
+order table,parts order1-steady order1-order1 order1-order2 order1-order3
+stream table,parts stream1-old stream1-hint64 stream1-hint32
+prefixmore table,parts pmore1-old pmore1-prefix16 pmore1-prefix18 pmore1-prefix20 pmore1-prefix22 pmore1-prefix24 pmore1-prefix28
+relay table,decision,parts,vs-mix5,cadence,rates,impact relay1-old relay1-cascade relay1-mix5 relay1-overfeed relay2-overfeed relay2-mix5 relay2-cascade relay2-old
+fringe table,parts fringe1-old fringe1-fringe
+tune table,parts tune1-mix5 tune1-batch64 tune1-batch128 tune1-batch384 tune1-batch512 tune1-batch768 tune1-batch1152
+solo table,parts solo1-borrow solo1-solo12 solo1-solo20 solo1-solo28
+traffic table,perf,bus traffic1-width5 traffic1-bus traffic2-bus traffic2-width5
+mirror table,perf,mirror mirror1-width5 mirror1-mirror mirror2-mirror mirror2-width5
+clocks table,clocks clocks1-clocks
+sweep table,perf,sweep sweep1-width5 sweep1-sweep sweep2-sweep sweep2-width5
+range table,parts range1-old range1-fetch128 range1-fetch96 range1-fetch160 range1-fetch192 range1-fetch224 range1-fetch256 range1-fetch320 range1-fetchc range1-fetchm
+peel table,parts peel1-old peel1-banks peel1-peelcopy peel1-peellong peel1-peel
+residual table,parts residual1-old residual1-addo residual1-adddown residual1-addboth residual1-addnear
+queues table,parts queues1-steady queues1-flowkv queues1-kvpair queues1-kvburst
+handoff table,vs-concur,handoff,rates,overlap handoff1-concur handoff1-serial handoff2-serial handoff2-concur
+poll table,perf,vs-width5 poll1-width5 poll1-pause poll2-pause poll2-width5
+dual table,perf,vs-width5 dual1-width5 dual1-dual1 dual1-dual4 dual2-dual4 dual2-dual1 dual2-width5
+short table,parts short1-old short1-shortback short1-leadback short1-four short1-paired short1-unrolled short1-mix5 short1-shortmix
+fan table,parts fan1-steady fan1-fan10 fan1-fan12
+bridge table,parts bridge1-mix5 bridge1-bridge bridge1-bridgepld bridge1-mixangle bridge1-turnbridge
+ahead table,parts ahead1-old ahead1-ahead8 ahead1-mix5 ahead1-mix8
+packing table,parts packing1-lex packing1-lexwords packing1-lextile
+warm table,parts warm1-old warm1-spanwarm warm1-linewarm warm1-downwarm warm1-matwarm
+fill table,parts fill1-overfeed fill1-fill16 fill1-fill32 fill1-fillarm
+panel table,parts panel1-overfeed panel1-panel256 panel1-panelreg
+transfer table,parts,vs-passo2,vs-passadd2,pick transfer1-passo2 transfer1-passadd2 transfer1-turnadd2 transfer2-turnadd2 transfer2-passadd2 transfer2-passo2
+combined table,decision,parts,vs-plain,vs-overfeed,cadence,rates,impact,pick combined1-old combined1-plain combined1-overfeed combined1-staged3 combined1-joinadd combined2-joinadd combined2-staged3 combined2-overfeed combined2-plain combined2-old
+combo table,decision,parts,cadence,rates,impact,interaction combo1-old combo1-joinadd combo1-price combo1-joinaddr combo2-joinaddr combo2-price combo2-joinadd combo2-old
+final table,confirm,questions,intervals,repetitions,startup,gains,cadence,rates,impact,details final1-1 final1-2 final1-4 final1-3 final2-2 final2-3 final2-1 final2-4 final3-3 final3-4 final3-2 final3-1 final4-4 final4-1 final4-3 final4-2
+long table,decision,parts,windows,cadence,rates,impact long1-old long1-joinadd long2-joinadd long2-old
+metering table,vs-joinadd,prices,cadence metering1-joinadd metering1-meter metering2-meter metering2-joinadd

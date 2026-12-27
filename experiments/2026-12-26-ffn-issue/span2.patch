@@ -1,0 +1,58 @@
+--- ja/sarashina/gemv4qwenplane.qasm
++++ ja/sarashina/gemv4qwenplane.qasm
+@@ -1,6 +1,12 @@
+ # QW41 plane layout: 768 rows = four slots x 12 workers x 16 lanes.
+ # Each worker draws x just once for four output vectors, 8 floats per
+ # position at a time. One or two query positions.
++.ifset SHORT_BACK
++    # Only the compact, two-position span panel uses this schedule.
++    .set SHORT_RETURN, 1
++.else
++    .set SHORT_RETURN, 0
++.endif
+ .ifset TWIN
+     # Two independent 768-row panels. 4 requests ahead means
+     # the stream being enqueued is always opposite the one in r4.
+@@ -338,7 +344,9 @@
+ .endif
+ .if EARLY
+     .if SLOTS == 8
+-        sub.setf ra15, ra15, 1
++        .if !SHORT_RETURN
++            sub.setf ra15, ra15, 1
++        .endif
+         ldtmu0
+     .else
+         sub.setf ra15, ra15, rb29; ldtmu0
+@@ -594,7 +602,12 @@
+     ldi NORM, 0x437f0001
+ .endif
+ .if WORDS == 2
+-    mov.setf -, ra15
++    .if SHORT_RETURN
++        # Condition flags from the inner loop are no longer needed.
++        sub.setf ra15, ra15, 1
++    .else
++        mov.setf -, ra15
++    .endif
+ .endif
+ .if !FILL
+     brr.anyz -, :final
+@@ -671,7 +684,7 @@
+         .endif
+         .if WIDTH == 2
+             fsub r0, r0, r2; fmul r1, ra1+PART0+off, NORM
+-            .if FILL && !INTERLEAVE && tail == 0 && slot == SLOTS-1
++            .if (FILL || SHORT_RETURN) && !INTERLEAVE && tail == 0 && slot == SLOTS-1
+                 brr -, :group
+             .endif
+             .if PAIR_FACTORS
+@@ -780,7 +793,7 @@
+             .endif
+         .endif
+     .endr
+-    .if tail == 0 && !FILL
++    .if tail == 0 && !FILL && !SHORT_RETURN
+         brr -, :group
+         nop
+         nop

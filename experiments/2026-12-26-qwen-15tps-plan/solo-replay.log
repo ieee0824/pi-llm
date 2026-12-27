@@ -1,0 +1,7 @@
+=== RUN   TestSinglePrefix
+solo12 outputs=18432 reads=14026752 code=2352+2448B issues=36214->8437+32533 mismatch=0
+solo20 outputs=18432 reads=14026752 code=2352+2448B issues=36214->14005+30677 mismatch=0
+solo28 outputs=18432 reads=14026752 code=2352+2448B issues=36214->19573+28821 mismatch=0
+--- PASS: TestSinglePrefix (65.69s)
+PASS
+ok  	command-line-arguments	66.190s

@@ -1,0 +1,31 @@
+tree=build/ffn-isolated.625Qfp
+basis128.bin: OK
+draft.bin: OK
+gate-6144.bin: OK
+query128.bin: OK
+risk.bin: OK
+route.bin: OK
+search-draft.bin: OK
+build/qwen/boot/model.sfm: OK
+SARA_ASSETS="build/ffn-isolated.625Qfp/work/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path build/ffn-isolated.625Qfp/ja/sarashina/Cargo.toml --release --features qwen-join,qwen-online,qwen-clock,qwen-plane,qwen-adjust,qwen-rank,qwen-rescue,qwen-map,qwen-fitted,qwen-route,qwen-turn,qwen-recheck,qwen-cap512,qwen-screen,qwen-guard,qwen-overlap-ff,qwen-vgate,qwen-early-mul,qwen-plane-qkv,qwen-plane-o,qwen-gate-run,qwen-row,qwen-row-stage,qwen-row-wide,qwen-penalty --target-dir build/ffn-isolated.625Qfp/work/target
+   Compiling compiler_builtins v0.1.160 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/core)
+   Compiling sarashina-zero v0.1.0 (build/ffn-isolated.625Qfp/ja/sarashina)
+    Finished `release` profile [optimized] target(s) in 16.71s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -c start.S -o build/ffn-isolated.625Qfp/work/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -c cache.S -o build/ffn-isolated.625Qfp/work/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -DSARA_INPUT_REUSE  -DSARA_QPU -DSARA_PITCH -DSARA_EP0 -DSARA_DIRECT -DSARA_PAIR_Q4 -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_TMU_AHEAD -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c build/ffn-isolated.625Qfp/ja/sarashina/hal.c -o build/ffn-isolated.625Qfp/work/hal.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/ffn-isolated.625Qfp/work/kernel.map \
+	  build/ffn-isolated.625Qfp/work/start.o build/ffn-isolated.625Qfp/work/cache.o build/ffn-isolated.625Qfp/work/hal.o build/ffn-isolated.625Qfp/work/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/ffn-isolated.625Qfp/work/kernel.elf
+llvm-objcopy -O binary build/ffn-isolated.625Qfp/work/kernel.elf build/ffn-isolated.625Qfp/work/boot/kernel.img
+llvm-size build/ffn-isolated.625Qfp/work/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+7194300	     20	74045416	81239736	4d79eb8	build/ffn-isolated.625Qfp/work/kernel.elf
+test "$(wc -c <build/ffn-isolated.625Qfp/work/boot/kernel.img)" -le 8388608
+9620c86818648d4936ec6d8b5f80c33515ad1b87e39b65b3e3e376329f8d00a3  build/ffn-isolated.625Qfp/base/boot/kernel.img
+span1 offset=218880 bytes=2528
+span2 offset=221440 bytes=3840
+kernel_bytes=7194332 sha256=9620c86818648d4936ec6d8b5f80c33515ad1b87e39b65b3e3e376329f8d00a3
+5d50635b

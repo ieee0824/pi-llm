@@ -1,0 +1,6 @@
+opt	key	method	cut	aux_pct	choice	shared	steps	checks	proposals	hits	ms_paid	ms_free	saving_pct	free_pct	worst_omit_pct	proxy_tok_s	selected
+D	mix-0-0-current	base	0	0	current	917	1802	0	793	627	149788.1805	149788.1805	0.00000	0.00000	-0.00832	12.03032	false
+D	mix-0-0-middle	base	0	0	middle	917	1802	0	885	647	150119.5430	150119.5430	-0.22122	-0.22122	-0.56103	12.00377	false
+D	mix-0-0-price	base	0	0	price	917	1802	0	936	660	150077.5456	150077.5456	-0.19318	-0.19318	-0.44047	12.00713	false
+D	mix-75-50-price	conditional	75	50	price	917	1802	601	919	665	149373.1503	149072.6503	0.27708	0.47769	0.15828	12.06375	true
+D	mix-100-50-price	always	100	50	price	917	1802	1146	903	653	150502.9221	149929.9221	-0.47717	-0.09463	-0.87468	11.97319	true

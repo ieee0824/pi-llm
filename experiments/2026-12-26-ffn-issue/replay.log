@@ -1,0 +1,10 @@
+=== RUN   TestCondense
+shortback outputs=442368 reads=30965760 code=3840B issues=58881->58554 mismatch=0
+--- PASS: TestCondense (108.43s)
+PASS
+ok  	command-line-arguments	108.999s
+=== RUN   TestCondense
+shortback outputs=442368 reads=30965760 code=3840B issues=58881->58554 mismatch=0
+--- PASS: TestCondense (87.23s)
+PASS
+ok  	command-line-arguments	87.562s

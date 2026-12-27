@@ -1,0 +1,8 @@
+=== RUN   TestLex
+gather outputs=1344 reads=190848 mismatch=0
+rank outputs=182 reads=252000 mismatch=0
+decode outputs=6912 reads=645120 mismatch=0
+prefill outputs=49920 reads=1827840 mismatch=0
+--- PASS: TestLex (9.80s)
+PASS
+ok  	command-line-arguments	10.244s

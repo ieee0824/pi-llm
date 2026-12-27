@@ -1,0 +1,14 @@
+lines64 PLD [f5d1f040 f5d2f040 f5d1f060 f5d2f060 f5d0f060 f5d0f060 f5d1f060]
+PASS ARM1176 inputs 24 layers raw, fallback, paired, alternating, guards
+lines128 PLD [f5d1f080 f5d2f080 f5d1f0a0 f5d2f0a0 f5d0f060 f5d0f060 f5d1f060]
+PASS ARM1176 inputs 24 layers raw, fallback, paired, alternating, guards
+lines192 PLD [f5d1f0c0 f5d2f0c0 f5d1f0e0 f5d2f0e0 f5d0f060 f5d0f060 f5d1f060]
+PASS ARM1176 inputs 24 layers raw, fallback, paired, alternating, guards
+fetch0 PLD []
+PASS ARM1176 fetch0 checked copy and product, ranges 8..4864, non-finite, guards and FPSCR
+fetch32 PLD [f5d0f020 f5d0f020 f5d1f020]
+PASS ARM1176 fetch32 checked copy and product, ranges 8..4864, non-finite, guards and FPSCR
+fetch64 PLD [f5d0f040 f5d0f040 f5d1f040]
+PASS ARM1176 fetch64 checked copy and product, ranges 8..4864, non-finite, guards and FPSCR
+fetch128 PLD [f5d0f080 f5d0f080 f5d1f080]
+PASS ARM1176 fetch128 checked copy and product, ranges 8..4864, non-finite, guards and FPSCR

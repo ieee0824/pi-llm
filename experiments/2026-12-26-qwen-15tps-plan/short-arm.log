@@ -1,0 +1,10 @@
+build/qwen-ffn-redesign/inputs.bin: OK
+PASS base/four/paired 24 layers x2 positions x2 tiles, 608 lengths, 1024 errors, bits, guards, input, FPSCR
+PASS old embedded base 112 bytes
+PASS shortback embedded base 112 bytes
+PASS leadback embedded base 112 bytes
+PASS four embedded four 412 bytes
+PASS paired embedded paired 416 bytes
+PASS unrolled embedded paired 416 bytes
+PASS mix5 embedded base 112 bytes
+PASS shortmix embedded paired 416 bytes

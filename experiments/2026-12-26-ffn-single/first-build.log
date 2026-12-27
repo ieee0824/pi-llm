@@ -1,0 +1,6 @@
+In file included from build/ffn-isolated.dPLsql/ja/sarashina/hal.c:13:
+build/ffn-isolated.dPLsql/ja/sarashina/../../qpu/clocks.h:4:10: fatal error: 'mailbox.h' file not found
+    4 | #include "mailbox.h"
+      |          ^~~~~~~~~~~
+1 error generated.
+make: *** [qwen-kernel] Error 1
