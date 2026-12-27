@@ -2,7 +2,7 @@
 
 Macから質問を送り、ゲストが [Qwen2.5-Coder-0.5B-Instruct の4ビット版](../ja/sarashina/QWEN.md)で回答する。UEFIアプリは起動ボリュームからモデルを読み、トークン化、24層の計算、語彙全体からのgreedy選択、出力のバイト列への変換を行う。OSは起動しない。Boot Servicesは維持し、終了時にはファームウェアに制御を返す。
 
-実行を確認した環境はApple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMF。想定するNUC11PAHi3での起動・性能は未確認。GPUの処理は含まない。
+Apple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMFで動作確認した。NUC11PAHi3の実機でも[USB起動とMacへの有線LAN診断](../experiments/2026-12-27-nuc-uefi-hardware.md)、[Qwenの推論と再質問](../experiments/2026-12-27-nuc-uefi-qwen.md)が完了した。推論の計算にはCPUを使う。
 
 ## Macで試す
 
@@ -55,7 +55,7 @@ VMのLANは `restrict=on` のユーザーネットワークと `guestfwd` を使
 
 既定の記憶装置は読み取り専用の仮想NVMe。`--usb` なら仮想USBストレージ。ファイルはVMごとに一時ディレクトリへコピーし、終了時に破棄する。ホストの物理SSDやUSBデバイスは接続しない。1 TB全体の読書きやSSDの速度を試す構成ではない。
 
-## 実機を用意できたら
+## 実機で試す
 
 実機用の2つのフォルダは `build/nuc/kit/` にある。ファームウェアにx64 UEFIアプリの実行と有線NICのSNPが必要。EFIは未署名なので、署名を必須とする環境では起動できない。実機の設定は変更していない。
 
@@ -65,13 +65,15 @@ VMのLANは `restrict=on` のユーザーネットワークと `guestfwd` を使
 | `qwen/` | 上記と `model.sfm` | モデルを検査して推論 |
 
 1. MacとNUCを信頼できる隔離した有線LANで接続する。既定例ではMac側が `10.0.2.100/24`、NUCが `10.0.2.15/24`。VMを動かすだけならMacのIP設定は変えなくてよい。実機の通信に認証・暗号化はない。共有ネットワークには公開しない。
-2. 最初は `info/` の**中身**を、使ってよいFAT32のUEFI起動用USBのルートに置く。Macで `./build/pillm nuc listen --addr 10.0.2.100:24041 --info` を先に起動し、NUCでそのUSBを一時起動する。
+2. 最初は `info/` の**中身**を、使ってよいFAT32のUEFI起動用USBのルートに置く。Macで `./build/pillm nuc listen --addr 10.0.2.100:24041 --info --trace` を先に起動し、NUC11PAHi3では電源投入時に[F10で起動メニュー](https://dlcdnets.asus.com/pub/ASUS/NUC/NUC_11_Performance_Kit/NUC_11_Performance_Kit_NUC11PA_TechProdSpec.pdf?model=NUC11PAHI7#page=40)を開いてUSBを選ぶ。Macに `DONE info` と `BYE` が出れば診断は完了。診断用のEFIは自動で終了するので、NUCが起動メニューに戻っても正常。
 3. 診断が届いたら、次回は `qwen/` の中身を使う。Macで `./build/pillm nuc listen --addr 10.0.2.100:24041 --length 8` を起動し、その後にNUCを起動する。質問を1つだけ渡すこともできる。`/quit` で接続とEFIアプリが終了する。
 4. 宛先を変える場合は、USB上に置いた `nuc.cfg` の1行を変更する。`make nuc-kit` の再実行はビルド先の例を作り直す。構文は `[info ]tcp <NUCのIPv4> <MacのIPv4> <ポート>`。同じ /24 内の別のホストアドレスを使う。待ち受け開始前にNUCを起動すると、接続に失敗する場合がある。
 
 通信が来ないときはモニターなどのコンソールを使い、`nuc.cfg` を置かずEFIだけで起動すれば診断を表示できる。`snp=0` の場合、ファームウェアから利用できるネットワークプロトコルが見つかっていない。PCIでNICが見えていてもSNPが利用できるとは限らない。`model length`、`model header`、`model crc32` は別々の検査で、いずれも推論開始前に失敗する。CRCは転送ミスの検出用。
 
 ## メモリ2枚と内蔵GPUについて分かった範囲
+
+[実機の診断ログ](../experiments/2026-12-27-nuc-uefi-hardware/info-01.log)では各32 GiBの2枚を検出した。SMBIOS Type 20のインターリーブ位置は1と2、深さは両方とも1。これだけでは特定の物理アドレスがどちらのDIMMに入るかは分からない。
 
 UEFIでは空いている物理ページの範囲を指定して確保できる。どのDIMMへ到達するかはメモリコントローラの設定に依存する。[Tiger Lake資料](https://cdrdv2-public.intel.com/631121/631121_TGL%20Datasheet%20Volume1of2%20rev012_PUBLIC.pdf#page=93) と [Intel FSP設定](https://github.com/intel/FSP/blob/master/TigerLakeFspBinPkg/Client/Include/FspmUpd.h#L2254-L2269) にはインターリーブとチャネルハッシュの設定がある。実機の有効値は未確認。
 
