@@ -1,0 +1,27 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW41 pi-wide-mp 49 64 limit 0.458053 1.355145 46.48949 0 0
+1 1 QW41 pi-avx2-mp 49 64 limit 0.281570 1.202792 52.37813 0 0
+1 1 QW41 pi-trio-wide-mp 49 64 limit 0.450282 1.298387 48.52174 10 6
+1 1 QW41 pi-trio-avx2-mp 49 64 limit 0.277977 1.159276 54.34426 10 6
+1 2 QW41 pi-avx2-mp 62 64 limit 0.351104 1.214067 51.89170 0 0
+1 2 QW41 pi-trio-wide-mp 62 64 limit 0.568180 1.500826 41.97688 2 0
+1 2 QW41 pi-trio-avx2-mp 62 64 limit 0.346407 1.211888 51.98500 2 0
+1 2 QW41 pi-wide-mp 62 64 limit 0.575125 1.360973 46.29041 0 0
+1 3 QW41 pi-trio-wide-mp 50 64 limit 0.458612 1.322002 47.65500 5 2
+1 3 QW41 pi-trio-avx2-mp 50 64 limit 0.282582 1.186069 53.11664 5 2
+1 3 QW41 pi-wide-mp 50 64 limit 0.465314 1.358263 46.38277 0 0
+1 3 QW41 pi-avx2-mp 50 64 limit 0.286594 1.203038 52.36742 0 0
+pi-wide-mp bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.46531 speed=46.38741 range=46.29041..46.48949 overall=34.45261
+pi-avx2-mp bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.28659 speed=52.21143 range=51.89170..52.37813 overall=42.29853
+pi-trio-wide-mp bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.45861 speed=45.86026 range=41.97688..48.52174 overall=34.29619
+pi-trio-avx2-mp bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.28258 speed=53.13118 range=51.98500..54.34426 overall=43.00884
+AVX2 entered changed restored skipped rows 142968 142968 142968 0 176954368
+identical_to_previous_EFI 192
+q=1 pi-avx2-mp/pi-wide-mp=1.12667
+q=2 pi-avx2-mp/pi-wide-mp=1.12100
+q=3 pi-avx2-mp/pi-wide-mp=1.12903
+pi-avx2-mp vs pi-wide-mp pooled=1.12555 range=1.12100..1.12903 median=1.12667 faster=3/3
+q=1 pi-trio-avx2-mp/pi-trio-wide-mp=1.12000
+q=2 pi-trio-avx2-mp/pi-trio-wide-mp=1.23842
+q=3 pi-trio-avx2-mp/pi-trio-wide-mp=1.11461
+pi-trio-avx2-mp vs pi-trio-wide-mp pooled=1.15855 range=1.11461..1.23842 median=1.12000 faster=3/3

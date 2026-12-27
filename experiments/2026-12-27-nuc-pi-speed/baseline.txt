@@ -1,0 +1,17 @@
+question format kernel inputs steps first_s predictions_s same_as_pi top2_bits_same_as_pi common_prefix
+1 QW41 tile 49 48 4.067466 4.3633 48 0 48
+1 QW41 fast 49 48 1.663871 6.3033 48 0 48
+1 QW4B fast 49 48 1.660917 6.3728 48 0 48
+1 QW4B tile 49 48 4.054076 4.3508 48 0 48
+2 QW41 fast 62 48 2.003475 6.2729 48 0 48
+2 QW4B fast 62 48 2.000545 6.3685 48 0 48
+2 QW4B tile 62 48 5.019967 4.3143 48 0 48
+2 QW41 tile 62 48 5.035871 4.3664 48 0 48
+3 QW4B fast 50 48 1.690262 6.3704 48 0 48
+3 QW4B tile 50 48 4.130406 4.3494 48 0 48
+3 QW41 tile 50 48 4.243173 4.3688 48 0 48
+3 QW41 fast 50 48 1.691833 6.2995 48 0 48
+QW41 tile selected=144/144 bits=0/144 pooled=4.3662 range=4.3633..4.3688 first_median=4.2432 overall=3.1551
+QW41 fast selected=144/144 bits=0/144 pooled=6.2919 range=6.2729..6.3033 first_median=1.6918 overall=5.1856
+QW4B fast selected=144/144 bits=0/144 pooled=6.3706 range=6.3685..6.3728 first_median=1.6903 overall=5.2393
+QW4B tile selected=144/144 bits=0/144 pooled=4.3381 range=4.3143..4.3508 first_median=4.1304 overall=3.1505

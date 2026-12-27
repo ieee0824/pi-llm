@@ -1,0 +1,36 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW41 pi 49 64 limit 1.105480 2.367536 26.60994 0 0
+1 1 QW41 pi-twin 49 64 limit 1.128777 2.354998 26.75162 7 6
+1 1 QW41 pi-route 49 64 limit 1.183752 2.423747 25.99281 10 6
+1 1 QW41 pi-trio 49 64 limit 1.173854 2.547075 24.73425 10 6
+1 1 QW41 pi-wide 49 64 limit 1.056138 2.140104 29.43782 0 0
+1 1 QW41 pi-trio-wide 49 64 limit 1.082969 2.377737 26.49578 10 6
+1 2 QW41 pi-twin 62 64 limit 1.493916 2.489696 25.30429 0 0
+1 2 QW41 pi-route 62 64 limit 1.502932 2.569987 24.51374 2 0
+1 2 QW41 pi-trio 62 64 limit 1.524614 2.585273 24.36880 2 0
+1 2 QW41 pi-wide 62 64 limit 1.430332 2.335927 26.97002 0 0
+1 2 QW41 pi-trio-wide 62 64 limit 1.608378 2.364796 26.64078 2 0
+1 2 QW41 pi 62 64 limit 1.608955 2.867612 21.96950 0 0
+1 3 QW41 pi-route 50 64 limit 1.295331 2.729240 23.08335 5 2
+1 3 QW41 pi-trio 50 64 limit 1.337684 3.015077 20.89499 5 2
+1 3 QW41 pi-wide 50 64 limit 1.247182 2.451179 25.70192 0 0
+1 3 QW41 pi-trio-wide 50 64 limit 1.247355 2.629228 23.96141 5 2
+1 3 QW41 pi 50 64 limit 1.420228 2.961388 21.27381 0 0
+1 3 QW41 pi-twin 50 64 limit 1.431284 2.840679 22.17780 0 0
+pi bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=1.42023 speed=23.05852 range=21.27381..26.60994 overall=15.57026
+pi-twin bits_identical=192 steps=189 target_calls=183 accepted=6/7 first_median_s=1.43128 speed=24.59217 range=22.17780..26.75162 overall=16.35525
+pi-route bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=1.29533 speed=24.47244 range=23.08335..25.99281 overall=16.40326
+pi-trio bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=1.33768 speed=23.19751 range=20.89499..24.73425 overall=15.75892
+pi-wide bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=1.24718 speed=27.28371 range=25.70192..29.43782 overall=18.00980
+pi-trio-wide bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=1.24735 speed=25.63838 range=23.96141..26.64078 overall=16.97543
+pi-twin vs pi pooled=1.06651 range=1.00532..1.15179
+pi-route vs pi pooled=1.06132 range=0.97681..1.11581
+pi-route vs pi-twin pooled=0.99513 range=0.96876..1.04083
+pi-trio vs pi pooled=1.00603 range=0.92951..1.10921
+pi-trio vs pi-twin pooled=0.94329 range=0.92459..0.96303
+pi-trio vs pi-route pooled=0.94790 range=0.90520..0.99409
+pi-wide vs pi pooled=1.18324 range=1.10627..1.22761
+pi-wide vs pi-twin pooled=1.10945 range=1.06583..1.15890
+pi-trio-wide vs pi pooled=1.11188 range=0.99571..1.21263
+pi-trio-wide vs pi-twin pooled=1.04254 range=0.99044..1.08042
+pi-trio-wide vs pi-trio pooled=1.10522 range=1.07122..1.14675

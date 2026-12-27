@@ -1,0 +1,15 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW4B pi-trio-wide-mp 67 256 limit 0.621722 5.507617 46.29952 43 32
+1 2 QW4B pi-trio-wide-mp 62 256 limit 0.570410 4.822119 52.88132 92 89
+1 3 QW4B pi-trio-wide-mp 56 168 eos 0.512556 3.550350 47.03762 26 14
+1 4 QW4B pi-trio-wide-mp 59 256 limit 0.544188 5.437236 46.89883 68 43
+1 5 QW4B pi-trio-wide-mp 59 256 limit 0.544579 5.301574 48.09892 52 47
+1 6 QW4B pi-trio-wide-mp 60 256 limit 0.550217 5.439346 46.88064 24 17
+1 7 QW4B pi-trio-wide-mp 57 256 limit 0.524658 5.184624 49.18389 89 68
+1 8 QW4B pi-trio-wide-mp 55 256 limit 0.508136 5.275613 48.33562 73 54
+1 9 QW4B pi-trio-wide-mp 52 256 limit 0.478685 4.937689 51.64359 90 81
+1 10 QW4B pi-trio-wide-mp 60 256 limit 0.549937 4.835322 52.73692 128 117
+1 11 QW4B pi-trio-wide-mp 58 55 eos 0.533178 1.065639 50.67382 16 12
+1 12 QW4B pi-trio-wide-mp 56 256 limit 0.513075 4.998933 51.01089 96 81
+pi-trio-wide-mp predictions=2783 steps=2771 target_calls=2116 accepted=655/797 first_median_s=0.53868 speed=49.16951 range=46.29952..52.88132 overall=44.31006
+fastest pi-trio-wide-mp

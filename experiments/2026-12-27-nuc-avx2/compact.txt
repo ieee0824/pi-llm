@@ -1,0 +1,16 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW4B pi-trio-avx2-mp 67 256 limit 0.383929 4.710311 54.13655 43 32
+1 2 QW4B pi-trio-avx2-mp 62 256 limit 0.348773 4.080727 62.48887 92 89
+1 3 QW4B pi-trio-avx2-mp 56 168 eos 0.313890 3.108611 53.72174 26 14
+1 4 QW4B pi-trio-avx2-mp 59 256 limit 0.332173 4.691657 54.35180 68 43
+1 5 QW4B pi-trio-avx2-mp 59 256 limit 0.332673 4.502591 56.63406 52 47
+1 6 QW4B pi-trio-avx2-mp 60 256 limit 0.335385 4.813169 52.97965 24 17
+1 7 QW4B pi-trio-avx2-mp 57 256 limit 0.320416 4.538949 56.18041 89 68
+1 8 QW4B pi-trio-avx2-mp 55 256 limit 0.311736 4.535207 56.22676 73 54
+1 9 QW4B pi-trio-avx2-mp 52 256 limit 0.293137 4.186879 60.90455 90 81
+1 10 QW4B pi-trio-avx2-mp 60 256 limit 0.335140 3.881016 65.70444 128 117
+1 11 QW4B pi-trio-avx2-mp 58 55 eos 0.324925 0.904140 59.72526 16 12
+1 12 QW4B pi-trio-avx2-mp 56 256 limit 0.313612 4.242763 60.10234 96 81
+pi-trio-avx2-mp predictions=2783 steps=2771 target_calls=2116 accepted=655/797 first_median_s=0.32855 speed=57.49437 range=52.97965..65.70444 overall=53.37368
+AVX2 entered changed restored skipped rows 785784 785784 785784 0 981756928
+identical_to_previous_EFI 2783

@@ -95,7 +95,7 @@ build/pillm usb --kin-bench
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
-## Intel NUC向けの x64 UEFI をMacのVMで試す
+## Intel NUCの実機とMacのVMで x64 UEFI を試す
 
 [手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwenのトークン化・24層の推論・復号を行う。実機のディスクは使わない。
 
@@ -105,6 +105,24 @@ make nuc-kit
 ./build/pillm nuc sim --info
 ./build/pillm nuc sim --length 4 '1+1は？ 数字だけで答えて。'
 ```
+
+実機でUSBを挿したままモデルを交換するには、[LAN起動の手順](nuc/README.md#lan経由でモデルを交換する)を参照。初回に `make nuc-lan` で作った起動ファイルと設定を置く。その後はMacの `/load` で転送し、`/swap` で直前のモデルに戻せる。
+
+NUC11PAHi3の実機で、[Piの手法を移したSSE2版](experiments/2026-12-27-nuc-trio.md)と[AVX2版](experiments/2026-12-27-nuc-avx2.md)を同じEFIで比較した。QW41、同じ12問、最大256予測、入力再利用なし。全2,783予測の上位2候補と点数が両方式で一致した。CPUのみを使い、BIOSの設定は変更していない。
+
+| 計算方法 | 継続予測/秒 | 入力込み予測/秒 | 最初の予測までの中央値 |
+|---|---:|---:|---:|
+| `pi-trio-wide-mp`（SSE2） | 49.14 | 44.31 | 0.534秒 |
+| `pi-trio-avx2-mp`（AVX2） | **56.69** | **52.70** | **0.326秒** |
+
+以下はMacから元モデルを送り、AVX2の使用を指定する例。モデルがRAMにあれば `--model build/qwen/boot/model.sfm` を外して再接続できる。起動後は `/stats` と `/avx` で直近の質問の実行状況を確認できる。
+
+```sh
+./build/pillm nuc listen --addr 10.0.2.100:24041 --ram --model build/qwen/boot/model.sfm \
+  --kernel pi-trio-avx2-mp --reuse --timing --length 256
+```
+
+継続速度は最初の予測以降を計時し、EOSも1予測に含める。[LAN初版](experiments/2026-12-27-nuc-lan.md)と[Pi由来の積和への変更](experiments/2026-12-27-nuc-pi-speed.md)では丸め方によって出力が変わった。倍率をBF16に丸めたQW4Bは原版より9.99%小さく、AVX2では57.49予測/秒。圧縮により12問中4問で生成が変わった。
 
 ## Qwen2.5-Coder 0.5B Instruct を4bitで使う
 

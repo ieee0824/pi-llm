@@ -1,0 +1,31 @@
+fast runs=12 decode=6.25668 incl_input=5.97324 first_median=1.91047
+Pi-A runs=48 decode=13.65680 incl_input=10.69342 first_median=4.82523
+Pi-D runs=48 decode=12.90567 incl_input=10.23686 first_median=4.82625
+pi runs=12 decode=25.80733 incl_input=23.22663 first_median=1.03920
+pi-wide runs=12 decode=29.44687 incl_input=26.58593 first_median=0.87705
+pi-trio-wide-mp runs=12 decode=49.28847 incl_input=44.42937 first_median=0.53570
+pi-wide-mp runs=12 decode=44.12739 incl_input=40.15332 first_median=0.54396
+All 12 input sequences agree across engines and repetitions.
+pi-trio-wide-mp vs fast decode=7.87774 incl_input=7.43806 same=10/12 matched_IDs=2403/2783 first_diff=-,90,-,-,-,-,41,-,-,-,-,-
+  identical answers 1,3,4,5,6,8,9,10,11,12 decode=48.94102/6.25784 ratio=7.82076 incl_input_ratio=7.38333
+pi-trio-wide-mp vs Pi-A decode=3.60908 incl_input=4.15483 same=9/12 matched_IDs=2298/2785 first_diff=-,-,119,-,-,-,41,17,-,-,-,-
+  identical answers 1,2,4,5,6,9,10,11,12 decode=49.76200/13.64535 ratio=3.64681 incl_input_ratio=4.19579
+pi-trio-wide-mp vs Pi-D decode=3.81913 incl_input=4.34014 same=1/12 matched_IDs=1135/2795 first_diff=138,61,119,72,134,233,41,17,75,33,-,64
+  identical answers 11 decode=50.50453/12.84614 ratio=3.93149 incl_input_ratio=5.63721
+pi-trio-wide-mp vs pi decode=1.90986 incl_input=1.91286 same=12/12 matched_IDs=2783/2783 first_diff=-,-,-,-,-,-,-,-,-,-,-,-
+  identical answers 1,2,3,4,5,6,7,8,9,10,11,12 decode=49.28847/25.80733 ratio=1.90986 incl_input_ratio=1.91286
+pi-trio-wide-mp vs pi-wide decode=1.67381 incl_input=1.67116 same=12/12 matched_IDs=2783/2783 first_diff=-,-,-,-,-,-,-,-,-,-,-,-
+  identical answers 1,2,3,4,5,6,7,8,9,10,11,12 decode=49.28847/29.44687 ratio=1.67381 incl_input_ratio=1.67116
+pi-trio-wide-mp vs pi-wide-mp decode=1.11696 incl_input=1.10649 same=12/12 matched_IDs=2783/2783 first_diff=-,-,-,-,-,-,-,-,-,-,-,-
+  identical answers 1,2,3,4,5,6,7,8,9,10,11,12 decode=49.28847/44.12739 ratio=1.11696 incl_input_ratio=1.10649
+fast_vs_pi q=2 position=90 left=106198/94443 margin=0.00365257 right=94443/106198 margin=0.00791073 swapped=True
+fast_vs_pi q=7 position=41 left=57218/5373 margin=0.00378418 right=5373/57218 margin=0.00464058 swapped=True
+QW41 runs=12 decode=49.28847 incl_input=44.42937 first_median=0.53570
+QW4B runs=12 decode=49.16951 incl_input=44.31006 first_median=0.53868
+All 12 input sequences agree across engines and repetitions.
+QW4B vs QW41 decode=0.99759 incl_input=0.99731 same=8/12 matched_IDs=2408/2783 first_diff=252,-,-,-,222,-,41,-,-,126,-,-
+  identical answers 2,3,4,6,8,9,11,12 decode=49.28656/48.97712 ratio=1.00632 incl_input_ratio=1.00512
+QW41_vs_QW4B q=1 position=252 left=5373/19793 margin=0.04200172 right=19793/5373 margin=0.00511742 swapped=True
+QW41_vs_QW4B q=5 position=222 left=22377/87747 margin=0.00691223 right=87747/22377 margin=0.03625870 swapped=True
+QW41_vs_QW4B q=7 position=41 left=5373/57218 margin=0.00464058 right=57218/5373 margin=0.01268196 swapped=True
+QW41_vs_QW4B q=10 position=126 left=75847/126360 margin=0.02732277 right=126360/75847 margin=0.05561066 swapped=True

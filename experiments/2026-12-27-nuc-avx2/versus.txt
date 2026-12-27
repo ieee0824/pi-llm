@@ -1,0 +1,26 @@
+fast runs=12 decode=6.25668 incl_input=5.97324 first_median=1.91047
+Pi-A runs=48 decode=13.65680 incl_input=10.69342 first_median=4.82523
+Pi-D runs=48 decode=12.90567 incl_input=10.23686 first_median=4.82625
+previous-EFI runs=12 decode=49.28847 incl_input=44.42937 first_median=0.53570
+pi-trio-wide-mp runs=12 decode=49.13656 incl_input=44.31198 first_median=0.53422
+pi-trio-avx2-mp runs=12 decode=56.69166 incl_input=52.70478 first_median=0.32647
+All 12 input sequences agree across engines and repetitions.
+pi-trio-avx2-mp vs fast decode=9.06099 incl_input=8.82348 same=10/12 matched_IDs=2403/2783 first_diff=-,90,-,-,-,-,41,-,-,-,-,-
+  identical answers 1,3,4,5,6,8,9,10,11,12 decode=56.12407/6.25784 ratio=8.96861 incl_input_ratio=8.73664
+pi-trio-avx2-mp vs Pi-A decode=4.15117 incl_input=4.92871 same=9/12 matched_IDs=2298/2785 first_diff=-,-,119,-,-,-,41,17,-,-,-,-
+  identical answers 1,2,4,5,6,9,10,11,12 decode=57.10338/13.64535 ratio=4.18482 incl_input_ratio=4.96867
+pi-trio-avx2-mp vs Pi-D decode=4.39277 incl_input=5.14853 same=1/12 matched_IDs=1135/2795 first_diff=138,61,119,72,134,233,41,17,75,33,-,64
+  identical answers 11 decode=58.53455/12.84614 ratio=4.55659 incl_input_ratio=7.24324
+pi-trio-avx2-mp vs previous-EFI decode=1.15020 incl_input=1.18626 same=12/12 matched_IDs=2783/2783 first_diff=-,-,-,-,-,-,-,-,-,-,-,-
+  identical answers 1,2,3,4,5,6,7,8,9,10,11,12 decode=56.69166/49.28847 ratio=1.15020 incl_input_ratio=1.18626
+pi-trio-avx2-mp vs pi-trio-wide-mp decode=1.15376 incl_input=1.18940 same=12/12 matched_IDs=2783/2783 first_diff=-,-,-,-,-,-,-,-,-,-,-,-
+  identical answers 1,2,3,4,5,6,7,8,9,10,11,12 decode=56.69166/49.13656 ratio=1.15376 incl_input_ratio=1.18940
+QW41 runs=12 decode=56.69166 incl_input=52.70478 first_median=0.32647
+QW4B runs=12 decode=57.49437 incl_input=53.37368 first_median=0.32855
+All 12 input sequences agree across engines and repetitions.
+QW4B vs QW41 decode=1.01416 incl_input=1.01269 same=8/12 matched_IDs=2408/2783 first_diff=252,-,-,-,222,-,41,-,-,126,-,-
+  identical answers 2,3,4,6,8,9,11,12 decode=57.29121/56.51435 ratio=1.01375 incl_input_ratio=1.01228
+QW41_vs_QW4B q=1 position=252 left=5373/19793 margin=0.04200172 right=19793/5373 margin=0.00511742 swapped=True
+QW41_vs_QW4B q=5 position=222 left=22377/87747 margin=0.00691223 right=87747/22377 margin=0.03625870 swapped=True
+QW41_vs_QW4B q=7 position=41 left=5373/57218 margin=0.00464058 right=57218/5373 margin=0.01268196 swapped=True
+QW41_vs_QW4B q=10 position=126 left=75847/126360 margin=0.02732277 right=126360/75847 margin=0.05561066 swapped=True
