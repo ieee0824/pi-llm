@@ -1,0 +1,30 @@
+timings=24 max_first_delta_s=0.000050 max_decode_delta_s=0.000045
+A 13 19+17 36 eos "19+17 = 36"
+A 14 41-18 23 eos "41-18 = 23"
+A 15 8×9 72 eos "8×9 = 72"
+A 16 84÷7 12 eos "84 ÷ 7 = 12"
+A 17 27+16 43 eos "27+16 = 43"
+A 18 83-26 57 eos "83-26 = 57"
+A 19 13×2 26 eos "13×2 = 26"
+A 20 72÷9 8 eos "72 ÷ 9 = 8"
+A exact=[] equation=[13, 14, 15, 16, 17, 18, 19, 20] limit=[] matching_short_steps=64 total=78
+B 13 19+17 36 eos "19+17 = 36"
+B 14 41-18 23 eos "41-18 = 23"
+B 15 8×9 72 eos "8×9 = 72"
+B 16 84÷7 12 eos "84 ÷ 7 = 12"
+B 17 27+16 43 eos "27+16 = 43"
+B 18 83-26 57 eos "83-26 = 57"
+B 19 13×2 26 eos "13×2 = 26"
+B 20 72÷9 8 eos "72 ÷ 9 = 8"
+B exact=[] equation=[13, 14, 15, 16, 17, 18, 19, 20] limit=[] matching_short_steps=64 total=78
+C 13 19+17 36 eos "19+17 = 36"
+C 14 41-18 23 eos "41-18 = 23"
+C 15 8×9 72 eos "8×9 = 72"
+C 16 84÷7 12 eos "84 ÷ 7 = 12"
+C 17 27+16 43 eos "27+16 = 43"
+C 18 83-26 57 eos "83-26 = 57"
+C 19 13×2 26 eos "13×2 = 26"
+C 20 72÷9 8 eos "72 ÷ 9 = 8"
+C exact=[] equation=[13, 14, 15, 16, 17, 18, 19, 20] limit=[] matching_short_steps=64 total=78
+A B same_ids=8/8
+B C same_ids=8/8

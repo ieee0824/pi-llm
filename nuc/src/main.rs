@@ -8,6 +8,7 @@ mod ethernet;
 mod inventory;
 mod io;
 mod memory;
+mod transfer;
 
 use memory::Pages;
 use pillm_nuc::layout::Rule;
@@ -68,6 +69,12 @@ fn run() -> Check<()> {
         boot::set_watchdog_timer(0, 0x10000, None).map_err(|_| "watchdog")?;
         return connect(transport, io::Task::Info(&info), None);
     }
+    if let Some(config) = mode.strip_prefix("ram tcp ") {
+        inventory::detail(&mut info);
+        boot::set_watchdog_timer(0, 0x10000, None).map_err(|_| "watchdog")?;
+        println!("NUC RAM waiting for model");
+        return ethernet::run(config, io::Task::Ram(&info, Default::default()), &mut None);
+    }
     let mut file = open(&mut root, cstr16!("model.sfm")).map_err(|_| "model open")?;
     if file
         .get_boxed_info::<FileInfo>()
@@ -110,11 +117,11 @@ fn run() -> Check<()> {
     connect(mode, io::Task::Model(model), rule)
 }
 
-fn connect(mode: &str, task: io::Task<'_>, rule: Option<Rule>) -> Check<()> {
+fn connect(mode: &str, mut task: io::Task<'_>, rule: Option<Rule>) -> Check<()> {
     let mut verifier = rule.map(audit::Live::new).transpose()?;
     match mode {
         "serial" => serial(|port| {
-            io::serve(port, task, &mut verifier)?;
+            io::serve(port, &mut task, &mut verifier)?;
             if let Some(v) = verifier.as_ref() {
                 io::Link::send(port, &v.report())?;
             }

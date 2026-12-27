@@ -1,4 +1,4 @@
-fn sqrt(x: f64) -> f64 {
+pub(crate) fn sqrt(x: f64) -> f64 {
     #[cfg(target_arch = "arm")]
     unsafe {
         let y: f64;
@@ -31,7 +31,7 @@ fn exp_parts(x: f32) -> (f32, f32) {
     (f32::from_bits(((127 + n) as u32) << 23), r)
 }
 
-fn exp(x: f32) -> f32 {
+pub(crate) fn exp(x: f32) -> f32 {
     if x < -80.0 {
         return 0.0;
     }

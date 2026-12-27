@@ -41,8 +41,9 @@ pub fn basic() -> uefi::Result<String> {
     };
     writeln!(
         out,
-        "CPU sse2={} avx2_hw={} avx512f_hw={} xcr0={:#x} signature={:08x}",
+        "CPU sse2={} ssse3={} avx2_hw={} avx512f_hw={} xcr0={:#x} signature={:08x}",
         f.edx >> 26 & 1,
+        f.ecx >> 9 & 1,
         extended >> 5 & 1,
         extended >> 16 & 1,
         xcr0,

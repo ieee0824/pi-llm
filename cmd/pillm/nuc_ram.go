@@ -1,0 +1,277 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"hash/crc32"
+	"io"
+	"net"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const nucChunk = 4 << 20
+
+var errNucRAM = errors.New("NUC RAM")
+
+type nucRAM struct {
+	enabled, sim, reuse, timing bool
+	model, kernel               string
+	peer                        net.IP
+}
+
+const nucKernels = "scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp"
+
+func nucKernel(s string) bool {
+	return slices.Contains(strings.Split(nucKernels, "|"), s)
+}
+
+func (r nucRAM) start(l *nucLink, status io.Writer) error {
+	if r.peer != nil {
+		conn, ok := l.out.(*net.TCPConn)
+		if !ok || !conn.RemoteAddr().(*net.TCPAddr).IP.Equal(r.peer) {
+			return fmt.Errorf("expected direct NUC peer %s", r.peer)
+		}
+	}
+	if err := l.exchange("CAPS", "RAM 1"); err != nil {
+		return fmt.Errorf("RAM boot required (make nuc-lan): %w", err)
+	}
+	if r.reuse {
+		if err := l.exchange("REUSE", "REUSE 1"); err != nil {
+			return fmt.Errorf("--reuse requires Pi-optimized NUC firmware: %w", err)
+		}
+		l.session = chatSession()
+	}
+	if r.model != "" {
+		if err := l.loadModel(r.model, status); err != nil {
+			return err
+		}
+	}
+	if r.kernel != "" {
+		if err := l.setKernel(r.kernel); err != nil {
+			return err
+		}
+	}
+	return l.modelStatus("STATUS", status)
+}
+
+func (r nucRAM) end(l *nucLink, quit bool) error {
+	if !quit && r.enabled && !r.sim {
+		return l.exchange("DETACH", "DETACHED")
+	}
+	return l.exchange("QUIT", "BYE")
+}
+
+// Only a local command supplies the path. No bytes leave the host until
+// both the protocol version and the exact length/CRC have been acknowledged.
+func (l *nucLink) loadModel(path string, status io.Writer) error {
+	f, size, name, err := nucOpenModel(path)
+	if err != nil {
+		return fmt.Errorf("%w: %v", errNucRAM, err)
+	}
+	defer f.Close()
+	h := crc32.NewIEEE()
+	if _, err := io.CopyN(h, f, size); err != nil {
+		return fmt.Errorf("%w: %v", errNucRAM, err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return fmt.Errorf("%w: %v", errNucRAM, err)
+	}
+	return l.upload(f, size, name, h.Sum32(), status)
+}
+
+func (l *nucLink) ramExpect(want string) error {
+	s, err := l.read()
+	if err != nil {
+		return err
+	}
+	switch s {
+	case "ERROR memory", "ERROR length", "ERROR load", "ERROR checksum", "ERROR crc", "ERROR header", "ERROR numeric", "ERROR layout":
+		return fmt.Errorf("%w: %s", errNucRAM, s)
+	}
+	if s != want {
+		return fmt.Errorf("expected %q, received %.100q", want, s)
+	}
+	return nil
+}
+
+func (l *nucLink) upload(src io.Reader, size int64, name string, crc uint32, status io.Writer) error {
+	desc := fmt.Sprintf("%d %08x", size, crc)
+	l.previous = nil
+	fmt.Fprintln(status, "NUC LOAD", name, desc)
+	started := time.Now()
+	if err := l.send("LOAD " + desc + "\n"); err != nil {
+		return err
+	}
+	if err := l.ramExpect("SEND " + desc); err != nil {
+		return err
+	}
+	for sent := int64(0); sent < size; {
+		n := min(nucChunk, size-sent)
+		if _, err := io.CopyN(l.out, src, n); err != nil {
+			return fmt.Errorf("model write: %w", err)
+		}
+		sent += n
+		if err := l.expect(fmt.Sprintf("RECEIVED %d", sent)); err != nil {
+			return err
+		}
+		if l.trace == nil && sent%(32<<20) == 0 {
+			fmt.Fprintf(status, "NUC %d / %d MiB\n", sent>>20, (size+(1<<20)-1)>>20)
+		}
+	}
+	if err := l.ramExpect("LOADED " + name + " " + desc); err != nil {
+		return err
+	}
+	elapsed := time.Since(started).Seconds()
+	fmt.Fprintf(status, "NUC loaded %s %s in %.3f s (%.2f MiB/s)\n", name, desc, elapsed, float64(size)/(1<<20)/elapsed)
+	return nil
+}
+
+func (l *nucLink) setKernel(s string) error {
+	if !nucKernel(s) {
+		return fmt.Errorf("%w: /kernel %s", errNucRAM, nucKernels)
+	}
+	if err := l.send("KERNEL " + s + "\n"); err != nil {
+		return err
+	}
+	reply, err := l.read()
+	if err != nil {
+		return err
+	}
+	if reply == "ERROR kernel" || reply == "ERROR memory" {
+		return fmt.Errorf("%w: %s (%s)", errNucRAM, reply, s)
+	}
+	if reply != "KERNEL "+s {
+		return fmt.Errorf("invalid kernel reply %.100q", reply)
+	}
+	l.previous = nil
+	return nil
+}
+
+func (l *nucLink) modelStatus(cmd string, status io.Writer) error {
+	if err := l.send(cmd + "\n"); err != nil {
+		return err
+	}
+	s, err := l.read()
+	if err != nil {
+		return err
+	}
+	if cmd == "SWAP" && s == "ERROR previous" {
+		return fmt.Errorf("%w: 交換できる前のモデルがありません", errNucRAM)
+	}
+	f := strings.Split(s, " ")
+	valid := cmd == "STATUS" && len(f) == 3 && f[1] == "none"
+	if len(f) == 5 {
+		size, err := strconv.ParseInt(f[2], 10, 64)
+		_, crcErr := strconv.ParseUint(f[3], 16, 32)
+		header := nucHeader(size)
+		valid = err == nil && crcErr == nil && len(f[3]) == 8 && header != nil && string(header[5:9]) == f[1]
+	}
+	if !valid || f[0] != "MODEL" || !nucKernel(f[len(f)-1]) {
+		return fmt.Errorf("invalid model status %.100q", s)
+	}
+	if cmd == "SWAP" {
+		l.previous = nil
+	}
+	fmt.Fprintln(status, "NUC", s)
+	return nil
+}
+
+func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
+	cmd, arg, _ := strings.Cut(line, " ")
+	switch cmd {
+	case "/load":
+		if arg != "" {
+			return l.loadModel(arg, status)
+		}
+	case "/kernel":
+		start := time.Now()
+		if err := l.setKernel(arg); err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC kernel %s in %.6f s\n", arg, time.Since(start).Seconds())
+		return nil
+	case "/avx":
+		if line != cmd {
+			break
+		}
+		v, err := l.vectorStats()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC AVX2 entered=%d changed=%d restored=%d skipped=%d rows=%d\n", v[0], v[1], v[2], v[3], v[4])
+		return nil
+	case "/stats":
+		if line != cmd {
+			break
+		}
+		if err := l.send("STATS\n"); err != nil {
+			return err
+		}
+		msg, err := l.read()
+		if err != nil {
+			return err
+		}
+		if msg == "ERROR frame" || msg == "ERROR model" {
+			return fmt.Errorf("%w: /stats にはPi移植版のEFIが必要です", errNucRAM)
+		}
+		f := strings.Split(msg, " ")
+		if len(f) != 5 || f[0] != "STATS" {
+			return fmt.Errorf("invalid statistics %.100q", msg)
+		}
+		var values [4]uint64
+		for i, v := range f[1:] {
+			u, e := strconv.ParseUint(v, 10, 32)
+			if e != nil {
+				return fmt.Errorf("invalid count %.100q", v)
+			}
+			values[i] = u
+		}
+		if values[1] > values[0] || values[3] > values[2] {
+			return errors.New("inconsistent NUC counters")
+		}
+		fmt.Fprintf(status, "NUC proposed=%d accepted=%d dispatches=%d fallbacks=%d\n", values[0], values[1], values[2], values[3])
+		return nil
+	case "/status", "/swap":
+		if line == cmd {
+			return l.modelStatus(strings.ToUpper(cmd[1:]), status)
+		}
+	case "/info":
+		if line == cmd {
+			return l.inventory(out)
+		}
+	}
+	return fmt.Errorf("%w: /load PATH, /status, /swap, /kernel %s, /stats, /avx, /ask JSON, /info, /detach, /quit", errNucRAM, nucKernels)
+}
+
+// Vector statistics are per AP callback. STATS still counts matrix jobs.
+func (l *nucLink) vectorStats() ([5]uint64, error) {
+	var values [5]uint64
+	if err := l.send("VSTATS\n"); err != nil {
+		return values, err
+	}
+	msg, err := l.read()
+	if err != nil {
+		return values, err
+	}
+	if msg == "ERROR frame" || msg == "ERROR model" {
+		return values, fmt.Errorf("%w: /avx にはAVX2版のEFIが必要です", errNucRAM)
+	}
+	f := strings.Split(msg, " ")
+	if len(f) != 6 || f[0] != "AVX2" {
+		return values, fmt.Errorf("invalid vector statistics %.100q", msg)
+	}
+	for i, s := range f[1:] {
+		n, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			return values, fmt.Errorf("invalid vector counter %.100q", s)
+		}
+		values[i] = n
+	}
+	if values[1] > values[0] || values[2] != values[0] || (values[0] == 0 && values[4] != 0) {
+		return values, errors.New("inconsistent or unrestored AVX2 state")
+	}
+	return values, nil
+}

@@ -1,0 +1,87 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW41 pi 49 64 limit 0.876625 2.506981 25.12983 0 0
+1 1 QW41 pi-twin 49 64 limit 0.876638 2.335217 26.97822 7 6
+1 1 QW41 pi-route 49 64 limit 0.876574 2.386420 26.39938 10 6
+1 1 QW41 pi-trio 49 64 limit 0.876741 2.386864 26.39447 10 6
+1 1 QW41 pi-wide 49 64 limit 0.740447 2.077522 30.32459 0 0
+1 1 QW41 pi-trio-wide 49 64 limit 0.740290 2.063952 30.52397 10 6
+1 1 QW41 pi-byte 49 64 limit 0.763573 2.055264 30.65300 0 0
+1 1 QW41 pi-wide-ffn 49 64 limit 0.735969 2.017329 31.22941 0 0
+1 1 QW41 pi-byte-ffn 49 64 limit 0.756442 2.003098 31.45128 0 0
+1 1 QW41 pi-trio-ffn 49 64 limit 0.735273 2.008182 31.37166 10 6
+1 1 QW41 pi-mp 49 64 limit 0.540442 1.528897 41.20618 0 0
+1 1 QW41 pi-trio-mp 49 64 limit 0.540422 1.527648 41.23987 10 6
+1 1 QW41 pi-wide-mp 49 64 limit 0.457831 1.352216 46.59019 0 0
+1 1 QW41 pi-trio-wide-mp 49 64 limit 0.479683 1.299567 48.47769 10 6
+1 2 QW41 pi-twin 62 64 limit 1.099307 2.398165 26.27009 0 0
+1 2 QW41 pi-route 62 64 limit 1.098515 2.431462 25.91034 2 0
+1 2 QW41 pi-trio 62 64 limit 1.098594 2.443463 25.78308 2 0
+1 2 QW41 pi-wide 62 64 limit 0.927043 2.087763 30.17584 0 0
+1 2 QW41 pi-trio-wide 62 64 limit 0.926366 2.125484 29.64031 2 0
+1 2 QW41 pi-byte 62 64 limit 0.957642 2.064000 30.52326 0 0
+1 2 QW41 pi-wide-ffn 62 64 limit 0.921934 2.029667 31.03957 0 0
+1 2 QW41 pi-byte-ffn 62 64 limit 0.950776 2.008262 31.37041 0 0
+1 2 QW41 pi-trio-ffn 62 64 limit 0.922386 2.064888 30.51013 2 0
+1 2 QW41 pi-mp 62 64 limit 0.677860 1.539180 40.93089 0 0
+1 2 QW41 pi-trio-mp 62 64 limit 0.680049 1.570709 40.10928 2 0
+1 2 QW41 pi-wide-mp 62 64 limit 0.574757 1.475690 42.69189 0 0
+1 2 QW41 pi-trio-wide-mp 62 64 limit 0.568523 1.337713 47.09530 2 0
+1 2 QW41 pi 62 64 limit 1.099168 2.394943 26.30543 0 0
+1 3 QW41 pi-route 50 64 limit 0.891668 2.421268 26.01942 5 2
+1 3 QW41 pi-trio 50 64 limit 0.891151 2.428125 25.94595 5 2
+1 3 QW41 pi-wide 50 64 limit 0.750594 2.077989 30.31777 0 0
+1 3 QW41 pi-trio-wide 50 64 limit 0.751871 2.107469 29.89368 5 2
+1 3 QW41 pi-byte 50 64 limit 0.775176 2.057360 30.62177 0 0
+1 3 QW41 pi-wide-ffn 50 64 limit 0.748395 2.019202 31.20044 0 0
+1 3 QW41 pi-byte-ffn 50 64 limit 0.767946 2.000690 31.48914 0 0
+1 3 QW41 pi-trio-ffn 50 64 limit 0.747739 2.044838 30.80929 5 2
+1 3 QW41 pi-mp 50 64 limit 0.548560 1.530056 41.17496 0 0
+1 3 QW41 pi-trio-mp 50 64 limit 0.549892 1.663527 37.87134 5 2
+1 3 QW41 pi-wide-mp 50 64 limit 0.465235 1.352664 46.57476 0 0
+1 3 QW41 pi-trio-wide-mp 50 64 limit 0.459704 1.322499 47.63709 5 2
+1 3 QW41 pi 50 64 limit 0.892853 2.390217 26.35744 0 0
+1 3 QW41 pi-twin 50 64 limit 0.891318 2.390412 26.35529 0 0
+pi bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.89285 speed=25.91831 range=25.12983..26.35744 overall=18.89617
+pi-twin bits_identical=192 steps=189 target_calls=183 accepted=6/7 first_median_s=0.89132 speed=26.53081 range=26.27009..26.97822 overall=19.21719
+pi-route bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.89167 speed=26.10804 range=25.91034..26.39938 overall=18.99879
+pi-trio bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.89115 speed=26.03861 range=25.78308..26.39447 overall=18.96308
+pi-wide bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.75059 speed=30.27258 range=30.17584..30.32459 overall=22.16742
+pi-trio-wide bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.75187 speed=30.01475 range=29.64031..30.52397 overall=22.02989
+pi-byte bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.77518 speed=30.59924 range=30.52326..30.65300 overall=22.13763
+pi-wide-ffn bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.74840 speed=31.15625 range=31.03957..31.22941 overall=22.66156
+pi-byte-ffn bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.76795 speed=31.43686 range=31.37041..31.48914 overall=22.62226
+pi-trio-ffn bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.74774 speed=30.89291 range=30.51013..31.37166 overall=22.52647
+pi-mp bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.54856 speed=41.10364 range=40.93089..41.20618 overall=30.16499
+pi-trio-mp bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.54989 speed=39.69017 range=37.87134..41.23987 overall=29.39264
+pi-wide-mp bits_identical=192 steps=189 target_calls=189 accepted=0/0 first_median_s=0.46524 speed=45.20915 range=42.69189..46.59019 overall=33.81238
+pi-trio-wide-mp bits_identical=192 steps=189 target_calls=181 accepted=8/17 first_median_s=0.47968 speed=47.72994 range=47.09530..48.47769 overall=35.11538
+pi-twin vs pi pooled=1.02363 range=0.99866..1.07355
+pi-route vs pi pooled=1.00732 range=0.98498..1.05052
+pi-route vs pi-twin pooled=0.98406 range=0.97854..0.98726
+pi-trio vs pi pooled=1.00464 range=0.98014..1.05032
+pi-trio vs pi-twin pooled=0.98145 range=0.97836..0.98447
+pi-trio vs pi-route pooled=0.99734 range=0.99509..0.99981
+pi-wide vs pi pooled=1.16800 range=1.14713..1.20672
+pi-wide vs pi-twin pooled=1.14103 range=1.12404..1.15035
+pi-trio-wide vs pi pooled=1.15805 range=1.12678..1.21465
+pi-trio-wide vs pi-twin pooled=1.13132 range=1.12829..1.13426
+pi-trio-wide vs pi-trio pooled=1.15270 range=1.14960..1.15645
+pi-byte vs pi pooled=1.18060 range=1.16034..1.21979
+pi-byte vs pi-twin pooled=1.15335 range=1.13621..1.16190
+pi-wide-ffn vs pi pooled=1.20209 range=1.17997..1.24272
+pi-wide-ffn vs pi-twin pooled=1.17434 range=1.15758..1.18384
+pi-byte-ffn vs pi pooled=1.21292 range=1.19255..1.25155
+pi-byte-ffn vs pi-twin pooled=1.18492 range=1.16580..1.19479
+pi-byte-ffn vs pi-byte pooled=1.02737 range=1.02604..1.02833
+pi-trio-ffn vs pi pooled=1.19193 range=1.15984..1.24838
+pi-trio-ffn vs pi-twin pooled=1.16442 range=1.16140..1.16900
+pi-mp vs pi pooled=1.58589 range=1.55599..1.63973
+pi-mp vs pi-twin pooled=1.54928 range=1.52739..1.56230
+pi-trio-mp vs pi pooled=1.53136 range=1.43684..1.64107
+pi-trio-mp vs pi-twin pooled=1.49600 range=1.43695..1.52864
+pi-wide-mp vs pi pooled=1.74429 range=1.62293..1.85398
+pi-wide-mp vs pi-twin pooled=1.70402 range=1.62511..1.76719
+pi-trio-wide-mp vs pi pooled=1.84155 range=1.79033..1.92909
+pi-trio-wide-mp vs pi-twin pooled=1.79904 range=1.79274..1.80750
+identical_to_x86_pi 2688
+fastest pi-trio-wide-mp

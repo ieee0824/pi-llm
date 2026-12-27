@@ -1,0 +1,12 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW4B pi 40 2 eos 1.276066 0.050662 19.73866 0 0
+1 1 QW4B pi-wide 40 2 eos 1.172439 0.045235 22.10678 0 0
+1 2 QW4B pi-wide 49 48 limit 1.449441 2.011540 23.36518 0 0
+1 2 QW4B pi 49 48 limit 1.376748 2.113257 22.24055 0 0
+1 3 QW4B pi 62 48 limit 1.741996 2.142950 21.93238 0 0
+1 3 QW4B pi-wide 62 48 limit 1.666729 2.333468 20.14169 0 0
+1 4 QW4B pi-wide 50 48 limit 1.283013 1.892198 24.83884 0 0
+1 4 QW4B pi 50 48 limit 1.416812 2.601346 18.06757 0 0
+pi bits_identical=146 steps=142 target_calls=142 accepted=0/0 first_median_s=1.39678 speed=20.55524 range=18.06757..22.24055 overall=11.47813
+pi-wide bits_identical=146 steps=142 target_calls=142 accepted=0/0 first_median_s=1.36623 speed=22.60268 range=20.14169..24.83884 overall=12.31645
+pi-wide vs pi pooled=1.09961 range=0.91835..1.37477

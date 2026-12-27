@@ -1,0 +1,18 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW4B pi-trio-wide-mp 40 2 eos 0.365323 0.020866 47.92485 0 0
+1 1 QW4B pi-trio-avx2-mp 40 2 eos 0.224188 0.017935 55.75690 0 0
+1 2 QW4B pi-trio-avx2-mp 49 48 limit 0.279130 0.823875 57.04749 9 6
+1 2 QW4B pi-trio-wide-mp 49 48 limit 0.451568 0.946710 49.64561 9 6
+1 3 QW4B pi-trio-wide-mp 62 48 limit 0.569452 1.001450 46.93195 2 0
+1 3 QW4B pi-trio-avx2-mp 62 48 limit 0.347897 0.883699 53.18553 2 0
+1 4 QW4B pi-trio-avx2-mp 50 48 limit 0.283922 0.875976 53.65444 4 1
+1 4 QW4B pi-trio-wide-mp 50 48 limit 0.459879 0.987141 47.61225 4 1
+pi-trio-wide-mp bits_identical=146 steps=142 target_calls=135 accepted=7/15 first_median_s=0.45572 speed=48.03518 range=46.93195..49.64561 overall=30.40154
+pi-trio-avx2-mp bits_identical=146 steps=142 target_calls=135 accepted=7/15 first_median_s=0.28153 speed=54.58421 range=53.18553..57.04749 overall=39.07272
+AVX2 entered changed restored skipped rows 54417 54417 54417 0 66738304
+identical_to_previous_EFI 146
+q=1 pi-trio-avx2-mp/pi-trio-wide-mp=1.16342
+q=2 pi-trio-avx2-mp/pi-trio-wide-mp=1.14909
+q=3 pi-trio-avx2-mp/pi-trio-wide-mp=1.13325
+q=4 pi-trio-avx2-mp/pi-trio-wide-mp=1.12690
+pi-trio-avx2-mp vs pi-trio-wide-mp pooled=1.13634 range=1.12690..1.16342 median=1.14117 faster=4/4

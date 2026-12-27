@@ -1,0 +1,35 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW41 pi-trio-wide-mp 69 96 limit 0.635306 1.775573 53.50385 36 32
+1 1 QW41 pi-trio-avx2-mp 69 96 limit 0.389632 1.513027 62.78804 36 32
+1 2 QW41 pi-trio-avx2-mp 66 96 limit 0.374245 1.478006 64.27579 47 38
+1 2 QW41 pi-trio-wide-mp 66 96 limit 0.607055 1.777057 53.45917 47 38
+1 3 QW41 pi-trio-wide-mp 74 24 eos 0.780063 0.396397 58.02264 10 10
+1 3 QW41 pi-trio-avx2-mp 74 24 eos 0.416116 0.331158 69.45325 10 10
+1 4 QW41 pi-trio-avx2-mp 56 46 eos 0.312726 0.620196 72.55771 22 22
+1 4 QW41 pi-trio-wide-mp 56 46 eos 0.510237 0.756292 59.50083 22 22
+1 5 QW41 pi-trio-wide-mp 62 96 limit 0.567874 1.977401 48.04286 21 13
+1 5 QW41 pi-trio-avx2-mp 62 96 limit 0.345550 1.729393 54.93257 21 13
+1 6 QW41 pi-trio-avx2-mp 74 96 limit 0.415989 1.697069 55.97887 15 13
+1 6 QW41 pi-trio-wide-mp 74 96 limit 0.679641 1.915422 49.59743 15 13
+2 1 QW41 pi-trio-avx2-mp 69 96 limit 0.389358 1.510491 62.89346 36 32
+2 1 QW41 pi-trio-wide-mp 69 96 limit 0.635829 1.774812 53.52680 36 32
+2 2 QW41 pi-trio-wide-mp 66 96 limit 0.607257 1.774597 53.53328 47 38
+2 2 QW41 pi-trio-avx2-mp 66 96 limit 0.374780 1.480067 64.18628 47 38
+2 3 QW41 pi-trio-avx2-mp 74 24 eos 0.415420 0.331064 69.47297 10 10
+2 3 QW41 pi-trio-wide-mp 74 24 eos 0.679468 0.396051 58.07333 10 10
+2 4 QW41 pi-trio-wide-mp 56 46 eos 0.510079 0.750988 59.92106 22 22
+2 4 QW41 pi-trio-avx2-mp 56 46 eos 0.312073 0.616152 73.03393 22 22
+2 5 QW41 pi-trio-avx2-mp 62 96 limit 0.345674 1.729533 54.92812 21 13
+2 5 QW41 pi-trio-wide-mp 62 96 limit 0.567536 1.971456 48.18774 21 13
+2 6 QW41 pi-trio-wide-mp 74 96 limit 0.679403 2.070438 45.88401 15 13
+2 6 QW41 pi-trio-avx2-mp 74 96 limit 0.415924 1.697030 55.98015 15 13
+pi-trio-wide-mp bits_identical=908 steps=896 target_calls=640 accepted=256/302 first_median_s=0.62128 speed=51.68291 range=45.88401..59.92106 overall=36.61847
+pi-trio-avx2-mp bits_identical=908 steps=896 target_calls=640 accepted=256/302 first_median_s=0.38207 speed=60.81509 range=54.92812..73.03393 overall=47.19170
+AVX2 entered changed restored skipped rows 252516 252516 252516 0 310735360
+q=1 pi-trio-avx2-mp/pi-trio-wide-mp=1.17426
+q=2 pi-trio-avx2-mp/pi-trio-wide-mp=1.20066
+q=3 pi-trio-avx2-mp/pi-trio-wide-mp=1.19665
+q=4 pi-trio-avx2-mp/pi-trio-wide-mp=1.21914
+q=5 pi-trio-avx2-mp/pi-trio-wide-mp=1.14164
+q=6 pi-trio-avx2-mp/pi-trio-wide-mp=1.17435
+pi-trio-avx2-mp vs pi-trio-wide-mp pooled=1.17670 range=1.14164..1.21914 median=1.18550 faster=6/6

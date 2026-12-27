@@ -1,0 +1,44 @@
+round q format kernel inputs predictions done first_s decode_s pred_s proposed accepted
+1 1 QW41 pi 66 96 limit 1.175168 3.629153 26.17691 0 0
+1 1 QW41 pi-wide 66 96 limit 0.991772 3.274435 29.01264 0 0
+1 1 QW41 pi-trio-wide-mp 66 96 limit 0.606991 1.892094 50.20892 20 17
+1 2 QW41 pi-wide 66 96 limit 0.991074 3.160838 30.05532 0 0
+1 2 QW41 pi-trio-wide-mp 66 96 limit 0.607489 1.704058 55.74928 45 41
+1 2 QW41 pi 66 96 limit 1.175873 3.625951 26.20002 0 0
+1 3 QW41 pi-trio-wide-mp 73 96 limit 0.671476 2.008252 47.30482 4 2
+1 3 QW41 pi 73 96 limit 1.297702 3.636218 26.12605 0 0
+1 3 QW41 pi-wide 73 96 limit 1.094377 3.167831 29.98897 0 0
+1 4 QW41 pi 61 22 eos 1.082753 0.794636 26.42719 0 0
+1 4 QW41 pi-wide 61 22 eos 0.913268 0.689947 30.43712 0 0
+1 4 QW41 pi-trio-wide-mp 61 22 eos 0.559573 0.419747 50.03014 4 3
+1 5 QW41 pi-wide 68 96 limit 1.017264 3.165270 30.01324 0 0
+1 5 QW41 pi-trio-wide-mp 68 96 limit 0.625369 1.729028 54.94417 44 40
+1 5 QW41 pi 68 96 limit 1.207017 3.741346 25.39193 0 0
+1 6 QW41 pi-trio-wide-mp 75 96 limit 0.693356 1.864455 50.95323 38 29
+1 6 QW41 pi 75 96 limit 1.336840 3.640515 26.09521 0 0
+1 6 QW41 pi-wide 75 96 limit 1.124961 3.169280 29.97526 0 0
+2 1 QW41 pi-wide 66 96 limit 0.992277 3.159694 30.06620 0 0
+2 1 QW41 pi-trio-wide-mp 66 96 limit 0.607775 1.891160 50.23372 20 17
+2 1 QW41 pi 66 96 limit 1.175811 3.627465 26.18909 0 0
+2 2 QW41 pi-trio-wide-mp 66 96 limit 0.606569 1.706163 55.68049 45 41
+2 2 QW41 pi 66 96 limit 1.176469 3.628378 26.18250 0 0
+2 2 QW41 pi-wide 66 96 limit 0.991501 3.158158 30.08083 0 0
+2 3 QW41 pi 73 96 limit 1.297590 3.739884 25.40186 0 0
+2 3 QW41 pi-wide 73 96 limit 1.095354 3.166334 30.00315 0 0
+2 3 QW41 pi-trio-wide-mp 73 96 limit 0.671090 2.011781 47.22184 4 2
+2 4 QW41 pi-wide 61 22 eos 0.913219 0.690824 30.39848 0 0
+2 4 QW41 pi-trio-wide-mp 61 22 eos 0.558731 0.419323 50.08073 4 3
+2 4 QW41 pi 61 22 eos 1.083190 0.795807 26.38831 0 0
+2 5 QW41 pi-trio-wide-mp 68 96 limit 0.625074 1.712004 55.49052 44 40
+2 5 QW41 pi 68 96 limit 1.207227 3.628985 26.17812 0 0
+2 5 QW41 pi-wide 68 96 limit 1.019169 3.161484 30.04918 0 0
+2 6 QW41 pi 75 96 limit 1.336981 3.632423 26.15334 0 0
+2 6 QW41 pi-wide 75 96 limit 1.126801 3.165866 30.00759 0 0
+2 6 QW41 pi-trio-wide-mp 75 96 limit 0.693122 2.022774 46.96521 38 29
+pi bits_identical=1004 steps=992 target_calls=992 accepted=0/0 first_median_s=1.19174 speed=26.02257 range=25.39193..26.42719 overall=19.06086
+pi-wide bits_identical=1004 steps=992 target_calls=992 accepted=0/0 first_median_s=1.00477 speed=29.94269 range=29.01264..30.43712 overall=22.11405
+pi-trio-wide-mp bits_identical=1004 steps=992 target_calls=728 accepted=264/310 first_median_s=0.61642 speed=51.18457 range=46.96521..55.74928 overall=37.31308
+pi-wide vs pi pooled=1.15064 range=1.12783..1.16495
+pi-trio-wide-mp vs pi pooled=1.96693 range=1.83484..2.14190
+pi-trio-wide-mp vs pi-wide pooled=1.70942 range=1.57565..1.85296
+fastest pi-trio-wide-mp

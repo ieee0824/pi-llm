@@ -183,7 +183,11 @@ impl Link for Lan<'_> {
             if !self.tcp().may_recv() {
                 return Err("TCP EOF");
             }
-            boot::stall(Duration::from_micros(500));
+            boot::stall(Duration::from_micros(if buf.len() > 512 {
+                10
+            } else {
+                500
+            }));
         }
     }
 
@@ -209,7 +213,7 @@ impl Link for Lan<'_> {
 
 pub fn run(
     config: &str,
-    task: io::Task<'_>,
+    mut task: io::Task<'_>,
     verifier: &mut Option<crate::audit::Live>,
 ) -> Check<()> {
     let mut fields = config.split_ascii_whitespace();
@@ -238,7 +242,8 @@ pub fn run(
     cfg.random_seed = base;
     let mut iface = Interface::new(cfg, &mut dev, Instant::ZERO);
     iface.update_ip_addrs(|a| a.push(IpCidr::new(ip.into(), 24)).unwrap());
-    let mut rx = vec![0u8; 8192];
+    let ram = matches!(task, io::Task::Ram(..));
+    let mut rx = vec![0u8; if ram { 256 << 10 } else { 8192 }];
     let mut tx = vec![0u8; 8192];
     let mut storage = [SocketStorage::EMPTY];
     let mut sockets = SocketSet::new(&mut storage[..]);
@@ -248,8 +253,6 @@ pub fn run(
     );
     tcp.set_ack_delay(None);
     tcp.set_nagle_enabled(false);
-    tcp.connect(iface.context(), (peer, port), 49152 + (base % 16384) as u16)
-        .map_err(|_| "TCP endpoint")?;
     let handle = sockets.add(tcp);
     let mut link = Lan {
         dev,
@@ -259,14 +262,38 @@ pub fn run(
         base,
         ticks_per_ms,
     };
-    let deadline = Deadline::new(30)?;
-    while link.tcp().state() != State::Established {
-        link.pump(&deadline)?;
-        boot::stall(Duration::from_millis(1));
+    let mut wait = Deadline::new(if ram { 1800 } else { 30 })?;
+    let mut local = (base % 16384) as u16;
+    loop {
+        wait.check()?;
+        link.sockets
+            .get_mut::<Socket>(handle)
+            .connect(link.iface.context(), (peer, port), 49152 + local)
+            .map_err(|_| "TCP endpoint")?;
+        let attempt = Deadline::new(30)?;
+        let mut connected = false;
+        let output = (|| {
+            while link.tcp().state() != State::Established {
+                link.pump(&attempt)?;
+                boot::stall(Duration::from_millis(1));
+            }
+            connected = true;
+            println!("NUC TCP connected");
+            io::serve(&mut link, &mut task, verifier)
+        })();
+        link.tcp().close();
+        let _ = link.pump(&Deadline::new(2)?);
+        if !ram || output.is_ok() || link.dev.error.is_some() {
+            return output;
+        }
+        // A disconnected host can resume a RAM session without rebooting.
+        // A never-available listener must not keep the guest here forever.
+        if connected {
+            println!("NUC RAM reconnect ({})", output.unwrap_err());
+            wait = Deadline::new(1800)?;
+        }
+        link.tcp().abort();
+        local = (local + 1) % 16384;
+        boot::stall(Duration::from_secs(2));
     }
-    println!("NUC TCP connected");
-    let output = io::serve(&mut link, task, verifier);
-    link.tcp().close();
-    let _ = link.pump(&Deadline::new(2)?);
-    output
 }

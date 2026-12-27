@@ -1,0 +1,40 @@
+timings=72 max_first_delta_s=0.000582 max_decode_delta_s=0.000581
+q kind expected [condition: result, stop, text]
+1 python 18 {"A": [0, "eos", "28"], "B": [0, "eos", "28"], "C": [0, "eos", "28"], "D": [0, "eos", "28"], "E": [0, "eos", "28"], "F": [0, "eos", "28"]}
+2 python 7 {"A": [0, "eos", "14"], "B": [0, "eos", "14"], "C": [0, "eos", "14"], "D": [0, "eos", "14"], "E": [0, "eos", "14"], "F": [0, "eos", "14"]}
+3 python 14 {"A": [0, "eos", "45"], "B": [0, "eos", "45"], "C": [0, "eos", "45"], "D": [0, "eos", "45"], "E": [0, "eos", "45"], "F": [0, "eos", "45"]}
+4 python 42 {"A": [1, "eos", "42"], "B": [1, "eos", "42"], "C": [1, "eos", "42"], "D": [1, "eos", "42"], "E": [1, "eos", "42"], "F": [1, "eos", "42"]}
+5 python 3 {"A": [0, "eos", "5"], "B": [0, "eos", "5"], "C": [0, "eos", "5"], "D": [0, "eos", "5"], "E": [0, "eos", "5"], "F": [0, "eos", "5"]}
+6 python 7 {"A": [0, "eos", "11"], "B": [0, "eos", "11"], "C": [0, "eos", "11"], "D": [0, "eos", "11"], "E": [0, "eos", "11"], "F": [0, "eos", "11"]}
+7 python 9 {"A": [1, "eos", "9"], "B": [1, "eos", "9"], "C": [1, "eos", "9"], "D": [1, "eos", "9"], "E": [1, "eos", "9"], "F": [1, "eos", "9"]}
+8 python 38 {"A": [1, "eos", "38"], "B": [1, "eos", "38"], "C": [1, "eos", "38"], "D": [1, "eos", "38"], "E": [1, "eos", "38"], "F": [1, "eos", "38"]}
+9 python 12 {"A": [1, "eos", "12"], "B": [1, "eos", "12"], "C": [1, "eos", "12"], "D": [1, "eos", "12"], "E": [1, "eos", "12"], "F": [1, "eos", "12"]}
+10 python 15 {"A": [0, "eos", "13"], "B": [0, "eos", "13"], "C": [0, "eos", "13"], "D": [0, "eos", "13"], "E": [0, "eos", "13"], "F": [0, "eos", "13"]}
+11 python 1 {"A": [1, "eos", "1"], "B": [1, "eos", "1"], "C": [1, "eos", "1"], "D": [1, "eos", "1"], "E": [1, "eos", "1"], "F": [1, "eos", "1"]}
+12 python 21 {"A": [0, "eos", "17"], "B": [0, "eos", "17"], "C": [0, "eos", "17"], "D": [0, "eos", "17"], "E": [0, "eos", "17"], "F": [0, "eos", "17"]}
+13 math 36 {"A": [0, "limit", "19+17 = 3"], "B": [0, "limit", "19+17 = 3"], "C": [0, "limit", "19+17 = 3"], "D": [0, "limit", "19+17 = 3"], "E": [0, "limit", "19+17 = 3"], "F": [0, "limit", "19+17 = 3"]}
+14 math 23 {"A": [0, "limit", "41-18 = 2"], "B": [0, "limit", "41-18 = 2"], "C": [0, "limit", "41-18 = 2"], "D": [0, "limit", "41-18 = 2"], "E": [0, "limit", "41-18 = 2"], "F": [0, "limit", "41-18 = 2"]}
+15 math 72 {"A": [0, "eos", "8\u00d79 = 72"], "B": [0, "eos", "8\u00d79 = 72"], "C": [0, "eos", "8\u00d79 = 72"], "D": [0, "eos", "8\u00d79 = 72"], "E": [0, "eos", "8\u00d79 = 72"], "F": [0, "eos", "8\u00d79 = 72"]}
+16 math 12 {"A": [0, "limit", "84 \u00f7 7 ="], "B": [0, "limit", "84 \u00f7 7 ="], "C": [0, "limit", "84 \u00f7 7 ="], "D": [0, "limit", "84 \u00f7 7 ="], "E": [0, "limit", "84 \u00f7 7 ="], "F": [0, "limit", "84 \u00f7 7 ="]}
+17 math 43 {"A": [0, "limit", "27+16 = 4"], "B": [0, "limit", "27+16 = 4"], "C": [0, "limit", "27+16 = 4"], "D": [0, "limit", "27+16 = 4"], "E": [0, "limit", "27+16 = 4"], "F": [0, "limit", "27+16 = 4"]}
+18 math 57 {"A": [0, "limit", "83-26 = 5"], "B": [0, "limit", "83-26 = 5"], "C": [0, "limit", "83-26 = 5"], "D": [0, "limit", "83-26 = 5"], "E": [0, "limit", "83-26 = 5"], "F": [0, "limit", "83-26 = 5"]}
+19 math 26 {"A": [0, "limit", "13\u00d72 = 26"], "B": [0, "limit", "13\u00d72 = 26"], "C": [0, "limit", "13\u00d72 = 26"], "D": [0, "limit", "13\u00d72 = 26"], "E": [0, "limit", "13\u00d72 = 26"], "F": [0, "limit", "13\u00d72 = 26"]}
+20 math 8 {"A": [0, "limit", "72 \u00f7 9 ="], "B": [0, "limit", "72 \u00f7 9 ="], "C": [0, "limit", "72 \u00f7 9 ="], "D": [0, "limit", "72 \u00f7 9 ="], "E": [0, "limit", "72 \u00f7 9 ="], "F": [0, "limit", "72 \u00f7 9 ="]}
+21 copy 573 {"A": [1, "eos", "573"], "B": [1, "eos", "573"], "C": [1, "eos", "573"], "D": [1, "eos", "573"], "E": [1, "eos", "573"], "F": [1, "eos", "573"]}
+22 copy 8426 {"A": [1, "eos", "8426"], "B": [1, "eos", "8426"], "C": [1, "eos", "8426"], "D": [1, "eos", "8426"], "E": [1, "eos", "8426"], "F": [1, "eos", "8426"]}
+23 copy 1963 {"A": [1, "eos", "1963"], "B": [1, "eos", "1963"], "C": [1, "eos", "1963"], "D": [1, "eos", "1963"], "E": [1, "eos", "1963"], "F": [1, "eos", "1963"]}
+24 copy 704 {"A": [1, "eos", "704"], "B": [1, "eos", "704"], "C": [1, "eos", "704"], "D": [1, "eos", "704"], "E": [1, "eos", "704"], "F": [1, "eos", "704"]}
+A QW41 tile correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+A first_s=3.94561 range=3.67741..4.81249 incl_input=0.9714
+B QW41 fast correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+B first_s=1.59490 range=1.47090..1.91876 incl_input=2.1419
+C QW4B fast correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+C first_s=1.59187 range=1.46842..1.91495 incl_input=2.1515
+D QW41 fast correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+E QW41 pi correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+F QW4B pi correct=9/24 limit=7 python=5/12 math=0/8 copy=4/4
+A->B lost=[] gained=[] changed=[] same_ids=24/24 bits=0/115
+B->C lost=[] gained=[] changed=[] same_ids=24/24 bits=0/115
+D->E lost=[] gained=[] changed=[] same_ids=24/24 bits=0/115
+E->F lost=[] gained=[] changed=[] same_ids=24/24 bits=0/115
+B->D lost=[] gained=[] changed=[] same_ids=24/24 bits=115/115

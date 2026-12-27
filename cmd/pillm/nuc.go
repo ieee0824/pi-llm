@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,10 +16,16 @@ import (
 	"time"
 )
 
-const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--length N] [--] [PROMPT]
-pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--length N] [--] [PROMPT]`
+const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--timing] [--length N] [--] [PROMPT]
+pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--timing] [--length N] [--] [PROMPT]
+pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--reuse] [--trace] [--timing] [--length N] [--] [PROMPT]
+pillm nuc pack --out NEW.sfm [QW41.sfm]`
 
 func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt string, limit int, ping, info bool) nucSession {
+	return (nucRAM{}).talk(ctx, in, out, status, prompt, limit, ping, info)
+}
+
+func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer, prompt string, limit int, ping, info bool) nucSession {
 	return func(l *nucLink) error {
 		if err := l.exchange("PING", "PONG"); err != nil {
 			return err
@@ -26,6 +33,14 @@ func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt st
 		fmt.Fprintln(status, "NUC PONG")
 		if l.trace == nil {
 			l.progress = status
+		}
+		if ram.timing {
+			l.timing = status
+		}
+		if ram.enabled {
+			if err := ram.start(l, status); err != nil {
+				return err
+			}
 		}
 		if info {
 			if err := l.inventory(out); err != nil {
@@ -46,6 +61,12 @@ func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt st
 			}
 		} else if !ping {
 			fmt.Fprintln(status, "1行ごとに独立した質問を送信します。/quit で終了します。")
+			if ram.enabled {
+				fmt.Fprintln(status, "/load PATH   /status   /swap   /kernel "+nucKernels+"   /stats   /avx   /info   /ask JSON")
+				if !ram.sim {
+					fmt.Fprintln(status, "/detach でモデルを保持したまま切断します。")
+				}
+			}
 			sc := bufio.NewScanner(in)
 			for {
 				fmt.Fprint(status, "> ")
@@ -55,16 +76,32 @@ func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt st
 				case <-ctx.Done():
 					return ctx.Err()
 				case ok := <-ready:
-					if !ok || sc.Text() == "/quit" {
+					if !ok || sc.Text() == "/quit" || ram.enabled && !ram.sim && sc.Text() == "/detach" {
 						if err := sc.Err(); err != nil {
 							return err
 						}
-						return l.exchange("QUIT", "BYE")
+						return ram.end(l, ok && sc.Text() == "/quit")
 					}
 					if sc.Text() == "" {
 						continue
 					}
-					if err := ask(sc.Text()); err != nil {
+					question := sc.Text()
+					if encoded, ok := strings.CutPrefix(question, "/ask "); ram.enabled && ok {
+						question = ""
+						if err := json.Unmarshal([]byte(encoded), &question); err != nil || question == "" {
+							fmt.Fprintln(status, "/ask には空でないJSON文字列を指定してください。")
+							continue
+						}
+					} else if ram.enabled && strings.HasPrefix(question, "/") {
+						if err := ram.command(l, question, out, status); err != nil {
+							if !errors.Is(err, errNucRAM) {
+								return err
+							}
+							fmt.Fprintln(status, err)
+						}
+						continue
+					}
+					if err := ask(question); err != nil {
 						if errors.Is(err, errNucQuestion) {
 							fmt.Fprintln(status, err)
 							continue
@@ -74,7 +111,7 @@ func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt st
 				}
 			}
 		}
-		return l.exchange("QUIT", "BYE")
+		return ram.end(l, false)
 	}
 }
 
@@ -96,13 +133,22 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		fmt.Fprintln(out, nucUsage)
 		return nil
 	}
+	if args[0] == "pack" {
+		return nucPack(args[1:], out, status)
+	}
 	sim := args[0] == "sim"
 	if !sim && args[0] != "listen" {
 		return fmt.Errorf("usage: %s", nucUsage)
 	}
 	set := flag.NewFlagSet("pillm nuc "+args[0], flag.ContinueOnError)
 	set.SetOutput(status)
-	var addr, split string
+	var addr, split, peer string
+	ram := nucRAM{sim: sim}
+	set.BoolVar(&ram.enabled, "ram", false, "receive models in RAM over a direct Ethernet link")
+	set.BoolVar(&ram.reuse, "reuse", false, "reuse the previous input's matching KV prefix in this RAM session")
+	set.BoolVar(&ram.timing, "timing", false, "report first prediction latency and subsequent predictions per second on stderr")
+	set.StringVar(&ram.model, "model", "", "send QW41/QW4B model over Ethernet (implies --ram)")
+	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
 	var vm nucVM
 	var probe, layout, serial, audit bool
 	if sim {
@@ -115,6 +161,7 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		set.IntVar(&vm.ram, "memory", 5120, "guest RAM in MiB (1024..65536)")
 	} else {
 		set.StringVar(&addr, "addr", "", "Mac IPv4 address:port on an isolated link")
+		set.StringVar(&peer, "peer", "", "RAM-mode NUC IPv4 address (default 10.0.2.15)")
 	}
 	info := set.Bool("info", false, "receive firmware inventory over the link without a model")
 	ping := set.Bool("ping", false, "test the link without inference")
@@ -128,7 +175,14 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		return err
 	}
 	prompt := set.Arg(0)
+	ram.enabled = ram.enabled || ram.model != "" || ram.kernel != "" || ram.reuse
 	switch {
+	case ram.enabled && (serial || probe || layout || audit || *info || split != ""):
+		return errors.New("RAM boot requires TCP and cannot run diagnostic boot modes")
+	case ram.kernel != "" && !nucKernel(ram.kernel):
+		return errors.New("--kernel " + nucKernels)
+	case peer != "" && !ram.enabled:
+		return errors.New("--peer requires RAM mode")
 	case *timeout <= 0:
 		return fmt.Errorf("--timeout must be positive")
 	case *limit < 1 || *limit > qwen4096.maxOutput():
@@ -155,11 +209,35 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	if *trace {
 		log = status
 	}
-	talk := nucTalk(ctx, in, out, status, prompt, *limit, *ping, *info)
+	if ram.model != "" {
+		// Explicit initial upload selects the bit-preserving 16-row kernel.
+		// Reconnecting without --model leaves the existing selection alone.
+		if ram.kernel == "" {
+			ram.kernel = "tile"
+		}
+		f, _, _, err := nucOpenModel(ram.model)
+		if err != nil {
+			return err
+		}
+		f.Close()
+	}
 	if !sim {
 		a, err := nucAddress(addr)
 		if err != nil {
 			return err
+		}
+		if ram.enabled {
+			if peer == "" {
+				peer = "10.0.2.15"
+				if a.IP.IsLoopback() {
+					peer = "127.0.0.1"
+				}
+			}
+			remote, err := nucAddress(peer + ":1")
+			if err != nil || !a.IP.Mask(net.CIDRMask(24, 32)).Equal(remote.IP.Mask(net.CIDRMask(24, 32))) {
+				return errors.New("--peer must be a private IPv4 address on the same /24 as --addr")
+			}
+			ram.peer = remote.IP
 		}
 		server, err := net.ListenTCP("tcp4", a)
 		if err != nil {
@@ -167,8 +245,9 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		}
 		defer server.Close()
 		fmt.Fprintln(status, "NUC listening on", server.Addr())
-		return nucAccept(ctx, server, log, talk)
+		return nucAccept(ctx, server, log, ram.talk(ctx, in, out, status, prompt, *limit, *ping, *info))
 	}
+	talk := ram.talk(ctx, in, out, status, prompt, *limit, *ping, *info)
 	vm.cpus, vm.model, vm.lan = 4, nucModel, !serial && !layout
 	switch {
 	case probe:
@@ -182,6 +261,9 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	}
 	if *info {
 		vm.config, vm.model = "info "+vm.config, ""
+	}
+	if ram.enabled {
+		vm.config, vm.model = "ram "+vm.config, ""
 	}
 	if split != "" {
 		vm.config = split + " " + vm.config

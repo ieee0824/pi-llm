@@ -312,7 +312,7 @@ pub(crate) fn activate_slice(slice: &mut [f32]) {
     }
 }
 
-fn interrupted() -> bool {
+pub(crate) fn interrupted() -> bool {
     #[cfg(target_os = "none")]
     {
         crate::accel::failed() || crate::usb::cancelled()
@@ -325,7 +325,7 @@ fn interrupted() -> bool {
 
 impl Prediction {
     #[cfg(any(test, not(feature = "qwen-fast")))]
-    fn reference(scores: &[f32]) -> Self {
+    pub(crate) fn reference(scores: &[f32]) -> Self {
         let mut p = Prediction {
             best: 0,
             score: f32::NEG_INFINITY,
@@ -429,20 +429,35 @@ impl Network {
         }
     }
 
+    #[cfg(not(target_os = "uefi"))]
     pub fn advance(
         &mut self,
         file: &[u8],
         past: usize,
         ids: &[usize],
         last: bool,
+        progress: impl FnMut(usize),
+    ) -> Option<Prediction> {
+        self.advance_with(file, past, ids, last, progress, Matrix::read)
+    }
+
+    // A different storage layout can share the tokenizer, KV and all
+    // network logic. The Pi's normal entry point above uses its own reader.
+    pub(crate) fn advance_with<'file>(
+        &mut self,
+        file: &'file [u8],
+        past: usize,
+        ids: &[usize],
+        last: bool,
         mut progress: impl FnMut(usize),
+        matrix: impl Fn(&mut &'file [u8], usize, usize) -> Matrix<'file>,
         #[cfg(target_os = "uefi")] gate_check: &mut crate::GateCheck<'_>,
     ) -> Option<Prediction> {
         self.clock.mark(8);
         let n = ids.len();
         assert!(n > 0 && n <= BATCH && n + past <= CTX);
         let mut b = &file[64..];
-        let embed = Matrix::read(&mut b, VOCAB, D);
+        let embed = matrix(&mut b, VOCAB, D);
         let final_norm = vector(&mut b, D);
         let x = &mut self.x[..n * D];
         let a = &mut self.a[..n * D];
@@ -480,7 +495,7 @@ impl Network {
                 }
             }
             self.clock.mark(0);
-            let project = Matrix::read(&mut b, QKV, D);
+            let project = matrix(&mut b, QKV, D);
             #[cfg(all(target_os = "none", feature = "qwen-fast"))]
             let overlap = !(cfg!(feature = "qwen-online") && (n <= 2 || crate::accel::three(n)))
                 && project.split_qkv(a, qkv, CUT, |suffix| {
@@ -558,7 +573,7 @@ impl Network {
                 }
             }
             self.clock.mark(2);
-            let output = Matrix::read(&mut b, D, D);
+            let output = matrix(&mut b, D, D);
             #[cfg(all(target_os = "none", feature = "qwen-direct-o"))]
             let direct = gpu_attn && n == 2;
             #[cfg(not(all(target_os = "none", feature = "qwen-direct-o")))]
@@ -582,8 +597,8 @@ impl Network {
                 combine::<false>(x, a);
             }
             norm(x, post, a);
-            let gate_matrix = Matrix::read(&mut b, F, D);
-            let up_matrix = Matrix::read(&mut b, F, D);
+            let gate_matrix = matrix(&mut b, F, D);
+            let up_matrix = matrix(&mut b, F, D);
             self.clock.mark(0);
             let fused = gate_matrix.gate_up(
                 up_matrix,
@@ -608,7 +623,7 @@ impl Network {
                 }
             }
             self.clock.mark(0);
-            let down = Matrix::read(&mut b, D, F);
+            let down = matrix(&mut b, D, F);
             #[cfg(all(target_os = "none", feature = "qwen-add-down"))]
             let added = down.add_projection(gate, x, fused);
             #[cfg(not(all(target_os = "none", feature = "qwen-add-down")))]
@@ -637,7 +652,30 @@ impl Network {
         self.predict(embed, final_norm, n - 1)
     }
 
-    fn predict(&mut self, embed: Matrix<'_>, final_norm: &[f32], row: usize) -> Option<Prediction> {
+    // CPU inference can share one visit to the complete vocabulary between
+    // two positions. A rejected second row must never become the next input.
+    #[cfg(not(target_os = "none"))]
+    pub(crate) fn head_input(&self) -> &[f32] {
+        &self.a[..D]
+    }
+
+    #[cfg(not(target_os = "none"))]
+    pub(crate) fn accept_second(&mut self) {
+        self.a.copy_within(D..2 * D, 0);
+    }
+
+    #[cfg(not(target_os = "none"))]
+    pub(crate) fn score_pair(&mut self, embed: Matrix<'_>, final_norm: &[f32], scores: &mut [f32]) {
+        norm(&self.x[..2 * D], final_norm, &mut self.a[..2 * D]);
+        embed.apply(&self.a[..2 * D], scores);
+    }
+
+    pub(crate) fn predict(
+        &mut self,
+        embed: Matrix<'_>,
+        final_norm: &[f32],
+        row: usize,
+    ) -> Option<Prediction> {
         let a = &mut self.a[..D];
         norm(&self.x[row * D..][..D], final_norm, a);
         self.clock.mark(0);
