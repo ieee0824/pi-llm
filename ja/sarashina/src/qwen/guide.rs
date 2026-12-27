@@ -1,7 +1,11 @@
 //! A small Q4 MLP proposes a token. The main model always runs, and
 //! only a match with its greedy choice lets us keep the second state.
 //! In qwen-guard the main output head itself may use a shortlist.
-use super::super::{exp, interrupted, sqrt, Matrix, D};
+#[path = "proposal.rs"]
+mod proposal;
+#[cfg(not(feature = "qwen-route"))]
+use super::super::exp;
+use super::super::{Matrix, D};
 const HIDDEN: usize = if cfg!(feature = "qwen-cap1024") {
     1024
 } else if cfg!(feature = "qwen-cap512") {
@@ -24,32 +28,7 @@ fn classify(
     id: usize,
     scores: &mut [f32; CLASSES],
 ) -> Option<&'static [u8]> {
-    let mut input = [0f32; 2 * D];
-    input[..D].copy_from_slice(last);
-    embed.extract(id, &mut input[D..]);
-    for chunk in input.chunks_exact_mut(D) {
-        let sum = chunk.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>();
-        let inv = (1. / sqrt(sum / (D as f64) + 1e-12)) as f32;
-        for v in chunk {
-            *v *= inv
-        }
-    }
-    let mut b = &GUIDE.0[..];
-    let w = Matrix::read(&mut b, HIDDEN, 2 * D);
-    let h = Matrix::read(&mut b, CLASSES, HIDDEN);
-    let mut rows = [0.; HIDDEN];
-    w.apply(&input, &mut rows);
-    if interrupted() {
-        return None;
-    }
-    for v in &mut rows {
-        *v = v.max(0.)
-    }
-    h.apply(&rows, scores);
-    if interrupted() {
-        return None;
-    }
-    Some(b)
+    proposal::classify::<HIDDEN>(last, embed, id, scores, &GUIDE.0, Matrix::read)
 }
 
 #[cfg(feature = "qwen-route")]
@@ -64,19 +43,7 @@ pub(super) fn select(
 ) -> Option<usize> {
     let mut scores = [0.; CLASSES];
     let table = classify(last, embed, *ids.last()?, &mut scores)?;
-    let peak = scores.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b));
-    let mut sum = 0.;
-    for x in &mut scores {
-        *x = exp(*x - peak);
-        sum += *x
-    }
-    if !sum.is_finite() || sum <= 0. {
-        return None;
-    }
-    let inv = 1. / sum;
-    for x in &mut scores {
-        *x *= inv
-    }
+    proposal::softmax(&mut scores)?;
     super::route::select(
         ids,
         runner,

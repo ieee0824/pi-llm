@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
-// Only a prompt and its limit go to the guest. Neither logits nor tokens
-// come from a host model. Keep the same JSON shape as qwenpack -variant ref.
+// The guest owns inference. Keep the same JSON shape as qwenpack -variant ref.
 type nucPrediction struct {
 	ID, Runner    int
 	Logit, Second float32
@@ -24,6 +25,7 @@ type nucAnswer struct {
 	Tokens   []nucPrediction
 	Text     string
 	EOS      bool
+	Reused   int `json:",omitempty"`
 }
 
 type nucLink struct {
@@ -31,6 +33,9 @@ type nucLink struct {
 	out      io.Writer
 	trace    io.Writer
 	progress io.Writer
+	timing   io.Writer
+	session  string
+	previous []int
 }
 
 var errNucQuestion = errors.New("質問を処理できません")
@@ -120,14 +125,25 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 	if err != nil {
 		return a, fmt.Errorf("%w (%v)", errNucQuestion, err)
 	}
+	if l.session != "" {
+		frame = ":@" + l.session + frame[1:]
+	}
 	if err := l.send(frame); err != nil {
 		return a, err
 	}
+	previous := l.previous
+	l.previous = nil
 	s, err := l.read()
 	if err != nil {
 		return a, err
 	}
+	started := time.Now()
+	var first, last time.Time
 	switch s {
+	case "ERROR model":
+		return a, fmt.Errorf("%w。/load PATH でモデルを転送してください", errNucQuestion)
+	case "ERROR mp", "ERROR memory":
+		return a, fmt.Errorf("%w (%s)。/kernel tile で切り替えられます", errNucQuestion, s)
 	case "ERROR context":
 		return a, fmt.Errorf("%w。入力と生成上限の合計が4,096トークンを超えました", errNucQuestion)
 	case "ERROR frame", "ERROR limit", "ERROR input", "ERROR utf8":
@@ -152,6 +168,21 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 	}
 	var pieces saraPieces
 	past := 0
+	if l.session != "" {
+		msg, err := l.read()
+		if err != nil {
+			return a, err
+		}
+		field, ok := strings.CutPrefix(msg, "PREFIX ")
+		n, err := strconv.Atoi(field)
+		if !ok || err != nil || strconv.Itoa(n) != field || n < 0 || n == 1 || n >= len(a.InputIDs) || n > len(previous) || !slices.Equal(previous[:n], a.InputIDs[:n]) {
+			return a, fmt.Errorf("invalid NUC reused prefix %.100q", msg)
+		}
+		past, a.Reused = n, n
+		if l.progress != nil && n != 0 {
+			fmt.Fprintf(l.progress, "冒頭の%dトークンを再利用します。\n", n)
+		}
+	}
 	end := "limit"
 	for i := 0; i < limit; i++ {
 		for past < len(a.InputIDs)+i {
@@ -173,6 +204,12 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 		if err != nil {
 			return a, err
 		}
+		if l.timing != nil {
+			last = time.Now()
+			if i == 0 {
+				first = last
+			}
+		}
 		a.Tokens = append(a.Tokens, p)
 		if qwen4096.eos(p.ID) {
 			a.EOS, end = true, "eos"
@@ -185,6 +222,18 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 	}
 	if err := l.expect("DONE " + end); err != nil {
 		return a, err
+	}
+	if l.timing != nil {
+		span := last.Sub(first).Seconds()
+		rate := "NA"
+		if span > 0 && len(a.Tokens) > 1 {
+			rate = fmt.Sprintf("%.4f", float64(len(a.Tokens)-1)/span)
+		}
+		fmt.Fprintf(l.timing, "NUC timing inputs=%d reused=%d predictions=%d first_s=%.6f decode_s=%.6f predictions_per_s=%s\n",
+			len(a.InputIDs), a.Reused, len(a.Tokens), first.Sub(started).Seconds(), span, rate)
+	}
+	if l.session != "" {
+		l.previous = slices.Clone(a.InputIDs)
 	}
 	a.Text = strings.ToValidUTF8(string(pieces.buf), "�")
 	return a, pieces.emit(stream, true)

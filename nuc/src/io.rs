@@ -64,16 +64,17 @@ impl Link for Serial {
 pub enum Task<'a> {
     Info(&'a str),
     Model(&'a [u8]),
+    Ram(&'a str, crate::transfer::Store),
 }
 
 pub fn serve(
     link: &mut impl Link,
-    task: Task<'_>,
+    task: &mut Task<'_>,
     verifier: &mut Option<crate::audit::Live>,
 ) -> Check<()> {
     let mut generate = match task {
         Task::Info(_) => None,
-        Task::Model(weights) => Some((Engine::new().ok_or("engine memory")?, weights)),
+        _ => Some(Engine::new().ok_or("engine memory")?),
     };
     let mut line = vec![0u8; MAX_LINE];
     let mut n = 0;
@@ -85,7 +86,7 @@ pub fn serve(
         if count == 0 {
             return Err("connection closed");
         }
-        for &b in &buf[..count] {
+        for (i, &b) in buf[..count].iter().enumerate() {
             if b != b'\n' {
                 if n < line.len() {
                     line[n] = b;
@@ -102,7 +103,7 @@ pub fn serve(
                     return Ok(());
                 }
                 Some("INFO") => match task {
-                    Task::Info(info) => {
+                    Task::Info(info) | Task::Ram(info, _) => {
                         for row in info.lines() {
                             link.send(&alloc::format!("INFO {row}"))?;
                         }
@@ -110,16 +111,27 @@ pub fn serve(
                     }
                     Task::Model(_) => link.send("ERROR mode")?,
                 },
-                Some(s) => match &mut generate {
-                    Some((engine, model)) => engine.answer(
+                // Binary data may start only after the SEND response. Never
+                // discard bytes or reinterpret an early payload as commands.
+                Some(s)
+                    if matches!(task, Task::Ram(..))
+                        && s.starts_with("LOAD ")
+                        && i + 1 != count =>
+                {
+                    return Err("early upload")
+                }
+                Some(s) => match (generate.as_mut(), &mut *task) {
+                    (Some(engine), Task::Ram(_, store)) => store.command(link, engine, s)?,
+                    (Some(engine), Task::Model(model)) => engine.answer(
                         model,
                         s,
+                        Default::default(),
                         verifier
                             .as_mut()
                             .map(|v| v as &mut dyn pillm_nuc::GateVerifier),
                         |msg| link.send(msg),
                     )?,
-                    None => link.send("ERROR mode")?,
+                    _ => link.send("ERROR mode")?,
                 },
             }
             n = 0;

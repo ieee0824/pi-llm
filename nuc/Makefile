@@ -23,6 +23,12 @@ nuc-efi: $(NUC_TARGET) $(QW)/assets/index.rs
 	cp $(NUC_DIR)/target/x64-sse2/release/pillm-nuc.efi "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI"
 
 # Staging trees only. These recipes never mount a volume or open a raw disk.
+.PHONY: nuc-lan
+nuc-lan: nuc-efi cli
+	mkdir -p $(NUC_DIR)/kit/lan/EFI/BOOT
+	cp "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI" $(NUC_DIR)/kit/lan/EFI/BOOT/
+	printf '%s\n' 'ram tcp 10.0.2.15 10.0.2.100 24041' > $(NUC_DIR)/kit/lan/nuc.cfg
+
 .PHONY: nuc-kit
 nuc-kit: nuc-efi cli
 	mkdir -p $(NUC_DIR)/kit/info/EFI/BOOT $(NUC_DIR)/kit/qwen/EFI/BOOT

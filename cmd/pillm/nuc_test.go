@@ -21,12 +21,17 @@ func TestNucWire(t *testing.T) {
 	reply := "INPUT " + ids + "\r\n" + batch(16) + batch(30) + "TOKEN 10 11 3f800000 3e800000 e3\n" +
 		batch(31) + "TOKEN 12 11 3f800000 3e800000 81821b\n" +
 		batch(32) + "TOKEN 151645 10 3f800000 3e800000 -\nDONE eos\n"
-	var tx, screen strings.Builder
-	l := nucLink{in: bufio.NewReaderSize(strings.NewReader(reply), 16), out: &tx}
+	var tx, screen, timing strings.Builder
+	l := nucLink{in: bufio.NewReaderSize(strings.NewReader(reply), 16), out: &tx, timing: &timing}
 	got, err := l.ask("か\u3099\n1", 4, &screen)
 	if err != nil || tx.String() != ":4 e3818c0a31\n" || screen.String() != `あ\x1b` || got.Text != "あ\x1b" || !got.EOS || len(got.Tokens) != 3 || got.Tokens[0].Logit != 1 || got.Tokens[0].Second != 0.25 {
 		t.Fatalf("%+v %v output=%q sent=%q", got, err, screen.String(), tx.String())
 	}
+	if !strings.HasPrefix(timing.String(), "NUC timing inputs=30 reused=0 predictions=3 first_s=") ||
+		!strings.Contains(timing.String(), " predictions_per_s=") {
+		t.Fatal(timing.String())
+	}
+	timing.Reset()
 	for _, bad := range [][2]string{
 		{"INPUT", "ERROR"}, {"151644", "151643"}, {" 872 ", " 999999 "}, {"16 6", "16 12"},
 		{"TOKEN 10", "TOKEN 11"}, {"3f800000", "7f800000"}, {"3e800000", "7fc00000"},
@@ -38,6 +43,9 @@ func TestNucWire(t *testing.T) {
 		if _, err := l.ask("1", 4, io.Discard); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
+	}
+	if timing.Len() != 0 {
+		t.Fatalf("reported timing for incomplete replies: %q", timing.String())
 	}
 }
 

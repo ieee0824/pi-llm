@@ -1,0 +1,164 @@
+//! Combine two adjacent four-row panels without changing the model layout.
+//! All instructions needing YMM are confined to the target-feature functions.
+use super::{Input, Job, Vectors};
+use core::arch::x86_64::*;
+use core::sync::atomic::Ordering;
+
+#[cfg(target_os = "uefi")]
+mod state;
+
+fn hardware() -> bool {
+    const REQUIRED: u32 = (1 << 26) | (1 << 28); // XSAVE, AVX
+    __cpuid(0).eax >= 0xd
+        && __cpuid(1).ecx & REQUIRED == REQUIRED
+        && __cpuid_count(7, 0).ebx & (1 << 5) != 0
+        && __cpuid_count(0xd, 0).eax & 7 == 7
+}
+
+#[cfg(not(target_os = "uefi"))]
+pub(super) fn available() -> bool {
+    // SAFETY: the host OS must already have enabled XSAVE and YMM state.
+    hardware() && __cpuid(1).ecx & (1 << 27) != 0 && unsafe { _xgetbv(0) & 7 == 7 }
+}
+
+pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
+    if job.rows % 8 != 0 || job.bytesplit {
+        return false;
+    }
+    #[cfg(target_os = "uefi")]
+    {
+        if !hardware() {
+            return false;
+        }
+        // SAFETY: called only in the firmware's synchronous AP callback,
+        // never on the BSP, after checking this AP's CPU features.
+        unsafe { state::execute(job, counts) }
+    }
+    #[cfg(not(target_os = "uefi"))]
+    {
+        if !available() {
+            return false;
+        }
+        // SAFETY: the OS manages vector state on this host.
+        let rows = unsafe { worker(job) };
+        counts.entered.fetch_add(1, Ordering::Relaxed);
+        counts.restored.fetch_add(1, Ordering::Relaxed);
+        counts.rows.fetch_add(rows, Ordering::Relaxed);
+        true
+    }
+}
+
+#[target_feature(enable = "avx2")]
+#[inline]
+unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &[u8]) {
+    let groups = job.groups;
+    let size = job.size;
+    let input: &[Input] = &job.inputs[pos * groups..][..N * groups];
+    assert!(size == 72 || size == 80);
+    let width = groups * size;
+    assert_eq!(panels.len(), 2 * width);
+    let mask = _mm256_set1_epi16(15);
+    let mut acc = [_mm256_setzero_ps(); N];
+    for g in 0..groups {
+        let mut sum = [_mm256_setzero_si256(); N];
+        for k in 0..N {
+            sum[k] = _mm256_set1_epi32(-input[k * groups + g].correction);
+        }
+        // SAFETY: each checked panel contains four complete 16-byte
+        // vectors, then 16 or 8 bytes of scales. Neither load crosses it.
+        let a = unsafe { panels.as_ptr().add(g * size) };
+        let b = unsafe { a.add(width) };
+        for i in 0..4 {
+            let v = unsafe {
+                let lo = _mm_loadu_si128(a.add(i * 16).cast());
+                let hi = _mm_loadu_si128(b.add(i * 16).cast());
+                _mm256_inserti128_si256::<1>(_mm256_castsi128_si256(lo), hi)
+            };
+            let parts = [
+                _mm256_and_si256(v, mask),
+                _mm256_and_si256(_mm256_srli_epi16::<4>(v), mask),
+                _mm256_and_si256(_mm256_srli_epi16::<8>(v), mask),
+                _mm256_srli_epi16::<12>(v),
+            ];
+            for k in 0..N {
+                let pairs = &input[k * groups + g].pairs;
+                for j in 0..4 {
+                    let x = _mm256_set1_epi32(pairs[4 * i + j]);
+                    sum[k] = _mm256_add_epi32(sum[k], _mm256_madd_epi16(parts[j], x));
+                }
+            }
+        }
+        // SAFETY: the final bytes hold four scales, exactly as for SSE2.
+        let scales = unsafe {
+            if size == 80 {
+                let lo = _mm_loadu_ps(a.add(64).cast());
+                let hi = _mm_loadu_ps(b.add(64).cast());
+                _mm256_insertf128_ps::<1>(_mm256_castps128_ps256(lo), hi)
+            } else {
+                let lo = _mm_loadl_epi64(a.add(64).cast());
+                let hi = _mm_loadl_epi64(b.add(64).cast());
+                let both = _mm_unpacklo_epi64(lo, hi);
+                _mm256_castsi256_ps(_mm256_slli_epi32::<16>(_mm256_cvtepu16_epi32(both)))
+            }
+        };
+        for k in 0..N {
+            let multiplier = _mm256_set1_ps(input[k * groups + g].factor);
+            let v = _mm256_mul_ps(_mm256_cvtepi32_ps(sum[k]), multiplier);
+            // No FMA or reassociation. Match the SSE2 group order exactly.
+            acc[k] = _mm256_add_ps(acc[k], _mm256_mul_ps(v, scales));
+        }
+    }
+    for k in 0..N {
+        let offset = (pos + k) * job.rows + row;
+        let mut result = [0.; 8];
+        // SAFETY: exactly eight f32 destinations.
+        unsafe { _mm256_storeu_ps(result.as_mut_ptr(), acc[k]) };
+        for (d, x) in job.output[offset..offset + 8].iter().zip(result) {
+            d.store(x.to_bits(), Ordering::Relaxed);
+        }
+    }
+}
+
+#[inline(never)]
+#[target_feature(enable = "avx2")]
+unsafe fn worker(job: &Job<'_>) -> usize {
+    let n = job.inputs.len() / job.groups;
+    let width = job.size * job.groups;
+    let mut written = 0;
+    loop {
+        let start = job.next.fetch_add(64, Ordering::Relaxed);
+        if start >= job.rows {
+            break;
+        }
+        let end = (start + 64).min(job.rows);
+        for row in (start..end).step_by(8) {
+            let offset = row / 4 * width;
+            let panels = &job.bytes[offset..offset + 2 * width];
+            let mut pos = 0;
+            // SAFETY: the caller enabled AVX2, and each call fits the batch.
+            unsafe {
+                while pos + 4 <= n {
+                    batch::<4>(job, row, pos, panels);
+                    pos += 4;
+                }
+                if pos + 2 <= n {
+                    batch::<2>(job, row, pos, panels);
+                    pos += 2;
+                }
+                if pos < n {
+                    batch::<1>(job, row, pos, panels);
+                }
+            }
+        }
+        job.finished.fetch_add(end - start, Ordering::Release);
+        written += end - start;
+    }
+    _mm256_zeroupper();
+    written
+}
+
+#[test]
+fn host_feature_detection() {
+    assert_eq!(available(), std::is_x86_feature_detected!("avx2"));
+    println!("host_avx2={}", available());
+}

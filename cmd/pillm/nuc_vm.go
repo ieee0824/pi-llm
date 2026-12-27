@@ -31,6 +31,7 @@ func nucBootPath() string {
 
 type nucVM struct {
 	ram, cpus int
+	noAVX2    bool      // test-only CPU without YMM support
 	banks     [2]string // test-only shared QEMU RAM backends, private temporary files
 	usb, lan  bool
 	display   bool   // synthetic PCI device for inventory tests, no visible window
@@ -101,13 +102,17 @@ func (vm nucVM) stage(dir, vars string) error {
 
 func (vm nucVM) args(dir, code string, port int) []string {
 	machine, topology := "q35", strconv.Itoa(vm.cpus)
+	cpu := "max"
+	if vm.noAVX2 {
+		cpu = "Nehalem"
+	}
 	if vm.banks[0] != "" {
 		machine += ",max-ram-below-4g=2G"
 		topology = "4,sockets=2,cores=2,threads=1"
 	}
 	args := []string{
 		"-nodefaults", "-no-reboot", "-machine", machine, "-accel", "tcg,thread=multi",
-		"-cpu", "max", "-smp", topology, "-m", strconv.Itoa(vm.ram),
+		"-cpu", cpu, "-smp", topology, "-m", strconv.Itoa(vm.ram),
 		"-display", "none", "-vga", "none", "-monitor", "none", "-serial", "stdio",
 		"-drive", "if=pflash,format=raw,unit=0,readonly=on,file=" + strings.ReplaceAll(code, ",", ",,"),
 		"-drive", "if=pflash,format=raw,unit=1,file=" + dir + "/vars.fd",

@@ -1,7 +1,8 @@
 //! Decide whether to check one additional position. The controller is
 //! local to this decode, including all history and its uncommitted guess.
 //! Only the target model can commit a proposed ID.
-use super::super::{sqrt, D};
+use super::ROUTE_COEFS as COEFS;
+use crate::net::{sqrt, D};
 use crate::sfm::u32at;
 #[cfg(any(
     all(feature = "qwen-route-skip", feature = "qwen-route-next"),
@@ -14,7 +15,6 @@ compile_error!("choose just one Qwen proposal policy");
 const NONE: usize = usize::MAX;
 const COUNT: usize = 128;
 const _: () = assert!(D == 7 * COUNT);
-const COEFS: &[u8; 88] = include_bytes!(concat!(env!("SARA_ASSETS"), "/route.bin"));
 
 pub(super) struct Recent {
     recent: [[f32; COUNT]; COUNT],
@@ -29,6 +29,12 @@ impl Default for Recent {
     }
 }
 impl Recent {
+    // The circular rows are read only after a new observation wrote them.
+    #[allow(dead_code)]
+    pub(super) fn reset(&mut self) {
+        self.used = 0;
+    }
+
     // Only observations from this answer are stored. Recover the next ID
     // from the committed prefix, never from speculative KV or a later row.
     pub(super) fn observe(&mut self, ids: &[usize], x: &[f32]) -> (usize, f32) {
