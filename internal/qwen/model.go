@@ -1,17 +1,15 @@
 // Package qwen defines the QW41 interchange format for the Pi and NUC.
-// The Pi API keeps its original fixed 0.5B shape. A Profile selects either
-// of two checked layouts for the NUC, never dimensions supplied by a file.
+// The Pi API keeps its original fixed 0.5B shape. A Profile selects a checked
+// layout for the NUC, never dimensions supplied by a file.
 package qwen
 
 import (
 	"crypto/sha256"
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 )
 
@@ -45,6 +43,7 @@ type Profile uint8
 const (
 	Coder05 Profile = iota
 	Coder15
+	Coder3
 )
 
 type Dimensions struct {
@@ -57,6 +56,8 @@ func (p Profile) Dimensions() Dimensions {
 		return Dimensions{D, H, KV, F, L}
 	case Coder15:
 		return Dimensions{1536, 128, 256, 8960, 28}
+	case Coder3:
+		return Dimensions{2048, 128, 256, 11008, 36}
 	default:
 		panic("unknown Qwen profile")
 	}
@@ -129,7 +130,7 @@ func (p Profile) Layout() []Tensor {
 		add(b("mlp.up_proj.weight"), f, d)
 		add(b("mlp.down_proj.weight"), d, f)
 	}
-	if off != p.Size() || off > 1024<<20 || (p == Coder05 && off > 296<<20) {
+	if off != p.Size() || off > 2047<<20 || (p == Coder15 && off > 1024<<20) || (p == Coder05 && off > 296<<20) {
 		panic("RAM model limit")
 	}
 	return a
@@ -149,53 +150,6 @@ func CheckFile(path, sha string) ([]byte, error) {
 type Model map[string][]float32
 
 func Original(dir string) (Model, error) { return Coder05.Original(dir) }
-
-func (p Profile) Original(dir string) (Model, error) {
-	sha := SourceSHA
-	if p == Coder15 {
-		sha = Source15SHA
-	}
-	b, err := CheckFile(filepath.Join(dir, "model.safetensors"), sha)
-	if err != nil {
-		return nil, err
-	}
-	var ts map[string]json.RawMessage
-	n := 8 + int(LE.Uint64(b))
-	if err = json.Unmarshal(b[8:n], &ts); err != nil {
-		return nil, err
-	}
-	delete(ts, "__metadata__")
-	m := Model{}
-	for _, t := range p.Layout() {
-		var info struct {
-			Dtype   string
-			Shape   []int
-			Offsets [2]int `json:"data_offsets"`
-		}
-		if err = json.Unmarshal(ts[t.Key], &info); err != nil {
-			return nil, fmt.Errorf("%s: %w", t.Key, err)
-		}
-		shape := []int{t.Rows}
-		if t.Cols > 0 {
-			shape = append(shape, t.Cols)
-		}
-		start, end := n+info.Offsets[0], n+info.Offsets[1]
-		if info.Dtype != "BF16" || !slices.Equal(info.Shape, shape) || start < n || end > len(b) || end-start != 2*t.Rows*max(t.Cols, 1) {
-			return nil, fmt.Errorf("wrong tensor %s", t.Key)
-		}
-		raw := b[start:end]
-		x := make([]float32, len(raw)/2)
-		for i := range x {
-			x[i] = math.Float32frombits(uint32(LE.Uint16(raw[2*i:])) << 16)
-		}
-		m[t.Key] = x
-		delete(ts, t.Key)
-	}
-	if len(ts) != 0 {
-		return nil, errors.New("unexpected extra tensors")
-	}
-	return m, nil
-}
 
 func ArchiveHeader() []byte { return Coder05.ArchiveHeader() }
 

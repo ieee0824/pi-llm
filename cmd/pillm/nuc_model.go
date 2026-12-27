@@ -16,7 +16,7 @@ const nucSmallSize = qwen.Size - qwen.Weights/qwen.G*2
 
 // The size is only a key into this allowlist. Check the entire header too.
 func nucProfile(size int64) (qwen.Profile, bool) {
-	for _, p := range []qwen.Profile{qwen.Coder05, qwen.Coder15} {
+	for _, p := range []qwen.Profile{qwen.Coder05, qwen.Coder15, qwen.Coder3} {
 		if size == int64(p.Size()) || size == int64(p.CompactSize()) {
 			return p, true
 		}

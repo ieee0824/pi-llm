@@ -1,6 +1,6 @@
 # Intel NUC向け x64 UEFI で Qwen を動かす
 
-Macから質問を送り、ゲストが4ビットのQwen2.5-Coder-Instructで回答する。起動ボリュームでは[0.5B（24層）](../ja/sarashina/QWEN.md)、直結LANでは0.5Bと[1.5B（28層）](../experiments/2026-12-27-nuc-coder-15.md)を扱う。UEFIアプリがトークン化、全層の計算、語彙全体からのgreedy選択、出力のバイト列への変換を行う。OSは起動しない。Boot Servicesは維持し、終了時にはファームウェアに制御を返す。
+Macから質問を送り、ゲストが4ビットのQwen2.5-Coder-Instructで回答する。起動ボリュームでは[0.5B（24層）](../ja/sarashina/QWEN.md)、直結LANでは0.5B、[1.5B（28層）](../experiments/2026-12-27-nuc-coder-15.md)、[3B（36層）](../experiments/2026-12-27-nuc-coder-3b.md)を扱う。UEFIアプリがトークン化、全層の計算、語彙全体からのgreedy選択、出力のバイト列への変換を行う。OSは起動しない。Boot Servicesは維持し、終了時にはファームウェアに制御を返す。
 
 Apple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMFで動作確認した。NUC11PAHi3の実機でも[USB起動とMacへの有線LAN診断](../experiments/2026-12-27-nuc-uefi-hardware.md)、[Qwenの推論と再質問](../experiments/2026-12-27-nuc-uefi-qwen.md)が完了した。推論の計算にはCPUを使う。
 
@@ -105,14 +105,68 @@ NUCの起動時にF10でUSBを選ぶ。`NUC loaded` の後、Mac側の入力例�
 - 改行を含む質問やスラッシュで始まる質問はJSON文字列で渡せる。例は `/ask "def square(n):\n    return"`。
 - 実機では `/detach`、標準入力の終了、単発質問の完了時にモデルを保持して切断する。切断検知後は約30分間、同じMacへの再接続を試す。上の起動コマンドから `--model パス` を外すと再送せずに続行できる。途中切断で未完の転送は破棄する。`/quit` でEFIを終了する。VMではCLI終了時にVMも終了する。
 - 接続中の無操作は約15分で切断となり、そこから再接続の待機に入る。待機時間が過ぎてEFIが終了したら、挿したままのUSBを再びF10から選び、`--model` を付けて転送する。
-- 対象は同じ語彙を使う下表の2形状で、形式はQW41とQW4Bのみ。`pack` は32重みごとの符号付き倍率をFP32からBF16に最近接偶数丸めし、4ビットの符号とFP32ベクトルは保持する。非可逆であり回答が変わり得る。GGUFや他のモデルの読込には対応しない。既存の出力ファイルは上書きしない。
+- 対象は同じ語彙を使う下表の3形状で、形式はQW41とQW4Bのみ。`pack` は32重みごとの符号付き倍率をFP32からBF16に最近接偶数丸めし、4ビットの符号とFP32ベクトルは保持する。非可逆であり回答が変わり得る。GGUFや他のモデルの読込には対応しない。既存の出力ファイルは上書きしない。
 - LANモードでは `CAPS` → `RAM 1` の後、`LOAD バイト数 CRC32` に対する `SEND` を待つ。4 MiB単位で生データを送り、端数も含めて `RECEIVED 累積バイト数` を確認する。1区間の期限は60秒。受信側でCRC32、64バイトの固定ヘッダ、倍率とベクトルの有限性を検査し、`LOADED` で受理を通知する。最終応答が届かず切れた場合は再接続後に `/status` で確認する。
 
 実機なしで転送だけ試す例は `./build/pillm nuc sim --memory 2048 --ram --model build/qwen/boot/model.sfm --ping`。[実験記録と測定条件](../experiments/2026-12-27-nuc-lan.md)も参照。
 
+### 3BをLANから読み込む
+
+[Qwen2.5-Coder-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/tree/488639f1ff808d1d3d0ba301aef8c11461451ec5) は [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/488639f1ff808d1d3d0ba301aef8c11461451ec5/LICENSE) の対象。非商用の研究・評価用。元の重み2ファイルは計約6.17 GBで、較正ではFP32に展開する。変換したモデルはMacに保存し、NUCのRAMへ送る。
+
+```sh
+make qwen-fetch
+make nuc-fetch3
+GOMAXPROCS=2 VECLIB_MAXIMUM_THREADS=2 GOMEMLIMIT=14GiB make nuc-model3
+make nuc-lan
+```
+
+36層対応の `build/nuc/kit/lan/EFI/BOOT/BOOTX64.EFI` に一度更新する。直結LAN版の `nuc.cfg` は同じ。先読みも試す場合はUSBを移す前に下記の学習とビルドを行う。
+
+```sh
+./build/pillm nuc listen --addr 10.0.2.100:24041 --ram \
+  --model build/nuc/qwen-3b/boot/model.sfm \
+  --kernel pi-block-avx2-mp --reuse --length 512 --timing
+```
+
+起動後、`>` に質問を1行ずつ入力する。通常の質問もコードも扱える。コードに絞る場合は `--code` を加える。`/load build/nuc/qwen-1.5b/boot/model.sfm` で1.5Bへ、`/swap` で3Bへ戻れる。`/status` に表示されるQW41のバイト数で確認する。3Bの本体と計算用コピーは計約3.59 GiB、1.5Bの本体と計算用コピーも残すと計約5.39 GiB。このほかにKVキャッシュ、作業領域、ファームウェアなどが必要。
+
+**任意の3B先読み（Built with Qwen）**。Apple Silicon MacとMLX、Metalが必要。1.5B用の分類器は3Bと入力幅が異なる。次の手順は3Bの出力だけから別の分類器を作り、それを明示したビルドにのみ組み込む。重み、学習用中間ファイル、組み込み済みEFIはいずれもローカルの `build/` 以下に置く。
+
+```sh
+bash experiments/2026-12-27-nuc-15-exact/train.sh 3b
+export NUC_GUIDE3="$PWD/build/nuc/coder3b/train/guide.bin"
+make nuc-lan
+# 1.5Bも用意してQEMUの仮想USBで検査する場合
+make nuc-fetch15
+make nuc-check3
+```
+
+3B用の分類器を含むEFIをUSBに入れた場合、[実機の開発用10問](../experiments/2026-12-27-nuc-coder-3b.md)で選んだ設定は次のとおり。1回につき最大1トークンを先読みし、分類器の確率が80%以上のときだけ3B本体で検証する。
+
+```sh
+./build/pillm nuc listen --addr 10.0.2.100:24041 --peer 10.0.2.15 --ram \
+  --model build/nuc/qwen-3b/boot/model.sfm \
+  --kernel pi-block-guide-avx2-mp --draft 1:80 --reuse --length 512 --timing
+```
+
+`/detach` 後に同じ3Bに再接続する場合は `--model` とそのパスを外す。USBから起動し直すと再送が必要。再ビルド時にも `NUC_GUIDE3` に絶対パスを指定する。分類器のないEFIに3B用先読みを直接指定するとエラーになる。1.5Bの先読み中に分類器がない3Bへ交換したときは、先読みなしの計算方式に切り替わる。
+
+#### 3Bと1.5Bの実機結果
+
+[NUC11PAHi3での同一12問の比較](../experiments/2026-12-27-nuc-coder-3b.md)。正順・逆順で計測し、正解数は重複を除いた。`--code --reuse --length 192` を使用し、継続速度にはEOSの予測を含めた。応答時間は入力IDの受信から最後の予測を受け取るまで。モデルのLAN転送時間は含まない。
+
+| QW41・方式 | 正解 | 継続予測/秒 | 最初の予測までの中央値 | 応答時間の中央値 |
+|---|---:|---:|---:|---:|
+| 1.5B、先読み 1:65 | 5/12 | 30.32 | 2.31秒 | 3.10秒 |
+| 3B、通常 | 7/12 | 12.21 | 5.36秒 | 7.61秒 |
+| 3B、先読み 1:80 | 7/12 | 15.32 | 4.90秒 | 6.64秒 |
+
+3Bは円周上の最短距離と目標を越えずに移動する関数を追加で解けた。温度差の向きや端数処理など5問で両モデルが誤った。通常の会話や長いプログラムはこの採点の対象外。
+
 ### 1.5Bでコードを生成する
 
-1.5Bには2形状対応の起動ファイルが必要。以前の0.5B専用LAN版からの更新は1回だけで、同じIP設定ならUSBの `EFI/BOOT/BOOTX64.EFI` だけを置き換える。0.5B用の資産は共通辞書と小さいモデルのビルドにも使う。変換元を取得済みならそれぞれのfetchは省ける。
+1.5Bには28層対応の起動ファイルが必要。以前の0.5B専用LAN版からの更新は1回だけで、同じIP設定ならUSBの `EFI/BOOT/BOOTX64.EFI` だけを置き換える。0.5B用の資産は共通辞書と小さいモデルのビルドにも使う。変換元を取得済みならそれぞれのfetchは省ける。
 
 ```sh
 make qwen-fetch
@@ -143,6 +197,7 @@ Pythonで整数nの絶対値を返す関数 magnitude(n) を書いてくださ�
 |---|---:|---:|---|
 | 0.5B | 309,012,032 | 278,139,456 | `build/qwen/boot/model.sfm` |
 | 1.5B | 965,310,528 | 868,837,440 | `build/nuc/qwen-1.5b/boot/model.sfm` |
+| 3B | 1,929,527,360 | 1,736,671,296 | `build/nuc/qwen-3b/boot/model.sfm` |
 
 [NUC11PAHi3の実機比較](../experiments/2026-12-27-nuc-coder-balance.md)では、同じ8問を正順・逆順に実行した。`--code --reuse` と `pi-avx2-mp` を指定し、継続速度はEOSを含む。最初の予測までの時間には転送・パネル作成を含めない。短いPython関数に限定した結果で、指示への違反や計算ミスも記録している。
 
@@ -197,7 +252,7 @@ NUC11PAHi3で[開発に使わなかったコード生成12問を正逆2巡](../e
 継続速度は最初の予測の後からEOSまで。完了時間は入力IDの受信から最後の予測までで、モデル転送、計算用の並べ替え、再接続を含まない。
 
 - `--draft 1:65` は現在の質問と確定した出力から最大1個を先読みする。繰り返しが見つからなければ1.5B用の小さな分類器を使い、softmaxの最大値が0.65以上なら1個だけ候補にする。最大数は1〜7、下限は1〜100%、省略時は3:55。下限は正解の保証を意味しない。
-- この指定は1.5Bの `pi-guide-avx2-mp` と `pi-block-guide-avx2-mp` に接続単位で適用する。0.5Bに交換中は現在の質問内の検索だけを使う。1.5Bに戻したときは同じ接続の設定が復帰する。
+- この指定は1.5Bと分類器を組み込んだ3Bの `pi-guide-avx2-mp` と `pi-block-guide-avx2-mp` に接続単位で適用する。0.5Bに交換中は現在の質問内の検索だけを使う。1.5Bに戻したときは同じ接続の設定が復帰する。
 - 本体は候補を含む複数位置を同時に計算し、各位置で全語彙を採点する。先頭から本体の1位と一致するところまで採用し、外れた位置には本体の1位を出す。残りの仮の計算は捨てる。質問への回答そのものは再利用しない。
 - `/stats` の `proposed` と `accepted` は候補トークン数と採用トークン数。早い段階で外れた後に破棄した候補も `proposed` に含む。候補が外れると遅くなることがある。先読みなしに戻すには `/kernel pi-avx2-mp`。配置の異なる方式への変更時は作業用コピーを作り直す。
 
@@ -234,7 +289,7 @@ Macの起動引数は `--kernel 名前`、対話中は `/kernel 名前`。LAN初
 | `pi-stream-avx2-mp` | 上記に加えて進捗4行をまとめて送る | 各トークンは確定次第送信 |
 | `pi-block-avx2-mp` | 連続した8行分を読み出し、入力をSSE2で丸める | 入力精度と浮動小数点の計算順を維持 |
 | `pi-copy-avx2-mp`、`pi-block-copy-avx2-mp` | 4行・8行配置で既出列を検索し最大3候補を検証 | 追加の学習済み分類器を使わない |
-| `pi-guide-avx2-mp`、`pi-block-guide-avx2-mp` | 検索に加えて1.5Bで分類器を使用 | 上の `--draft` で調整 |
+| `pi-guide-avx2-mp`、`pi-block-guide-avx2-mp` | 検索に加えて1.5Bまたは3Bに対応する分類器を使用 | 上の `--draft` で調整 |
 
 Pi由来の方式は、各モデルの初回使用時に元ファイルと同じサイズの作業用コピーを1つ生成し、同じ配置なら再利用する。FP32への全展開はしない。先に `/kernel pi` を指定すると準備を質問時間から分けられる。`/stats` は直近の質問について、先読み提案数・採用数・補助CPU起動回数・失敗して単独で再計算した回数を表示する。
 
@@ -302,6 +357,7 @@ NUC_AVX_TEST=build/nuc/compact.sfm NUC_AVX_OFF_TEST=build/nuc/compact.sfm \
 
 | コマンド | 試験内容 |
 |---|---|
+| `make nuc-check3` | 9 GiBのVMで3Bのコード生成、通常経路との一致、接頭辞再利用、1.5Bとの切り替えを検査。`NUC_GUIDE3` 指定時は3Bの先読みも使用 |
 | `make nuc-check-exact` | AVX2なしのVMでSSE2への切り替え、AVX2対応VMで1.5Bの上位2候補・得点・出力の一致と先読みの採否を確認。VMは順に1台ずつ |
 | `make nuc-test` | Rust単体試験、Macのプロトコル検査、VMでの起動・異常系、LANでの入力復旧、2種類のキット |
 | `make nuc-check` | 不正入力8件に続けて既知の1問、独立したGo参照版との比較 |

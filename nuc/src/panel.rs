@@ -699,12 +699,7 @@ mod tests {
     fn panels_match_unpacked_columns_and_scalar_products() {
         const R: usize = 144;
         const C: usize = 128;
-        for format in [
-            Format::QW41,
-            Format::QW4B,
-            Format::QW41Large,
-            Format::QW4BLarge,
-        ] {
+        for format in Format::ALL {
             let mut src: Vec<u8> = (0..R * C / 2)
                 .map(|i| (i * 97 + i / 7 + i / 121) as u8)
                 .collect();

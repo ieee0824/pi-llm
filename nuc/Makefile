@@ -48,6 +48,23 @@ $(NUC_CODER15)/compact.sfm: $(NUC_CODER15)/boot/model.sfm $(PILLM)
 nuc-check15: nuc-efi $(NUC_CODER15)/compact.sfm
 	NUC_CODER15_TEST=$(NUC_CODER15)/compact.sfm go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 65m -run '^TestNucCoder15VM$$' ./cmd/pillm
 
+# Optional 3B research profile. The source is split across two BF16 shards.
+NUC_CODER3 := $(NUC_DIR)/qwen-3b
+NUC_SRC3 := build/asm-comparison/qwen-3b
+.PHONY: nuc-fetch3 nuc-model3
+nuc-fetch3: build/qwenpack
+	$< -size 3b -variant fetch
+
+nuc-model3: $(NUC_CODER3)/boot/model.sfm
+
+$(NUC_CODER3)/boot/model.sfm: build/qwenpack $(NUC_SRC3)/model.safetensors.index.json \
+  $(NUC_SRC3)/model-00001-of-00002.safetensors $(NUC_SRC3)/model-00002-of-00002.safetensors $(NUC_SRC3)/tokenizer.json
+	$< -size 3b -variant C
+
+.PHONY: nuc-check3
+nuc-check3: nuc-efi $(NUC_CODER3)/boot/model.sfm $(NUC_CODER15)/boot/model.sfm
+	NUC_CODER3_TEST=$(if $(strip $(NUC_GUIDE3)),guide,plain) go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 75m -run '^TestNucCoder3VM$$' ./cmd/pillm
+
 .PHONY: nuc-check-exact
 nuc-check-exact: nuc-efi $(QW)/boot/model.sfm $(NUC_CODER15)/boot/model.sfm
 	NUC_EXACT_VM=fallback go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 45m -run '^TestNucExactVM$$' ./cmd/pillm

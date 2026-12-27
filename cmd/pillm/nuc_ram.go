@@ -32,7 +32,7 @@ func (r nucRAM) draftCommand() (string, error) {
 		return "", nil
 	}
 	if r.kernel != "pi-guide-avx2-mp" && r.kernel != "pi-block-guide-avx2-mp" {
-		return "", errors.New("--draft requires an explicit 1.5B guide kernel")
+		return "", errors.New("--draft requires an explicit guide kernel")
 	}
 	a, b, ok := strings.Cut(r.draft, ":")
 	n, e1 := strconv.Atoi(a)
@@ -49,17 +49,17 @@ func nucKernel(s string) bool {
 
 func nucCompatible(size int64, kernel string) bool {
 	p, ok := nucProfile(size)
-	return ok && !(p == qwen.Coder15 && (kernel == "pi-route" || strings.HasPrefix(kernel, "pi-trio")))
+	return ok && !(p != qwen.Coder05 && (kernel == "pi-route" || strings.HasPrefix(kernel, "pi-trio")))
 }
 
 // Reject an incompatible initial model before opening a listener or
 // replacing either of the two RAM slots on the device.
 func (r nucRAM) checkInitialModel(size int64) error {
 	if !nucCompatible(size, r.kernel) {
-		return errors.New("pi-route と pi-trio 系は0.5B専用です。1.5Bでは --kernel pi-avx2-mp または tile を指定してください")
+		return errors.New("pi-route と pi-trio 系は0.5B専用です。1.5Bと3Bでは --kernel pi-avx2-mp または tile を指定してください")
 	}
-	if p, _ := nucProfile(size); r.draft != "" && p != qwen.Coder15 {
-		return errors.New("--draft は1.5B専用です。0.5Bに切り替えるときは指定を外してください")
+	if p, _ := nucProfile(size); r.draft != "" && p == qwen.Coder05 {
+		return errors.New("--draft は1.5Bと3Bの先読み用です。0.5Bに切り替えるときは指定を外してください")
 	}
 	return nil
 }
@@ -96,7 +96,7 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 	}
 	if draft != "" {
 		if err := l.exchange(draft, draft); err != nil {
-			return fmt.Errorf("--draft requires a 1.5B model and a compatible EFI: %w", err)
+			return fmt.Errorf("--draft requires a 1.5B or 3B model and the corresponding guide in the EFI: %w", err)
 		}
 	}
 	return l.modelStatus("STATUS", status)

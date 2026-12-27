@@ -17,9 +17,9 @@ import (
 	q "github.com/ieee0824/pi-llm/internal/qwen"
 )
 
-var scale = flag.String("size", "0.5b", "Qwen2.5-Coder-Instruct profile: 0.5b or 1.5b")
+var scale = flag.String("size", "0.5b", "Qwen2.5-Coder-Instruct profile: 0.5b, 1.5b or 3b")
 var source = flag.String("src", "", "verified snapshot (default build/asm-comparison/qwen-SIZE)")
-var dest = flag.String("out", "", "output directory (default build/qwen or build/nuc/qwen-1.5b)")
+var dest = flag.String("out", "", "output directory (default build/qwen or build/nuc/qwen-SIZE)")
 var variant = flag.String("variant", "compare", "fetch, compare, refine, A, B, C, ref, original, or assets")
 var length = flag.Int("length", 16, "maximum number of predictions in reference mode")
 var image = flag.String("model", "", "packed image for ref or assets mode")
@@ -223,13 +223,16 @@ func main() {
 	defaultDest := "build/qwen"
 	switch *scale {
 	case "0.5b":
-	case "1.5b":
+	case "1.5b", "3b":
 		profile = q.Coder15
-		defaultDest = "build/nuc/qwen-1.5b"
+		if *scale == "3b" {
+			profile = q.Coder3
+		}
+		defaultDest = "build/nuc/qwen-" + *scale
 		switch *variant {
 		case "fetch", "C", "original", "ref", "assets":
 		default:
-			check(fmt.Errorf("1.5b supports -variant fetch, C, original, ref or assets"))
+			check(fmt.Errorf("%s supports -variant fetch, C, original, ref or assets", *scale))
 		}
 	default:
 		check(fmt.Errorf("unsupported Qwen size %q", *scale))

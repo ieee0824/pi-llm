@@ -8,7 +8,12 @@ from pathlib import Path
 
 import mlx.core as mx
 
-D, KV, FF, VOCAB, PIECES = 1536, 256, 8960, 151936, 151665
+KV, VOCAB, PIECES = 256, 151936, 151665
+PROFILES = {
+    "1.5b": (1536, 8960, 28, 965310528, 0x100689BC),
+    "3b": (2048, 11008, 36, 1929527360, 0x1EF377ED),
+}
+D, FF, LAYERS, SIZE, CRC = PROFILES["1.5b"]
 EOS = {151643, 151645}
 
 
@@ -17,7 +22,7 @@ def weights(path):
         crc = 0
         while data := f.read(1 << 20):
             crc = zlib.crc32(data, crc)
-        assert crc == 0x100689BC and f.tell() == 965310528
+        assert crc == CRC and f.tell() == SIZE, (path, hex(crc), f.tell())
         f.seek(64)
 
         def floats(n):
@@ -46,7 +51,7 @@ def weights(path):
 
         emb, final = layer(VOCAB, D), floats(D)
         blocks = [(floats(D), floats(D), floats(D + 2*KV), layer(D + 2*KV, D),
-                   layer(D, D), layer(FF, D), layer(FF, D), layer(D, FF)) for _ in range(28)]
+                   layer(D, D), layer(FF, D), layer(FF, D), layer(D, FF)) for _ in range(LAYERS)]
         assert not f.read(1)
     return emb, final, blocks
 
@@ -74,7 +79,7 @@ def forward(model, ids, pad, cache, past):
     for i, (pre, post, bias, wqkv, wo, gate, up, down) in enumerate(blocks):
         a = mx.fast.rms_norm(x, pre, 1e-6)
         q, k, v = mx.split(project(a, wqkv) + bias, [D, D+KV], axis=-1)
-        q = rotate(split(q, 12))
+        q = rotate(split(q, D // 128))
         k = rotate(split(k, 2)).astype(mx.bfloat16)
         v = split(v, 2).astype(mx.bfloat16)
         if past:
@@ -100,7 +105,7 @@ def examples(model, prompts, out, limit=112):
     n = max(map(len, prompts))
     pad = mx.array([n-len(p) for p in prompts])
     ids = mx.array([[0]*(n-len(p))+p for p in prompts], dtype=mx.int32)
-    cache, past, last = [None]*28, 0, None
+    cache, past, last = [None]*len(model[2]), 0, None
     alive = [True]*len(prompts)
     check = []
     rows = 0
@@ -124,10 +129,12 @@ def examples(model, prompts, out, limit=112):
     return rows, check
 
 
-def main(stage):
+def main(stage, profile):
+    global D, FF, LAYERS, SIZE, CRC
+    D, FF, LAYERS, SIZE, CRC = PROFILES[profile]
     start = time.monotonic()
     mx.set_cache_limit(128 << 20)
-    model = weights(Path("build/nuc/qwen-1.5b/boot/model.sfm"))
+    model = weights(Path(f"build/nuc/qwen-{profile}/boot/model.sfm"))
     check, *prompts = json.loads((stage/"inputs.json").read_text())
     assert len(prompts) == 320
     _, pair = examples(model, [check], None, 2)
@@ -146,4 +153,4 @@ def main(stage):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "1.5b")

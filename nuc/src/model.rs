@@ -1,6 +1,6 @@
-//! Two fixed network shapes, each with FP32 or BF16 group multipliers.
+//! Three fixed network shapes, each with FP32 or BF16 group multipliers.
 //! No pointer, tensor shape or offset comes from the network peer.
-use crate::{checksum, large::shape as big, net::VOCAB, shape, CTX};
+use crate::{checksum, coder3::shape as three, large::shape as big, net::VOCAB, shape, CTX};
 
 const GROUP: usize = 32;
 
@@ -31,6 +31,15 @@ const LARGE: Shape = Shape {
     len: big::MODEL_LEN,
 };
 
+const CODER3: Shape = Shape {
+    d: three::D,
+    kv: three::KV,
+    f: three::F,
+    layers: three::LAYERS,
+    head: three::HEAD,
+    len: three::MODEL_LEN,
+};
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Format {
     #[default]
@@ -38,24 +47,37 @@ pub enum Format {
     QW4B,
     QW41Large,
     QW4BLarge,
+    QW41Coder3,
+    QW4BCoder3,
 }
 
 impl Format {
-    const ALL: [Self; 4] = [Self::QW41, Self::QW4B, Self::QW41Large, Self::QW4BLarge];
+    pub(crate) const ALL: [Self; 6] = [
+        Self::QW41,
+        Self::QW4B,
+        Self::QW41Large,
+        Self::QW4BLarge,
+        Self::QW41Coder3,
+        Self::QW4BCoder3,
+    ];
 
     pub fn from_size(n: usize) -> Option<Self> {
         Self::ALL.into_iter().find(|f| f.size() == n)
     }
 
     pub fn is_large(self) -> bool {
-        matches!(self, Self::QW41Large | Self::QW4BLarge)
+        !matches!(self, Self::QW41 | Self::QW4B)
+    }
+
+    pub(crate) fn is_coder3(self) -> bool {
+        matches!(self, Self::QW41Coder3 | Self::QW4BCoder3)
     }
 
     fn shape(self) -> Shape {
-        if self.is_large() {
-            LARGE
-        } else {
-            SMALL
+        match self {
+            Self::QW41 | Self::QW4B => SMALL,
+            Self::QW41Large | Self::QW4BLarge => LARGE,
+            Self::QW41Coder3 | Self::QW4BCoder3 => CODER3,
         }
     }
 
@@ -78,8 +100,8 @@ impl Format {
 
     pub fn scale_size(self) -> usize {
         match self {
-            Self::QW41 | Self::QW41Large => 4,
-            Self::QW4B | Self::QW4BLarge => 2,
+            Self::QW41 | Self::QW41Large | Self::QW41Coder3 => 4,
+            Self::QW4B | Self::QW4BLarge | Self::QW4BCoder3 => 2,
         }
     }
 
@@ -204,11 +226,18 @@ pub enum Kernel {
 
 impl Kernel {
     /// The original Pi route/trio weights only fit 0.5B. Larger targets
-    /// disable that draft. Guide kernels use their own 1.5B weights and
-    /// can still search the request history on smaller targets.
+    /// disable that draft. Guide weights have to match the target width.
+    /// A swap to a build without the optional 3B guide selects a plain kernel.
     pub fn for_format(self, format: Format) -> Self {
         if !format.is_large() {
             return self;
+        }
+        if format.is_coder3() && !crate::trio::HAS_GUIDE3 {
+            match self {
+                Self::PiGuideAvx2Mp => return Self::PiAvx2Mp,
+                Self::PiBlockGuideAvx2Mp => return Self::PiBlockAvx2Mp,
+                _ => {}
+            }
         }
         match self {
             Self::PiRoute | Self::PiTrio => Self::Pi,
@@ -387,11 +416,27 @@ pub struct Options {
     pub kernel: Kernel,
 }
 
+impl Options {
+    // Give each (kernel, image layout) pair a distinct KV reuse key.
+    pub(crate) fn prefix_mode(self) -> u8 {
+        const FORMATS: usize = Format::ALL.len();
+        const _: () = assert!((Kernel::PiBlockGuideAvx2Mp as usize + 1) * FORMATS <= 256);
+        (self.kernel as u8) * FORMATS as u8 + self.format as u8
+    }
+}
+
 #[test]
 fn fixed_formats() {
     assert_eq!(
         Format::ALL.map(Format::size),
-        [309_012_032, 278_139_456, 965_310_528, 868_837_440]
+        [
+            309_012_032,
+            278_139_456,
+            965_310_528,
+            868_837_440,
+            1_929_527_360,
+            1_736_671_296
+        ]
     );
     for f in Format::ALL {
         assert_eq!(Format::from_size(f.size()), Some(f));
@@ -407,7 +452,7 @@ fn fixed_formats() {
 
 #[test]
 fn learned_drafts_are_width_specific() {
-    for format in [Format::QW41Large, Format::QW4BLarge] {
+    for format in Format::ALL.into_iter().filter(|f| f.is_large()) {
         for (draft, plain) in [
             (Kernel::PiRoute, Kernel::Pi),
             (Kernel::PiTrio, Kernel::Pi),
@@ -428,14 +473,29 @@ fn learned_drafts_are_width_specific() {
 }
 
 #[test]
+fn guide_selection_follows_the_loaded_profile() {
+    for (guide, plain) in [
+        (Kernel::PiGuideAvx2Mp, Kernel::PiAvx2Mp),
+        (Kernel::PiBlockGuideAvx2Mp, Kernel::PiBlockAvx2Mp),
+    ] {
+        for f in Format::ALL {
+            let available = !f.is_coder3() || crate::trio::HAS_GUIDE3;
+            assert_eq!(guide.for_format(f), if available { guide } else { plain });
+        }
+    }
+}
+
+#[test]
 fn large_header_matches_the_packer() {
-    for (f, n) in [
-        (Format::QW41Large, 965_310_528),
-        (Format::QW4BLarge, 868_837_440),
+    for (f, n, d, ff, layers) in [
+        (Format::QW41Large, 965_310_528, 1536, 8960, 28),
+        (Format::QW4BLarge, 868_837_440, 1536, 8960, 28),
+        (Format::QW41Coder3, 1_929_527_360, 2048, 11008, 36),
+        (Format::QW4BCoder3, 1_736_671_296, 2048, 11008, 36),
     ] {
         let h = f.header();
         assert_eq!(h[..5], *b"SFM2\x64");
-        for (i, v) in [n, 1536, 256, 8960, 28, 128, 151936, 32, 4096]
+        for (i, v) in [n, d, 256, ff, layers, 128, 151936, 32, 4096]
             .into_iter()
             .enumerate()
         {

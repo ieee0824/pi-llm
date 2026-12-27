@@ -25,8 +25,8 @@ func TestNucDraftConfig(t *testing.T) {
 	}
 	for _, k := range []string{"pi-guide-avx2-mp", "pi-block-guide-avx2-mp"} {
 		ram := nucRAM{kernel: k, draft: "7:55"}
-		for _, n := range []int64{309012032, 278139456, 965310528, 868837440} {
-			if ok := ram.checkInitialModel(n) == nil; ok != (n == 965310528 || n == 868837440) {
+		for _, n := range []int64{309012032, 278139456, 965310528, 868837440, 1929527360, 1736671296} {
+			if ok := ram.checkInitialModel(n) == nil; ok != (n == 965310528 || n == 868837440 || n == 1929527360 || n == 1736671296) {
 				t.Fatal("wrong guide profile", k, n)
 			}
 		}
@@ -54,6 +54,37 @@ func sameNucTrace(a, b nucAnswer) error {
 			return fmt.Errorf("different top two at %d: %+v vs %+v", i, p, q)
 		}
 	}
+	return nil
+}
+
+func checkNucExactStats(l *nucLink, a nucAnswer, mode string, layers, body int, fallback, fused, mustDraft bool) error {
+	if err := l.send("STATS\n"); err != nil {
+		return err
+	}
+	msg, err := l.read()
+	if err != nil {
+		return err
+	}
+	var p, h, c, f int
+	if _, err := fmt.Sscanf(msg, "STATS %d %d %d %d", &p, &h, &c, &f); err != nil {
+		return err
+	}
+	if f != 0 || p < h || h < 0 || (!fused && p != 0) || (mustDraft && (h == 0 || h == p)) {
+		return fmt.Errorf("unexpected proposal or failure count %s", msg)
+	}
+	jobs := 5
+	if fused {
+		jobs = 4
+	}
+	heads := len(a.Tokens) - h
+	batches := (len(a.InputIDs)-a.Reused+15)/16 + heads - 1
+	if c != jobs*layers*batches+heads {
+		return fmt.Errorf("dispatch count %s", msg)
+	}
+	if err := checkNucVectors(l, uint64(c), uint64(body*batches+151936*heads), fallback); err != nil {
+		return err
+	}
+	fmt.Printf("mode=%s input=%d reused=%d predictions=%d %s vectors=ok\n", mode, len(a.InputIDs), a.Reused, len(a.Tokens), msg)
 	return nil
 }
 
@@ -89,34 +120,7 @@ func TestNucExactVM(t *testing.T) {
 			return err
 		}
 		check := func(a nucAnswer, fused, mustDraft bool) error {
-			if err := l.send("STATS\n"); err != nil {
-				return err
-			}
-			msg, err := l.read()
-			if err != nil {
-				return err
-			}
-			var p, h, c, f int
-			if _, err := fmt.Sscanf(msg, "STATS %d %d %d %d", &p, &h, &c, &f); err != nil {
-				return err
-			}
-			if f != 0 || p < h || h < 0 || (!fused && p != 0) || (mustDraft && (h == 0 || h == p)) {
-				return fmt.Errorf("unexpected proposal or failure count %s", msg)
-			}
-			jobs := 5
-			if fused {
-				jobs = 4
-			}
-			heads := len(a.Tokens) - h
-			batches := (len(a.InputIDs)-a.Reused+15)/16 + heads - 1
-			if c != jobs*layers*batches+heads {
-				return fmt.Errorf("dispatch count %s", msg)
-			}
-			if err := checkNucVectors(l, uint64(c), uint64(body*batches+151936*heads), fallback); err != nil {
-				return err
-			}
-			fmt.Printf("mode=%s input=%d reused=%d predictions=%d %s vectors=ok\n", mode, len(a.InputIDs), a.Reused, len(a.Tokens), msg)
-			return nil
+			return checkNucExactStats(l, a, mode, layers, body, fallback, fused, mustDraft)
 		}
 		if fallback {
 			if err := l.setKernel("pi-block-guide-avx2-mp"); err != nil {

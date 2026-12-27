@@ -1,5 +1,5 @@
-// The 1.5B network needs only its own rotary table at build time.
-// Do not pull the 3 GB snapshot into the EFI build or change the Pi assets.
+// Both larger networks share the 128-wide rotary table. The optional 3B
+// proposal weights are generated locally, independently of the Pi assets.
 use std::{env, fs, path::PathBuf};
 
 fn main() {
@@ -19,4 +19,37 @@ fn main() {
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     fs::write(out.join("rope-128.bin"), rope).unwrap();
+
+    println!("cargo:rerun-if-env-changed=NUC_GUIDE3");
+    let mut guide = Vec::new();
+    if let Some(path) = env::var_os("NUC_GUIDE3") {
+        let path = PathBuf::from(path);
+        assert!(path.is_absolute(), "NUC_GUIDE3 must be an absolute path");
+        println!("cargo:rerun-if-changed={}", path.display());
+        guide = fs::read(path).expect("read NUC_GUIDE3");
+        let mut pos = 0;
+        for weights in [4096 * 256, 256 * 1024] {
+            pos += weights / 2;
+            let end = pos + weights / 8;
+            let scales = guide.get(pos..end).expect("truncated 3B guide");
+            assert!(
+                scales
+                    .chunks_exact(4)
+                    .all(|b| f32::from_le_bytes(b.try_into().unwrap()).is_finite()),
+                "non-finite 3B guide scale"
+            );
+            pos = end;
+        }
+        assert_eq!(guide.len(), pos + 1024 * 4, "wrong 3B guide length");
+        let mut seen = std::collections::BTreeSet::new();
+        for (i, bytes) in guide[pos..].chunks_exact(4).enumerate() {
+            let id = u32::from_le_bytes(bytes.try_into().unwrap());
+            if i == 1023 {
+                assert_eq!(id, u32::MAX, "missing abstention");
+            } else {
+                assert!(id < 151665 && seen.insert(id), "invalid 3B guide class");
+            }
+        }
+    }
+    fs::write(out.join("guide-3b.bin"), guide).unwrap();
 }

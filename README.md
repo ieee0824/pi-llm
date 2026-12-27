@@ -97,7 +97,7 @@ build/pillm usb --kin-bench
 
 ## Intel NUCの実機とMacのVMで x64 UEFI を試す
 
-[手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwen2.5-Coder-Instructのトークン化・推論・復号を行う。起動ディスクでは0.5B、LAN経由では0.5Bと1.5Bを使える。実機のディスクは使わない。
+[手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwen2.5-Coder-Instructのトークン化・推論・復号を行う。起動ディスクでは0.5B、LAN経由では0.5B、1.5B、[3B（研究・評価用）](nuc/README.md#3bをlanから読み込む)を使える。実機のディスクは使わない。
 
 ```sh
 make qwen-fetch
@@ -108,7 +108,9 @@ make nuc-kit
 
 実機でUSBを挿したままモデルを交換するには、[LAN起動の手順](nuc/README.md#lan経由でモデルを交換する)を参照。初回に `make nuc-lan` で作った起動ファイルと設定を置く。その後はMacの `/load` で転送し、`/swap` で直前のモデルに戻せる。
 
-コード生成には[1.5Bの準備と使い方](nuc/README.md#15bでコードを生成する)を参照。`--code` は短いコードだけを要求し、指定がなければ予測上限を128にする。`--reuse` を併用すると同じ書き出しの入力を再利用できる。[モデル選定](experiments/2026-12-27-nuc-model-selection.md)と[コード生成の比較](experiments/2026-12-27-nuc-coder-15.md)に採点方法と失敗例を記録した。同じ規則を使い続けるときは [共通指示](nuc/README.md#共通の指示を付けて続けて質問する)を `--instructions` で渡せる。
+コード生成には[1.5B](nuc/README.md#15bでコードを生成する)と[3B](nuc/README.md#3bをlanから読み込む)の手順を参照。`--code` は短いコードだけを要求し、指定がなければ予測上限を128にする。`--reuse` を併用すると同じ書き出しの入力を再利用できる。[モデル選定](experiments/2026-12-27-nuc-model-selection.md)と[コード生成の比較](experiments/2026-12-27-nuc-coder-15.md)に採点方法と失敗例を記録した。同じ規則を使い続けるときは [共通指示](nuc/README.md#共通の指示を付けて続けて質問する)を `--instructions` で渡せる。
+
+[NUC11PAHi3で1.5Bと3Bを比較](experiments/2026-12-27-nuc-coder-3b.md)した。新規のPython関数12問を正順・逆順で測ると、先読みを使う1.5Bは5問正解・継続30.32予測/秒、3Bは7問正解・15.32予測/秒。3Bでは通常版の12.21予測/秒から25.5%速くなり、計972予測で上位2件のIDと得点ビット、出力が一致した。
 
 [NUCで同じ関数を生成した比較](experiments/2026-12-27-nuc-coder-balance.md)では、`pi-avx2-mp --code --reuse` で1.5Bは22.25予測/秒、0.5Bは48.50予測/秒だった。正解は開発12問で6対5、別の8問では1対0にとどまった。1.5Bでも誤りは多い。倍率をBF16にした1.5Bは約10%小さくなり、生成は21.92予測/秒だった。
 
