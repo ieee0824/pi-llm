@@ -29,6 +29,30 @@ nuc-lan: nuc-efi cli
 	cp "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI" $(NUC_DIR)/kit/lan/EFI/BOOT/
 	printf '%s\n' 'ram tcp 10.0.2.15 10.0.2.100 24041' > $(NUC_DIR)/kit/lan/nuc.cfg
 
+# Large weights are optional, and never go onto the USB boot volume.
+NUC_CODER15 := $(NUC_DIR)/qwen-1.5b
+NUC_SRC15 := build/asm-comparison/qwen-1.5b
+.PHONY: nuc-fetch15 nuc-model15 nuc-check15
+nuc-fetch15: build/qwenpack
+	$< -size 1.5b -variant fetch
+
+nuc-model15: $(NUC_CODER15)/boot/model.sfm
+
+$(NUC_CODER15)/boot/model.sfm: build/qwenpack $(NUC_SRC15)/model.safetensors $(NUC_SRC15)/tokenizer.json
+	$< -size 1.5b -variant C
+
+$(NUC_CODER15)/compact.sfm: $(NUC_CODER15)/boot/model.sfm $(PILLM)
+	$(PILLM) nuc pack --out "$@.tmp" "$<"
+	mv "$@.tmp" "$@"
+
+nuc-check15: nuc-efi $(NUC_CODER15)/compact.sfm
+	NUC_CODER15_TEST=$(NUC_CODER15)/compact.sfm go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 65m -run '^TestNucCoder15VM$$' ./cmd/pillm
+
+.PHONY: nuc-check-exact
+nuc-check-exact: nuc-efi $(QW)/boot/model.sfm $(NUC_CODER15)/boot/model.sfm
+	NUC_EXACT_VM=fallback go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 45m -run '^TestNucExactVM$$' ./cmd/pillm
+	NUC_EXACT_VM=avx2 go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 45m -run '^TestNucExactVM$$' ./cmd/pillm
+
 .PHONY: nuc-kit
 nuc-kit: nuc-efi cli
 	mkdir -p $(NUC_DIR)/kit/info/EFI/BOOT $(NUC_DIR)/kit/qwen/EFI/BOOT

@@ -1,0 +1,45 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+NUC LOAD QW41 965310528 100689bc
+SEND 965310528 100689bc
+LOADED QW41 965310528 100689bc
+NUC loaded QW41 965310528 100689bc in 51.904 s (17.74 MiB/s)
+KERNEL tile
+MODEL QW41 965310528 100689bc tile
+NUC MODEL QW41 965310528 100689bc tile
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp   /stats   /avx   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> KERNEL pi-avx2-mp
+NUC kernel pi-avx2-mp in 2.372872 s
+> MODEL QW41 965310528 100689bc pi-avx2-mp
+NUC MODEL QW41 965310528 100689bc pi-avx2-mp
+> INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+PROGRESS 16 6
+PROGRESS 16 12
+PROGRESS 16 18
+PROGRESS 16 24
+PROGRESS 32 6
+PROGRESS 32 12
+PROGRESS 32 18
+PROGRESS 32 24
+PROGRESS 40 6
+PROGRESS 40 12
+PROGRESS 40 18
+PROGRESS 40 24
+TOKEN 17 16 41806cdc 4171c65b 32
+PROGRESS 41 6
+PROGRESS 41 12
+PROGRESS 41 18
+PROGRESS 41 24
+TOKEN 151645 1773 41804636 4151e218 -
+DONE eos
+NUC timing inputs=40 reused=0 predictions=2 first_s=0.716347 decode_s=0.043019 predictions_per_s=23.2455
+> STATS 0 0 562 0
+NUC proposed=0 accepted=0 dispatches=562 fallbacks=0
+> AVX2 1686 1686 1686 0 2884352
+NUC AVX2 entered=1686 changed=1686 restored=1686 skipped=0 rows=2884352
+> DETACHED

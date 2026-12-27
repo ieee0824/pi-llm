@@ -14,10 +14,11 @@ const (
 )
 
 type reference struct {
+	profile q.Profile
 	m       q.Model
 	imp     q.Importance
 	observe func(string, []float32, int)
-	cache   [q.L][2][]float32
+	cache   [][2][]float32
 	pos     int
 }
 
@@ -43,22 +44,23 @@ func (r *reference) linear(key string, x []float32, k int) []float32 {
 }
 
 func norm(x, w []float32) []float32 {
+	d := len(w)
 	y := make([]float32, len(x))
 	for i := 0; i < len(x); i += d {
 		s := 0.0
 		for _, v := range x[i : i+d] {
 			s += float64(v) * float64(v)
 		}
-		inv := float32(1 / math.Sqrt(s/d+1e-6))
+		inv := float32(1 / math.Sqrt(s/float64(d)+1e-6))
 		for a, v := range x[i : i+d] {
 			y[i+a] = v * inv * w[a]
 		}
 	}
 	return y
 }
-func rotate(x []float32, t int) {
+func rotate(x []float32, t, head int) {
 	for i := 0; i < head/2; i++ {
-		angle := float64(t) * math.Pow(1e6, -float64(2*i)/head)
+		angle := float64(t) * math.Pow(1e6, -float64(2*i)/float64(head))
 		sv, cv := math.Sincos(angle)
 		s, c := float32(sv), float32(cv)
 		for j := i; j < len(x); j += head {
@@ -75,6 +77,8 @@ func (r *reference) forward(ids []int, tail int) []float32 {
 // Non-nil streams batch one new token from each independent sequence.
 // Only the dense weight reads are shared. RoPE and KV are per sequence.
 func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []float32 {
+	dim := r.profile.Dimensions()
+	d, kv, head := dim.D, dim.KV, dim.H
 	n := len(ids)
 	if streams != nil && (len(streams) != n || tail != n) {
 		panic("one token per stream")
@@ -90,11 +94,20 @@ func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []flo
 		copy(x[i*d:], r.m[q.Emb][id*d:(id+1)*d])
 	}
 	size := r.pos + n
+	if r.cache == nil {
+		r.cache = make([][2][]float32, dim.L)
+	}
 	for _, s := range streams {
+		if s.profile != r.profile {
+			panic("mismatched reference streams")
+		}
+		if s.cache == nil {
+			s.cache = make([][2][]float32, dim.L)
+		}
 		size = max(size, s.pos+1)
 	}
 	scores := make([]float64, size)
-	for l := 0; l < q.L; l++ {
+	for l := 0; l < dim.L; l++ {
 		key := func(s string) string { return q.Layer(l, s) }
 		a := norm(x, r.m[key("input_layernorm.weight")])
 		linear := func(name string) []float32 {
@@ -109,8 +122,8 @@ func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []flo
 		queries, keys, values := linear("q"), linear("k"), linear("v")
 		for i := 0; i < n; i++ {
 			_, pos := row(i)
-			rotate(queries[i*d:(i+1)*d], pos)
-			rotate(keys[i*kv:(i+1)*kv], pos)
+			rotate(queries[i*d:(i+1)*d], pos, head)
+			rotate(keys[i*kv:(i+1)*kv], pos, head)
 		}
 		for _, v := range [][]float32{keys, values} {
 			for i, x := range v {
@@ -135,7 +148,7 @@ func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []flo
 					for j, x := range query {
 						z += x * k[j]
 					}
-					scores[t] = float64(z) * 0.125
+					scores[t] = float64(z) / math.Sqrt(float64(head))
 					peak = max(peak, scores[t])
 				}
 				sum := 0.0
@@ -162,7 +175,7 @@ func (r *reference) forwardRows(ids []int, tail int, streams []*reference) []flo
 		for i, v := range gate {
 			gate[i] = v / float32(1+math.Exp(-float64(v))) * up[i]
 		}
-		down := r.linear(key("mlp.down_proj.weight"), gate, q.F)
+		down := r.linear(key("mlp.down_proj.weight"), gate, dim.F)
 		for i := range x {
 			x[i] += down[i]
 		}

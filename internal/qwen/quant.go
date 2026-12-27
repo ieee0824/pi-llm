@@ -128,16 +128,20 @@ func packMatrix(b []byte, t Tensor, x, w []float32, tune bool, gram []Block) {
 }
 
 func Pack(m Model, variant string, imp Importance) ([]byte, error) {
-	return pack(m, variant, imp, nil)
+	return Coder05.Pack(m, variant, imp)
 }
 
-func pack(m Model, variant string, imp Importance, corr Correlations) ([]byte, error) {
+func (p Profile) Pack(m Model, variant string, imp Importance) ([]byte, error) {
+	return p.pack(m, variant, imp, nil)
+}
+
+func (p Profile) pack(m Model, variant string, imp Importance, corr Correlations) ([]byte, error) {
 	if variant != "A" && variant != "B" && variant != "C" {
 		return nil, fmt.Errorf("unknown quantizer %q", variant)
 	}
-	b := make([]byte, Size)
-	copy(b, ArchiveHeader())
-	for _, t := range Layout() {
+	b := make([]byte, p.Size())
+	copy(b, p.ArchiveHeader())
+	for _, t := range p.Layout() {
 		x := m[t.Key]
 		if len(x) != t.Rows*max(1, t.Cols) {
 			return nil, fmt.Errorf("wrong shape %s", t.Key)

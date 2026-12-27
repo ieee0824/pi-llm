@@ -17,8 +17,9 @@ import (
 	q "github.com/ieee0824/pi-llm/internal/qwen"
 )
 
-var source = flag.String("src", "build/asm-comparison/qwen-0.5b", "verified upstream snapshot")
-var dest = flag.String("out", "build/qwen", "output directory")
+var scale = flag.String("size", "0.5b", "Qwen2.5-Coder-Instruct profile: 0.5b or 1.5b")
+var source = flag.String("src", "", "verified snapshot (default build/asm-comparison/qwen-SIZE)")
+var dest = flag.String("out", "", "output directory (default build/qwen or build/nuc/qwen-1.5b)")
 var variant = flag.String("variant", "compare", "fetch, compare, refine, A, B, C, ref, original, or assets")
 var length = flag.Int("length", 16, "maximum number of predictions in reference mode")
 var image = flag.String("model", "", "packed image for ref or assets mode")
@@ -65,11 +66,15 @@ type target struct {
 }
 
 func examples(t *q.Tokenizer, m q.Model, ex []example, imp q.Importance) []target {
+	return examplesFor(q.Coder05, t, m, ex, imp)
+}
+
+func examplesFor(profile q.Profile, t *q.Tokenizer, m q.Model, ex []example, imp q.Importance) []target {
 	var set []target
 	for _, p := range ex {
 		answer := append(t.Encode(p.Answer), 151645)
 		input := append(t.Prompt(p.Question), answer[:len(answer)-1]...)
-		ref := reference{m: m, imp: imp}
+		ref := reference{profile: profile, m: m, imp: imp}
 		logits := ref.forward(input, len(answer))
 		if imp == nil {
 			set = append(set, target{input, answer, logits})
@@ -145,15 +150,16 @@ func distortion(orig, m q.Model) float64 {
 	}
 	return math.Sqrt(num / den)
 }
-func assets(t *q.Tokenizer, b []byte, name string) {
-	if len(b) != q.Size || string(b[:q.Header]) != string(q.ArchiveHeader()) {
+func assets(profile q.Profile, t *q.Tokenizer, b []byte, name string) {
+	if len(b) != profile.Size() || string(b[:q.Header]) != string(profile.ArchiveHeader()) {
 		check(fmt.Errorf("invalid QW41 archive"))
 	}
 	check(t.Tables(path("assets")))
+	width := profile.Dimensions().H
 	var rope []byte
 	for i := 0; i < q.CTX; i++ {
-		for j := 0; j < q.H/2; j++ {
-			s, c := math.Sincos(float64(i) * math.Pow(1e6, -float64(2*j)/q.H))
+		for j := 0; j < width/2; j++ {
+			s, c := math.Sincos(float64(i) * math.Pow(1e6, -float64(2*j)/float64(width)))
 			rope = q.LE.AppendUint32(rope, math.Float32bits(float32(c)))
 			rope = q.LE.AppendUint32(rope, math.Float32bits(float32(s)))
 		}
@@ -178,7 +184,7 @@ type answer struct {
 	EOS      bool
 }
 
-func generate(t *q.Tokenizer, m q.Model) {
+func generate(profile q.Profile, t *q.Tokenizer, m q.Model) {
 	if *length < 1 || *length > q.CTX {
 		check(fmt.Errorf("invalid length"))
 	}
@@ -189,7 +195,7 @@ func generate(t *q.Tokenizer, m q.Model) {
 		check(json.Unmarshal(b, &prompts))
 	}
 	for _, question := range prompts {
-		r := reference{m: m}
+		r := reference{profile: profile, m: m}
 		ids := t.Prompt(question)
 		a := answer{Prompt: question, InputIDs: ids}
 		if len(ids)+*length > q.CTX {
@@ -213,8 +219,29 @@ func generate(t *q.Tokenizer, m q.Model) {
 }
 func main() {
 	flag.Parse()
+	profile := q.Coder05
+	defaultDest := "build/qwen"
+	switch *scale {
+	case "0.5b":
+	case "1.5b":
+		profile = q.Coder15
+		defaultDest = "build/nuc/qwen-1.5b"
+		switch *variant {
+		case "fetch", "C", "original", "ref", "assets":
+		default:
+			check(fmt.Errorf("1.5b supports -variant fetch, C, original, ref or assets"))
+		}
+	default:
+		check(fmt.Errorf("unsupported Qwen size %q", *scale))
+	}
+	if *source == "" {
+		*source = "build/asm-comparison/qwen-" + *scale
+	}
+	if *dest == "" {
+		*dest = defaultDest
+	}
 	if *variant == "fetch" {
-		check(fetch(*source))
+		check(fetch(profile, *source))
 		return
 	}
 	seen := map[string]bool{}
@@ -235,17 +262,17 @@ func main() {
 		b, e := os.ReadFile(*image)
 		check(e)
 		if *variant == "ref" {
-			m, e := q.Expand(b)
+			m, e := profile.Expand(b)
 			check(e)
-			generate(t, m)
+			generate(profile, t, m)
 			return
 		}
 		check(os.MkdirAll(path("boot"), 0755))
 		check(os.MkdirAll(path("assets"), 0755))
-		assets(t, b, *image)
+		assets(profile, t, b, *image)
 		return
 	}
-	m, e := q.Original(*source)
+	m, e := profile.Original(*source)
 	check(e)
 	if *variant == "refine" {
 		*dest = path("refinement")
@@ -254,19 +281,19 @@ func main() {
 		return
 	}
 	if *variant == "original" {
-		generate(t, m)
+		generate(profile, t, m)
 		return
 	}
 	check(os.MkdirAll(path("boot"), 0755))
 	check(os.MkdirAll(path("assets"), 0755))
 	imp := q.Importance{}
 	if *variant == "C" || *variant == "compare" {
-		examples(t, m, calibrate, imp)
+		examplesFor(profile, t, m, calibrate, imp)
 	}
 	if *variant != "compare" {
-		b, e := q.Pack(m, *variant, imp)
+		b, e := profile.Pack(m, *variant, imp)
 		check(e)
-		assets(t, b, *variant)
+		assets(profile, t, b, *variant)
 		return
 	}
 	selected := examples(t, m, choose, nil)
@@ -302,5 +329,5 @@ func main() {
 	check(e)
 	report.Holdout = map[string]score{"BF16": evaluate("holdout BF16", nil, held), report.Winner: evaluate("holdout "+report.Winner, test, held)}
 	save("comparison.json", report)
-	assets(t, b, report.Winner)
+	assets(profile, t, b, report.Winner)
 }

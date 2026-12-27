@@ -16,10 +16,24 @@ import (
 	"time"
 )
 
-const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--timing] [--length N] [--] [PROMPT]
-pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--timing] [--length N] [--] [PROMPT]
-pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--reuse] [--trace] [--timing] [--length N] [--] [PROMPT]
+const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
+pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
+pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--draft MAX:PERCENT] [--reuse] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
 pillm nuc pack --out NEW.sfm [QW41.sfm]`
+
+// Keep code generation opt-in, with the same chat template and greedy
+// decoding as ordinary questions. The prefix itself can share the KV cache.
+const nucCodePrefix = "Return only the requested code. No comments, examples or explanations. Keep it concise. Check units, boundary conditions and the exact return type.\n"
+
+func (r nucRAM) question(s string) string {
+	if r.instructions != "" {
+		s = r.instructions + "\n" + s
+	}
+	if r.code {
+		return nucCodePrefix + s
+	}
+	return s
+}
 
 func nucTalk(ctx context.Context, in io.Reader, out, status io.Writer, prompt string, limit int, ping, info bool) nucSession {
 	return (nucRAM{}).talk(ctx, in, out, status, prompt, limit, ping, info)
@@ -49,7 +63,7 @@ func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer,
 			return l.exchange("QUIT", "BYE")
 		}
 		ask := func(s string) error {
-			_, err := l.ask(s, limit, out)
+			_, err := l.ask(ram.question(s), limit, out)
 			if err == nil {
 				_, err = fmt.Fprintln(out)
 			}
@@ -146,9 +160,12 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	ram := nucRAM{sim: sim}
 	set.BoolVar(&ram.enabled, "ram", false, "receive models in RAM over a direct Ethernet link")
 	set.BoolVar(&ram.reuse, "reuse", false, "reuse the previous input's matching KV prefix in this RAM session")
+	set.BoolVar(&ram.code, "code", false, "request concise code and check units, boundaries and return type (default --length 128)")
+	set.StringVar(&ram.instructions, "instructions", "", "prepend common user instructions to each prompt (combine with --reuse to share input computation)")
 	set.BoolVar(&ram.timing, "timing", false, "report first prediction latency and subsequent predictions per second on stderr")
 	set.StringVar(&ram.model, "model", "", "send QW41/QW4B model over Ethernet (implies --ram)")
 	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
+	set.StringVar(&ram.draft, "draft", "", "1.5B guide only: maximum guessed tokens and minimum classifier probability in percent (default 3:55)")
 	var vm nucVM
 	var probe, layout, serial, audit bool
 	if sim {
@@ -174,7 +191,24 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		}
 		return err
 	}
+	if (ram.code || ram.instructions != "") && (*ping || probe || layout || *info) {
+		return errors.New("--code and --instructions require inference")
+	}
+	if ram.code {
+		explicit := false
+		set.Visit(func(f *flag.Flag) {
+			if f.Name == "length" {
+				explicit = true
+			}
+		})
+		if !explicit {
+			*limit = 128
+		}
+	}
 	prompt := set.Arg(0)
+	if _, err := ram.draftCommand(); err != nil {
+		return err
+	}
 	ram.enabled = ram.enabled || ram.model != "" || ram.kernel != "" || ram.reuse
 	switch {
 	case ram.enabled && (serial || probe || layout || audit || *info || split != ""):
@@ -196,8 +230,13 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	case set.NArg() > 1, set.NArg() == 1 && (prompt == "" || *ping || probe || layout || *info):
 		return fmt.Errorf("usage: %s", nucUsage)
 	}
-	if prompt != "" {
-		if _, err := qwenFrame(prompt, *limit); err != nil {
+	if prompt != "" || ram.instructions != "" {
+		// In interactive mode leave room for at least one byte of user input.
+		test := prompt
+		if test == "" {
+			test = "x"
+		}
+		if _, err := qwenFrame(ram.question(test), *limit); err != nil {
 			return err
 		}
 	}
@@ -215,11 +254,14 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		if ram.kernel == "" {
 			ram.kernel = "tile"
 		}
-		f, _, _, err := nucOpenModel(ram.model)
+		f, size, _, err := nucOpenModel(ram.model)
 		if err != nil {
 			return err
 		}
 		f.Close()
+		if err := ram.checkInitialModel(size); err != nil {
+			return err
+		}
 	}
 	if !sim {
 		a, err := nucAddress(addr)

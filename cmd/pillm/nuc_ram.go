@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ieee0824/pi-llm/internal/qwen"
 )
 
 const nucChunk = 4 << 20
@@ -17,18 +19,56 @@ const nucChunk = 4 << 20
 var errNucRAM = errors.New("NUC RAM")
 
 type nucRAM struct {
-	enabled, sim, reuse, timing bool
-	model, kernel               string
-	peer                        net.IP
+	enabled, sim, reuse, timing, code  bool
+	model, kernel, instructions, draft string
+	peer                               net.IP
 }
 
-const nucKernels = "scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp"
+const nucKernels = "scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp" +
+	"|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp"
+
+func (r nucRAM) draftCommand() (string, error) {
+	if r.draft == "" {
+		return "", nil
+	}
+	if r.kernel != "pi-guide-avx2-mp" && r.kernel != "pi-block-guide-avx2-mp" {
+		return "", errors.New("--draft requires an explicit 1.5B guide kernel")
+	}
+	a, b, ok := strings.Cut(r.draft, ":")
+	n, e1 := strconv.Atoi(a)
+	p, e2 := strconv.Atoi(b)
+	if !ok || e1 != nil || e2 != nil || n < 1 || n > 7 || p < 1 || p > 100 || strconv.Itoa(n) != a || strconv.Itoa(p) != b {
+		return "", errors.New("--draft requires MAX:PERCENT (1..7:1..100)")
+	}
+	return fmt.Sprintf("DRAFT %d %d", n, p), nil
+}
 
 func nucKernel(s string) bool {
 	return slices.Contains(strings.Split(nucKernels, "|"), s)
 }
 
+func nucCompatible(size int64, kernel string) bool {
+	p, ok := nucProfile(size)
+	return ok && !(p == qwen.Coder15 && (kernel == "pi-route" || strings.HasPrefix(kernel, "pi-trio")))
+}
+
+// Reject an incompatible initial model before opening a listener or
+// replacing either of the two RAM slots on the device.
+func (r nucRAM) checkInitialModel(size int64) error {
+	if !nucCompatible(size, r.kernel) {
+		return errors.New("pi-route と pi-trio 系は0.5B専用です。1.5Bでは --kernel pi-avx2-mp または tile を指定してください")
+	}
+	if p, _ := nucProfile(size); r.draft != "" && p != qwen.Coder15 {
+		return errors.New("--draft は1.5B専用です。0.5Bに切り替えるときは指定を外してください")
+	}
+	return nil
+}
+
 func (r nucRAM) start(l *nucLink, status io.Writer) error {
+	draft, err := r.draftCommand()
+	if err != nil {
+		return err
+	}
 	if r.peer != nil {
 		conn, ok := l.out.(*net.TCPConn)
 		if !ok || !conn.RemoteAddr().(*net.TCPAddr).IP.Equal(r.peer) {
@@ -52,6 +92,11 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 	if r.kernel != "" {
 		if err := l.setKernel(r.kernel); err != nil {
 			return err
+		}
+	}
+	if draft != "" {
+		if err := l.exchange(draft, draft); err != nil {
+			return fmt.Errorf("--draft requires a 1.5B model and a compatible EFI: %w", err)
 		}
 	}
 	return l.modelStatus("STATUS", status)
@@ -167,7 +212,7 @@ func (l *nucLink) modelStatus(cmd string, status io.Writer) error {
 		size, err := strconv.ParseInt(f[2], 10, 64)
 		_, crcErr := strconv.ParseUint(f[3], 16, 32)
 		header := nucHeader(size)
-		valid = err == nil && crcErr == nil && len(f[3]) == 8 && header != nil && string(header[5:9]) == f[1]
+		valid = err == nil && crcErr == nil && len(f[3]) == 8 && header != nil && string(header[5:9]) == f[1] && nucCompatible(size, f[4])
 	}
 	if !valid || f[0] != "MODEL" || !nucKernel(f[len(f)-1]) {
 		return fmt.Errorf("invalid model status %.100q", s)
@@ -184,7 +229,11 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 	switch cmd {
 	case "/load":
 		if arg != "" {
-			return l.loadModel(arg, status)
+			if err := l.loadModel(arg, status); err != nil {
+				return err
+			}
+			// A model with a different width may disable the learned 0.5B draft.
+			return l.modelStatus("STATUS", status)
 		}
 	case "/kernel":
 		start := time.Now()

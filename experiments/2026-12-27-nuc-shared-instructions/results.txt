@@ -1,0 +1,72 @@
+dev-end-1 1 167 0 46 3.081473 2.014029 wrong args=(-20, 1) expected=-22 got=-17
+dev-end-1 2 165 52 32 2.147611 1.383997 wrong args=(2,) expected=1 got=2
+dev-end-1 3 192 52 48 2.679712 2.121980 wrong args=(0, 1, 2) expected=1 got=3
+dev-end-1 4 158 52 37 2.029857 1.605530 wrong args=(-4, -4, -4, -4) expected=1 got=0
+dev-end-1 5 154 52 67 1.964391 2.952413 unsupported target
+dev-end-1 6 161 52 35 2.119944 1.619267 wrong args=(-1010,) expected=1 got=0
+dev-end-1 7 178 52 21 2.458351 0.896209 wrong args=(1,) expected=1 got=0
+dev-end-1 8 181 52 47 2.544139 2.072382 pass cases=168
+dev-end-1 pass=1/8 ja=0 en=1 pass_ids [8] {'wrong': 6, 'unsupported': 1, 'pass': 1}
+dev-end-1 input=1356 reuse=364 prefill=992 pred=333 pred/s=22.160 first_med=2.3030 first_range=1.9644..3.0815 total_med=4.1779 total_range=3.3546..5.0955 sum=33.6913
+dev-end-1 first_question=3.08147 warm_median=2.14761 warm_range=1.96439..2.67971
+dev-front-1 1 167 0 30 3.181607 1.294647 wrong args=(-20, 0) expected=-20 got=1
+dev-front-1 2 165 109 32 1.113925 1.384516 wrong args=(2,) expected=1 got=2
+dev-front-1 3 192 109 48 1.676541 2.126677 wrong args=(0, 1, 2) expected=1 got=3
+dev-front-1 4 158 109 37 0.994262 1.611574 wrong args=(-4, -4, -4, -4) expected=1 got=0
+dev-front-1 5 154 109 67 0.906201 3.133527 unsupported target
+dev-front-1 6 161 109 29 1.047208 1.256291 pass cases=2023
+dev-front-1 7 178 109 21 1.401247 0.899027 wrong args=(1,) expected=1 got=0
+dev-front-1 8 181 109 47 1.456554 2.076928 pass cases=168
+dev-front-1 pass=2/8 ja=0 en=2 pass_ids [6, 8] {'wrong': 5, 'unsupported': 1, 'pass': 2}
+dev-front-1 input=1356 reuse=763 prefill=593 pred=311 pred/s=21.983 first_med=1.2576 first_range=0.9062..3.1816 total_med=3.0697 total_range=2.3003..4.4763 sum=25.5607
+dev-front-1 first_question=3.18161 warm_median=1.11393 warm_range=0.90620..1.67654
+check-end-1 1 178 0 33 3.420880 1.436470 pass cases=2720
+check-end-1 2 154 52 37 2.001288 1.606622 pass cases=3001
+check-end-1 3 170 52 63 2.332463 2.795752 wrong args=(5, 1) expected=4 got=5
+check-end-1 4 177 52 54 2.484277 2.395406 wrong args=(-8, -8, 8) expected=0 got=1
+check-end-1 5 157 52 28 2.073875 1.207483 wrong args=(-83,) expected=-95 got=-96
+check-end-1 6 161 52 30 2.166070 1.442618 pass cases=2255
+check-end-1 7 193 52 26 2.815420 1.130430 wrong args=(0, 1, 1) expected=3 got=1
+check-end-1 8 171 52 52 2.373470 2.306597 pass cases=151
+check-end-1 pass=4/8 ja=1 en=3 pass_ids [1, 2, 6, 8] {'pass': 4, 'wrong': 4}
+check-end-1 input=1361 reuse=364 prefill=997 pred=323 pred/s=21.995 first_med=2.3530 first_range=2.0013..3.4209 total_med=4.3130 total_range=3.2814..5.1282 sum=33.9891
+check-end-1 first_question=3.42088 warm_median=2.33246 warm_range=2.00129..2.81542
+check-front-1 1 178 0 33 3.444857 1.441486 pass cases=2720
+check-front-1 2 154 109 37 0.905191 1.608559 pass cases=3001
+check-front-1 3 170 109 64 1.234837 2.841222 wrong args=(5, 1) expected=4 got=5
+check-front-1 4 177 109 128 1.379416 5.813889 limit no EOS
+check-front-1 5 157 109 27 0.972806 1.322660 pass cases=169
+check-front-1 6 161 109 30 1.057662 1.305892 pass cases=2255
+check-front-1 7 193 109 32 1.716060 1.406602 wrong args=(0, 1, 2) expected=6 got=3
+check-front-1 8 171 109 52 1.263399 2.310007 pass cases=151
+check-front-1 pass=5/8 ja=2 en=3 pass_ids [1, 2, 5, 6, 8] {'pass': 5, 'wrong': 2, 'limit': 1}
+check-front-1 input=1361 reuse=763 prefill=598 pred=403 pred/s=21.883 first_med=1.2491 first_range=0.9052..3.4449 total_med=3.3480 total_range=2.2955..7.1933 sum=30.0245
+check-front-1 first_question=3.44486 warm_median=1.23484 warm_range=0.90519..1.71606
+check-front-2 8 171 0 52 3.309939 2.292544 pass cases=151
+check-front-2 7 193 109 32 1.701937 1.402371 wrong args=(0, 1, 2) expected=6 got=3
+check-front-2 6 161 109 30 1.051777 1.301745 pass cases=2255
+check-front-2 5 157 109 27 0.967210 1.164270 pass cases=169
+check-front-2 4 177 109 128 1.381868 5.814210 limit no EOS
+check-front-2 3 170 109 64 1.253110 2.963881 wrong args=(5, 1) expected=4 got=5
+check-front-2 2 154 109 37 0.917018 1.616510 pass cases=3001
+check-front-2 1 178 109 33 1.427649 1.448249 pass cases=2720
+check-front-2 pass=5/8 ja=2 en=3 pass_ids [1, 2, 5, 6, 8] {'pass': 5, 'wrong': 2, 'limit': 1}
+check-front-2 input=1361 reuse=763 prefill=598 pred=403 pred/s=21.940 first_med=1.3175 first_range=0.9170..3.3099 total_med=2.9901 total_range=2.1315..7.1961 sum=30.0143
+check-front-2 first_question=3.30994 warm_median=1.25311 warm_range=0.91702..1.70194
+check-end-2 8 171 0 52 3.310558 2.297542 pass cases=151
+check-end-2 7 193 52 26 2.803429 1.132905 wrong args=(0, 1, 1) expected=3 got=1
+check-end-2 6 161 52 30 2.162063 1.305944 pass cases=2255
+check-end-2 5 157 52 28 2.082761 1.211777 wrong args=(-83,) expected=-95 got=-96
+check-end-2 4 177 52 54 2.501611 2.396832 wrong args=(-8, -8, 8) expected=0 got=1
+check-end-2 3 170 52 63 2.390631 2.802121 wrong args=(5, 1) expected=4 got=5
+check-end-2 2 154 52 37 2.038209 1.618518 pass cases=3001
+check-end-2 1 178 52 33 2.534006 1.446041 pass cases=2720
+check-end-2 pass=4/8 ja=1 en=3 pass_ids [1, 2, 6, 8] {'pass': 4, 'wrong': 4}
+check-end-2 input=1361 reuse=364 prefill=997 pred=323 pred/s=22.165 first_med=2.4461 first_range=2.0382..3.3106 total_med=3.9582 total_range=3.2945..5.6081 sum=34.0349
+check-end-2 first_question=3.31056 warm_median=2.39063 warm_range=2.03821..2.80343
+dev 1 first_reduction=48.13% total_reduction=24.13% gained [6] lost []
+check 1 first_reduction=47.06% total_reduction=11.66% gained [5] lost []
+check 2 first_reduction=47.58% total_reduction=11.81% gained [5] lost []
+end different_logits_between_runs []
+front different_logits_between_runs []
+questions 48 jobs 333756

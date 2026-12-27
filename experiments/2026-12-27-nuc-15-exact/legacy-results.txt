@@ -1,0 +1,29 @@
+ABBA. First pair forward, second pair reverse. EOS counts as a prediction.
+A1 predictions=343 decode_pps=22.1967 median_first_s=2.3836 total_s=35.2666 all_pps=9.7259 accepted=0/0 calls=56763 verified_APs=170289
+W1 predictions=343 decode_pps=29.7854 median_first_s=2.1408 total_s=29.5149 all_pps=11.6212 accepted=123/153 calls=31580 verified_APs=94740
+W2 predictions=343 decode_pps=29.5846 median_first_s=2.3069 total_s=29.6617 all_pps=11.5637 accepted=123/153 calls=31580 verified_APs=94740
+A2 predictions=343 decode_pps=22.2554 median_first_s=2.5864 total_s=35.6508 all_pps=9.6211 accepted=0/0 calls=56763 verified_APs=170289
+baseline predictions=686 decode_pps=22.2260 median_first_s=2.4210 total_s=70.9174 all_pps=9.6732 accepted=0/0 calls=113526 verified_APs=340578
+winner predictions=686 decode_pps=29.6847 median_first_s=2.1747 total_s=59.1766 all_pps=11.5924 accepted=246/306 calls=63160 verified_APs=189480
+baseline response_med_s=4.0003 response_min_max_s=3.4349,5.8060 mean_group_s=35.4587 output_tokens_excl_eos=670 output_per_s_incl_input=9.4476
+winner response_med_s=3.3954 response_min_max_s=2.7625,4.8757 mean_group_s=29.5883 output_tokens_excl_eos=670 output_per_s_incl_input=11.3220
+same_as_legacy_1=true passed_functions=[8]
+same_as_legacy_2=true passed_functions=[8]
+old_EFI predictions=686 decode_pps=22.2505 median_first_s=2.3663 total_s=69.9272 all_pps=9.8102 accepted=0/0 calls=113526 verified_APs=340578
+decode_ratio_vs_old=1.33411 time_saved_vs_old_pct=15.374
+decode_ratio_by_order=1.34189,1.32932 pooled=1.33558 all_pps_ratio=1.19840 time_saved_pct=16.556
+per question, pooled across both orders
+task predictions_per_run eos pps_A pps_W decode_ratio first_A_s first_W_s hits proposed
+1 44 1 22.055 28.855 1.3084 3.1510 2.8276 32 44
+2 36 1 22.510 27.032 1.2009 2.0017 1.8252 22 38
+3 57 1 22.061 28.709 1.3013 3.2033 2.8973 34 42
+4 37 1 22.564 32.913 1.4586 1.8667 1.6810 34 36
+5 72 1 21.912 30.917 1.4110 2.4210 2.1747 60 68
+6 35 1 22.536 30.276 1.3434 1.9445 1.7396 26 32
+7 21 1 22.280 30.846 1.3845 2.9336 2.6280 16 18
+8 41 1 22.378 28.818 1.2878 2.8644 2.5296 22 28
+faster_questions=8/8 min/median/max=1.2009/1.3259/1.4586
+paired_question_bootstrap_p025_p975=1.2822,1.3866
+dispatch_reduction_pct=44.365 same_input_positions=2768 reused=728
+same_predictions=686 paired_runs=16 eos_per_order=8 limit_per_order=0
+decision=support

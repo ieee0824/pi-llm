@@ -252,6 +252,9 @@ scale-banks-critical = ["scale-banks"]
 prefix-cache = ["scale-lut"]
 rans-probe = ["dual-rans", "eager"]
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(pillm_nuc)"] }
+
 [profile.release]
 panic = "abort"
 codegen-units = 1

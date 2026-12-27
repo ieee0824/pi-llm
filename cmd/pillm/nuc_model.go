@@ -14,15 +14,25 @@ import (
 
 const nucSmallSize = qwen.Size - qwen.Weights/qwen.G*2
 
+// The size is only a key into this allowlist. Check the entire header too.
+func nucProfile(size int64) (qwen.Profile, bool) {
+	for _, p := range []qwen.Profile{qwen.Coder05, qwen.Coder15} {
+		if size == int64(p.Size()) || size == int64(p.CompactSize()) {
+			return p, true
+		}
+	}
+	return 0, false
+}
+
 func nucHeader(size int64) []byte {
-	b := qwen.ArchiveHeader()
-	switch size {
-	case qwen.Size:
-	case nucSmallSize:
-		b[8] = 'B'
-		qwen.LE.PutUint32(b[12:], nucSmallSize)
-	default:
+	p, ok := nucProfile(size)
+	if !ok {
 		return nil
+	}
+	b := p.ArchiveHeader()
+	if size == int64(p.CompactSize()) {
+		b[8] = 'B'
+		qwen.LE.PutUint32(b[12:], uint32(size))
 	}
 	return b
 }
@@ -73,17 +83,17 @@ func (s *nucScaleStats) round(bits uint32) (uint16, error) {
 
 // Layout lists scale planes in file order including the three adjacent QKV
 // planes. All bytes between scale planes (vectors and codes) pass unchanged.
-func nucCompress(src io.Reader, dst io.Writer) (nucScaleStats, error) {
+func nucCompress(p qwen.Profile, src io.Reader, dst io.Writer) (nucScaleStats, error) {
 	var stats nucScaleStats
 	var buf [64 << 10]byte
-	if _, err := io.ReadFull(src, buf[:qwen.Header]); err != nil || !bytes.Equal(buf[:qwen.Header], qwen.ArchiveHeader()) {
+	if _, err := io.ReadFull(src, buf[:qwen.Header]); err != nil || !bytes.Equal(buf[:qwen.Header], p.ArchiveHeader()) {
 		return stats, errors.New("expected QW41 source")
 	}
-	if _, err := dst.Write(nucHeader(nucSmallSize)); err != nil {
+	if _, err := dst.Write(nucHeader(int64(p.CompactSize()))); err != nil {
 		return stats, err
 	}
 	offset := qwen.Header
-	for _, t := range qwen.Layout() {
+	for _, t := range p.Layout() {
 		if t.Cols == 0 {
 			continue
 		}
@@ -113,7 +123,7 @@ func nucCompress(src io.Reader, dst io.Writer) (nucScaleStats, error) {
 			size -= n
 		}
 	}
-	if offset != qwen.Size || stats.n != qwen.Weights/qwen.G {
+	if offset != p.Size() || stats.n != p.Weights()/qwen.G {
 		return stats, errors.New("wrong scale count")
 	}
 	return stats, nil
@@ -136,7 +146,7 @@ func nucPack(args []string, out, status io.Writer) error {
 	if set.NArg() == 1 {
 		path = set.Arg(0)
 	}
-	f, _, name, err := nucOpenModel(path)
+	f, size, name, err := nucOpenModel(path)
 	if err != nil {
 		return err
 	}
@@ -148,11 +158,12 @@ func nucPack(args []string, out, status io.Writer) error {
 	if err != nil {
 		return err
 	}
-	stats, err := nucCompress(f, target)
+	p, _ := nucProfile(size)
+	stats, err := nucCompress(p, f, target)
 	if err = errors.Join(err, target.Close()); err != nil {
 		os.Remove(*dest)
 		return err
 	}
-	fmt.Fprintf(out, "QW41 %d -> QW4B %d bytes (-%.4f%%) scales=%d mae=%.12g max=%.12g\n", qwen.Size, nucSmallSize, 100.0*(qwen.Size-nucSmallSize)/qwen.Size, stats.n, stats.sum/float64(stats.n), stats.peak)
+	fmt.Fprintf(out, "QW41 %d -> QW4B %d bytes (-%.4f%%) scales=%d mae=%.12g max=%.12g\n", p.Size(), p.CompactSize(), 100.0*float64(p.Size()-p.CompactSize())/float64(p.Size()), stats.n, stats.sum/float64(stats.n), stats.peak)
 	return nil
 }

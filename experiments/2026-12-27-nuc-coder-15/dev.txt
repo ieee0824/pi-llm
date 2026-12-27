@@ -1,0 +1,69 @@
+plain functions 1 135 22 pass cases=361
+plain functions 2 109 36 pass cases=201
+plain functions 3 146 46 pass cases=61
+plain functions 4 109 34 pass cases=89
+plain functions 5 165 128 limit no EOS
+plain functions 6 109 26 pass cases=201
+plain functions 7 162 128 limit no EOS
+plain functions 8 124 47 pass cases=1296
+plain functions 9 144 30 pass cases=201
+plain functions 10 115 36 wrong args=(0,) expected=4 got=5
+plain functions 11 160 103 wrong args=(-6, -6, -5) expected=-6 got=-5
+plain functions 12 122 40 pass cases=144
+plain embedded 1 183 128 limit no EOS
+plain embedded 2 114 26 unsupported RShift
+plain embedded 3 187 28 wrong args=(1, 1) expected=46 got=60
+plain embedded 4 134 34 pass cases=1222
+plain embedded 5 173 118 wrong args=(3300, 1) expected=0 got=1
+plain embedded 6 126 30 pass cases=101
+plain embedded 7 182 128 limit no EOS
+plain embedded 8 144 38 wrong args=(-1024, -1024) expected=0 got=False
+A functions 1 148 22 pass cases=361
+A functions 2 122 24 pass cases=201
+A functions 3 159 26 pass cases=61
+A functions 4 122 34 pass cases=89
+A functions 5 178 27 pass cases=780
+A functions 6 122 26 pass cases=201
+A functions 7 175 66 pass cases=51
+A functions 8 137 36 pass cases=1296
+A functions 9 157 30 pass cases=201
+A functions 10 128 25 wrong args=(0,) expected=4 got=0
+A functions 11 173 60 wrong args=(-5, -5, -6) expected=-5 got=-6
+A functions 12 135 40 pass cases=144
+A embedded 1 196 34 wrong args=(0, 1, 1) expected=3 got=17
+A embedded 2 127 26 unsupported RShift
+A embedded 3 200 28 wrong args=(1, 1) expected=46 got=60
+A embedded 4 147 33 wrong args=(2, 0, 0) expected=1 got=2
+A embedded 5 186 53 wrong args=(3300, 1) expected=0 got=1
+A embedded 6 139 30 pass cases=101
+A embedded 7 195 32 wrong args=(200,) expected=1 got=0
+A embedded 8 157 37 wrong args=(-1024, -1024) expected=0 got=False
+B functions 1 163 22 pass cases=361
+B functions 2 137 24 pass cases=201
+B functions 3 174 46 pass cases=61
+B functions 4 137 34 pass cases=89
+B functions 5 193 27 pass cases=780
+B functions 6 137 26 pass cases=201
+B functions 7 190 91 wrong args=(2,) expected=0 got=11
+B functions 8 152 36 pass cases=1296
+B functions 9 172 34 wrong args=(0,) expected=0 got=-5
+B functions 10 143 25 wrong args=(0,) expected=4 got=0
+B functions 11 188 109 wrong args=(-6, -5, -5) expected=-5 got=-6
+B functions 12 150 40 pass cases=144
+B embedded 1 211 34 wrong args=(0, 1, 1) expected=3 got=1
+B embedded 2 142 20 unsupported RShift
+B embedded 3 215 28 wrong args=(1, 1) expected=46 got=60
+B embedded 4 162 34 pass cases=1222
+B embedded 5 201 53 wrong args=(3300, 1) expected=0 got=1
+B embedded 6 154 30 pass cases=101
+B embedded 7 210 32 wrong args=(200,) expected=1 got=0
+B embedded 8 172 43 pass cases=169
+plain pass 10 of 20 ja 3 en 7 per_set {'functions': 8, 'embedded': 2} outcomes {'pass': 10, 'limit': 4, 'wrong': 5, 'unsupported': 1}
+plain inputs 2843 predictions 1206 median 37.0 range 22 128 adjacent_common_min 24 adjacent_common_sum 456
+plain pass [1, 2, 3, 4, 6, 8, 9, 12, 16, 18] gain [] loss []
+A pass 11 of 20 ja 5 en 6 per_set {'functions': 10, 'embedded': 1} outcomes {'pass': 11, 'wrong': 8, 'unsupported': 1}
+A inputs 3103 predictions 689 median 31.0 range 22 66 adjacent_common_min 37 adjacent_common_sum 703
+A pass [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 18] gain [5, 7] loss [16]
+B pass 11 of 20 ja 3 en 8 per_set {'functions': 8, 'embedded': 3} outcomes {'pass': 11, 'wrong': 8, 'unsupported': 1}
+B inputs 3403 predictions 788 median 34.0 range 20 109 adjacent_common_min 52 adjacent_common_sum 988
+B pass [1, 2, 3, 4, 5, 6, 8, 12, 16, 18, 20] gain [5, 20] loss [9]

@@ -1,0 +1,95 @@
+large-dev-plain-1 pass=2/12 ja=1 en=1 pass_ids [5, 10] {'limit': 4, 'unsupported': 2, 'wrong': 4, 'pass': 2}
+large-dev-plain-1 input=1707 reuse=264 prefill=1443 pred=804 pred/s=22.090 first_med=2.1864 first_range=1.5956..3.4476 total_med=3.8415 total_range=2.6952..9.2381 sum=62.5354
+large-dev-B-1 pass=6/12 ja=3 en=3 pass_ids [5, 6, 8, 9, 10, 11] {'wrong': 5, 'unsupported': 1, 'pass': 6}
+large-dev-B-1 input=2043 reuse=572 prefill=1471 pred=436 pred/s=22.120 first_med=2.2760 first_range=1.6902..4.0093 total_med=3.8285 total_range=3.0020..6.0514 sum=47.4142
+large-fresh-plain-1 pass=0/8 ja=0 en=0 pass_ids [] {'wrong': 6, 'unsupported': 2}
+large-fresh-plain-1 input=1160 reuse=168 prefill=992 pred=485 pred/s=22.139 first_med=2.2842 first_range=1.7720..3.0372 total_med=4.8769 total_range=3.3566..8.2019 sum=40.5189
+large-fresh-B-1 pass=1/8 ja=0 en=1 pass_ids [8] {'wrong': 7, 'pass': 1}
+large-fresh-B-1 input=1384 reuse=364 prefill=1020 pred=343 pred/s=22.247 first_med=2.3283 first_range=1.8141..3.5181 total_med=3.9335 total_range=3.4149..5.7209 sum=34.9418
+large-fresh-B-2 pass=1/8 ja=0 en=1 pass_ids [8] {'pass': 1, 'wrong': 7}
+large-fresh-B-2 input=1384 reuse=364 prefill=1020 pred=343 pred/s=22.254 first_med=2.5087 first_range=1.8404..3.2074 total_med=4.1674 total_range=3.4042..5.6997 sum=34.9854
+large-fresh-plain-2 pass=0/8 ja=0 en=0 pass_ids [] {'wrong': 6, 'unsupported': 2}
+large-fresh-plain-2 input=1160 reuse=168 prefill=992 pred=485 pred/s=22.296 first_med=2.5063 first_range=1.8071..3.1201 total_med=5.0431 total_range=3.3758..7.8425 sum=40.6464
+small-dev-plain-1 pass=3/12 ja=0 en=3 pass_ids [6, 8, 10] {'limit': 5, 'wrong': 3, 'unsupported': 1, 'pass': 3}
+small-dev-plain-1 input=1707 reuse=264 prefill=1443 pred=951 pred/s=49.058 first_med=0.7155 first_range=0.5194..1.1350 total_med=2.3265 total_range=0.9864..3.7488 sum=27.8944
+small-dev-B-1 pass=5/12 ja=2 en=3 pass_ids [1, 6, 7, 8, 10] {'pass': 5, 'wrong': 5, 'unsupported': 2}
+small-dev-B-1 input=2043 reuse=572 prefill=1471 pred=564 pred/s=49.454 first_med=0.7437 first_range=0.5407..1.3298 total_med=1.6541 total_range=1.0076..2.9669 sum=20.4678
+small-fresh-B-1 pass=0/8 ja=0 en=0 pass_ids [] {'unsupported': 3, 'wrong': 3, 'limit': 2}
+small-fresh-B-1 input=1384 reuse=364 prefill=1020 pred=549 pred/s=49.042 first_med=0.7501 first_range=0.5823..1.1345 total_med=1.9498 total_range=1.2740..3.6534 sum=17.4390
+small-fresh-B-2 pass=0/8 ja=0 en=0 pass_ids [] {'wrong': 3, 'limit': 2, 'unsupported': 3}
+small-fresh-B-2 input=1384 reuse=364 prefill=1020 pred=549 pred/s=47.963 first_med=0.8082 first_range=0.5822..1.0214 total_med=1.8201 total_range=1.2709..3.6494 sum=17.6887
+compact-dev-plain-1 pass=2/12 ja=1 en=1 pass_ids [5, 10] {'limit': 4, 'unsupported': 2, 'wrong': 4, 'pass': 2}
+compact-dev-plain-1 input=1707 reuse=264 prefill=1443 pred=804 pred/s=21.776 first_med=2.2619 first_range=1.6205..3.4701 total_med=3.9439 total_range=2.7357..9.3833 sum=63.5902
+compact-dev-B-1 pass=6/12 ja=3 en=3 pass_ids [5, 6, 8, 9, 10, 11] {'wrong': 5, 'unsupported': 1, 'pass': 6}
+compact-dev-B-1 input=2043 reuse=572 prefill=1471 pred=436 pred/s=21.840 first_med=2.3119 first_range=1.7046..4.0904 total_med=3.9066 total_range=3.0674..6.1677 sum=48.1418
+compact-fresh-B-1 pass=1/8 ja=0 en=1 pass_ids [8] {'wrong': 7, 'pass': 1}
+compact-fresh-B-1 input=1384 reuse=364 prefill=1020 pred=343 pred/s=21.916 first_med=2.3613 first_range=1.8588..3.5756 total_med=3.9934 total_range=3.4675..5.7370 sum=35.4137
+compact-fresh-B-2 pass=1/8 ja=0 en=1 pass_ids [8] {'pass': 1, 'wrong': 7}
+compact-fresh-B-2 input=1384 reuse=364 prefill=1020 pred=343 pred/s=21.915 first_med=2.5419 first_range=1.8539..3.2450 total_med=4.2392 total_range=3.4583..5.7811 sum=35.5113
+questions 136 predictions 7435 jobs 1128315 rows 5572299904
+large plain changed_on_repeat [] score_changes []
+large plain pred/s=22.2174 first_med=2.3546 total_med=5.0431 mean_group_total=40.5827 range=3.3566..8.2019
+large B changed_on_repeat [] score_changes []
+large B pred/s=22.2505 first_med=2.3663 total_med=3.9335 mean_group_total=34.9636 range=3.4042..5.7209
+small B changed_on_repeat [] score_changes []
+small B pred/s=48.4967 first_med=0.7636 total_med=1.8750 mean_group_total=17.5638 range=1.2709..3.6534
+compact B changed_on_repeat [] score_changes []
+compact B pred/s=21.9155 first_med=2.3951 total_med=3.9934 mean_group_total=35.4625 range=3.4583..5.7811
+small-dev-B-1 to large-dev-B-1 time_pct=131.65 speed_pct=-55.27 changed [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12] gained [5, 9, 11] lost [1, 7]
+large-dev-plain-1 to large-dev-B-1 time_pct=-24.18 speed_pct=0.13 changed [1, 2, 3, 6, 7, 8, 9, 11, 12] gained [6, 8, 9, 11] lost []
+large-dev-B-1 to compact-dev-B-1 time_pct=1.53 speed_pct=-1.27 changed [] gained [] lost []
+small-fresh-B-1 to large-fresh-B-1 time_pct=100.37 speed_pct=-54.64 changed [1, 2, 3, 4, 5, 6, 7, 8] gained [8] lost []
+small-fresh-B-2 to large-fresh-B-2 time_pct=97.78 speed_pct=-53.60 changed [1, 2, 3, 4, 5, 6, 7, 8] gained [8] lost []
+large-fresh-plain-1 to large-fresh-B-1 time_pct=-13.76 speed_pct=0.49 changed [1, 2, 5, 6, 7, 8] gained [8] lost []
+large-fresh-plain-2 to large-fresh-B-2 time_pct=-13.93 speed_pct=-0.19 changed [1, 2, 5, 6, 7, 8] gained [8] lost []
+large-fresh-B-1 to compact-fresh-B-1 time_pct=1.35 speed_pct=-1.49 changed [] gained [] lost []
+large-fresh-B-2 to compact-fresh-B-2 time_pct=1.50 speed_pct=-1.52 changed [] gained [] lost []
+large_host_tokens 1240 physical_tokens 1240 bit_exact True
+vm_code_task6_bit_exact True
+dev large misses
+1 wrong args=(0, 2, 0) expected=0 got=2 "```python\ndef blend256_39(a, b, t):\n    return int(a * t / 256 + b * (256 - t) / 256)\n```"
+2 wrong args=(0,) expected=0 got=-256 "```python\ndef signedval_86(x):\n    return (x - 128) * 2\n```"
+3 unsupported call "```python\ndef countslot_73(n):\n    return sum(i for i in range(n + 1) if i % 3 == 0)\n```"
+4 wrong args=(-4, -4, -3) expected=1 got=0 "```python\ndef boundgap_29(lo, hi, x):\n    return max(0, min(hi, x) - max(lo, x))\n```"
+7 wrong args=(0,) expected=0 got=16 "```python\ndef framepad_47(n):\n    return max(0, 16 - n % 16)\n```"
+12 wrong args=(0,) expected=0 got=7 "```python\ndef scale2x_24(n):\n    return 6 + 2 * (n + 9) // 10\n```"
+dev small misses
+2 wrong args=(0,) expected=0 got=-128 "```python\ndef signedval_86(x):\n    return -128 if x == 0 else (x + 1) & 255\n```"
+3 unsupported For "```python\ndef countslot_73(n):\n    count = 0\n    for i in range(1, n + 1):\n        if i % 3 == 0:\n            count += 1\n    return count\n```"
+4 wrong args=(-4, -3, -3) expected=0 got=1 "```python\ndef boundgap_29(lo, hi, x):\n    return abs(x - lo)\n```"
+5 unsupported single function "```python\nimport math\n\ndef sampledelay_43(ms):\n    # Calculate the number of samples based on the sampling frequency\n    samples = math.ceil(ms / 44100)\n    return samples\n```"
+9 wrong args=(0,) expected=0 got=-1 "```python\ndef taxup_72(yen):\n    # 税込みの合計金額\n    tax = yen * 0.08\n    # 税込みの合計金額を1円未満切り捨てで返す\n    tax = int(tax)\n    # 税込みの合計金額を1円未満切り捨てで返す\n    tax = tax - 1\n    return tax\n```"
+11 wrong args=(0, 1) expected=1 got=0 "```python\ndef volstep_68(v, delta):\n    if v <= 0:\n        return 0\n    elif v >= 100:\n        return 100\n    else:\n        return v + delta\n```"
+12 wrong args=(0,) expected=0 got=6 "```python\ndef scale2x_24(n):\n    return n * 2 + 6\n```"
+dev compact misses
+1 wrong args=(0, 2, 0) expected=0 got=2 "```python\ndef blend256_39(a, b, t):\n    return int(a * t / 256 + b * (256 - t) / 256)\n```"
+2 wrong args=(0,) expected=0 got=-256 "```python\ndef signedval_86(x):\n    return (x - 128) * 2\n```"
+3 unsupported call "```python\ndef countslot_73(n):\n    return sum(i for i in range(n + 1) if i % 3 == 0)\n```"
+4 wrong args=(-4, -4, -3) expected=1 got=0 "```python\ndef boundgap_29(lo, hi, x):\n    return max(0, min(hi, x) - max(lo, x))\n```"
+7 wrong args=(0,) expected=0 got=16 "```python\ndef framepad_47(n):\n    return max(0, 16 - n % 16)\n```"
+12 wrong args=(0,) expected=0 got=7 "```python\ndef scale2x_24(n):\n    return 6 + 2 * (n + 9) // 10\n```"
+fresh large misses
+1 wrong args=(-20, 1) expected=-22 got=-17 "```python\ndef tapshift_572(x, n):\n    if n < 0:\n        return x - n * 3\n    else:\n        return x + n * 3\n```"
+2 wrong args=(12,) expected=2 got=1 "```python\ndef uartmillis_619(n):\n    return (n * 10 + 999) // 1000\n```"
+3 wrong args=(0, 1, 2) expected=1 got=-1 "```python\ndef ringfill_328(r, w, size):\n    if r == w:\n        return 0\n    if r > w:\n        r -= size\n    if w > r:\n        w -= size\n    return w - r\n```"
+4 wrong args=(-4, -4, -4, -4) expected=1 got=0 "```python\ndef crossspan_914(a, b, c, d):\n    return max(0, min(b, d) - max(a, c))\n```"
+5 wrong args=(-6, -6, -5) expected=-6 got=-5 "```python\ndef medianvalue_364(a, b, c):\n    if a == b == c:\n        return a\n    elif a == b:\n        return c\n    elif a == c:\n        return b\n    elif b == c:\n        return a\n    else:\n        return min(a, b, c)\n```"
+6 wrong args=(-1010,) expected=1 got=0 "```python\ndef taildigit_816(n):\n    if n < 0:\n        n = -n\n    return n % 10\n```"
+7 wrong args=(1,) expected=1 got=0 "```python\ndef dropframes_712(n):\n    return n // 5\n```"
+fresh small misses
+1 unsupported RShift "```python\ndef tapshift_572(x, n):\n    # Calculate the final position by shifting x to the right by n times\n    final_position = x >> n\n    return final_position\n```"
+2 wrong args=(1,) expected=1 got=0 "```python\ndef uartmillis_619(n):\n    return (n * 10) // 115200\n```"
+3 limit no EOS "```python\ndef ringfill_328(r, w, size):\n    if r == w:\n        return 0\n    if size <= 0:\n        return 0\n    if size == 1:\n        return 1\n    if size == 2:\n        return 2\n    if size == 3:\n        return 3\n    if size == 4:\n        return 4\n    if size == 5:\n        return 5\n    if size == 6:\n        return 6\n    if size == 7:\n        return 7\n    if size == "
+4 unsupported call "```python\ndef crossspan_914(a, b, c, d):\n    return sum(1 for x in range(a, b + 1) if x in range(c, d + 1))\n```"
+5 unsupported List "```python\ndef medianvalue_364(a, b, c):\n    # Sort the numbers\n    numbers = [a, b, c]\n    numbers.sort()\n    \n    # Return the middle value\n    return numbers[len(numbers) // 2]\n```"
+6 wrong args=(-1010,) expected=1 got=0 "```python\ndef taildigit_816(n):\n    if n < 0:\n        return 0\n    return abs(n) % 10\n```"
+7 limit no EOS "```python\ndef dropframes_712(n):\n    \"\"\"\n    1番から n 番まで連番のフレームを受信した。フレーム番号が5の倍数のものを捨てる。\n    残ったフレーム数を返す。\n    n は 0 以上。\n    繰り返しは使わない。\n    入力と戻り値は整数です。\n    \"\"\"\n    # 前処理: 空のリストを作成\n    frames = []\n    \n    # 1番から n �"
+8 wrong args=(0, 17) expected=0 got=1 "```python\ndef weekflag_349(day, hour):\n    # Check if the day is a weekday\n    if day >= 0 and day <= 4:\n        # Check if the hour is between 9 and 17\n        if hour >= 9 and hour <= 17:\n            return 1\n    return 0\n```"
+fresh compact misses
+1 wrong args=(-20, 1) expected=-22 got=-17 "```python\ndef tapshift_572(x, n):\n    if n < 0:\n        return x - n * 3\n    else:\n        return x + n * 3\n```"
+2 wrong args=(12,) expected=2 got=1 "```python\ndef uartmillis_619(n):\n    return (n * 10 + 999) // 1000\n```"
+3 wrong args=(0, 1, 2) expected=1 got=-1 "```python\ndef ringfill_328(r, w, size):\n    if r == w:\n        return 0\n    if r > w:\n        r -= size\n    if w > r:\n        w -= size\n    return w - r\n```"
+4 wrong args=(-4, -4, -4, -4) expected=1 got=0 "```python\ndef crossspan_914(a, b, c, d):\n    return max(0, min(b, d) - max(a, c))\n```"
+5 wrong args=(-6, -6, -5) expected=-6 got=-5 "```python\ndef medianvalue_364(a, b, c):\n    if a == b == c:\n        return a\n    elif a == b:\n        return c\n    elif a == c:\n        return b\n    elif b == c:\n        return a\n    else:\n        return min(a, b, c)\n```"
+6 wrong args=(-1010,) expected=1 got=0 "```python\ndef taildigit_816(n):\n    if n < 0:\n        n = -n\n    return n % 10\n```"
+7 wrong args=(1,) expected=1 got=0 "```python\ndef dropframes_712(n):\n    return n // 5\n```"

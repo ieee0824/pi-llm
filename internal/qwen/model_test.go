@@ -9,10 +9,36 @@ import (
 )
 
 func TestLayoutCoverage(t *testing.T) {
+	if Size != 309012032 || Size > 296<<20 || Coder05.Size() != Size || !slices.Equal(Coder05.Layout(), Layout()) {
+		t.Fatal("Pi layout changed")
+	}
+	for _, tc := range []struct {
+		p                               Profile
+		size, compact, weights, vectors int
+		dimensions                      [9]uint32
+	}{
+		{Coder05, 309012032, 278139456, 493961216, 71552, [9]uint32{309012032, 896, 128, 4864, 24, 64, 151936, 32, 4096}},
+		{Coder15, 965310528, 868837440, 1543569408, 144896, [9]uint32{965310528, 1536, 256, 8960, 28, 128, 151936, 32, 4096}},
+	} {
+		header := tc.p.ArchiveHeader()
+		if len(header) != Header || string(header[:9]) != Magic || tc.p.CompactSize() != tc.compact {
+			t.Fatal(tc, header)
+		}
+		for i, v := range tc.dimensions {
+			if got := LE.Uint32(header[12+i*4:]); got != v {
+				t.Fatalf("profile %v header[%d]=%d want %d", tc.p, i, got, v)
+			}
+		}
+		verifyLayout(t, tc.p, tc.size, tc.weights, tc.vectors)
+	}
+}
+
+func verifyLayout(t *testing.T, profile Profile, size, weights, vectors int) {
+	t.Helper()
 	type segment struct{ start, end int }
 	var all []segment
 	var w, v int
-	for _, a := range Layout() {
+	for _, a := range profile.Layout() {
 		if a.Cols == 0 {
 			v += a.Rows
 			all = append(all, segment{a.Off, a.Off + a.Rows*4})
@@ -33,7 +59,7 @@ func TestLayoutCoverage(t *testing.T) {
 		}
 		pos = s.end
 	}
-	if pos != Size || Size != 309012032 || Size > 296<<20 || w != 493961216 || v != 71552 {
+	if pos != size || size != profile.Size() || w != weights || w != profile.Weights() || v != vectors {
 		t.Fatal(pos, w, v)
 	}
 }

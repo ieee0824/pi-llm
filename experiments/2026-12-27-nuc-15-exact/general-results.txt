@@ -1,0 +1,36 @@
+ABBA. First pair forward, second pair reverse. EOS counts as a prediction.
+A1 predictions=2861 decode_pps=22.0676 median_first_s=1.1464 total_s=142.7694 all_pps=20.0393 accepted=0/0 calls=408581 verified_APs=1225743
+W1 predictions=2861 decode_pps=28.0018 median_first_s=1.0310 total_s=114.0391 all_pps=25.0879 accepted=784/1039 calls=238845 verified_APs=716535
+W2 predictions=2861 decode_pps=27.8863 median_first_s=1.0308 total_s=114.4842 all_pps=24.9904 accepted=784/1039 calls=238845 verified_APs=716535
+A2 predictions=2861 decode_pps=21.9287 median_first_s=1.1568 total_s=143.8231 all_pps=19.8925 accepted=0/0 calls=408581 verified_APs=1225743
+baseline predictions=5722 decode_pps=21.9979 median_first_s=1.1472 total_s=286.5925 all_pps=19.9656 accepted=0/0 calls=817162 verified_APs=2451486
+winner predictions=5722 decode_pps=27.9440 median_first_s=1.0310 total_s=228.5233 all_pps=25.0390 accepted=1568/2078 calls=477690 verified_APs=1433070
+baseline response_med_s=12.7039 response_min_max_s=5.1195,13.0425 mean_group_s=143.2962 output_tokens_excl_eos=5718 output_per_s_incl_input=19.9517
+winner response_med_s=10.1188 response_min_max_s=4.3693,10.6310 mean_group_s=114.2617 output_tokens_excl_eos=5718 output_per_s_incl_input=25.0215
+baseline-code predictions=3072 decode_pps=21.9804 median_first_s=1.1747 total_s=153.4918 all_pps=20.0141 accepted=0/0 calls=438472 verified_APs=1315416
+baseline-explanation predictions=2650 decode_pps=22.0183 median_first_s=1.1113 total_s=133.1007 all_pps=19.9097 accepted=0/0 calls=378690 verified_APs=1136070
+winner-code predictions=3072 decode_pps=27.5288 median_first_s=1.0474 total_s=123.8895 all_pps=24.7963 accepted=820/1144 calls=258732 verified_APs=776196
+winner-explanation predictions=2650 decode_pps=28.4415 median_first_s=0.9904 total_s=104.6339 all_pps=25.3264 accepted=748/934 calls=218958 verified_APs=656874
+exploratory task11 distinct_8grams=49/249
+exploratory all_without_task11 pps_A=21.9937 pps_W=27.6039 ratio=1.25508 time_saved_pct=19.393
+exploratory explanations_without_task11 pps_A=22.0128 pps_W=27.7126 ratio=1.25893 time_saved_pct=19.545
+decode_ratio_by_order=1.26891,1.27168 pooled=1.27030 all_pps_ratio=1.25411 time_saved_pct=20.262
+per question, pooled across both orders
+task predictions_per_run eos pps_A pps_W decode_ratio first_A_s first_W_s hits proposed
+1 256 0 22.123 27.548 1.2452 1.3057 1.1671 154 222
+2 256 0 22.076 27.781 1.2584 1.2084 1.0837 132 178
+3 256 0 21.782 28.049 1.2877 1.0978 0.9760 150 200
+4 256 0 22.004 26.709 1.2138 1.1631 1.0440 108 168
+5 256 0 21.986 28.257 1.2853 1.1657 1.0465 154 192
+6 256 0 21.915 26.899 1.2274 1.1977 1.0493 122 184
+7 256 0 21.846 27.287 1.2491 1.1279 1.0003 126 180
+8 92 1 22.515 26.817 1.1911 1.0903 0.9772 18 34
+9 256 0 22.017 27.540 1.2508 1.0251 0.9113 122 164
+10 209 1 21.875 27.676 1.2652 1.1773 1.0671 102 140
+11 256 0 22.041 31.948 1.4495 1.1415 1.0183 230 234
+12 256 0 22.115 28.713 1.2984 1.0837 0.9669 150 182
+faster_questions=12/12 min/median/max=1.1911/1.2546/1.4495
+paired_question_bootstrap_p025_p975=1.2431,1.3062
+dispatch_reduction_pct=41.543 same_input_positions=1402 reused=0
+same_predictions=5722 paired_runs=24 eos_per_order=2 limit_per_order=10
+decision=support

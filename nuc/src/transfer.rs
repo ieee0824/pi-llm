@@ -2,7 +2,7 @@
 //! A CRC detects mistakes, not a malicious peer. Never run uploaded code.
 use crate::io::{Deadline, Link};
 use crate::{memory::Pages, Check};
-use alloc::format;
+use alloc::{format, string::String};
 use pillm_nuc::model::{crc32, Format, Kernel, Options};
 use pillm_nuc::Engine;
 use uefi::boot::AllocateType;
@@ -11,7 +11,7 @@ const CHUNK: usize = 4 << 20;
 
 struct Model {
     pages: Pages,
-    panels: Option<Pages>,
+    panels: Option<(bool, Pages)>,
     format: Format,
     crc: u32,
 }
@@ -21,12 +21,27 @@ impl Model {
         if !kernel.uses_panels() {
             return Ok(self.pages.bytes());
         }
-        if self.panels.is_none() {
-            let mut prepared = Pages::new(AllocateType::AnyPages, self.format.size())?;
-            pillm_nuc::panel::prepare(self.format, self.pages.bytes(), prepared.bytes())?;
-            self.panels = Some(prepared);
+        let block = kernel.block();
+        if self
+            .panels
+            .as_ref()
+            .is_none_or(|(layout, _)| *layout != block)
+        {
+            // The original file is immutable. Reuse one model-sized
+            // allocation when comparing four- and eight-row layouts.
+            let mut prepared = match self.panels.take() {
+                Some((_, pages)) => pages,
+                None => Pages::new(AllocateType::AnyPages, self.format.size())?,
+            };
+            pillm_nuc::panel::prepare_for(
+                self.format,
+                self.pages.bytes(),
+                prepared.bytes(),
+                block,
+            )?;
+            self.panels = Some((block, prepared));
         }
-        Ok(self.panels.as_mut().unwrap().bytes())
+        Ok(self.panels.as_mut().unwrap().1.bytes())
     }
 }
 
@@ -39,7 +54,11 @@ pub struct Store {
 
 impl Store {
     fn status(&self, link: &mut impl Link) -> Check<()> {
-        let kernel = self.kernel.name();
+        let kernel = self
+            .current
+            .as_ref()
+            .map_or(self.kernel, |m| self.kernel.for_format(m.format))
+            .name();
         match &self.current {
             None => link.send(&format!("MODEL none {kernel}")),
             Some(m) => link.send(&format!(
@@ -108,6 +127,16 @@ impl Store {
                 link.send("REUSE 1")
             }
             "STATUS" => self.status(link),
+            _ if s.starts_with("DRAFT ") => {
+                if self.kernel.guided()
+                    && self.current.as_ref().is_some_and(|m| m.format.is_large())
+                    && engine.draft(&s[6..])
+                {
+                    link.send(s)
+                } else {
+                    link.send("ERROR draft")
+                }
+            }
             "VSTATS" => {
                 let v = &engine.stats.avx;
                 link.send(&format!(
@@ -143,6 +172,9 @@ impl Store {
                     return link.send("ERROR kernel");
                 };
                 if let Some(m) = self.current.as_mut() {
+                    if k.for_format(m.format) != k {
+                        return link.send("ERROR kernel");
+                    }
                     if m.select(k).is_err() {
                         return link.send("ERROR memory");
                     }
@@ -154,19 +186,41 @@ impl Store {
             _ => match &mut self.current {
                 Some(m) => {
                     let format = m.format;
-                    let Ok(bytes) = m.select(self.kernel) else {
+                    let kernel = self.kernel.for_format(format);
+                    let Ok(bytes) = m.select(kernel) else {
                         return link.send("ERROR memory");
                     };
-                    engine.answer(
-                        bytes,
-                        s,
-                        Options {
-                            format,
-                            kernel: self.kernel,
-                        },
-                        None,
-                        |msg| link.send(msg),
-                    )
+                    let mut pending = String::new();
+                    let mut reports = 0;
+                    engine.answer(bytes, s, Options { format, kernel }, None, |msg| {
+                        if !kernel.stream() {
+                            return link.send(msg);
+                        }
+                        // Batch the four short lines, not the tokens. Keep
+                        // pumping TCP at least once per prefill batch.
+                        if msg.starts_with("PROGRESS ") {
+                            if reports == 4 {
+                                link.send(&pending)?;
+                                pending.clear();
+                                reports = 0;
+                            }
+                            if reports != 0 {
+                                pending.push('\n');
+                            }
+                            pending.push_str(msg);
+                            reports += 1;
+                            return Ok(());
+                        }
+                        if reports == 0 {
+                            return link.send(msg);
+                        }
+                        pending.push('\n');
+                        pending.push_str(msg);
+                        link.send(&pending)?;
+                        pending.clear();
+                        reports = 0;
+                        Ok(())
+                    })
                 }
                 None => link.send("ERROR model"),
             },
