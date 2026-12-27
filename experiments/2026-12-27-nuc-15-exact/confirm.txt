@@ -1,0 +1,12 @@
+Python 3で関数 stitchbits_631(hi, lo) を書いてください。0から255までの整数を2つ受け取り、最初の値を上位8ビット、次の値を下位8ビットとする符号なし16ビット整数を返します。
+Implement retrydelay_438(n, cap) in Python. Start at 75 ms on attempt zero, double for each later attempt and stop increasing when the result reaches cap. Both arguments are nonnegative integers. Return integer milliseconds.
+Python 3 の関数 frostgap_625(temps) を書いてください。整数のリストから氷点下の日が連続した最長日数を返します。空なら0です。
+Write alignindex_481(start, end, step) in Python 3. Given integers start <= end and step > 0, return the smallest multiple of step in the inclusive interval or None if no such value exists. Allow negative bounds.
+C99で uint32_t flipmask_759(uint32_t value, unsigned bit) を実装してください。指定したビットだけを反転した値を返し、bit が32以上なら元の値を返してください。必要なヘッダも含めてください。
+In Go, write func depletions_312(levels []int) []int returning all indices whose value is strictly smaller than the value immediately before it. Do not mutate the input.
+Python 3 で spoolcount_246(lengths, width) を実装。正の整数のリストを順番を変えずに、合計が width を超える直前で区切ります。各要素は width 以下です。必要な区間数を返し、空のときは0を返します。
+Write a Rust function hourbucket_586(seconds: i64) -> u32 that returns the UTC hour of day (0..23) for a signed Unix timestamp in seconds. Use only the standard library and handle pre-1970 dates.
+JavaScript で trimneighbors_795(items) を実装してください。文字列の配列を受け取り、同じ値が連続する部分を先頭の1個だけにまとめ、新しい配列を返します。入力の配列は変更しません。
+Write oddpulse_217(data) in Python 3. Return a list of the values occurring an odd number of times in the integer sequence data, in order of first occurrence. Use linear time on average.
+Cで rotatestripe_619 を実装してください。uint8_t の配列と要素数を受け取り、末尾の1要素を先頭へ移してほかを右へ1個ずらします。配列を直接更新し、長さ0や1も扱ってください。
+In Python 3 implement coercegain_324(values, cutoff) that returns a new list with integers above cutoff replaced by cutoff and integers below -cutoff replaced by -cutoff. Assume cutoff is a nonnegative integer. Keep the order.

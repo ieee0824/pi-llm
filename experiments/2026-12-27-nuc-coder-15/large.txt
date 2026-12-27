@@ -1,0 +1,32 @@
+plain confirmation 1 186 128 limit no EOS
+plain confirmation 2 122 28 unsupported LShift
+plain confirmation 3 154 49 unsupported For
+plain confirmation 4 114 35 wrong args=(-4, -4, -3) expected=1 got=0
+plain confirmation 5 155 31 pass cases=2001
+plain confirmation 6 120 37 wrong args=(-90,) expected=-1 got=2
+plain confirmation 7 161 128 limit no EOS
+plain confirmation 8 111 26 wrong args=(-12, -12) expected=0 got=False
+plain confirmation 9 163 128 limit no EOS
+plain confirmation 10 129 41 pass cases=7744
+plain confirmation 11 162 128 limit no EOS
+plain confirmation 12 130 45 wrong args=(2,) expected=10 got=8
+B confirmation 1 214 46 wrong args=(0, 2, 0) expected=0 got=2
+B confirmation 2 150 27 wrong args=(0,) expected=0 got=-256
+B confirmation 3 182 35 unsupported call
+B confirmation 4 142 35 wrong args=(-4, -4, -3) expected=1 got=0
+B confirmation 5 183 31 pass cases=2001
+B confirmation 6 148 35 pass cases=211
+B confirmation 7 189 29 wrong args=(0,) expected=0 got=16
+B confirmation 8 139 32 pass cases=625
+B confirmation 9 191 37 pass cases=1004
+B confirmation 10 157 41 pass cases=7744
+B confirmation 11 190 55 pass cases=909
+B confirmation 12 158 33 wrong args=(0,) expected=0 got=7
+plain pass 2 of 12 ja 1 en 1 per_set {'confirmation': 2} outcomes {'limit': 4, 'unsupported': 2, 'wrong': 4, 'pass': 2}
+plain inputs 1707 predictions 804 median 43.0 range 26 128 adjacent_common_min 24 adjacent_common_sum 264
+plain pass [5, 10] gain [] loss []
+B pass 6 of 12 ja 3 en 3 per_set {'confirmation': 6} outcomes {'wrong': 5, 'unsupported': 1, 'pass': 6}
+B inputs 2043 predictions 436 median 35.0 range 27 55 adjacent_common_min 52 adjacent_common_sum 572
+B pass [5, 6, 8, 9, 10, 11] gain [6, 8, 9, 11] loss []
+plain reused 264 prefill 1443 different_from_fp32 []
+B reused 572 prefill 1471 different_from_fp32 []

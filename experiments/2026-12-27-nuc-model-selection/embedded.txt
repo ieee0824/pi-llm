@@ -1,0 +1,22 @@
+qwen-0.5b 1 rgbbyte_17(x, y, width) 128 limit no EOS
+qwen-0.5b 2 wordhi_38(word) 21 unsupported BitAnd
+qwen-0.5b 3 samples_91(frames, channels) 128 limit no EOS
+qwen-0.5b 4 ringfree_29(size, head, tail) 84 wrong args=(2, 0, 0) expected=1 got=0
+qwen-0.5b 5 uv_alarm_34(mv, prev) 128 limit no EOS
+qwen-0.5b 6 pwmbyte_26(duty) 109 unsupported call
+qwen-0.5b 7 ledphase_76(ms) 128 limit no EOS
+qwen-0.5b 8 flushspan_48(start, length) 54 wrong args=(0, 1025) expected=0 got=1
+qwen-0.5b {'limit': 4, 'unsupported': 2, 'wrong': 2} ja 0 en 0
+qwen-1.5b 1 rgbbyte_17(x, y, width) 128 limit no EOS
+qwen-1.5b 2 wordhi_38(word) 26 unsupported RShift
+qwen-1.5b 3 samples_91(frames, channels) 28 wrong args=(1, 1) expected=46 got=60
+qwen-1.5b 4 ringfree_29(size, head, tail) 34 pass cases=1222
+qwen-1.5b 5 uv_alarm_34(mv, prev) 118 wrong args=(3300, 1) expected=0 got=1
+qwen-1.5b 6 pwmbyte_26(duty) 30 pass cases=101
+qwen-1.5b 7 ledphase_76(ms) 128 limit no EOS
+qwen-1.5b 8 flushspan_48(start, length) 38 wrong args=(-1024, -1024) expected=0 got=False
+qwen-1.5b {'limit': 2, 'unsupported': 1, 'wrong': 3, 'pass': 2} ja 0 en 2
+gained [4, 6]
+lost []
+qwen-0.5b inputs=1243 predictions=780 median=118.5 range=21..128 limit_with_passing_block=[] pass_with_block=0 estimated_decode_at_most_3s_pass=[] count=0
+qwen-1.5b inputs=1243 predictions=530 median=36.0 range=26..128 limit_with_passing_block=[] pass_with_block=2 estimated_decode_at_most_3s_pass=[4, 6] count=2
