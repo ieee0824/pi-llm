@@ -54,6 +54,7 @@ type devImage struct {
 	assets               string
 	full, sdModel, delta bool
 	planOnly, ifChanged  bool
+	requireIdle          bool
 	packed               bool
 	layout               string
 }
@@ -596,6 +597,9 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 		return err
 	}
 	v.print(w)
+	if k.requireIdle && (!v.valid || v.phase != "idle") {
+		return fmt.Errorf("refusing queued update: valid=%t phase=%s", v.valid, v.phase)
+	}
 	need := !v.valid || v.model != k.model
 	sd := k.sdModel
 	// For an opt-in refresh, return from an alternate model using the
@@ -787,8 +791,10 @@ func devCommand(args []string, w io.Writer) error {
 			return fmt.Errorf("%s", usage)
 		}
 	}
+	var direct directPi
+	defer direct.close()
 	var open devAccess = func(fn func(*device) error) error {
-		return withPiPort(port, func(rw io.ReadWriter) error {
+		return direct.open(port, func(rw io.ReadWriter) error {
 			return fn(&device{rw, bufio.NewReaderSize(rw, 16384)})
 		})
 	}
@@ -800,7 +806,7 @@ func devCommand(args []string, w io.Writer) error {
 		return devTalk(args, os.Stdin, w, open)
 	}
 	if len(args) == 2 && args[0] == "rans" && slices.Contains([]string{"audit", "0", "1", "2", "3"}, args[1]) {
-		return withPiPort(port, func(rw io.ReadWriter) error {
+		return direct.open(port, func(rw io.ReadWriter) error {
 			d := device{rw, bufio.NewReaderSize(rw, 16384)}
 			v, err := d.devWait(w)
 			if err != nil {
@@ -820,7 +826,7 @@ func devCommand(args []string, w io.Writer) error {
 		if !slices.Contains([]string{"0", "4", "16", "32", "64", "96", "128", "256", "512"}, pad) {
 			return fmt.Errorf("unsupported padding %q", pad)
 		}
-		return withPiPort(port, func(rw io.ReadWriter) error {
+		return direct.open(port, func(rw io.ReadWriter) error {
 			d := device{rw, bufio.NewReaderSize(rw, 16384)}
 			v, err := d.devWait(w)
 			if err != nil {

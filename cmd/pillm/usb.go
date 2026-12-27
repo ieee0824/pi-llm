@@ -7,7 +7,6 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"github.com/ieee0824/pi-llm/internal/prepare"
 	"hash/crc32"
 	"io"
 	"os"
@@ -15,6 +14,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/ieee0824/pi-llm/internal/piqueue"
+	"github.com/ieee0824/pi-llm/internal/prepare"
 )
 
 type node struct {
@@ -357,6 +359,37 @@ func usb(a []string) error {
 }
 
 func withPiPort(port string, fn func(io.ReadWriter) error) error {
+	var a directPi
+	defer a.close()
+	return a.open(port, fn)
+}
+
+// Keep ownership across every reconnect, including an interactive chat's
+// input waits. Acquire lazily, after local argument and file validation.
+type directPi struct{ lock *os.File }
+
+func (a *directPi) close() {
+	if a.lock != nil {
+		a.lock.Close()
+	}
+}
+
+func (a *directPi) open(port string, fn func(io.ReadWriter) error) error {
+	if a.lock == nil {
+		q, err := piqueue.Default()
+		if err != nil {
+			return err
+		}
+		a.lock, err = q.LockDevice()
+		if err != nil {
+			return err
+		}
+	}
+	return openOwnedPiPort(port, fn)
+}
+
+// Caller holds device.lock for the entire command or worker lifetime.
+func openOwnedPiPort(port string, fn func(io.ReadWriter) error) error {
 	if port == "" {
 		data, err := exec.Command("/usr/sbin/ioreg", "-a", "-l", "-r", "-n", "Pi-LLM").Output()
 		if err != nil {

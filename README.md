@@ -97,6 +97,8 @@ build/pillm usb --kin-bench
 
 ## Qwen2.5-Coder 0.5B Instruct を4bitで使う
 
+複数の調査でPiを共有する場合は[Macの実機計測キュー](MEASUREMENT_QUEUE.md)を使える。Macで `./build/pillm queue worker` を1つ起動し、各調査は `./build/pillm queue run JOB.json` で順番を待つ。RAM更新、質問、冷却、終了確認までを1件として扱う。[実機での確認記録](experiments/2026-12-27-measurement-queue.md)。
+
 [ビルドと使い方](ja/sarashina/QWEN.md)・[量子化と移植の記録](experiments/2026-12-24-qwen-coder-zero.md)。開発用SDのある初代Zero W向け。USBでRAMに転送し、Pi側でトークン分割、24層の推論、出力の復号を行う。電源を切るとSD版に戻る。
 
 ```sh

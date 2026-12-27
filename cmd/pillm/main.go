@@ -21,6 +21,8 @@ pillm usb --wm4-bench
 pillm usb --sara-bench
 pillm usb --sara-check | --sara-audit | --sara-compare
 pillm usb --sara-mode MODE [--length COUNT] PROMPT  (see pillm dev status)
+pillm queue worker [--resume] | run|submit [--key KEY] JOB.json | wait ID [--timeout 30m]
+pillm queue list [--all] | show ID [--json] | logs ID | cancel ID | pause  (see pillm queue --help)
 pillm dev [--port DEVICE] status
 pillm dev [--port DEVICE] ask [--kv2048 | --kv-fast | --qwen | --qwen-tuned] [--ram] [--length N] [--] PROMPT  (check GPU and select the supported mode)
 pillm dev [--port DEVICE] chat [--kv2048 | --kv-fast | --qwen | --qwen-tuned] [--keep-open] [--ram [--delta]] [--reuse] [--length N]  (/length N, /quit, plus /status, /plan and /reload with --ram)
@@ -53,6 +55,9 @@ pillm test-kin`)
 	}
 	if len(a) == 2 && a[0] == "score-kin" {
 		return scoreKin(a[1])
+	}
+	if a[0] == "queue" {
+		return queueCommand(a[1:], os.Stdin, os.Stdout, os.Stderr)
 	}
 	if a[0] == "demo" {
 		return demo(a[1:], os.Stdout)
@@ -172,6 +177,9 @@ pillm test-kin`)
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if exit, ok := err.(queueExit); ok {
+			os.Exit(exit.code)
+		}
 		os.Exit(1)
 	}
 }

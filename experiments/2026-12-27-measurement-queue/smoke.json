@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "kind": "dev-measure",
+  "name": "tuned-smoke",
+  "start_within": "2h",
+  "run_timeout": "15m",
+  "blocks": [{
+    "name": "tuned",
+    "kernel": "build/qwen-trio-tuned/boot/kernel.img",
+    "model": "build/qwen/boot/model.sfm",
+    "activation": "if-changed",
+    "questions": [{
+      "id": "go",
+      "prompt": "Goで関数名を piQueueCheck27 として、整数に3を足す関数を1行で書いて。",
+      "length": 32
+    }]
+  }]
+}
