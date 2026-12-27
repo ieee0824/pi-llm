@@ -1,0 +1,9 @@
+../../build/qwen-ffn-redesign/inputs.bin: OK
+PASS base/four/move 24 layers x2 positions x2 tiles, 608 lengths, 1024 errors, bits, guards, input, FPSCR
+kernel code_B n entry normal_loop last_loop exit total_A32 up_load_B
+base 112 256 6 18 18 4 586 2048
+base 112 4608 6 18 18 4 10378 36864
+four 412 256 8 68 60 4 548 2048
+four 412 4608 8 68 60 4 9796 36864
+move 472 256 8 80 72 4 644 1024
+move 472 4608 8 80 72 4 11524 18432

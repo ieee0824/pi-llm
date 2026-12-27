@@ -6,10 +6,91 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
+
+func TestQwenTunedSelection(t *testing.T) {
+	rest, win, tuned, err := devWindow(strings.Fields("--length 48 --qwen-tuned -- --qwen-tuned"))
+	if err != nil || win != qwen4096 || !tuned || !slices.Equal(rest, []string{"--length", "48", "--", "--qwen-tuned"}) {
+		t.Fatal(rest, win, tuned, err)
+	}
+	for _, conflict := range []string{"--qwen", "--kv2048", "--kv-fast", "--qwen-tuned"} {
+		if _, _, _, err := devWindow([]string{conflict, "--qwen-tuned"}); err == nil {
+			t.Fatal(conflict)
+		}
+	}
+	for _, cmd := range []string{"chat --qwen-tuned", "ask --qwen-tuned test", "ask --qwen-tuned --ram --delta test"} {
+		err := devTalk(strings.Fields(cmd), strings.NewReader(""), io.Discard, func(func(*device) error) error {
+			t.Fatal("opened USB before checking image selection")
+			return nil
+		})
+		if err == nil {
+			t.Fatal(cmd)
+		}
+	}
+	for _, penalty := range []bool{false, true} {
+		o := devChatOptions{window: win, ram: true, fast: tuned, penalty: penalty}
+		for _, op := range []string{"plan", "run"} {
+			if got := o.updateArgs(op); !slices.Equal(got, []string{op, "--if-changed", "--qwen-tuned"}) {
+				t.Fatal(got)
+			}
+		}
+		if got := o.updateArgs("status"); !slices.Equal(got, []string{"status"}) {
+			t.Fatal(got)
+		}
+	}
+}
+
+func TestQwenTunedPlanAndRun(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, op := range []string{"plan", "run"} {
+		for _, tail := range []string{"--qwen", "--qwen-tuned", "--delta", "--sd-model", "override.img"} {
+			_, err := prepareDevUpdate([]string{op, "--qwen-tuned", tail}, io.Discard)
+			if err == nil || strings.Contains(err.Error(), devQwenTunedPath) {
+				t.Fatalf("%s accepted incompatible option %q: %v", op, tail, err)
+			}
+		}
+		for flag, path := range map[string]string{"--qwen": devQwenKernelPath, "--qwen-tuned": devQwenTunedPath} {
+			_, err := prepareDevUpdate([]string{op, "--if-changed", flag}, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), path) {
+				t.Fatalf("%s %s did not select %s: %v", op, flag, path, err)
+			}
+		}
+	}
+}
+
+func TestQwenTunedSimulatorImage(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if _, _, err := qwen4096.simVariant(true, true); err == nil || !strings.Contains(err.Error(), "make qwen-trio-tuned") {
+		t.Fatal(err)
+	}
+	model := []byte("SFM2\x64test")
+	image := devTestImage(t, model)
+	dir := filepath.Dir(devQwenTunedPath)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(devQwenTunedPath, image.data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "model.sfm"), model, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, penalty := range []bool{false, true} {
+		got, f, err := qwen4096.simVariant(true, penalty)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
+		if !bytes.Equal(got.data, image.data) {
+			t.Fatal("changed image")
+		}
+	}
+}
 
 func TestQwenOptions(t *testing.T) {
 	params, window, fast, e := devWindow([]string{"--qwen", "--length", "64", "--cpu", "--trace", "--", "--qwen"})

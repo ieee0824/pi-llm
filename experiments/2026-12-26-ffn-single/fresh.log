@@ -1,0 +1,9 @@
+155d559713db360d630b50c9512a093d6bf0c0e5015df15787e416af502ea6b2 gemv4qwenlead.inc
+d31baa6a74bc66b9d8c52274f3caa0748128a753d8fa994a84ee465db82915a4 gemv4qwenleadbranch.inc
+30ca46625a12273a008ac4cd2414f59ed9963730a04c39a3b50f40422516a070 gemv4qwenspan1.inc
+=== RUN   TestCondense
+shortback outputs=55296 reads=3870720 code=3840B issues=58881->58554 mismatch=0
+leadbranch outputs=27648 reads=3870720 code=2528B issues=37314->36399 mismatch=0
+--- PASS: TestCondense (15.94s)
+PASS
+ok  	command-line-arguments	16.698s

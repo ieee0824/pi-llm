@@ -565,6 +565,12 @@ pub(super) fn rescale(x: &[f32], weight: &[f32], z: &mut [f32], inv: f32) {
 #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
 #[inline(never)]
 pub(super) fn squares(x: &[f32]) -> f64 {
+    squares_impl::<{ cfg!(feature = "qwen-mac") }>(x)
+}
+
+#[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
+#[inline(always)]
+pub(super) fn squares_impl<const MAC: bool>(x: &[f32]) -> f64 {
     assert!(!x.is_empty() && x.len() % 8 == 0);
     let mut sum = 0.0f64;
     unsafe {
@@ -580,14 +586,21 @@ pub(super) fn squares(x: &[f32]) -> f64 {
             "vcvt.f64.f32 d9,s5",
             "vcvt.f64.f32 d10,s6",
             "vcvt.f64.f32 d11,s7",
+            ".if {mac} == 0",
             ".irp i,4,5,6,7,8,9,10,11",
             "vmul.f64 d\\i,d\\i,d\\i",
             ".endr",
+            ".endif",
             "subs {n},{n},#8",
             ".irp i,4,5,6,7,8,9,10,11",
+            ".if {mac}",
+            "vmla.f64 d12,d\\i,d\\i",
+            ".else",
             "vadd.f64 d12,d12,d\\i",
+            ".endif",
             ".endr",
             "bne 2b",
+            mac=const MAC as usize,
             x=inout(reg)x.as_ptr()=>_, n=inout(reg)x.len()=>_,inout("d12")sum,
             out("d0")_,out("d1")_,out("d2")_,out("d3")_,
             out("d4")_,out("d5")_,out("d6")_,out("d7")_,
@@ -596,6 +609,68 @@ pub(super) fn squares(x: &[f32]) -> f64 {
         );
     }
     sum
+}
+
+// Two independent RMSNorm rows. Conversions, products and additions
+// alternate between rows. Neither sum is split into partial reductions.
+#[cfg(all(target_arch = "arm", feature = "qwen-sums"))]
+#[inline(never)]
+pub(super) fn square_pair<const MAC: bool>(x: &[f32], y: &[f32]) -> [f64; 2] {
+    assert!(!x.is_empty() && x.len() == y.len() && x.len() % 4 == 0);
+    let (mut a, mut b) = (0.0f64, 0.0f64);
+    // SAFETY: both pointers advance in groups of four f32, checked above.
+    // VFP scalar mode is restored by every short-vector helper.
+    unsafe {
+        core::arch::asm!(
+            "2:",
+            "pld [{x},#128]",
+            "pld [{y},#128]",
+            "vldmia {x}!,{{s0-s3}}",
+            "vldmia {y}!,{{s4-s7}}",
+            "vcvt.f64.f32 d4,s0",
+            "vcvt.f64.f32 d5,s4",
+            "vcvt.f64.f32 d6,s1",
+            "vcvt.f64.f32 d7,s5",
+            "vcvt.f64.f32 d8,s2",
+            "vcvt.f64.f32 d9,s6",
+            "vcvt.f64.f32 d10,s3",
+            "vcvt.f64.f32 d11,s7",
+            ".if {mac} == 0",
+            ".irp i,4,5,6,7,8,9,10,11",
+            "vmul.f64 d\\i,d\\i,d\\i",
+            ".endr",
+            ".endif",
+            "subs {n},{n},#4",
+            ".if {mac}",
+            "vmla.f64 d12,d4,d4",
+            "vmla.f64 d13,d5,d5",
+            "vmla.f64 d12,d6,d6",
+            "vmla.f64 d13,d7,d7",
+            "vmla.f64 d12,d8,d8",
+            "vmla.f64 d13,d9,d9",
+            "vmla.f64 d12,d10,d10",
+            "vmla.f64 d13,d11,d11",
+            ".else",
+            "vadd.f64 d12,d12,d4",
+            "vadd.f64 d13,d13,d5",
+            "vadd.f64 d12,d12,d6",
+            "vadd.f64 d13,d13,d7",
+            "vadd.f64 d12,d12,d8",
+            "vadd.f64 d13,d13,d9",
+            "vadd.f64 d12,d12,d10",
+            "vadd.f64 d13,d13,d11",
+            ".endif",
+            "bne 2b",
+            mac=const MAC as usize,
+            x=inout(reg)x.as_ptr()=>_, y=inout(reg)y.as_ptr()=>_,n=inout(reg)x.len()=>_,
+            inout("d12")a, inout("d13")b,
+            out("d0")_,out("d1")_,out("d2")_,out("d3")_,
+            out("d4")_,out("d5")_,out("d6")_,out("d7")_,
+            out("d8")_,out("d9")_,out("d10")_,out("d11")_,
+            options(nostack,readonly),
+        );
+    }
+    [a, b]
 }
 
 #[cfg(all(target_os = "none", feature = "qwen-short"))]

@@ -119,6 +119,15 @@ Macに変換済みの重みと実行ファイルがある場合は、最後の1�
 
 [Qwenの4bit重みを分けた実験](experiments/2026-12-26-qwen-residual.md)では、Macで全169行列を調べて26通りの可逆圧縮を比較した。3bitの基本値に収まる係数は75.01%あったが、128個中16個以下の補正で済んだ区間は1.40%だった。保存量が最も小さかったのは、−8と＋7の位置を先に記録し、残りの14値をまとめた方式で、309.01 MBから276.45 MBになった。Piで使うときは元の4bit版に展開する。[層別の表と再現手順](experiments/2026-12-26-qwen-residual/README.md)。
 
+[同じ4bitの重みでQwenの生成を速くした版](ja/sarashina/QWEN.md#計算結果を保って生成を速くする実験版)では、Pi Zero Wの継続生成が反復補正ありで **11.86→12.91トークン/秒**、なしで **12.55→13.66トークン/秒** になった。未使用の12問を4巡し、同じ補正設定で旧版と出力・上位2候補の点数が一致した。目標の平均15には届いていない。[実測と再集計の手順](experiments/2026-12-26-qwen-15tps-plan/README.md)。
+
+USB開発版を起動したPiのRAMに読み込む例。電源を切るとSDの内容に戻る。
+
+```sh
+make build/pillm qwen-trio-tuned
+./build/pillm dev chat --qwen-tuned --ram --keep-open --length 256 --repeat-penalty=1.20 --repeat-ngram=4
+```
+
 ## Sarashina2.2 0.5B を Pi Zero W と QEMU で試す
 
 [290 MB版の準備と使い方](ja/sarashina/README.md)・[USB版の記録](experiments/2026-12-22-sarashina-usb.md)・[QEMUでの照合記録](experiments/2026-12-22-sarashina-zero.md)。ARMv6向けのベアメタルRustで日本語の入力から生成までを行う。USB版の `make sarashina-usb` ではPiがSDから重みを読む。質問はMacから `build/pillm usb --length 6 '日本の首都はどこですか。'` で送る。3問の計測は `build/pillm usb --sara-bench`。初期のQEMU版は `make sarashina-zero-check` でMacとの出力を比較できる。

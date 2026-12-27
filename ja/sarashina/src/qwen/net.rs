@@ -110,6 +110,15 @@ fn vector<'a>(bytes: &mut &'a [u8], n: usize) -> &'a [f32] {
     floats(v)
 }
 fn norm(src: &[f32], weight: &[f32], dst: &mut [f32]) {
+    #[cfg(all(target_arch = "arm", feature = "qwen-sums"))]
+    if src.len() == 2 * D {
+        let (a, b) = src.split_at(D);
+        let (u, v) = dst.split_at_mut(D);
+        let [s, t] = vector::square_pair::<{ cfg!(feature = "qwen-accum") }>(a, b);
+        vector::rescale(a, weight, u, (1. / sqrt(s / D as f64 + 1e-6)) as f32);
+        vector::rescale(b, weight, v, (1. / sqrt(t / D as f64 + 1e-6)) as f32);
+        return;
+    }
     for (x, z) in src.chunks_exact(D).zip(dst.chunks_exact_mut(D)) {
         #[cfg(all(target_arch = "arm", feature = "qwen-fast"))]
         let s = vector::squares(x);
@@ -420,6 +429,7 @@ impl Network {
         }
     }
 
+    // Fill KV for this batch. Only the last prompt chunk needs a prediction.
     pub fn advance(
         &mut self,
         file: &[u8],
@@ -443,6 +453,8 @@ impl Network {
         for (&id, row) in ids.iter().zip(x.chunks_exact_mut(D)) {
             embed.extract(id, row)
         }
+        #[cfg(all(feature = "qwen-angles", target_os = "none"))]
+        let rotations = online::rotations(past, n);
         for l in 0..LAYERS {
             let pre = vector(&mut b, D);
             let post = vector(&mut b, D);
@@ -486,7 +498,19 @@ impl Network {
             }
             #[cfg(all(feature = "qwen-online", target_os = "none"))]
             let gpu_attn = if n <= 2 && crate::accel::active() {
-                online::run(&mut self.cache[l], past, qkv, bias, tmp)?;
+                #[cfg(feature = "qwen-direct-o")]
+                let pack_pair = n == 2;
+                online::run(
+                    &mut self.cache[l],
+                    past,
+                    qkv,
+                    bias,
+                    tmp,
+                    #[cfg(feature = "qwen-angles")]
+                    &rotations[..n],
+                    #[cfg(feature = "qwen-direct-o")]
+                    pack_pair,
+                )?;
                 true
             } else if crate::accel::three(n) {
                 // Prefix pair cannot see the extra row. Append it only
@@ -497,6 +521,10 @@ impl Network {
                     &mut qkv[..2 * QKV],
                     bias,
                     &mut tmp[..2 * D],
+                    #[cfg(feature = "qwen-angles")]
+                    &rotations[..2],
+                    #[cfg(feature = "qwen-direct-o")]
+                    false,
                 )?;
                 online::run(
                     &mut self.cache[l],
@@ -504,6 +532,10 @@ impl Network {
                     &mut qkv[2 * QKV..],
                     bias,
                     &mut tmp[2 * D..],
+                    #[cfg(feature = "qwen-angles")]
+                    &rotations[2..],
+                    #[cfg(feature = "qwen-direct-o")]
+                    false,
                 )?;
                 true
             } else {
@@ -526,9 +558,36 @@ impl Network {
                 }
             }
             self.clock.mark(2);
-            Matrix::read(&mut b, D, D).apply(tmp, a);
+            let output = Matrix::read(&mut b, D, D);
+            // Only a complete GPU pair packs both attention outputs for O.
+            // In particular the three-row path also runs a pair, but stores
+            // its results in the ordinary layout alongside the last row.
+            #[cfg(all(target_os = "none", feature = "qwen-direct-o"))]
+            let direct = gpu_attn && n == 2;
+            #[cfg(not(all(target_os = "none", feature = "qwen-direct-o")))]
+            let direct = false;
+            // With qwen-add-o the direct collector updates x itself.
+            // Short-circuit here so the packed input is consumed only once.
+            #[cfg(all(target_os = "none", feature = "qwen-add-o"))]
+            let added = direct || output.add_projection(tmp, x, false);
+            #[cfg(not(all(target_os = "none", feature = "qwen-add-o")))]
+            let added = false;
+            #[cfg(all(target_os = "none", feature = "qwen-direct-o"))]
+            if direct {
+                output.direct_o(tmp, if added { x } else { a });
+                if interrupted() {
+                    return None;
+                }
+            }
+            if !added && !direct {
+                output.apply(tmp, a);
+            }
             self.clock.mark(3);
-            combine::<false>(x, a);
+            // If the collector already added O, a still contains the old
+            // normalized input. Recompute it only after the residual is ready.
+            if !added {
+                combine::<false>(x, a);
+            }
             norm(x, post, a);
             let gate_matrix = Matrix::read(&mut b, F, D);
             let up_matrix = Matrix::read(&mut b, F, D);
@@ -545,12 +604,28 @@ impl Network {
                 }
             }
             self.clock.mark(0);
-            Matrix::read(&mut b, D, F).apply(gate, tmp);
+            let down = Matrix::read(&mut b, D, F);
+            // Fusing gate and up determines where the product is available.
+            // Pass that fact to both paths so each reads the correct buffer.
+            // The return value of add_projection separately determines
+            // whether the last residual addition is still required.
+            #[cfg(all(target_os = "none", feature = "qwen-add-down"))]
+            let added = down.add_projection(gate, x, fused);
+            #[cfg(not(all(target_os = "none", feature = "qwen-add-down")))]
+            let added = false;
+            if !added {
+                #[cfg(all(target_os = "none", feature = "qwen-feed"))]
+                down.after_gate(gate, tmp, fused);
+                #[cfg(not(all(target_os = "none", feature = "qwen-feed")))]
+                down.apply(gate, tmp);
+            }
             self.clock.mark(5);
             if interrupted() {
                 return None;
             }
-            combine::<false>(x, tmp);
+            if !added {
+                combine::<false>(x, tmp);
+            }
             if (l + 1) % 6 == 0 {
                 progress(l + 1)
             }

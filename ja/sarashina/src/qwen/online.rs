@@ -8,6 +8,12 @@ use crate::accel;
 mod turn;
 use core::fmt::Write;
 
+#[cfg(feature = "qwen-direct-o")]
+core::arch::global_asm!(
+    include_str!("bridge.S"),
+    hint = const cfg!(feature="qwen-direct-o-pld") as u32,
+);
+
 extern "C" {
     fn hal_q_attention(
         q: *const f32,
@@ -25,7 +31,7 @@ pub(crate) static mut JOBS: u32 = 0;
 pub(crate) static mut MICROS: u64 = 0;
 pub(crate) static mut ERROR: u32 = 0;
 
-fn eval(cache: &Cache, past: usize, q: &[f32], y: &mut [f32]) -> Result<(), u32> {
+fn eval(cache: &Cache, past: usize, q: &[f32], y: &mut [f32], _direct_o: bool) -> Result<(), u32> {
     let n = q.len() / QKV;
     assert!(n > 0 && n <= 2 && q.len() == n * QKV && past + n <= CTX && y.len() == n * D);
     let split = cfg!(feature = "qwen-partial") && past + n >= 128;
@@ -53,6 +59,20 @@ fn eval(cache: &Cache, past: usize, q: &[f32], y: &mut [f32]) -> Result<(), u32>
     }
     // Every destination is checked before reuse of the shared HAL buffer.
     let src = unsafe { core::slice::from_raw_parts(raw, count) };
+    #[cfg(feature = "qwen-direct-o")]
+    if _direct_o {
+        extern "C" {
+            fn qw_bridge_o(src: *const f32, dst: *mut f32) -> u32;
+        }
+        assert!(!split && n == 2 && src.len() == 1792 && y.len() == src.len());
+        // SAFETY: the DMA has finished. Each disjoint slice contains
+        // two complete 896-word rows and lives until this call returns.
+        return if unsafe { qw_bridge_o(src.as_ptr(), y.as_mut_ptr()) } == 0 {
+            Ok(())
+        } else {
+            Err(14)
+        };
+    }
     if split {
         return merge(src, y, n);
     }
@@ -119,15 +139,32 @@ fn merge(src: &[f32], dst: &mut [f32], n: usize) -> Result<(), u32> {
     Ok(())
 }
 
+// Only the online path (at most two positions and one extra single)
+// uses these angles. Larger prefill blocks keep the original CPU path.
+#[cfg(feature = "qwen-angles")]
+pub(super) fn rotations(past: usize, n: usize) -> [turn::Angles; 3] {
+    let mut rows = [[[0.; 8]; 8]; 3];
+    if n <= rows.len() {
+        for (i, row) in rows[..n].iter_mut().enumerate() {
+            *row = turn::angles(past + i)
+        }
+    }
+    rows
+}
+
 pub(super) fn run(
     cache: &mut Cache,
     past: usize,
     qkv: &mut [f32],
     bias: &[f32],
     out: &mut [f32],
+    #[cfg(feature = "qwen-angles")] rotations: &[turn::Angles],
+    #[cfg(feature = "qwen-direct-o")] direct_o: bool,
 ) -> Option<()> {
     for (i, z) in qkv.chunks_exact_mut(QKV).enumerate() {
-        #[cfg(feature = "qwen-turn")]
+        #[cfg(feature = "qwen-angles")]
+        turn::apply(z, bias, &rotations[i]);
+        #[cfg(all(feature = "qwen-turn", not(feature = "qwen-angles")))]
         turn::prepare(z, bias, past + i);
         #[cfg(not(feature = "qwen-turn"))]
         Attn::prepare(z, bias, past + i, D + KV);
@@ -139,7 +176,9 @@ pub(super) fn run(
             }
         }
     }
-    if let Err(e) = eval(cache, past, qkv, out) {
+    #[cfg(not(feature = "qwen-direct-o"))]
+    let direct_o = false;
+    if let Err(e) = eval(cache, past, qkv, out, direct_o) {
         accel::fail(e);
         return None;
     }
@@ -196,7 +235,7 @@ pub(crate) fn check(out: &mut impl Write) -> Result<(), &'static str> {
         (1023, 1),
         (4094, 2),
     ] {
-        if let Err(e) = eval(&p.cache, past, &q[..n * QKV], &mut y[..n * D]) {
+        if let Err(e) = eval(&p.cache, past, &q[..n * QKV], &mut y[..n * D], false) {
             accel::fail(e);
             accel::diagnostic(out);
             return Err("attention-dispatch");

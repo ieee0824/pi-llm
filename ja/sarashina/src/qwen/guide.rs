@@ -59,6 +59,8 @@ pub(super) fn select(
     ids: &[usize],
     runner: usize,
     near: (usize, f32),
+    #[cfg(feature = "qwen-penalty")] mask: &crate::net::penalty::Mask,
+    #[cfg(feature = "qwen-route-price")] context: (bool, usize),
 ) -> Option<usize> {
     let mut scores = [0.; CLASSES];
     let table = classify(last, embed, *ids.last()?, &mut scores)?;
@@ -75,7 +77,17 @@ pub(super) fn select(
     for x in &mut scores {
         *x *= inv
     }
-    super::route::select(ids, runner, near, table, &scores)
+    super::route::select(
+        ids,
+        runner,
+        near,
+        table,
+        &scores,
+        #[cfg(feature = "qwen-penalty")]
+        mask,
+        #[cfg(feature = "qwen-route-price")]
+        context,
+    )
 }
 
 #[cfg(not(feature = "qwen-route"))]

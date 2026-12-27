@@ -454,6 +454,8 @@ fn infer(
     }
     let mut first = 0;
     let mut last = 0;
+    #[cfg(feature = "qwen-bus")]
+    crate::accel::bus::reset(false);
     let mut count = 0;
     let mut end = n;
     let mut eos = false;
@@ -467,6 +469,10 @@ fn infer(
     let mut prices = [0u64; 3]; // singleton, rejected pair, committed pair
     #[cfg(feature = "qwen-pricing")]
     let mut queued = None;
+    #[cfg(feature = "qwen-timing")]
+    let mut ranges = crate::accel::phases::Ranges::default();
+    #[cfg(feature = "qwen-budget")]
+    let mut budget = crate::accel::phases::Budget::default();
     #[cfg(feature = "qwen-hot")]
     s.net.index.clear();
     'decode: for i in 0..limit {
@@ -584,6 +590,8 @@ fn infer(
                         #[cfg(feature = "qwen-widths")]
                         {
                             crate::accel::WIDTHS = [[[0; 10]; 12]; 2];
+                            #[cfg(feature = "qwen-bus")]
+                            crate::accel::bus::reset(true);
                             #[cfg(feature = "qwen-split")]
                             {
                                 crate::accel::SPLIT_TIMES = [[0; 3]; 2];
@@ -595,23 +603,37 @@ fn infer(
                 s.net.clock.sums.fill(0);
             }
             first = elapsed;
+            #[cfg(feature = "qwen-phases")]
+            crate::accel::phases::reset();
         }
         #[cfg(feature = "qwen-pricing")]
         if count > 0 {
             let dt = (elapsed - last) as u64;
+            #[cfg(feature = "qwen-budget")]
+            budget.record(
+                s.net.clock.sums,
+                twin.tries > before.0,
+                twin.hits > before.1,
+            );
             // A second result can be returned only by a previous hit.
             // A rejected proposal was followed by another normal step.
             if let Some(us) = queued.take() {
                 if twin.hits > before.1 {
                     prices[2] += us + dt;
+                    #[cfg(feature = "qwen-timing")]
+                    ranges.record(i - 1, 2, us + dt);
                 } else {
                     prices[1] += us;
+                    #[cfg(feature = "qwen-timing")]
+                    ranges.record(i - 1, 1, us);
                 }
             }
             if twin.tries > before.0 {
                 queued = Some(dt);
             } else if twin.hits == before.1 {
                 prices[0] += dt;
+                #[cfg(feature = "qwen-timing")]
+                ranges.record(i, 0, dt);
             }
         }
         #[cfg(feature = "qwen-depth3")]
@@ -695,6 +717,13 @@ fn infer(
     }
     #[cfg(feature = "qwen-twin")]
     say!(out, " proposed={} verified={}", twin.tries, twin.hits);
+    #[cfg(feature = "qwen-clean-only")]
+    {
+        extern "C" {
+            fn hal_q_publish_modes() -> u32;
+        }
+        say!(out, " publish_modes={}", unsafe { hal_q_publish_modes() });
+    }
     #[cfg(feature = "qwen-penalty")]
     say!(
         out,
@@ -705,6 +734,30 @@ fn infer(
     #[cfg(feature = "qwen-pricing")]
     {
         prices[1] += queued.unwrap_or(0);
+        #[cfg(feature = "qwen-budget")]
+        for (kind, row) in budget.finish().into_iter().enumerate() {
+            for (j, t) in row.into_iter().enumerate() {
+                say!(out, " w{kind}{j}={t}");
+            }
+        }
+        #[cfg(feature = "qwen-timing")]
+        {
+            // An outstanding proposal at EOS or the token cap cannot yield a second token.
+            ranges.finish(count as usize, queued);
+            for (i, kinds) in ranges.0.into_iter().enumerate() {
+                for (k, [n, us]) in kinds.into_iter().enumerate() {
+                    say!(out, " r{i}{k}n={n} r{i}{k}t={us}");
+                }
+            }
+            #[cfg(feature = "qwen-phases")]
+            for (i, panels) in crate::accel::phases::panels().into_iter().enumerate() {
+                for (k, v) in panels.into_iter().enumerate() {
+                    for (j, t) in v.into_iter().enumerate() {
+                        say!(out, " f{i}{k}{j}={t}");
+                    }
+                }
+            }
+        }
         say!(
             out,
             " one_us={} miss_us={} pair_us={}",
@@ -828,6 +881,12 @@ fn infer(
         for (w, times) in unsafe { crate::accel::SPLIT_TIMES }.into_iter().enumerate() {
             for (key, us) in ["submit_wait", "get", "sum"].into_iter().zip(times) {
                 say!(out, " split{w}_{key}={us}");
+            }
+        }
+        #[cfg(feature = "qwen-bus")]
+        for (index, counters) in crate::accel::bus::take().into_iter().enumerate() {
+            for (field, value) in counters.into_iter().enumerate() {
+                say!(out, " b{index}_{field}={value}");
             }
         }
         #[cfg(feature = "qwen-widths")]

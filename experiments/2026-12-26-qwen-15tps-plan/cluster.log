@@ -1,0 +1,26 @@
+=== RUN   TestCluster
+verified width 1 1 code=2696B
+verified width 2 2 code=3888B
+verified width 3 quad code=3920B
+verified width 4 quad code=3920B
+verified width 5 pair code=2640B
+verified width 6 pair code=2640B
+verified width 7 quad code=3920B
+verified width 8 quad code=3920B
+verified width 9 quad code=3920B
+verified width 10 quad code=3920B
+verified width 11 quad code=3920B
+verified width 12 quad code=3920B
+verified width 13 quad code=3920B
+verified width 14 quad code=3920B
+verified width 15 quad code=3920B
+verified width 16 quad code=3920B
+cluster12 reads=65157120 decode=663552 prefill=85248 mismatch=0
+cluster1 reads=65157120 decode=663552 prefill=85248 mismatch=0
+cluster2 reads=65157120 decode=663552 prefill=85248 mismatch=0
+cluster3 reads=65157120 decode=663552 prefill=85248 mismatch=0
+cluster4 reads=65157120 decode=663552 prefill=85248 mismatch=0
+cluster6 reads=65157120 decode=663552 prefill=85248 mismatch=0
+--- PASS: TestCluster (362.35s)
+PASS
+ok  	command-line-arguments	362.746s

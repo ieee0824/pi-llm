@@ -1,0 +1,9 @@
+=== RUN   TestPrefixMore
+prefix18 outputs=36864 reads=14045184 code=3832+3656B issues=54926->21724+48449 mismatch=0
+prefix20 outputs=36864 reads=14045184 code=3832+3656B issues=54926->24124+47727 mismatch=0
+prefix22 outputs=36864 reads=14045184 code=3832+3656B issues=54926->26524+47005 mismatch=0
+prefix24 outputs=36864 reads=14045184 code=3832+3656B issues=54926->28924+46283 mismatch=0
+prefix28 outputs=36864 reads=14045184 code=3832+3656B issues=54926->33724+44839 mismatch=0
+--- PASS: TestPrefixMore (88.32s)
+PASS
+ok  	command-line-arguments	88.729s

@@ -37,38 +37,80 @@ mov ra4, unif
     mov ra22+4*col, 0
     mov ra23+4*col, 0
 .endr
+.ifset COVER_V
+    # Prime K0,V0,K1,V1 even for a one-position history. The final
+    # iteration drains exactly these four reads without advancing.
+    .set PRIME_ODD, ra3
+    .set PRIME_EVEN, ra2
+    add ra2, ra2, rb6; mov t0s, ra2
+.else
+    .set PRIME_ODD, ra2
+    .set PRIME_EVEN, ra3
+.endif
+.ifset KV_PAIR
+    .set ODD_PORT, t1s
+.else
+    .set ODD_PORT, t0s
+.endif
+.ifset KV_BURST
+    .set IN_LOOP, 0
+.else
+    .set IN_LOOP, 1
+.endif
 sub.setf ra1, ra1, 1
 brr.anyz -, :triple_last
-add ra2, ra2, rb6; mov t0s, ra2
-add ra3, ra3, rb6; mov t0s, ra3
-add ra2, ra2, rb6; mov t0s, ra2
+add PRIME_ODD, PRIME_ODD, rb6; mov ODD_PORT, PRIME_ODD
+add PRIME_EVEN, PRIME_EVEN, rb6; mov t0s, PRIME_EVEN
+add PRIME_ODD, PRIME_ODD, rb6; mov ODD_PORT, PRIME_ODD
 .rep tail, 2
 .if tail == 0
 :triple_time
+    .ifset KV_BURST
+        # Only when another causal row exists. Keep the same K,V,K,V
+        # stream and cap both independent TMUs at four outstanding reads.
+        .rep half, 2
+            add ra2, ra2, rb6; mov t0s, ra2
+            add ra3, ra3, rb6; mov t1s, ra3
+        .endr
+    .endif
 .else
 :triple_last
 .endif
 ldtmu0
-add ra3, ra3, rb6; mov t0s, ra3
+.ifset COVER_V
+    .if tail == 0 && IN_LOOP
+        add ra2, ra2, rb6; mov t0s, ra2
+    .endif
+.else
+    add ra3, ra3, rb6; mov t0s, ra3
+.endif
 shl r0, r4, rb0
 and r1, r4, rb1; fmul r2, r0, ra8
-fmul r3, r1, ra9; ldtmu0
-.if tail == 0
-    add ra2, ra2, rb6; mov t0s, ra2
+.ifset KV_PAIR
+    fmul r3, r1, ra9; ldtmu1
+.else
+    fmul r3, r1, ra9; ldtmu0
+.endif
+.if tail == 0 && IN_LOOP
+    add PRIME_ODD, PRIME_ODD, rb6; mov ODD_PORT, PRIME_ODD
 .endif
 fadd ra0, r2, r3; fmul r2, r0, ra12
 shl rb12, r4, rb0; fmul r3, r1, ra13
 fadd ra6, r2, r3; fmul r2, r0, ra16
 and rb13, r4, rb1; fmul r3, r1, ra17
 fadd ra7, r2, r3; ldtmu0
-.if tail == 0
-    add ra3, ra3, rb6; mov t0s, ra3
+.if tail == 0 && IN_LOOP
+    add PRIME_EVEN, PRIME_EVEN, rb6; mov t0s, PRIME_EVEN
 .endif
 shl r0, r4, rb0
 and r1, r4, rb1; fmul r2, r0, ra10
-fmul r3, r1, ra11; ldtmu0
-.if tail == 0
-    add ra2, ra2, rb6; mov t0s, ra2
+.ifset KV_PAIR
+    fmul r3, r1, ra11; ldtmu1
+.else
+    fmul r3, r1, ra11; ldtmu0
+.endif
+.if tail == 0 && IN_LOOP
+    add PRIME_ODD, PRIME_ODD, rb6; mov ODD_PORT, PRIME_ODD
 .endif
 fadd rb22, r2, r3; fmul r2, r0, ra14
 shl rb14, r4, rb0; fmul r3, r1, ra15
@@ -78,15 +120,69 @@ fadd r2, r2, r3
 fadd r0, rb22, ra0
 fadd r1, rb23, ra6
 fadd r2, r2, ra7
+.ifset PIPE_ROTATE
+    # One pending rotation in r3. The following add reads the old r3
+    # while the MUL pipeline rotates the next independent head into r3.
+    mov r3, r0<<8
+    .rep shift, 4
+        fadd r0, r0, r3; mov r3, r1<<(8>>shift)
+        fadd r1, r1, r3; mov r3, r2<<(8>>shift)
+        .if shift < 3
+            fadd r2, r2, r3; mov r3, r0<<(4>>shift)
+        .else
+            fadd r2, r2, r3
+        .endif
+    .endr
+.else
 .rep shift, 4
     .rep index, 3
         mov r3, (r0+index)<<(8>>shift)
         fadd r0+index, r0+index, r3
     .endr
 .endr
+.endif
 fmul r0, r0, rb7
 fmul ra6, r1, rb7
 fmul ra7, r2, rb7
+.ifset STABLE_TRIO
+    .if tail == 0
+        # Preserve r0,ra6,ra7 for the original update. The score
+        # reductions are uniform across lanes. Never shortcut a tie.
+        fsub ra0, r0, rb16
+        fsub ra5, ra6, rb17
+        fsub r2, ra7, rb18
+        mov r1, ra0
+        fmax r1, r1, ra5
+        fmax.setf -, r1, r2
+        brr.anynn -, :triple_change
+        fmax sfu_exp, ra0, rb9
+        fmax r1, ra5, rb9
+        fmax r2, r2, rb9
+        # No running maximum changed. Keep the same four data products
+        # and additions. r4 is untouched for two instructions after SFU.
+        .rep c, 3
+            fadd rb19+c, rb19+c, r4; mov r3, r4
+            .if c == 2
+                sub.setf ra1, ra1, rb2
+                fmul r0, rb12, r3
+            .else
+                mov sfu_exp, r1+c; fmul r0, rb12, r3
+            .endif
+            fadd ra20+4*c, ra20+4*c, r0; fmul r0, rb13, r3
+            .if c == 2
+                brr.anynz -, :triple_time
+            .endif
+            fadd ra21+4*c, ra21+4*c, r0; fmul r0, rb14, r3
+            fadd ra22+4*c, ra22+4*c, r0; fmul r0, rb15, r3
+            fadd ra23+4*c, ra23+4*c, r0
+        .endr
+        brr -, :triple_last
+        nop
+        nop
+        nop
+      :triple_change
+    .endif
+.endif
 .rep col, 3
     .if col
         mov r0, ra5+col

@@ -1,0 +1,61 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"unicode"
+)
+
+func TestGoalSplit(t *testing.T) {
+	if err := os.Chdir("../../.."); err != nil {
+		t.Fatal(err)
+	}
+	norm := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsNumber(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, s)
+	}
+	seen := map[string]bool{}
+	add := func(qs []string) {
+		for _, q := range qs {
+			seen[norm(q)] = true
+		}
+	}
+	for _, qs := range [][]string{teacherPrompts(), morePrompts(), broadPrompts(), routePrompts(), extraPrompts()} {
+		add(qs)
+	}
+	t.Logf("generated unique normalized prompts=%d", len(seen))
+	read := func(path string) []string {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Split(strings.TrimSpace(string(data)), "\n")
+	}
+	for _, glob := range []string{"experiments/2026-12-25-qwen-*/holdout*.txt", "experiments/2026-12-25-qwen-*/heldout.txt", "experiments/2026-12-25-qwen-*/dev.txt", "experiments/2026-12-25-qwen-*/confirm.txt", "experiments/2026-12-25-qwen-*/long.txt"} {
+		paths, err := filepath.Glob(glob)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range paths {
+			add(read(path))
+		}
+	}
+	t.Logf("with prior cases=%d", len(seen))
+	qs := read("experiments/2026-12-26-qwen-15tps-plan/heldout.txt")
+	if len(qs) != 12 {
+		t.Fatal(len(qs))
+	}
+	for i, q := range qs {
+		k := norm(q)
+		if k == "" || seen[k] {
+			t.Fatalf("repeated or empty question #%d", i+1)
+		}
+		seen[k] = true
+	}
+}

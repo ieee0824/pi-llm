@@ -12,10 +12,9 @@ import (
 	"time"
 )
 
-const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
+const chatUsage = "usage: pillm dev chat [--kv2048 | --kv-fast | (--qwen | --qwen-tuned) [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--keep-open] [--ram [--delta]] [--reuse] [--length N]"
 
-// The optimized image uses the same tokenizer and lengths as K8V7.
-// The flag identifies a local build, not a new device protocol.
+// Each tuned image keeps its original tokenizer, window and wire protocol.
 func devWindow(args []string) ([]string, saraWindow, bool, error) {
 	rest, fast, err := takeDevFlag(args, "--kv-fast")
 	if err != nil {
@@ -26,11 +25,21 @@ func devWindow(args []string) ([]string, saraWindow, bool, error) {
 		return nil, saraBase, false, err
 	}
 	rest, qw, err := takeDevFlag(rest, "--qwen")
-	if qw {
+	if err != nil {
+		return nil, saraBase, false, err
+	}
+	rest, tuned, err := takeDevFlag(rest, "--qwen-tuned")
+	if err != nil {
+		return nil, saraBase, false, err
+	}
+	if qw && tuned {
+		return nil, saraBase, false, fmt.Errorf("choose either --qwen or --qwen-tuned")
+	}
+	if qw || tuned {
 		if long || fast {
-			return nil, saraBase, false, fmt.Errorf("choose either --qwen or K8V7")
+			return nil, saraBase, false, fmt.Errorf("choose either Qwen or K8V7")
 		}
-		return rest, qwen4096, false, err
+		return rest, qwen4096, tuned, nil
 	}
 	if long || fast {
 		return rest, saraKV2048, fast, err
@@ -106,6 +115,9 @@ func (o devChatOptions) updateArgs(action string) []string {
 	}
 	args := []string{action, "--if-changed"}
 	if o.window == qwen4096 {
+		if o.fast {
+			return append(args, "--qwen-tuned")
+		}
 		if o.penalty {
 			return append(args, devQwenPenaltyPath, devQwenModelPath)
 		}
@@ -165,9 +177,12 @@ func devTalk(args []string, in io.Reader, w io.Writer, open devAccess) error {
 	if err != nil {
 		return err
 	}
-	// The wire reports the window but cannot distinguish the two
-	// K8V7 implementations. Check/activate the selected image by CRC.
+	// Check/activate tuned images by CRC. A device's window alone does
+	// not identify the selected implementation.
 	if fast && !opts.ram {
+		if window == qwen4096 {
+			return fmt.Errorf("調整版の選択には --qwen-tuned --ram を使用してください。起動済みのQwenには --qwen で接続できます")
+		}
 		return fmt.Errorf("Piで高速化版を指定するには --kv-fast --ram を使用してください。起動済みのK8V7版には --kv2048 で接続できます")
 	}
 	opts.fast = fast

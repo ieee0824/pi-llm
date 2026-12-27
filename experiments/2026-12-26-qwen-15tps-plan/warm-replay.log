@@ -1,0 +1,7 @@
+=== RUN   TestWarmInput
+spanwarm outputs=442368 reads=30965760 hints=774144 size=3904 issues=58881->59053 mismatch=0
+linewarm outputs=442368 reads=30965760 hints=774144 size=3896 issues=58881->59052 mismatch=0
+warm2 outputs=36864 reads=14008320 hints=700416 size=3552 issues=54926->55236 mismatch=0
+--- PASS: TestWarmInput (207.30s)
+PASS
+ok  	command-line-arguments	207.692s
