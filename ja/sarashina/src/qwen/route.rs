@@ -3,6 +3,14 @@
 //! Only the target model can commit a proposed ID.
 use super::super::{sqrt, D};
 use crate::sfm::u32at;
+#[cfg(any(
+    all(feature = "qwen-route-skip", feature = "qwen-route-next"),
+    all(
+        feature = "qwen-route-price",
+        any(feature = "qwen-route-skip", feature = "qwen-route-next")
+    )
+))]
+compile_error!("choose just one Qwen proposal policy");
 const NONE: usize = usize::MAX;
 const COUNT: usize = 128;
 const _: () = assert!(D == 7 * COUNT);
@@ -75,12 +83,17 @@ fn prefix(ids: &[usize]) -> (usize, usize) {
 fn flag(b: bool) -> f32 {
     u32::from(b) as f32
 }
+#[cfg(feature = "qwen-route-price")]
+#[path = "priced.rs"]
+mod priced;
 pub(super) fn select(
     ids: &[usize],
     runner: usize,
     near: (usize, f32),
     vocab: &[u8],
     probs: &[f32; 1024],
+    #[cfg(feature = "qwen-penalty")] _mask: &crate::net::penalty::Mask,
+    #[cfg(feature = "qwen-route-price")] context: (bool, usize),
 ) -> Option<usize> {
     let mut best = 0;
     for i in 1..1023 {
@@ -95,11 +108,23 @@ pub(super) fn select(
     let (len, word) = prefix(ids);
     let last = *ids.last()?;
     let variants = [net, word, runner, near.0];
-    // Logistic cutoff p=0.5, i.e. a strictly positive logit.
+    #[cfg(feature = "qwen-route-wide")]
+    let variants = priced::add(variants, ids, probs, best, id_at);
+    // Only the proposal can be changed here. The target still has to
+    // verify its ID and apply the original penalty in exactly one place.
+    #[cfg(feature = "qwen-route-price")]
+    let mut limit = priced::cutoff(context.0, context.1);
+    #[cfg(not(feature = "qwen-route-price"))]
     let mut limit = 0.;
     let mut chosen = None;
     for (k, &id) in variants.iter().enumerate() {
         if id >= crate::text::PIECES || variants[..k].contains(&id) {
+            continue;
+        }
+        // The mask for the next position uses committed output only.
+        // It may influence a proposal, never the target's verification.
+        #[cfg(feature = "qwen-route-next")]
+        if _mask.hit(id) {
             continue;
         }
         let idx = if id == net {
@@ -157,6 +182,10 @@ pub(super) fn select(
             limit = score;
             chosen = Some(id)
         }
+    }
+    #[cfg(feature = "qwen-route-skip")]
+    if chosen.is_some_and(|id| _mask.hit(id)) {
+        return None;
     }
     chosen
 }

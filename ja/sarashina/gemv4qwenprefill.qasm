@@ -96,7 +96,15 @@ ldi rb8, 0x0f0f0f0f
     ldi ra16, 0xbfffffc0
 .endif
 .ifset Q_PLANE
-    ldi rb6, 768*SLOTS
+    .ifset CLUSTERED
+        # Read a full plane, 5 planes, or a pair of planes. The
+        # 192-row step between output vectors (rb15) never changes.
+        mov rb6, unif
+        mov rb9, unif
+        mov rb10, unif
+    .else
+        ldi rb6, 768*SLOTS
+    .endif
 .else
     ldi rb6, 256
 .endif
@@ -110,13 +118,19 @@ ldi rb8, 0x0f0f0f0f
     mov rb15, 0
 .else
     .ifset Q_PLANE
-        ldi rb9, 3840*SLOTS
+        .ifset CLUSTERED
+        .else
+            ldi rb9, 3840*SLOTS
+        .endif
     .else
         ldi rb9, 1280
     .endif
 .endif
 .ifset Q_PLANE
-    ldi rb10, 1536*SLOTS
+    .ifset CLUSTERED
+    .else
+        ldi rb10, 1536*SLOTS
+    .endif
     ldi rb15, 768
 .else
     ldi rb10, 512

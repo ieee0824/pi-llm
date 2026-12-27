@@ -136,7 +136,17 @@ impl Twin {
         #[cfg(not(feature = "qwen-guide"))]
         let choice = draft(ids);
         #[cfg(feature = "qwen-route")]
-        let candidate = guide::select(&net.a[..D], embed, ids, self.runner, near);
+        let candidate = guide::select(
+            &net.a[..D],
+            embed,
+            ids,
+            self.runner,
+            near,
+            #[cfg(feature = "qwen-penalty")]
+            &net.index.penalty[0],
+            #[cfg(feature = "qwen-route-price")]
+            (_repeat.0.hundredths > 100, _repeat.1.len()),
+        );
         #[cfg(all(feature = "qwen-guide", not(feature = "qwen-route")))]
         let candidate = {
             #[cfg(any(feature = "qwen-mid", feature = "qwen-mix"))]
@@ -184,12 +194,17 @@ impl Twin {
             net.clock.mark(0);
             // This mask is private to the speculative row. Recompute it
             // for every proposal, even immediately after a rejection.
-            #[cfg(feature = "qwen-penalty")]
+            #[cfg(all(feature = "qwen-penalty", not(feature = "qwen-mask-overlap")))]
             net.index.penalty[1].prepare(_repeat.0, _repeat.1, Some(choice));
             #[cfg(feature = "qwen-hot")]
-            let [p, extra] = net
-                .index
-                .joint(embed, choice, &net.a[..2 * D], &mut net.logits)?;
+            let [p, extra] = net.index.joint(
+                embed,
+                choice,
+                &net.a[..2 * D],
+                &mut net.logits,
+                #[cfg(feature = "qwen-mask-overlap")]
+                _repeat,
+            )?;
             #[cfg(not(feature = "qwen-hot"))]
             let [p, extra] = embed.double_head(&net.a[..2 * D], &mut net.logits)?;
             net.clock.mark(6);
