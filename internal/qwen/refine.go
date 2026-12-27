@@ -80,5 +80,5 @@ func adjust(x *Block, scale float32, codes *[G]byte, gram []Block) {
 }
 
 func PackCorrelated(m Model, imp Importance, c Correlations) ([]byte, error) {
-	return pack(m, "C", imp, c)
+	return Coder05.pack(m, "C", imp, c)
 }

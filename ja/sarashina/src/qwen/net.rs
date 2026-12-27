@@ -1,18 +1,26 @@
-//! Fixed-shape Qwen2.5-Coder-0.5B-Instruct. The two KV heads serve
-//! seven adjacent query heads each. KV is BF16, indexed by absolute time.
+//! Fixed-shape Qwen2.5-Coder. The Pi builds one 0.5B network. The NUC
+//! compiles this module twice, with separate dimensions, RoPE and KV.
+#[cfg(not(pillm_nuc))]
+#[path = "shape.rs"]
+mod shape;
+#[cfg(pillm_nuc)]
+use super::shape;
 use crate::{
     accel::{floats, Matrix},
     sfm::u32at,
-    BATCH, CTX, MODEL_LEN,
+    BATCH, CTX,
 };
-pub const D: usize = 896;
-pub const F: usize = 4864;
-pub const KV: usize = 128;
+pub use shape::{D, F, KV};
+use shape::{HEAD, LAYERS, MODEL_LEN, ROPE};
 pub const VOCAB: usize = 151936;
-const HEAD: usize = 64;
 const REPEAT: usize = D / KV;
-const LAYERS: usize = 24;
 const QKV: usize = D + 2 * KV;
+#[cfg(any(test, not(feature = "qwen-fast")))]
+const ATTN_SCALE: f32 = match HEAD {
+    64 => 1. / 8.,
+    128 => core::f32::consts::FRAC_1_SQRT_2 / 8.,
+    _ => panic!("unsupported attention width"),
+};
 // Six more Q heads can be computed while the last seven attend.
 // The extra seventh head of group 0 is ready with the suffix.
 const CUT: usize = 6 * HEAD;
@@ -22,7 +30,6 @@ const _: () = assert!(
             + 4 * (D + LAYERS * (2 * D + QKV))
             + (VOCAB * D + LAYERS * (D * QKV + D * D + 3 * D * F)) / 8 * 5
 );
-const ROPE: &[u8] = include_bytes!(concat!(env!("SARA_ASSETS"), "/rope.bin"));
 const _: () = assert!(ROPE.len() == CTX * HEAD * 4);
 include!("../activation.rs");
 #[cfg(feature = "qwen-guard")]
@@ -40,7 +47,8 @@ compile_error!("greedy penalties support at most two verified positions");
 #[path = "twin.rs"]
 pub(crate) mod twin;
 
-#[cfg(any(test, feature = "qwen-fast"))]
+// Pi vector assembly assumes seven queries per 64-wide KV head.
+#[cfg(any(feature = "qwen-fast", all(test, not(pillm_nuc))))]
 #[path = "vector.rs"]
 mod vector;
 
@@ -237,7 +245,7 @@ impl Attn {
                         p[l] += k[j + l] * src[j + l]
                     }
                 }
-                let score = ((p[0] + p[1]) + (p[2] + p[3])) * (1. / 8.);
+                let score = ((p[0] + p[1]) + (p[2] + p[3])) * ATTN_SCALE;
                 self.scores[a][t] = score;
                 peaks[a] = peaks[a].max(score);
             }
@@ -654,6 +662,19 @@ impl Network {
 
     // CPU inference can share one visit to the complete vocabulary between
     // two positions. A rejected second row must never become the next input.
+    #[cfg(pillm_nuc)]
+    pub(crate) fn head_row(&self, row: usize) -> &[f32] {
+        &self.a[row * D..][..D]
+    }
+
+    #[cfg(pillm_nuc)]
+    pub(crate) fn score_rows(&mut self, embed: Matrix<'_>, final_norm: &[f32], scores: &mut [f32]) {
+        let n = scores.len() / VOCAB;
+        assert!(n > 0 && n <= BATCH && scores.len() == n * VOCAB);
+        norm(&self.x[..n * D], final_norm, &mut self.a[..n * D]);
+        embed.apply(&self.a[..n * D], scores);
+    }
+
     #[cfg(not(target_os = "none"))]
     pub(crate) fn head_input(&self) -> &[f32] {
         &self.a[..D]
@@ -826,12 +847,12 @@ mod tests {
     fn rope_halves() {
         for t in [0, 1, 2048, 4095] {
             let mut z = [0.; HEAD];
-            z[..32].fill(1.);
+            z[..HEAD / 2].fill(1.);
             rotate(&mut z, t);
-            for j in 0..32 {
-                let angle = t as f64 * 1e6f64.powf(-(j as f64) / 32.);
+            for j in 0..HEAD / 2 {
+                let angle = t as f64 * 1e6f64.powf(-(j as f64) / (HEAD / 2) as f64);
                 assert!((z[j] - angle.cos() as f32).abs() < 1e-6);
-                assert!((z[j + 32] - angle.sin() as f32).abs() < 1e-6);
+                assert!((z[j + HEAD / 2] - angle.sin() as f32).abs() < 1e-6);
             }
         }
     }

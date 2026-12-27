@@ -28,7 +28,7 @@ func TestVerifiedFetch(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	for _, body = range []string{"ab", "abd", "abcd"} {
-		if a.ensure(client, dir) == nil {
+		if a.ensure(client, snapshot, dir) == nil {
 			t.Fatal("bad file published")
 		}
 		if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
@@ -37,14 +37,14 @@ func TestVerifiedFetch(t *testing.T) {
 	}
 	body = "abc"
 	for i := 0; i < 2; i++ {
-		if err := a.ensure(client, dir); err != nil {
+		if err := a.ensure(client, snapshot, dir); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if err := os.WriteFile(p, []byte("own"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if a.ensure(client, dir) == nil {
+	if a.ensure(client, snapshot, dir) == nil {
 		t.Fatal("invalid local copy accepted")
 	}
 	if b, err := os.ReadFile(p); err != nil || string(b) != "own" || calls != 4 {

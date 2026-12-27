@@ -117,3 +117,93 @@ fn draft_table_excludes_padding_and_has_unique_classes() {
     }
     assert_eq!(crate::sfm::u32at(ids, 4 * (CLASSES - 1)), u32::MAX);
 }
+
+// 1.5B gets a separate proposal network. Only the target has access to
+// the answer path. This table has an explicit abstain class.
+const LARGE_D: usize = crate::large::shape::D;
+const LARGE_H: usize = 256;
+const LARGE_N: usize = (2 * LARGE_D + CLASSES) * LARGE_H * 5 / 8 + 4 * CLASSES;
+const LARGE_GUIDE: &[u8; LARGE_N] =
+    include_bytes!("../../experiments/2026-12-27-nuc-15-exact/guide.bin");
+
+pub(super) struct Guide {
+    weights: [u8; LARGE_N],
+    input: [f32; 2 * LARGE_D],
+}
+
+impl Guide {
+    pub fn new() -> Option<alloc::boxed::Box<Self>> {
+        // SAFETY: only byte and f32 arrays. No firmware stack temporary.
+        let mut g: alloc::boxed::Box<Self> = unsafe { crate::zeroed_box()? };
+        let mut start = 0;
+        for (rows, cols) in [(LARGE_H, 2 * LARGE_D), (CLASSES, LARGE_H)] {
+            let end = start + rows * cols * 5 / 8;
+            panel::pack(
+                Format::QW41,
+                &LARGE_GUIDE[start..end],
+                rows,
+                cols,
+                &mut g.weights[start..end],
+            );
+            start = end;
+        }
+        g.weights[start..].copy_from_slice(&LARGE_GUIDE[start..]);
+        Some(g)
+    }
+
+    pub fn candidate(
+        &mut self,
+        last: &[f32],
+        embed: Matrix<'_>,
+        id: usize,
+        threshold: f32,
+    ) -> Option<usize> {
+        let mut scores = [0.; CLASSES];
+        let ids = proposal::classify_into::<LARGE_H>(
+            last,
+            embed,
+            id,
+            &mut scores,
+            &self.weights,
+            |bytes, rows, cols| {
+                Matrix::read_as(
+                    bytes,
+                    rows,
+                    cols,
+                    Options {
+                        format: Format::QW41,
+                        kernel: Kernel::Pi,
+                    },
+                )
+            },
+            &mut self.input,
+        )?;
+        proposal::softmax(&mut scores)?;
+        // Include abstention when selecting the maximum. Never pass an
+        // EOS or a table sentinel to an embedding read.
+        let mut k = 0;
+        for i in 1..CLASSES {
+            if scores[i] > scores[k] {
+                k = i;
+            }
+        }
+        if k == CLASSES - 1 || scores[k] < threshold {
+            return None;
+        }
+        let candidate = crate::sfm::u32at(ids, 4 * k) as usize;
+        (candidate < 151643).then_some(candidate)
+    }
+}
+
+#[test]
+fn large_guide_has_its_own_embedding_width_and_abstain_class() {
+    let guide = Guide::new().unwrap();
+    assert_eq!(guide.input.len(), 3072);
+    let ids = &guide.weights[LARGE_N - 4 * CLASSES..];
+    let mut seen = std::collections::BTreeSet::new();
+    for i in 0..CLASSES - 1 {
+        let id = crate::sfm::u32at(ids, 4 * i) as usize;
+        assert!(id < PIECES && seen.insert(id));
+    }
+    assert_eq!(crate::sfm::u32at(ids, 4 * (CLASSES - 1)), u32::MAX);
+}

@@ -1,9 +1,9 @@
 //! QW41 C stores 16 rows together. Each 64-byte line contains 16 words,
 //! one per row, with the low nibbles followed logically by the high nibbles.
 use crate::model::{Format, Kernel, Options};
-use crate::net::{activate, F};
 use crate::panel::{self, Workers};
 use crate::BATCH;
+use crate::{large, net::activate_slice};
 
 pub fn floats(bytes: &[u8]) -> &[f32] {
     // SAFETY: all bit patterns are valid; QW41 and the x64 guest are little-endian.
@@ -102,8 +102,8 @@ impl<'a> Matrix<'a> {
             Scales::Panel(options.format)
         } else {
             match options.format {
-                Format::QW41 => Scales::F32(floats(scales)),
-                Format::QW4B => {
+                Format::QW41 | Format::QW41Large => Scales::F32(floats(scales)),
+                Format::QW4B | Format::QW4BLarge => {
                     // SAFETY: QW4B is little endian and every matrix is 64-byte aligned.
                     let (before, s, after) = unsafe { scales.align_to::<u16>() };
                     assert!(before.is_empty() && after.is_empty());
@@ -143,7 +143,7 @@ impl<'a> Matrix<'a> {
     pub fn extract(self, row: usize, dst: &mut [f32]) {
         assert!(row < self.rows && dst.len() == self.cols);
         if let Scales::Panel(format) = self.scales {
-            return panel::extract(format, self.packed, row, dst);
+            return panel::extract(format, self.packed, row, dst, self.kernel.block());
         }
         self.decode(row, dst);
     }
@@ -172,7 +172,7 @@ impl<'a> Matrix<'a> {
                 );
             }
         }
-        let mut w = [0f32; F];
+        let mut w = [0f32; large::shape::F];
         let w = &mut w[..self.cols];
         for row in 0..self.rows {
             self.decode(row, w);
@@ -217,19 +217,21 @@ impl<'a> Matrix<'a> {
                 self.kernel,
                 Some((up.packed, out)),
             );
-            activate(gate, 0, F);
-            return false;
-        }
-        self.apply(x, gate);
-        #[cfg(target_os = "uefi")]
-        if let Some(v) = check.verifier.as_mut() {
-            check.result = v.check(self.packed, x, gate);
-            if check.result.is_err() {
-                return false;
+        } else {
+            self.apply(x, gate);
+            #[cfg(target_os = "uefi")]
+            if let Some(v) = check.verifier.as_mut() {
+                check.result = v.check(self.packed, x, gate);
+                if check.result.is_err() {
+                    return false;
+                }
             }
+            up.apply(x, out);
         }
-        up.apply(x, out);
-        activate(gate, 0, F);
+        // Both fixed widths are multiples of four. Use the actual FFN stride.
+        for row in gate.chunks_exact_mut(self.rows) {
+            activate_slice(row);
+        }
         false
     }
 }

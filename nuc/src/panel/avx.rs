@@ -1,6 +1,6 @@
-//! Combine two adjacent four-row panels without changing the model layout.
+//! Combine two four-row panels or use a contiguous eight-row panel.
 //! All instructions needing YMM are confined to the target-feature functions.
-use super::{Input, Job, Vectors};
+use super::{Input, Job, MatrixJob, Vectors};
 use core::arch::x86_64::*;
 use core::sync::atomic::Ordering;
 
@@ -50,7 +50,13 @@ pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
 
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &[u8]) {
+unsafe fn batch<const N: usize, const BLOCK: bool>(
+    job: &Job<'_>,
+    m: MatrixJob<'_>,
+    row: usize,
+    pos: usize,
+    panels: &[u8],
+) {
     let groups = job.groups;
     let size = job.size;
     let input: &[Input] = &job.inputs[pos * groups..][..N * groups];
@@ -64,15 +70,20 @@ unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &
         for k in 0..N {
             sum[k] = _mm256_set1_epi32(-input[k * groups + g].correction);
         }
-        // SAFETY: each checked panel contains four complete 16-byte
-        // vectors, then 16 or 8 bytes of scales. Neither load crosses it.
-        let a = unsafe { panels.as_ptr().add(g * size) };
-        let b = unsafe { a.add(width) };
+        // SAFETY: either two four-row panels at a distance of width,
+        // or a contiguous eight-row panel with four 32-byte vectors.
+        let a = unsafe { panels.as_ptr().add(g * size * if BLOCK { 2 } else { 1 }) };
+        let b = if BLOCK { a } else { unsafe { a.add(width) } };
+        let mut odd = [_mm256_setzero_si256(); N];
         for i in 0..4 {
             let v = unsafe {
-                let lo = _mm_loadu_si128(a.add(i * 16).cast());
-                let hi = _mm_loadu_si128(b.add(i * 16).cast());
-                _mm256_inserti128_si256::<1>(_mm256_castsi128_si256(lo), hi)
+                if BLOCK {
+                    _mm256_loadu_si256(a.add(i * 32).cast())
+                } else {
+                    let lo = _mm_loadu_si128(a.add(i * 16).cast());
+                    let hi = _mm_loadu_si128(b.add(i * 16).cast());
+                    _mm256_inserti128_si256::<1>(_mm256_castsi128_si256(lo), hi)
+                }
             };
             let parts = [
                 _mm256_and_si256(v, mask),
@@ -84,13 +95,27 @@ unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &
                 let pairs = &input[k * groups + g].pairs;
                 for j in 0..4 {
                     let x = _mm256_set1_epi32(pairs[4 * i + j]);
-                    sum[k] = _mm256_add_epi32(sum[k], _mm256_madd_epi16(parts[j], x));
+                    let dot = _mm256_madd_epi16(parts[j], x);
+                    // Only reorder integer additions. Keep more registers
+                    // free in the prefill loop with four independent inputs.
+                    if BLOCK && N <= 2 && j % 2 != 0 {
+                        odd[k] = _mm256_add_epi32(odd[k], dot);
+                    } else {
+                        sum[k] = _mm256_add_epi32(sum[k], dot);
+                    }
                 }
             }
         }
-        // SAFETY: the final bytes hold four scales, exactly as for SSE2.
+        // SAFETY: the scale planes contain exactly 8 f32 or 8 bf16.
         let scales = unsafe {
-            if size == 80 {
+            if BLOCK {
+                if size == 80 {
+                    _mm256_loadu_ps(a.add(128).cast())
+                } else {
+                    let both = _mm_loadu_si128(a.add(128).cast());
+                    _mm256_castsi256_ps(_mm256_slli_epi32::<16>(_mm256_cvtepu16_epi32(both)))
+                }
+            } else if size == 80 {
                 let lo = _mm_loadu_ps(a.add(64).cast());
                 let hi = _mm_loadu_ps(b.add(64).cast());
                 _mm256_insertf128_ps::<1>(_mm256_castps128_ps256(lo), hi)
@@ -102,6 +127,9 @@ unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &
             }
         };
         for k in 0..N {
+            if BLOCK && N <= 2 {
+                sum[k] = _mm256_add_epi32(sum[k], odd[k]);
+            }
             let multiplier = _mm256_set1_ps(input[k * groups + g].factor);
             let v = _mm256_mul_ps(_mm256_cvtepi32_ps(sum[k]), multiplier);
             // No FMA or reassociation. Match the SSE2 group order exactly.
@@ -113,7 +141,7 @@ unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &
         let mut result = [0.; 8];
         // SAFETY: exactly eight f32 destinations.
         unsafe { _mm256_storeu_ps(result.as_mut_ptr(), acc[k]) };
-        for (d, x) in job.output[offset..offset + 8].iter().zip(result) {
+        for (d, x) in m.output[offset..offset + 8].iter().zip(result) {
             d.store(x.to_bits(), Ordering::Relaxed);
         }
     }
@@ -122,38 +150,46 @@ unsafe fn batch<const N: usize>(job: &Job<'_>, row: usize, pos: usize, panels: &
 #[inline(never)]
 #[target_feature(enable = "avx2")]
 unsafe fn worker(job: &Job<'_>) -> usize {
+    // SAFETY: this callback entered with AVX2 enabled on this AP.
+    let written = unsafe {
+        if job.block {
+            rows::<true>(job)
+        } else {
+            rows::<false>(job)
+        }
+    };
+    _mm256_zeroupper();
+    written
+}
+
+#[target_feature(enable = "avx2")]
+unsafe fn rows<const BLOCK: bool>(job: &Job<'_>) -> usize {
     let n = job.inputs.len() / job.groups;
     let width = job.size * job.groups;
     let mut written = 0;
-    loop {
-        let start = job.next.fetch_add(64, Ordering::Relaxed);
-        if start >= job.rows {
-            break;
-        }
-        let end = (start + 64).min(job.rows);
+    while let Some((m, start, end)) = job.chunk() {
         for row in (start..end).step_by(8) {
             let offset = row / 4 * width;
-            let panels = &job.bytes[offset..offset + 2 * width];
+            let panels = &m.bytes[offset..offset + 2 * width];
             let mut pos = 0;
             // SAFETY: the caller enabled AVX2, and each call fits the batch.
             unsafe {
                 while pos + 4 <= n {
-                    batch::<4>(job, row, pos, panels);
+                    batch::<4, BLOCK>(job, m, row, pos, panels);
                     pos += 4;
                 }
                 if pos + 2 <= n {
-                    batch::<2>(job, row, pos, panels);
+                    batch::<2, BLOCK>(job, m, row, pos, panels);
                     pos += 2;
                 }
                 if pos < n {
-                    batch::<1>(job, row, pos, panels);
+                    batch::<1, BLOCK>(job, m, row, pos, panels);
                 }
             }
         }
         job.finished.fetch_add(end - start, Ordering::Release);
         written += end - start;
     }
-    _mm256_zeroupper();
     written
 }
 

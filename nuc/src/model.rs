@@ -1,47 +1,93 @@
-//! Two fixed data layouts for the built-in tokenizer and network.
+//! Two fixed network shapes, each with FP32 or BF16 group multipliers.
 //! No pointer, tensor shape or offset comes from the network peer.
-use crate::net::{D, F, KV, VOCAB};
-use crate::{checksum, CTX, MODEL_LEN};
+use crate::{checksum, large::shape as big, net::VOCAB, shape, CTX};
 
-const LAYERS: usize = 24;
 const GROUP: usize = 32;
-const WEIGHTS: usize = VOCAB * D + LAYERS * ((D + 2 * KV) * D + D * D + 3 * D * F);
-const SMALL_LEN: usize = MODEL_LEN - WEIGHTS / GROUP * 2;
+
+#[derive(Clone, Copy)]
+struct Shape {
+    d: usize,
+    kv: usize,
+    f: usize,
+    layers: usize,
+    head: usize,
+    len: usize,
+}
+
+const SMALL: Shape = Shape {
+    d: shape::D,
+    kv: shape::KV,
+    f: shape::F,
+    layers: shape::LAYERS,
+    head: shape::HEAD,
+    len: shape::MODEL_LEN,
+};
+const LARGE: Shape = Shape {
+    d: big::D,
+    kv: big::KV,
+    f: big::F,
+    layers: big::LAYERS,
+    head: big::HEAD,
+    len: big::MODEL_LEN,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Format {
     #[default]
     QW41,
     QW4B,
+    QW41Large,
+    QW4BLarge,
 }
 
 impl Format {
+    const ALL: [Self; 4] = [Self::QW41, Self::QW4B, Self::QW41Large, Self::QW4BLarge];
+
     pub fn from_size(n: usize) -> Option<Self> {
-        match n {
-            MODEL_LEN => Some(Self::QW41),
-            SMALL_LEN => Some(Self::QW4B),
-            _ => None,
+        Self::ALL.into_iter().find(|f| f.size() == n)
+    }
+
+    pub fn is_large(self) -> bool {
+        matches!(self, Self::QW41Large | Self::QW4BLarge)
+    }
+
+    fn shape(self) -> Shape {
+        if self.is_large() {
+            LARGE
+        } else {
+            SMALL
         }
     }
 
+    pub(crate) fn width(self) -> usize {
+        self.shape().d
+    }
+
     pub fn size(self) -> usize {
-        match self {
-            Self::QW41 => MODEL_LEN,
-            Self::QW4B => SMALL_LEN,
-        }
+        let Shape {
+            d,
+            kv,
+            f,
+            layers,
+            len,
+            ..
+        } = self.shape();
+        let weights = VOCAB * d + layers * ((d + 2 * kv) * d + d * d + 3 * d * f);
+        len - weights / GROUP * (4 - self.scale_size())
     }
 
     pub fn scale_size(self) -> usize {
         match self {
-            Self::QW41 => 4,
-            Self::QW4B => 2,
+            Self::QW41 | Self::QW41Large => 4,
+            Self::QW4B | Self::QW4BLarge => 2,
         }
     }
 
     pub fn name(self) -> &'static str {
-        match self {
-            Self::QW41 => "QW41",
-            Self::QW4B => "QW4B",
+        if self.scale_size() == 4 {
+            "QW41"
+        } else {
+            "QW4B"
         }
     }
 
@@ -49,7 +95,15 @@ impl Format {
         let mut b = [0; 64];
         b[..5].copy_from_slice(b"SFM2\x64");
         b[5..9].copy_from_slice(self.name().as_bytes());
-        for (i, n) in [self.size(), D, KV, F, LAYERS, 64, VOCAB, GROUP, CTX]
+        let Shape {
+            d,
+            kv,
+            f,
+            layers,
+            head,
+            ..
+        } = self.shape();
+        for (i, n) in [self.size(), d, kv, f, layers, head, VOCAB, GROUP, CTX]
             .into_iter()
             .enumerate()
         {
@@ -85,16 +139,19 @@ impl Format {
             b = tail;
             Self::finite(v, 4) && Self::finite(s, width)
         };
-        if !layer(0, VOCAB, D) {
+        let Shape {
+            d, kv, f, layers, ..
+        } = self.shape();
+        if !layer(0, VOCAB, d) {
             return Err("numeric");
         }
-        for i in 0..LAYERS {
+        for i in 0..layers {
             // The final norm follows the embedding. Q,K,V share their code plane.
-            if !layer(3 * D + 2 * KV + if i == 0 { D } else { 0 }, D + 2 * KV, D)
-                || !layer(0, D, D)
-                || !layer(0, F, D)
-                || !layer(0, F, D)
-                || !layer(0, D, F)
+            if !layer(3 * d + 2 * kv + if i == 0 { d } else { 0 }, d + 2 * kv, d)
+                || !layer(0, d, d)
+                || !layer(0, f, d)
+                || !layer(0, f, d)
+                || !layer(0, d, f)
             {
                 return Err("numeric");
             }
@@ -136,9 +193,34 @@ pub enum Kernel {
     PiTrioWideMp,
     PiAvx2Mp,
     PiTrioAvx2Mp,
+    PiFusedAvx2Mp,
+    PiStreamAvx2Mp,
+    PiBlockAvx2Mp,
+    PiCopyAvx2Mp,
+    PiBlockCopyAvx2Mp,
+    PiGuideAvx2Mp,
+    PiBlockGuideAvx2Mp,
 }
 
 impl Kernel {
+    /// The original Pi route/trio weights only fit 0.5B. Larger targets
+    /// disable that draft. Guide kernels use their own 1.5B weights and
+    /// can still search the request history on smaller targets.
+    pub fn for_format(self, format: Format) -> Self {
+        if !format.is_large() {
+            return self;
+        }
+        match self {
+            Self::PiRoute | Self::PiTrio => Self::Pi,
+            Self::PiTrioWide => Self::PiWide,
+            Self::PiTrioMp => Self::PiMp,
+            Self::PiTrioFfn => Self::PiWideFfn,
+            Self::PiTrioWideMp => Self::PiWideMp,
+            Self::PiTrioAvx2Mp => Self::PiAvx2Mp,
+            k => k,
+        }
+    }
+
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "scalar" => Some(Self::Scalar),
@@ -160,6 +242,13 @@ impl Kernel {
             "pi-trio-wide-mp" => Some(Self::PiTrioWideMp),
             "pi-avx2-mp" => Some(Self::PiAvx2Mp),
             "pi-trio-avx2-mp" => Some(Self::PiTrioAvx2Mp),
+            "pi-fused-avx2-mp" => Some(Self::PiFusedAvx2Mp),
+            "pi-stream-avx2-mp" => Some(Self::PiStreamAvx2Mp),
+            "pi-block-avx2-mp" => Some(Self::PiBlockAvx2Mp),
+            "pi-copy-avx2-mp" => Some(Self::PiCopyAvx2Mp),
+            "pi-block-copy-avx2-mp" => Some(Self::PiBlockCopyAvx2Mp),
+            "pi-guide-avx2-mp" => Some(Self::PiGuideAvx2Mp),
+            "pi-block-guide-avx2-mp" => Some(Self::PiBlockGuideAvx2Mp),
             _ => None,
         }
     }
@@ -185,6 +274,13 @@ impl Kernel {
             Self::PiTrioWideMp => "pi-trio-wide-mp",
             Self::PiAvx2Mp => "pi-avx2-mp",
             Self::PiTrioAvx2Mp => "pi-trio-avx2-mp",
+            Self::PiFusedAvx2Mp => "pi-fused-avx2-mp",
+            Self::PiStreamAvx2Mp => "pi-stream-avx2-mp",
+            Self::PiBlockAvx2Mp => "pi-block-avx2-mp",
+            Self::PiCopyAvx2Mp => "pi-copy-avx2-mp",
+            Self::PiBlockCopyAvx2Mp => "pi-block-copy-avx2-mp",
+            Self::PiGuideAvx2Mp => "pi-guide-avx2-mp",
+            Self::PiBlockGuideAvx2Mp => "pi-block-guide-avx2-mp",
         }
     }
 
@@ -216,7 +312,45 @@ impl Kernel {
     }
 
     pub(crate) fn avx2(self) -> bool {
-        matches!(self, Self::PiAvx2Mp | Self::PiTrioAvx2Mp)
+        matches!(self, Self::PiAvx2Mp | Self::PiTrioAvx2Mp) || self.fused()
+    }
+
+    pub(crate) fn fused(self) -> bool {
+        matches!(
+            self,
+            Self::PiFusedAvx2Mp
+                | Self::PiStreamAvx2Mp
+                | Self::PiBlockAvx2Mp
+                | Self::PiCopyAvx2Mp
+                | Self::PiBlockCopyAvx2Mp
+                | Self::PiGuideAvx2Mp
+                | Self::PiBlockGuideAvx2Mp
+        )
+    }
+
+    pub fn stream(self) -> bool {
+        self.fused() && self != Self::PiFusedAvx2Mp
+    }
+
+    pub fn block(self) -> bool {
+        matches!(
+            self,
+            Self::PiBlockAvx2Mp | Self::PiBlockCopyAvx2Mp | Self::PiBlockGuideAvx2Mp
+        )
+    }
+
+    pub fn guided(self) -> bool {
+        matches!(self, Self::PiGuideAvx2Mp | Self::PiBlockGuideAvx2Mp)
+    }
+
+    pub(crate) fn lookahead(self) -> usize {
+        match self {
+            Self::PiCopyAvx2Mp
+            | Self::PiBlockCopyAvx2Mp
+            | Self::PiGuideAvx2Mp
+            | Self::PiBlockGuideAvx2Mp => 3,
+            _ => 0,
+        }
     }
 
     pub(crate) fn wide(self) -> bool {
@@ -243,7 +377,7 @@ impl Kernel {
                 | Self::PiTrioFfn
                 | Self::PiTrioWideMp
                 | Self::PiTrioAvx2Mp
-        )
+        ) || self.fused()
     }
 }
 
@@ -255,7 +389,11 @@ pub struct Options {
 
 #[test]
 fn fixed_formats() {
-    for f in [Format::QW41, Format::QW4B] {
+    assert_eq!(
+        Format::ALL.map(Format::size),
+        [309_012_032, 278_139_456, 965_310_528, 868_837_440]
+    );
+    for f in Format::ALL {
         assert_eq!(Format::from_size(f.size()), Some(f));
         assert_eq!(Format::from_size(f.size() - 1), None);
         assert_eq!(&f.header()[5..9], f.name().as_bytes());
@@ -265,4 +403,45 @@ fn fixed_formats() {
     assert!(!Format::finite(&[0x80, 0xff], 2));
     assert!(Format::finite(&[0x80, 0xbf], 2));
     assert_eq!(crc32(crc32(0, b"1234"), b"56789"), 0xcbf43926);
+}
+
+#[test]
+fn learned_drafts_are_width_specific() {
+    for format in [Format::QW41Large, Format::QW4BLarge] {
+        for (draft, plain) in [
+            (Kernel::PiRoute, Kernel::Pi),
+            (Kernel::PiTrio, Kernel::Pi),
+            (Kernel::PiTrioWide, Kernel::PiWide),
+            (Kernel::PiTrioMp, Kernel::PiMp),
+            (Kernel::PiTrioFfn, Kernel::PiWideFfn),
+            (Kernel::PiTrioWideMp, Kernel::PiWideMp),
+            (Kernel::PiTrioAvx2Mp, Kernel::PiAvx2Mp),
+        ] {
+            assert!(draft.routed());
+            assert_eq!(draft.for_format(format), plain);
+            assert_eq!(plain.for_format(format), plain);
+            assert_eq!(draft.for_format(Format::QW41), draft);
+            assert_eq!(draft.for_format(Format::QW4B), draft);
+        }
+        assert_eq!(Kernel::PiTwin.for_format(format), Kernel::PiTwin);
+    }
+}
+
+#[test]
+fn large_header_matches_the_packer() {
+    for (f, n) in [
+        (Format::QW41Large, 965_310_528),
+        (Format::QW4BLarge, 868_837_440),
+    ] {
+        let h = f.header();
+        assert_eq!(h[..5], *b"SFM2\x64");
+        for (i, v) in [n, 1536, 256, 8960, 28, 128, 151936, 32, 4096]
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(crate::sfm::u32at(&h, 12 + 4 * i), v);
+        }
+        assert_eq!(&h[48..], &[0; 16]);
+        assert_eq!(Format::from_size(n as usize + 1), None);
+    }
 }

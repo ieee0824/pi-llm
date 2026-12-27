@@ -396,3 +396,164 @@ fn trio_comparison() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires both 1.5B images, see nuc/README.md"]
+fn coder15() {
+    let mut engine = Engine::new().unwrap();
+    for (format, var) in [
+        (Format::QW41Large, "NUC_CODER15"),
+        (Format::QW4BLarge, "NUC_COMPACT15"),
+    ] {
+        let mut file = std::fs::read(std::env::var(var).unwrap()).unwrap();
+        format.validate(&file).unwrap();
+        println!(
+            "IMAGE {format:?} {} {:08x}",
+            file.len(),
+            crate::model::crc32(0, &file)
+        );
+        let mut panels = vec![0; format.size()];
+        panel::prepare(format, &file, &mut panels).unwrap();
+        for offset in [16, 28, 32, 63] {
+            file[offset] ^= 1;
+            assert_eq!(format.validate(&file), Err("header"));
+            file[offset] ^= 1;
+        }
+        // Reject non-finite vector and scale values even at the end.
+        let first_norm = 64 + 151936 * 1536 / 32 * (16 + format.scale_size());
+        for high in [file.len() - 2, first_norm + 2] {
+            let mut keep = [0; 2];
+            keep.copy_from_slice(&file[high..high + 2]);
+            file[high..high + 2].copy_from_slice(&0x7f80u16.to_le_bytes());
+            assert_eq!(format.validate(&file), Err("numeric"));
+            file[high..high + 2].copy_from_slice(&keep);
+        }
+        let prompt = "1+1は？ 数字だけで答えて。";
+        let mut reference = None;
+        for kernel in [Kernel::Fast, Kernel::Pi, Kernel::PiAvx2Mp] {
+            println!("CASE {format:?} {}", kernel.name());
+            let image = if kernel.uses_panels() { &panels } else { &file };
+            let lines = run(&mut engine, image, Options { format, kernel }, prompt, 2);
+            assert_eq!(
+                lines.iter().filter(|r| r.starts_with("PROGRESS ")).count(),
+                16
+            );
+            assert!(lines.iter().any(|r| r.starts_with("TOKEN 17 ")));
+            assert_eq!(lines.last().unwrap(), "DONE eos");
+            assert_eq!((engine.stats.proposed, engine.stats.accepted), (0, 0));
+            if kernel == Kernel::Pi {
+                reference = Some(lines);
+            } else if kernel == Kernel::PiAvx2Mp {
+                assert_eq!(Some(lines), reference);
+                let v = engine.stats.avx;
+                println!(
+                    "VECTORS {} {} {} {}",
+                    v.entered, v.restored, v.skipped, v.rows
+                );
+                assert_eq!(v.entered, v.restored);
+                if v.entered > 0 {
+                    assert_eq!(
+                        v.rows,
+                        4 * 28 * (2048 + 1536 + 2 * 8960 + 1536) + 2 * 151936
+                    );
+                }
+            }
+        }
+    }
+}
+
+// Feed the same checked wire frames to the firmware engine without a VM.
+// Keep the two best scores and token bytes for independent offline auditing.
+#[test]
+#[ignore = "requires NUC_REPLAY_MODEL and NUC_REPLAY_FRAMES"]
+fn replay_frames() {
+    let file = std::fs::read(std::env::var("NUC_REPLAY_MODEL").unwrap()).unwrap();
+    let format = Format::from_size(file.len()).expect("unknown model size");
+    let frames = std::fs::read_to_string(std::env::var("NUC_REPLAY_FRAMES").unwrap()).unwrap();
+    assert!(!frames.is_empty());
+    println!(
+        "REPLAY {} {} {:08x}",
+        format.name(),
+        file.len(),
+        crate::model::crc32(0, &file)
+    );
+    let mut panels = vec![0; file.len()];
+    panel::prepare(format, &file, &mut panels).unwrap();
+    drop(file);
+    let mut engine = Engine::new().unwrap();
+    let options = Options {
+        format,
+        kernel: Kernel::Pi,
+    };
+    for (i, frame) in frames.lines().enumerate() {
+        println!("CASE {}", i + 1);
+        let mut done = false;
+        engine
+            .answer(&panels, frame, options, |s| {
+                assert!(!done && !s.starts_with("ERROR "), "{s}");
+                if !s.starts_with("PROGRESS ") {
+                    println!("{s}");
+                }
+                done = s.starts_with("DONE ");
+                Ok(())
+            })
+            .unwrap();
+        assert!(done);
+    }
+}
+
+// Compare both layouts and rounding paths against the same canonical panels.
+// TestNucExactVM also checks a second prompt with input KV reuse.
+#[test]
+#[ignore = "requires NUC_CODER15"]
+fn exact15() {
+    let file = std::fs::read(std::env::var("NUC_CODER15").unwrap()).unwrap();
+    let format = Format::QW41Large;
+    assert_eq!(crate::model::crc32(0, &file), 0x100689bc);
+    let mut panels = vec![0u8; format.size()];
+    let mut engine = Engine::new().unwrap();
+    let prompt = "Python 3: implement def offsetpulse_287(x, y) returning x - y. Code only.";
+    let mut reference = None;
+    for (k, kernel) in [
+        Kernel::PiAvx2Mp,
+        Kernel::PiGuideAvx2Mp,
+        Kernel::PiBlockGuideAvx2Mp,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if k != 1 {
+            panel::prepare_for(format, &file, &mut panels, kernel.block()).unwrap();
+        }
+        assert!(engine.draft("7 35"));
+        let lines = run(&mut engine, &panels, Options { format, kernel }, prompt, 24);
+        let stats = engine.stats;
+        println!(
+            "CASE {} proposed={} accepted={} rows={}",
+            kernel.name(),
+            stats.proposed,
+            stats.accepted,
+            stats.avx.rows
+        );
+        if k == 0 {
+            reference = Some(lines);
+        } else {
+            assert_eq!(reference.as_ref().unwrap(), &lines);
+            assert!(stats.accepted > 0 && stats.accepted < stats.proposed);
+        }
+    }
+}
+
+#[test]
+fn bounded_guide_configuration() {
+    let mut engine = Engine::new().unwrap();
+    assert!(engine.draft("7 55"));
+    for bad in [
+        "0 1", "8 1", "2 101", "2 0", "1 02", "1 80 ", "-1 2", "+4 5", "1 999", "1", "1 2\n",
+    ] {
+        assert!(!engine.draft(bad));
+        assert_eq!((engine.draft_limit, engine.draft_percent), (7, 55));
+    }
+    assert!(engine.draft("1 1"));
+    assert!(engine.draft("4 100"));
+}

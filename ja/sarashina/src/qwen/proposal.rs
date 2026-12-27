@@ -9,24 +9,40 @@ pub(super) fn classify<'a, const HIDDEN: usize>(
     embed: Matrix<'_>,
     id: usize,
     scores: &mut [f32; 1024],
-    mut b: &'a [u8],
+    b: &'a [u8],
     read: impl Fn(&mut &'a [u8], usize, usize) -> Matrix<'a>,
 ) -> Option<&'a [u8]> {
-    const CLASSES: usize = 1024;
     let mut input = [0f32; 2 * D];
-    input[..D].copy_from_slice(last);
-    embed.extract(id, &mut input[D..]);
-    for chunk in input.chunks_exact_mut(D) {
+    classify_into::<HIDDEN>(last, embed, id, scores, b, read, &mut input)
+}
+
+// Accept an explicit workspace so the 1.5B EFI profile can supply its own
+// width without using a large temporary array on the firmware stack.
+pub(super) fn classify_into<'a, const HIDDEN: usize>(
+    last: &[f32],
+    embed: Matrix<'_>,
+    id: usize,
+    scores: &mut [f32; 1024],
+    mut b: &'a [u8],
+    read: impl Fn(&mut &'a [u8], usize, usize) -> Matrix<'a>,
+    input: &mut [f32],
+) -> Option<&'a [u8]> {
+    const CLASSES: usize = 1024;
+    let width = last.len();
+    assert!(width > 0 && input.len() == 2 * width);
+    input[..width].copy_from_slice(last);
+    embed.extract(id, &mut input[width..]);
+    for chunk in input.chunks_exact_mut(width) {
         let sum = chunk.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>();
-        let inv = (1. / sqrt(sum / (D as f64) + 1e-12)) as f32;
+        let inv = (1. / sqrt(sum / (width as f64) + 1e-12)) as f32;
         for v in chunk {
             *v *= inv
         }
     }
-    let w = read(&mut b, HIDDEN, 2 * D);
+    let w = read(&mut b, HIDDEN, 2 * width);
     let h = read(&mut b, CLASSES, HIDDEN);
     let mut rows = [0.; HIDDEN];
-    w.apply(&input, &mut rows);
+    w.apply(input, &mut rows);
     if interrupted() {
         return None;
     }

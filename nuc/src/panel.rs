@@ -1,5 +1,5 @@
 //! Pi-style group-local storage in a scratch image. Codes stay at 4 bits.
-//! Each 4x32 panel has four 16-byte vectors followed by four multipliers.
+//! A panel holds four 16- or 32-byte vectors, then four or eight multipliers.
 //! For each row, two u16 lanes contain the even and odd columns of 8 codes.
 use crate::model::{Format, Kernel};
 use alloc::vec::Vec;
@@ -16,6 +16,15 @@ fn stride(f: Format) -> usize {
 }
 
 pub fn prepare(format: Format, src: &[u8], dst: &mut [u8]) -> Result<(), &'static str> {
+    prepare_for(format, src, dst, false)
+}
+
+pub fn prepare_for(
+    format: Format,
+    src: &[u8],
+    dst: &mut [u8],
+    block: bool,
+) -> Result<(), &'static str> {
     if dst.len() != format.size() {
         return Err("panel size");
     }
@@ -23,40 +32,50 @@ pub fn prepare(format: Format, src: &[u8], dst: &mut [u8]) -> Result<(), &'stati
     format.walk(src, |offset, rows, cols, matrix| {
         dst[copied..offset].copy_from_slice(&src[copied..offset]);
         copied = offset + matrix.len();
-        pack(format, matrix, rows, cols, &mut dst[offset..copied]);
+        let out = &mut dst[offset..copied];
+        if block {
+            pack_rows::<8>(format, matrix, rows, cols, out);
+        } else {
+            pack(format, matrix, rows, cols, out);
+        }
     })?;
     dst[copied..].copy_from_slice(&src[copied..]);
     Ok(())
 }
 
 pub(crate) fn pack(format: Format, src: &[u8], rows: usize, cols: usize, dst: &mut [u8]) {
+    pack_rows::<4>(format, src, rows, cols, dst);
+}
+
+fn pack_rows<const R: usize>(format: Format, src: &[u8], rows: usize, cols: usize, dst: &mut [u8]) {
+    assert!(matches!(R, 4 | 8) && rows % 16 == 0 && cols % 32 == 0);
     let width = format.scale_size();
     let groups = cols / 32;
     let (codes, scales) = src.split_at(rows * cols / 2);
-    for (i, panel) in dst.chunks_exact_mut(stride(format)).enumerate() {
-        let row = i / groups * 4;
+    for (i, panel) in dst.chunks_exact_mut(stride(format) * (R / 4)).enumerate() {
+        let row = i / groups * R;
         let group = i % groups;
         let head = row / 16 * cols * 8 + group * 256 + row % 16 * 4;
-        for lane in 0..4 {
+        for lane in 0..R {
             for octet in 0..4 {
                 let p = head + octet * 64 + lane * 4;
                 let q = &codes[p..p + 4];
-                let o = octet * 16 + lane * 4;
+                let o = (octet * R + lane) * 4;
                 for j in 0..2 {
                     panel[o + 2 * j] = (q[j] & 15) | (q[j + 2] << 4);
                     panel[o + 2 * j + 1] = (q[j] >> 4) | (q[j + 2] & 0xf0);
                 }
             }
             let p = ((row + lane) * groups + group) * width;
-            let o = 64 + lane * width;
+            let o = 16 * R + lane * width;
             panel[o..o + width].copy_from_slice(&scales[p..p + width]);
         }
     }
 }
 
-fn scale(panel: &[u8], lane: usize) -> f32 {
-    let b = &panel[64..];
-    if b.len() == 16 {
+fn scale(panel: &[u8], lane: usize, lanes: usize) -> f32 {
+    let b = &panel[16 * lanes..];
+    if b.len() == 4 * lanes {
         f32::from_le_bytes(b[4 * lane..4 * lane + 4].try_into().unwrap())
     } else {
         f32::from_bits(
@@ -67,22 +86,23 @@ fn scale(panel: &[u8], lane: usize) -> f32 {
     }
 }
 
-fn code(panel: &[u8], lane: usize, c: usize) -> i32 {
-    let pos = c / 8 * 16 + lane * 4 + c % 2 * 2 + c % 8 / 4;
+fn code(panel: &[u8], lane: usize, c: usize, lanes: usize) -> i32 {
+    let pos = (c / 8 * lanes + lane) * 4 + c % 2 * 2 + c % 8 / 4;
     ((panel[pos] >> (c % 4 / 2 * 4)) & 15) as i32
 }
 
-pub fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32]) {
-    let size = stride(format);
-    let start = row / 4 * (dst.len() / 32) * size;
-    let lane = row % 4;
+pub(crate) fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32], block: bool) {
+    let lanes = if block { 8 } else { 4 };
+    let size = stride(format) * (lanes / 4);
+    let start = row / lanes * (dst.len() / 32) * size;
+    let lane = row % lanes;
     for (d, panel) in dst
         .chunks_exact_mut(32)
         .zip(packed[start..].chunks_exact(size))
     {
-        let factor = scale(panel, lane);
+        let factor = scale(panel, lane, lanes);
         for (c, v) in d.iter_mut().enumerate() {
-            *v = (code(panel, lane, c) - 8) as f32 * factor;
+            *v = (code(panel, lane, c, lanes) - 8) as f32 * factor;
         }
     }
 }
@@ -97,6 +117,59 @@ struct Input {
 }
 
 impl Input {
+    // Use the same magnitude, multiplier and round-away-from-zero rule as
+    // new(). SSE2 is always available on x64 and needs no extra AP state.
+    #[cfg(target_arch = "x86_64")]
+    fn simultaneous(src: &[f32]) -> Self {
+        use core::arch::x86_64::*;
+        assert_eq!(src.len(), 32);
+        // SAFETY: each iteration reads eight of 32 floats and writes four
+        // of 16 packed pairs. All loads and stores allow unaligned addresses.
+        unsafe {
+            let sign = _mm_set1_ps(-0.);
+            let mut hi = _mm_setzero_ps();
+            for a in src.chunks_exact(4) {
+                // The second operand wins on NaN, as in max(peak, abs(x)).
+                hi = _mm_max_ps(_mm_andnot_ps(sign, _mm_loadu_ps(a.as_ptr())), hi);
+            }
+            hi = _mm_max_ps(hi, _mm_shuffle_ps::<0x4e>(hi, hi));
+            hi = _mm_max_ps(hi, _mm_shuffle_ps::<0xb1>(hi, hi));
+            let peak = _mm_cvtss_f32(hi);
+            if peak == 0. {
+                return Self {
+                    pairs: [0; 16],
+                    correction: 0,
+                    factor: 0.,
+                };
+            }
+            let inv = 32767. / peak;
+            if !peak.is_finite() || !inv.is_finite() {
+                return Self::new(src);
+            }
+            let scale = _mm_set1_ps(inv);
+            let quant = |p| {
+                let y = _mm_mul_ps(_mm_loadu_ps(p), scale);
+                let delta = _mm_or_ps(_mm_set1_ps(0.5), _mm_and_ps(y, sign));
+                // Rust's float-to-int conversion maps NaN to zero.
+                _mm_cvttps_epi32(_mm_and_ps(_mm_add_ps(y, delta), _mm_cmpord_ps(y, y)))
+            };
+            let mut pairs = [0; 16];
+            let mut correction = _mm_setzero_si128();
+            for (a, b) in src.chunks_exact(8).zip(pairs.chunks_exact_mut(4)) {
+                let q = _mm_packs_epi32(quant(a.as_ptr()), quant(a.as_ptr().add(4)));
+                _mm_storeu_si128(b.as_mut_ptr().cast(), q);
+                correction = _mm_add_epi32(correction, _mm_madd_epi16(q, _mm_set1_epi16(8)));
+            }
+            let mut parts = [0i32; 4];
+            _mm_storeu_si128(parts.as_mut_ptr().cast(), correction);
+            Self {
+                pairs,
+                correction: parts.iter().sum(),
+                factor: peak / 32767.,
+            }
+        }
+    }
+
     fn new(src: &[f32]) -> Self {
         let peak = src.iter().fold(0f32, |a, v| a.max(v.abs()));
         let factor = peak / 32767.;
@@ -133,6 +206,8 @@ fn scalar<const N: usize>(
     size: usize,
     input: &[Input],
     groups: usize,
+    lanes: usize,
+    base: usize,
 ) -> [[f32; 4]; N] {
     let mut out = [[0.; 4]; N];
     for (g, panel) in panels.chunks_exact(size).enumerate() {
@@ -142,9 +217,9 @@ fn scalar<const N: usize>(
                 let mut sum = 0i32;
                 for c in 0..32 {
                     let a = (x.pairs[c / 2] >> (c % 2 * 16)) as i16 as i32;
-                    sum += (code(panel, lane, c) - 8) * a;
+                    sum += (code(panel, base + lane, c, lanes) - 8) * a;
                 }
-                out[k][lane] += (sum as f32 * x.factor) * scale(panel, lane);
+                out[k][lane] += (sum as f32 * x.factor) * scale(panel, base + lane, lanes);
             }
         }
     }
@@ -157,19 +232,21 @@ struct Wide([[i32; 4]; 16]);
 
 #[cfg(target_arch = "x86_64")]
 #[inline(always)]
-fn product<const N: usize, const WIDE: bool>(
+fn product<const N: usize, const WIDE: bool, const LANES: usize>(
     panels: &[u8],
     size: usize,
     input: &[Input],
     groups: usize,
     wide: &[Wide],
+    base: usize,
 ) -> [[f32; 4]; N] {
     use core::arch::x86_64::*;
-    assert!(size == 72 || size == 80);
+    assert!(matches!(LANES, 4 | 8) && base + 4 <= LANES);
+    assert!(size == 18 * LANES || size == 20 * LANES);
     assert!(input.len() >= groups * N && panels.len() == groups * size);
     assert!(!WIDE || wide.len() >= groups * N);
     // SAFETY: SSE2 is part of the x64 target. All loads are unaligned and
-    // contained in each checked 72- or 80-byte panel, all stores in out.
+    // contained in the checked four- or eight-row panel, all stores in out.
     unsafe {
         let mask = _mm_set1_epi16(15);
         let mut acc = [_mm_setzero_ps(); N];
@@ -181,7 +258,7 @@ fn product<const N: usize, const WIDE: bool>(
                 sum[k] = _mm_set1_epi32(-input[kx[k]].correction);
             }
             for i in 0..4 {
-                let bits = _mm_loadu_si128(p.as_ptr().add(i * 16).cast());
+                let bits = _mm_loadu_si128(p.as_ptr().add((i * LANES + base) * 4).cast());
                 let planes = [
                     _mm_and_si128(bits, mask),
                     _mm_and_si128(_mm_srli_epi16::<4>(bits), mask),
@@ -200,11 +277,11 @@ fn product<const N: usize, const WIDE: bool>(
                     }
                 }
             }
-            let ptr = p.as_ptr().add(64);
-            let scales = if size == 80 {
-                _mm_loadu_ps(ptr.cast())
+            let ptr = p.as_ptr().add(16 * LANES);
+            let scales = if size == 20 * LANES {
+                _mm_loadu_ps(ptr.add(4 * base).cast())
             } else {
-                let b = _mm_loadl_epi64(ptr.cast());
+                let b = _mm_loadl_epi64(ptr.add(2 * base).cast());
                 _mm_castsi128_ps(_mm_unpacklo_epi16(_mm_setzero_si128(), b))
             };
             for k in 0..N {
@@ -251,13 +328,43 @@ impl Vectors {
     }
 }
 
+#[derive(Clone, Copy)]
+struct MatrixJob<'a> {
+    bytes: &'a [u8],
+    output: &'a [AtomicU32],
+}
+
+impl<'a> MatrixJob<'a> {
+    fn new(
+        packed: &'a [u8],
+        out: &'a mut [f32],
+        rows: usize,
+        cols: usize,
+        n: usize,
+        size: usize,
+    ) -> Self {
+        assert_eq!(out.len(), rows * n);
+        assert_eq!(packed.len(), size * (rows / 4) * (cols / 32));
+        const _: () = assert!(core::mem::align_of::<f32>() == core::mem::align_of::<AtomicU32>());
+        // SAFETY: same size/alignment, all bits valid. Each exclusive borrow
+        // outlives the blocking call. The two output ranges cannot overlap.
+        let output =
+            unsafe { core::slice::from_raw_parts(out.as_mut_ptr().cast::<AtomicU32>(), out.len()) };
+        Self {
+            bytes: packed,
+            output,
+        }
+    }
+}
+
 struct Job<'a> {
     vectors: Option<&'a Vectors>,
-    bytes: &'a [u8],
+    first: MatrixJob<'a>,
+    second: Option<MatrixJob<'a>>,
+    block: bool,
     inputs: &'a [Input],
     wide: &'a [Wide],
     bytesplit: bool,
-    output: &'a [AtomicU32],
     size: usize,
     rows: usize,
     groups: usize,
@@ -266,9 +373,39 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
-    fn batch<const N: usize>(&self, row: usize, pos: usize, panel: &[u8]) {
+    // Pad the first range to a whole work unit. No AP can straddle outputs
+    // even if a test matrix ends on a partial 64-row unit. No barrier is
+    // needed between two read-only visits to the same rounded input.
+    fn chunk(&self) -> Option<(MatrixJob<'_>, usize, usize)> {
+        let mut row = self.next.fetch_add(64, Ordering::Relaxed);
+        let matrix = if row < self.rows {
+            self.first
+        } else {
+            let m = self.second?;
+            row -= self.rows.next_multiple_of(64);
+            if row >= self.rows {
+                return None;
+            }
+            m
+        };
+        Some((matrix, row, (row + 64).min(self.rows)))
+    }
+
+    #[cfg(any(test, target_os = "uefi"))]
+    fn complete(&self) -> bool {
+        self.finished.load(Ordering::Acquire) == self.rows * (1 + self.second.is_some() as usize)
+    }
+
+    #[cfg(any(test, target_os = "uefi"))]
+    fn restart(&self) {
+        self.next.store(0, Ordering::Relaxed);
+        self.finished.store(0, Ordering::Relaxed);
+    }
+
+    fn batch<const N: usize>(&self, row: usize, pos: usize, panel: &[u8], output: &[AtomicU32]) {
         let start = pos * self.groups;
         let input = &self.inputs[start..];
+        let base = row % 8;
         #[cfg(target_arch = "x86_64")]
         let values = if self.bytesplit {
             // SAFETY: only a positive SSSE3 check on the running processor
@@ -276,19 +413,25 @@ impl Job<'_> {
             unsafe {
                 bytes::product::<N>(panel, self.size, input, self.groups, &self.wide[start..])
             }
+        } else if self.block {
+            product::<N, false, 8>(panel, 2 * self.size, input, self.groups, &[], base)
         } else if self.wide.is_empty() {
-            product::<N, false>(panel, self.size, input, self.groups, &[])
+            product::<N, false, 4>(panel, self.size, input, self.groups, &[], 0)
         } else {
-            product::<N, true>(panel, self.size, input, self.groups, &self.wide[start..])
+            product::<N, true, 4>(panel, self.size, input, self.groups, &self.wide[start..], 0)
         };
         #[cfg(not(target_arch = "x86_64"))]
         let values = {
             let _ = (self.wide, self.bytesplit);
-            scalar::<N>(panel, self.size, input, self.groups)
+            if self.block {
+                scalar::<N>(panel, 2 * self.size, input, self.groups, 8, base)
+            } else {
+                scalar::<N>(panel, self.size, input, self.groups, 4, 0)
+            }
         };
         for (i, a) in values.iter().enumerate() {
             let offset = (pos + i) * self.rows + row;
-            for (d, x) in self.output[offset..offset + 4].iter().zip(a) {
+            for (d, x) in output[offset..offset + 4].iter().zip(a) {
                 d.store(x.to_bits(), Ordering::Relaxed);
             }
         }
@@ -309,27 +452,23 @@ impl Job<'_> {
 
     fn worker(&self) {
         let n = self.inputs.len() / self.groups;
-        let width = self.size * self.groups;
-        loop {
-            let start = self.next.fetch_add(64, Ordering::Relaxed);
-            if start >= self.rows {
-                break;
-            }
-            let end = (start + 64).min(self.rows);
+        let lanes = if self.block { 8 } else { 4 };
+        let width = self.size * self.groups * (lanes / 4);
+        while let Some((m, start, end)) = self.chunk() {
             for row in (start..end).step_by(4) {
-                let offset = row / 4 * width;
-                let p = &self.bytes[offset..offset + width];
+                let offset = row / lanes * width;
+                let p = &m.bytes[offset..offset + width];
                 let mut pos = 0;
                 while pos + 4 <= n {
-                    self.batch::<4>(row, pos, p);
+                    self.batch::<4>(row, pos, p, m.output);
                     pos += 4;
                 }
                 if pos + 2 <= n {
-                    self.batch::<2>(row, pos, p);
+                    self.batch::<2>(row, pos, p, m.output);
                     pos += 2;
                 }
                 if pos < n {
-                    self.batch::<1>(row, pos, p);
+                    self.batch::<1>(row, pos, p, m.output);
                 }
             }
             self.finished.fetch_add(end - start, Ordering::Release);
@@ -402,13 +541,13 @@ impl Workers {
             let ok = mp
                 .startup_all_aps(false, worker, arg, None, Some(Duration::from_secs(30)))
                 .is_ok();
-            if ok && job.finished.load(Ordering::Acquire) == job.rows {
+            if ok && job.complete() {
                 return;
             }
             // Even on timeout, blocking MP Services stops the APs before
             // returning. Do not publish a partial output or silently count it.
             self.failures.set(self.failures.get() + 1);
-            job.next.store(0, Ordering::Relaxed);
+            job.restart();
         }
         #[cfg(target_os = "uefi")]
         job.worker();
@@ -426,7 +565,14 @@ struct Scratch {
 impl Scratch {
     fn prepare(&mut self, x: &[f32], kernel: Kernel, bytesplit: bool) {
         self.inputs.clear();
-        self.inputs.extend(x.chunks_exact(32).map(Input::new));
+        let convert: fn(&[f32]) -> Input = Input::new;
+        #[cfg(target_arch = "x86_64")]
+        let convert = if kernel.block() {
+            Input::simultaneous
+        } else {
+            convert
+        };
+        self.inputs.extend(x.chunks_exact(32).map(convert));
         self.wide.clear();
         if kernel.wide() {
             if bytesplit {
@@ -459,22 +605,19 @@ pub(crate) fn apply(
     let temp = retained.as_deref_mut().unwrap_or(&mut local);
     let bytesplit = kernel.byte() && workers.map_or_else(byte_supported, |w| w.byte_enabled);
     temp.prepare(x, kernel, bytesplit);
-    let run = |packed: &[u8], out: &mut [f32]| {
-        assert_eq!(out.len(), rows * (x.len() / cols));
-        let size = stride(format);
-        assert_eq!(packed.len(), size * (rows / 4) * (cols / 32));
-        const _: () = assert!(core::mem::align_of::<f32>() == core::mem::align_of::<AtomicU32>());
-        // SAFETY: same size/alignment, every bit pattern is valid. This exclusive
-        // borrow is not accessed as floats again until the blocking job is over.
-        let output =
-            unsafe { core::slice::from_raw_parts(out.as_mut_ptr().cast::<AtomicU32>(), out.len()) };
+    let size = stride(format);
+    let n = x.len() / cols;
+    let first = MatrixJob::new(packed, out, rows, cols, n, size);
+    let second = up.map(|(bytes, target)| MatrixJob::new(bytes, target, rows, cols, n, size));
+    let run = |first, second| {
         let job = Job {
             vectors: workers.and_then(|w| w.vectors.as_ref()),
-            bytes: packed,
+            first,
+            second,
+            block: kernel.block(),
             inputs: &temp.inputs,
             wide: &temp.wide,
             bytesplit,
-            output,
             size,
             rows,
             groups: cols / 32,
@@ -487,9 +630,13 @@ pub(crate) fn apply(
             job.worker();
         }
     };
-    run(packed, out);
-    if let Some((bytes, target)) = up {
-        run(bytes, target)
+    if kernel.fused() {
+        run(first, second);
+    } else {
+        run(first, None);
+        if let Some(other) = second {
+            run(other, None);
+        }
     }
 }
 
@@ -515,10 +662,49 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_arch = "x86_64")]
+    fn simultaneous_rounding_matches_scalar() {
+        for scale in [
+            0.,
+            f32::from_bits(1),
+            f32::MIN_POSITIVE,
+            0.2,
+            1.,
+            3.87,
+            32767.,
+            1e20,
+            f32::MAX,
+        ] {
+            for seed in 0..48 {
+                let mut src = core::array::from_fn::<f32, 32, _>(|i| {
+                    (((i * 89 + seed * 227) % 65535) as f32 - 32767.) / 32767. * scale
+                });
+                src[seed % 32] = scale;
+                src[(seed + 1) % 32] = -scale;
+                src[(seed + 2) % 32] = -0.;
+                src[(seed + 3) % 32] = 0.5 * scale;
+                if seed > 36 {
+                    src[seed - 37] = f32::NAN;
+                }
+                let a = Input::new(&src);
+                let b = Input::simultaneous(&src);
+                assert_eq!(a.pairs, b.pairs);
+                assert_eq!(a.correction, b.correction);
+                assert_eq!(a.factor.to_bits(), b.factor.to_bits());
+            }
+        }
+    }
+
+    #[test]
     fn panels_match_unpacked_columns_and_scalar_products() {
         const R: usize = 144;
         const C: usize = 128;
-        for format in [Format::QW41, Format::QW4B] {
+        for format in [
+            Format::QW41,
+            Format::QW4B,
+            Format::QW41Large,
+            Format::QW4BLarge,
+        ] {
             let mut src: Vec<u8> = (0..R * C / 2)
                 .map(|i| (i * 97 + i / 7 + i / 121) as u8)
                 .collect();
@@ -528,6 +714,8 @@ mod tests {
             }
             let mut packed = vec![0x9d; src.len()];
             pack(format, &src, R, C, &mut packed);
+            let mut block = vec![0x3e; src.len()];
+            pack_rows::<8>(format, &src, R, C, &mut block);
             let matrix = Matrix::read_as(
                 &mut &src[..],
                 R,
@@ -551,6 +739,8 @@ mod tests {
                 matrix.extract(row, &mut a);
                 fast.extract(row, &mut b);
                 assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
+                extract(format, &block, row, &mut b, true);
+                assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
             }
             for n in [1, 2, 3, 4, 5, 7, BATCH] {
                 let x: Vec<f32> = (0..n * C)
@@ -572,7 +762,10 @@ mod tests {
                     Kernel::PiByteFfn,
                     Kernel::PiAvx2Mp,
                     Kernel::PiTrioAvx2Mp,
+                    Kernel::PiFusedAvx2Mp,
+                    Kernel::PiBlockAvx2Mp,
                 ] {
+                    let packed = if kind.block() { &block } else { &packed };
                     let worker = Workers::new(kind).unwrap();
                     let mut again = vec![f32::NAN; R * n];
                     apply(
@@ -602,7 +795,7 @@ mod tests {
                     let width = size * C / 32;
                     let p = &packed[row / 4 * width..][..width];
                     for (k, input) in inputs.chunks_exact(C / 32).enumerate() {
-                        let want = scalar::<1>(p, size, input, C / 32);
+                        let want = scalar::<1>(p, size, input, C / 32, 4, 0);
                         for lane in 0..4 {
                             assert_eq!(
                                 out[k * R + row + lane].to_bits(),
@@ -614,13 +807,23 @@ mod tests {
                 }
                 let mut concurrent = Vec::new();
                 concurrent.extend((0..n * R).map(|_| AtomicU32::new(f32::NAN.to_bits())));
+                let other: Vec<_> = (0..n * R).map(|_| AtomicU32::new(0)).collect();
+                let mut rotated = packed.clone();
+                rotated.rotate_left(4 * stride(format));
                 let job = Job {
                     vectors: None,
-                    bytes: &packed,
+                    first: MatrixJob {
+                        bytes: &packed,
+                        output: &concurrent,
+                    },
+                    second: Some(MatrixJob {
+                        bytes: &rotated,
+                        output: &other,
+                    }),
+                    block: false,
                     inputs: &inputs,
                     wide: &[],
                     bytesplit: false,
-                    output: &concurrent,
                     size: stride(format),
                     rows: R,
                     groups: C / 32,
@@ -631,9 +834,20 @@ mod tests {
                     s.spawn(|| job.worker());
                     job.worker();
                 });
-                assert_eq!(job.finished.load(Ordering::Acquire), R);
-                for (x, y) in concurrent.iter().zip(out) {
-                    assert_eq!(x.load(Ordering::Relaxed), y.to_bits());
+                for pass in 0..2 {
+                    assert!(job.complete());
+                    for (i, (x, y)) in concurrent.iter().zip(&out).enumerate() {
+                        assert_eq!(x.load(Ordering::Relaxed), y.to_bits());
+                        let want = out[i / R * R + (i + 4) % R];
+                        assert_eq!(other[i].load(Ordering::Relaxed), want.to_bits());
+                    }
+                    if pass == 0 {
+                        // Simulate a timeout. Retry both matrices from row zero.
+                        other[0].store(f32::NAN.to_bits(), Ordering::Relaxed);
+                        job.restart();
+                        assert!(!job.complete());
+                        job.worker();
+                    }
                 }
             }
         }

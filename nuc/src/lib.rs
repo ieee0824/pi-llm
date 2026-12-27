@@ -12,7 +12,9 @@ mod accel;
 mod history;
 #[cfg(test)]
 mod host;
+mod large;
 pub mod layout;
+mod lookahead;
 pub mod model;
 pub mod panel;
 #[path = "../../ja/sarashina/src/prefix.rs"]
@@ -28,6 +30,9 @@ mod net;
 #[path = "../../ja/sarashina/src/qwen/sfm.rs"]
 #[allow(unexpected_cfgs)]
 mod sfm;
+#[path = "../../ja/sarashina/src/qwen/shape.rs"]
+mod shape;
+mod target;
 #[path = "../../ja/sarashina/src/qwen/text.rs"]
 #[allow(unexpected_cfgs)]
 mod text;
@@ -62,29 +67,61 @@ pub struct Stats {
 pub struct Engine {
     tokenizer: text::Tokenizer,
     ids: [usize; CTX],
-    net: net::Network,
+    networks: target::Networks,
     pub stats: Stats,
     prefix: prefix::Prefix,
     trio: trio::Trio,
+    guide: Option<Box<trio::Guide>>,
+    draft_limit: u8,
+    draft_percent: u8,
+}
+
+/// SAFETY: all-zero bytes must be a valid, owned value of T.
+unsafe fn zeroed_box<T>() -> Option<Box<T>> {
+    let ptr = unsafe { alloc_zeroed(Layout::new::<T>()).cast::<T>() };
+    if ptr.is_null() {
+        None
+    } else {
+        Some(unsafe { Box::from_raw(ptr) })
+    }
 }
 
 impl Engine {
     pub fn new() -> Option<Box<Self>> {
-        // SAFETY: Numeric arrays, counters and booleans only. Zero initializes
-        // all of them, including KV and the optional draft's prepared flag.
-        // Never construct the full inference workspace on the stack.
-        let ptr = unsafe { alloc_zeroed(Layout::new::<Self>()).cast::<Self>() };
-        if ptr.is_null() {
-            None
-        } else {
-            Some(unsafe { Box::from_raw(ptr) })
-        }
+        // SAFETY: numeric arrays, counters, bools and Option<Box<T>> slots
+        // (all-zero is None). The KV buffers are allocated on first use.
+        unsafe { zeroed_box() }
     }
 
     /// Protocol model/algorithm switches revoke the previous input. The
     /// underlying KV storage will be overwritten before it is used again.
     pub fn forget(&mut self) {
         self.prefix.begin();
+    }
+
+    // This override is scoped to a single connection. No uploaded code,
+    // dimensions, or scores can enter the target through this setting.
+    pub fn draft(&mut self, args: &str) -> bool {
+        let Some((n, p)) = args.split_once(' ') else {
+            return false;
+        };
+        let parse = |s: &str| {
+            if s.starts_with('0') || !s.bytes().all(|b| b.is_ascii_digit()) {
+                None
+            } else {
+                s.parse::<u8>().ok()
+            }
+        };
+        let (Some(limit), Some(percent)) = (parse(n), parse(p)) else {
+            return false;
+        };
+        if !(1..lookahead::ROWS).contains(&(limit as usize)) || !(1..=100).contains(&percent) {
+            return false;
+        }
+        self.forget();
+        self.draft_limit = limit;
+        self.draft_percent = percent;
+        true
     }
 
     /// Handle one request. The caller supplies a validated, aligned model.
@@ -103,13 +140,23 @@ impl Engine {
             Ok(v) => v,
             Err(e) => return send(e),
         };
+        if options.kernel.for_format(options.format) != options.kernel {
+            return send("ERROR kernel");
+        }
+        if file.len() != options.format.size() {
+            return send("ERROR model");
+        }
+        let Some(mut target) = self.networks.select(options.format) else {
+            return send("ERROR memory");
+        };
         let Some(workers) = panel::Workers::new(options.kernel) else {
             return send("ERROR mp");
         };
+        let width = options.format.width();
         let mut body = &file[64..];
         let embed =
-            accel::Matrix::read_as(&mut body, net::VOCAB, net::D, options).with_workers(&workers);
-        let norm = accel::floats(&body[..4 * net::D]);
+            accel::Matrix::read_as(&mut body, net::VOCAB, width, options).with_workers(&workers);
+        let norm = accel::floats(&body[..4 * width]);
         let routed = options.kernel.routed();
         if routed {
             self.trio.begin();
@@ -125,7 +172,7 @@ impl Engine {
             write!(out, " {id}").unwrap();
         }
         send(&out)?;
-        let mode = options.kernel as u8;
+        let mode = (options.kernel as u8) * 4 + options.format as u8;
         let mut past = self.prefix.common(old, session, mode, &self.ids[..n]);
         if session != 0 {
             send(&alloc::format!("PREFIX {past}"))?;
@@ -141,6 +188,19 @@ impl Engine {
         let mut verified_next = false;
         let mut ready = None;
         let mut runner = 0;
+        let guided = options.format.is_large() && options.kernel.guided();
+        let (limit, threshold) = if guided && self.draft_limit != 0 {
+            (
+                usize::from(self.draft_limit),
+                f32::from(self.draft_percent) / 100.,
+            )
+        } else {
+            (options.kernel.lookahead(), 0.55)
+        };
+        if guided && self.guide.is_none() {
+            self.guide = Some(trio::Guide::new().ok_or("memory")?);
+        }
+        let mut window = lookahead::Window::default();
         for step in 0..count {
             let mut best = None;
             while past < end {
@@ -157,7 +217,7 @@ impl Engine {
                 let eligible = !verified_next && step + 1 < count;
                 let draft = if decoding && routed {
                     self.trio.propose(
-                        self.net.head_input(),
+                        target.draft_target().head_input(),
                         embed,
                         &self.ids[..end],
                         runner,
@@ -173,7 +233,7 @@ impl Engine {
                     // the full target distribution selected its input ID.
                     if let Some(candidate) = draft {
                         self.stats.proposed += 1;
-                        self.net.advance_with(
+                        target.advance_with(
                             file,
                             past,
                             &[self.ids[past], candidate],
@@ -187,11 +247,12 @@ impl Engine {
                         );
                         if options.kernel.joint() {
                             let (first, extra) =
-                                self.trio.pair(&mut self.net, embed, norm, candidate);
+                                self.trio
+                                    .pair(target.draft_target(), embed, norm, candidate);
                             ready = extra;
                             best = Some(first);
                         } else {
-                            best = self.net.predict(embed, norm, 0);
+                            best = target.predict(embed, norm, 0);
                         }
                         // On rejection the next real input overwrites the
                         // uncommitted KV before attention can see it.
@@ -202,19 +263,48 @@ impl Engine {
                             progress(layer);
                         }
                         best = if options.kernel.joint() {
-                            self.net.accept_second();
+                            target.draft_target().accept_second();
                             ready.take()
                         } else {
-                            self.net.predict(embed, norm, 1)
+                            target.predict(embed, norm, 1)
                         };
                         verified_next = false;
                     }
+                } else if let Some(verified) = window.take() {
+                    // The normal protocol still exposes one position at a
+                    // time. Only this committed prefix is visible to callers.
+                    self.stats.accepted += 1;
+                    for layer in [6, 12, 18, 24] {
+                        progress(layer);
+                    }
+                    best = Some(verified);
                 } else {
-                    best = self.net.advance_with(
+                    let mut batch = [0; lookahead::ROWS];
+                    let mut guesses = 0;
+                    if decoding && eligible && limit != 0 {
+                        batch[0] = self.ids[past];
+                        let capacity = limit.min(count - step - 1);
+                        guesses = lookahead::copy(&self.ids[..end], &mut batch[1..=capacity]);
+                        if guesses == 0 && guided {
+                            if let Some(id) = self.guide.as_deref_mut().and_then(|g| {
+                                g.candidate(target.head_row(window.row), embed, batch[0], threshold)
+                            }) {
+                                batch[1] = id;
+                                guesses = 1;
+                            }
+                        }
+                    }
+                    window.reset();
+                    let input = if guesses == 0 {
+                        &self.ids[past..upto]
+                    } else {
+                        &batch[..=guesses]
+                    };
+                    best = target.advance_with(
                         file,
                         past,
-                        &self.ids[past..upto],
-                        upto == end,
+                        input,
+                        upto == end && guesses == 0,
                         progress,
                         |src, r, c| {
                             accel::Matrix::read_as(src, r, c, options).with_workers(&workers)
@@ -222,6 +312,12 @@ impl Engine {
                         #[cfg(target_os = "uefi")]
                         &mut check,
                     );
+                    if guesses > 0 {
+                        #[cfg(target_os = "uefi")]
+                        check.result?;
+                        self.stats.proposed += guesses;
+                        best = Some(window.score(&mut target, embed, norm, &batch[1..=guesses])?);
+                    }
                 }
                 #[cfg(target_os = "uefi")]
                 check.result?;
