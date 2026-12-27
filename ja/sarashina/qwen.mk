@@ -145,6 +145,21 @@ endif
 QW_KEYS += qwen-row-stage
 QW_FLAGS += -DQWEN_ROW_WIDE
 endif
+ifneq ($(filter qwen-stripe-one qwen-stripe-two qwen-stripe-pair,$(QW_KEYS)),)
+ifneq ($(words $(filter qwen-stripe-one qwen-stripe-two,$(sort $(QW_KEYS)))),1)
+$(error Select qwen-stripe-one or qwen-stripe-two)
+endif
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error A stripe order requires the wide FFN layout)
+endif
+ifneq ($(QW_ORDER),0)
+$(error A local stripe order cannot be combined with a global permutation)
+endif
+QW_FLAGS += -DQWEN_STRIPE=$(if $(filter qwen-stripe-one,$(QW_KEYS)),1,2)
+ifneq ($(filter qwen-stripe-pair,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_STRIPE_PAIR
+endif
+endif
 ifneq ($(strip $(QW_LATCH)),)
 ifeq ($(filter qwen-row qwen-row-stage,$(QW_KEYS)),)
 $(error QW_LATCH requires qwen-row or qwen-row-stage)
@@ -265,6 +280,38 @@ endif
 ifneq ($(filter qwen-ff1 qwen-ff2 qwen-ff3,$(QW_KEYS)),)
 QW_KEYS += qwen-paired-ff
 endif
+ifneq ($(filter qwen-panel-256 qwen-panel-reg,$(QW_KEYS)),)
+ifneq ($(words $(filter qwen-panel-256 qwen-panel-reg,$(QW_KEYS))),1)
+$(error Pick one method for staging each up panel)
+endif
+QW_KEYS += qwen-cascade qwen-feed-tile
+QW_FLAGS += -DQWEN_PANEL=$(if $(filter qwen-panel-reg,$(QW_KEYS)),8,256)
+endif
+ifneq ($(filter qwen-cascade,$(QW_KEYS)),)
+ifneq ($(filter qwen-peel-copy qwen-peel-long qwen-widths,$(QW_KEYS)),)
+$(error Four-panel gate/up needs the original gate cut and both output banks)
+endif
+QW_KEYS += qwen-peel qwen-early-mul
+QW_FLAGS += -DQWEN_CASCADE
+endif
+ifneq ($(filter qwen-peel%,$(QW_KEYS)),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Partial gate needs the 1536-row panel layout)
+endif
+ifneq ($(strip $(filter qwen-receive-single qwen-receive-pair qwen-chain% qwen-row-spill qwen-phases qwen-paired-ff qwen-depth3 qwen-zip,$(QW_KEYS))),)
+$(error Partial gate needs disjoint result banks without phase counters)
+endif
+QW_KEYS += qwen-stage-ff qwen-gate-run
+endif
+ifneq ($(filter qwen-receive-single qwen-receive-pair,$(QW_KEYS)),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Width-specific gate collection needs the wide QW41 panel)
+endif
+ifneq ($(strip $(filter qwen-chain-down qwen-chain-gate qwen-row-spill qwen-phases qwen-paired-ff,$(QW_KEYS))),)
+$(error Width-specific gate collection needs two disjoint output banks)
+endif
+QW_KEYS += qwen-stage-ff qwen-gate-run
+endif
 ifneq ($(filter qwen-stage-ff,$(QW_KEYS)),)
 QW_KEYS += qwen-ping qwen-overlap-ff
 endif
@@ -361,8 +408,315 @@ endif
 ifneq ($(filter qwen-half qwen-wide qwen-wide-head qwen-twin $(QW_HIWIDE),$(QW_KEYS)),)
 QW_FLAGS += -DQWEN_WIDE
 endif
-ifneq ($(filter qwen-early-mul qwen-vgate qwen-gate-run qwen-fast -DQWEN_HI -DQWEN_CENTER -DQWEN_WIDE,$(QW_KEYS) $(QW_FLAGS)),)
+ifneq ($(filter qwen-fill-arm,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_FILL_ARM
+endif
+ifneq ($(filter qwen-early-mul qwen-vgate qwen-gate-run qwen-fast qwen-fill-arm -DQWEN_HI -DQWEN_CENTER -DQWEN_WIDE,$(QW_KEYS) $(QW_FLAGS)),)
 QW_FLAGS += -DQWEN_FAST
+endif
+ifneq ($(filter qwen-phases,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_PHASES
+endif
+ifneq ($(filter qwen-read-rank qwen-read-picked,$(QW_KEYS)),)
+ifneq ($(QW_READ),2)
+$(error Coherent vocabulary reads require the QW41 read2 path)
+endif
+ifeq ($(filter qwen-rescue,$(QW_KEYS)),)
+$(error Vocabulary reads require the resident QW41 search)
+endif
+ifneq ($(filter qwen-read-rank,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_READ_RANK
+endif
+ifneq ($(filter qwen-read-picked,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_READ_PICKED
+endif
+endif
+QW_CLUSTER := $(sort $(filter qwen-cluster%,$(QW_KEYS)))
+ifneq ($(QW_CLUSTER),)
+ifneq ($(words $(QW_CLUSTER)),1)
+$(error Select one cluster width)
+endif
+ifeq ($(filter qwen-cluster1 qwen-cluster2 qwen-cluster3 qwen-cluster4 qwen-cluster6 qwen-cluster12,$(QW_CLUSTER)),)
+$(error Cluster width must divide twelve)
+endif
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Clustered weights require the explicit 1536-row layout)
+endif
+ifneq ($(QW_ROW):$(QW_LATCH):$(QW_EDGE):$(QW_READ):$(QW_SUFFIX_READ):$(QW_SETUP),2:octave:2:2:3:3)
+$(error Clustered weights require the paired staged QW41 path)
+endif
+ifneq ($(filter qwen-chain-gate qwen-condense qwen-alternate qwen-halves qwen-paired-ff qwen-row-up qwen-row192 qwen-depth3,$(QW_KEYS)),)
+$(error This gate and up schedule requires 768-byte steps)
+endif
+QW_FLAGS += -DQWEN_CLUSTER=$(patsubst qwen-cluster%,%,$(QW_CLUSTER))
+endif
+QW_PAIR_SCHEDULE := $(sort $(filter qwen-alternate2 qwen-halves2 qwen-warm-wide qwen-warm-line,$(QW_KEYS)))
+ifneq ($(QW_PAIR_SCHEDULE),)
+ifneq ($(words $(QW_PAIR_SCHEDULE)),1)
+$(error Choose one paired FFN stream schedule)
+endif
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Paired streams require a wide FFN layout)
+endif
+ifneq ($(filter qwen-chain-gate qwen-cluster%,$(QW_KEYS)),)
+$(error Paired streams require a conventional gate and up layout)
+endif
+ifneq ($(filter qwen-warm-%,$(QW_PAIR_SCHEDULE)),)
+QW_FLAGS += -DQWEN_WARM_SPAN=$(if $(filter qwen-warm-wide,$(QW_KEYS)),16,1)
+else
+QW_FLAGS += -DQWEN_DUPLEX_PAIR=$(if $(filter qwen-alternate2,$(QW_KEYS)),1,4)
+endif
+endif
+ifneq ($(filter qwen-warm-down,$(QW_KEYS)),)
+ifneq ($(filter qwen-prefix% qwen-chain-down qwen-fold-o qwen-row192 qwen-row-up qwen-row-spill,$(QW_KEYS)),)
+$(error The input hint for down uses a full paired 768-row panel)
+endif
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Down hints require a wide QW41 layout)
+endif
+QW_FLAGS += -DQWEN_WARM_DOWN
+endif
+QW_SINGLE_SCHEDULE := $(sort $(filter qwen-condense qwen-alternate qwen-halves,$(QW_KEYS)))
+QW_PREPARED_DUAL := $(sort $(filter qwen-dual1 qwen-dual4,$(QW_KEYS)))
+ifneq ($(QW_PREPARED_DUAL),)
+ifneq ($(words $(QW_PREPARED_DUAL)):$(QW_SINGLE_SCHEDULE),1:qwen-condense)
+$(error Select one prepared single-position TMU schedule and qwen-condense)
+endif
+QW_FLAGS += -DQWEN_PREPARED_DUAL=$(if $(filter qwen-dual1,$(QW_KEYS)),1,4)
+endif
+ifneq ($(QW_SINGLE_SCHEDULE),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error $(QW_SINGLE_SCHEDULE) requires the wide FFN layout)
+endif
+ifneq ($(words $(QW_SINGLE_SCHEDULE)),1)
+$(error Choose one single-position FFN input schedule)
+endif
+ifeq ($(QW_SINGLE_SCHEDULE),qwen-condense)
+QW_FLAGS += -DQWEN_CONDENSE
+else ifeq ($(QW_SINGLE_SCHEDULE),qwen-alternate)
+QW_FLAGS += -DQWEN_DUPLEX=1
+else
+QW_FLAGS += -DQWEN_DUPLEX=4
+endif
+endif
+ifneq ($(filter qwen-fold-o qwen-fold-qkv,$(QW_KEYS)),)
+ifneq ($(QW_ROW):$(QW_LATCH):$(QW_SETUP):$(QW_LOOP):$(QW_ISSUE),2:octave:3:1:2)
+$(error Paired QKV/O needs the two-position octave row path)
+endif
+ifneq ($(words $(filter qwen-row-wide qwen-plane-qkv qwen-plane-o,$(sort $(QW_KEYS)))),3)
+$(error Paired QKV/O requires qwen-row-wide qwen-plane-qkv qwen-plane-o)
+endif
+ifneq ($(filter qwen-fold-qkv,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_FOLD_QKV
+endif
+ifneq ($(filter qwen-fold-o,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_FOLD_O
+endif
+endif
+QW_ATTN_ORDER := $(sort $(filter qwen-order1 qwen-order2 qwen-order3,$(QW_KEYS)))
+ifneq ($(QW_ATTN_ORDER),)
+ifneq ($(words $(QW_ATTN_ORDER)),1)
+$(error Choose one order for paired attention)
+endif
+ifeq ($(and $(filter qwen-stable-duo,$(QW_KEYS)),$(filter qwen-rotate,$(QW_KEYS))),)
+$(error Paired attention order requires explicit qwen-stable-duo and qwen-rotate)
+endif
+QW_FLAGS += -DQWEN_ATTN_ORDER=$(patsubst qwen-order%,%,$(QW_ATTN_ORDER))
+endif
+QW_ATTN_FAN := $(sort $(filter qwen-fan10 qwen-fan12,$(QW_KEYS)))
+ifneq ($(QW_ATTN_FAN),)
+ifneq ($(words $(QW_ATTN_FAN)),1)
+$(error Choose one worker count for single attention)
+endif
+ifeq ($(and $(filter qwen-stable-duo,$(QW_KEYS)),$(filter qwen-rotate,$(QW_KEYS))),)
+$(error Single attention fan-out requires explicit qwen-stable-duo and qwen-rotate)
+endif
+QW_FLAGS += -DQWEN_ATTN_FAN=$(patsubst qwen-fan%,%,$(QW_ATTN_FAN))
+endif
+ifneq ($(filter qwen-kv-pair qwen-kv-burst,$(QW_KEYS)),)
+QW_KEYS += qwen-stable-duo qwen-rotate qwen-cover
+ifneq ($(filter qwen-kv-burst,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_KV_BURST
+else
+QW_FLAGS += -DQWEN_KV_PAIR
+endif
+endif
+ifneq ($(filter qwen-stable-duo qwen-stable-trio qwen-rotate qwen-cover,$(QW_KEYS)),)
+ifneq ($(QW_SHARE_KV):$(QW_TRIO),1:1)
+$(error Attention fast path requires QW_SHARE_KV=1 QW_TRIO=1)
+endif
+ifneq ($(filter qwen-cover,$(QW_KEYS)),)
+ifneq ($(filter qwen-rotate,$(QW_KEYS)),$(if $(filter qwen-stable-duo,$(QW_KEYS)),qwen-rotate,))
+$(error The four-request variants use qwen-rotate and qwen-stable-duo together)
+endif
+QW_FLAGS += -DQWEN_COVER
+endif
+ifneq ($(filter qwen-rotate,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_ROTATE
+ifneq ($(filter qwen-stable-trio,$(QW_KEYS)),)
+$(error Use qwen-stable-duo when combining qwen-rotate with a maximum shortcut)
+endif
+endif
+ifneq ($(filter qwen-stable-trio,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_STABLE_TRIO
+endif
+ifneq ($(filter qwen-stable-duo,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_STABLE_DUO
+endif
+endif
+ifneq ($(filter qwen-lex-words qwen-lex-tile,$(QW_KEYS)),)
+ifeq ($(filter qwen-lex,$(QW_KEYS)),)
+$(error The QW41 lexical conversion needs qwen-lex on both the CPU and GPU)
+endif
+endif
+ifneq ($(filter qwen-lex,$(QW_KEYS)),)
+ifneq ($(QW_FLOW):$(QW_ISSUE):$(QW_ROW):$(QW_SETUP):$(QW_BURST),1:2:2:3:1)
+$(error qwen-lex requires the wide QW41 decode and prefill paths)
+endif
+ifneq ($(filter qwen-row-wide,$(QW_KEYS)),qwen-row-wide)
+$(error qwen-lex needs qwen-row-wide)
+endif
+QW_FLAGS += -DQWEN_LEX
+endif
+ifneq ($(filter qwen-fringe,$(QW_KEYS)),)
+ifneq ($(QW_EDGE):$(QW_ROW):$(QW_SETUP),2:2:3)
+$(error Single edge needs a wide QW41 panel, raw single down and edge2)
+endif
+QW_FLAGS += -DQWEN_FRINGE
+endif
+ifneq ($(filter qwen-raw-head,$(QW_KEYS)),)
+ifneq ($(QW_EDGE):$(QW_BURST),2:1)
+$(error Raw QW41 paired head requires QW_EDGE=2 and QW_BURST=1)
+endif
+QW_FLAGS += -DQWEN_RAW_HEAD
+endif
+ifneq ($(filter qwen-clean-only,$(QW_KEYS)),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error qwen-clean-only needs the QW41 wide panel path)
+endif
+QW_FLAGS += -DQWEN_CLEAN_ONLY
+endif
+ifneq ($(filter qwen-add-%,$(QW_KEYS)),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Residual addition requires the QW41 wide panels)
+endif
+ifeq ($(filter qwen-plane-o,$(QW_KEYS)),)
+$(error Residual addition expects a planar O projection)
+endif
+endif
+ifneq ($(filter qwen-direct-o qwen-direct-o-pld,$(QW_KEYS)),)
+ifeq ($(and $(filter qwen-borrow-one,$(QW_KEYS)),$(filter qwen-plane-o,$(QW_KEYS))),)
+$(error Direct O needs explicit qwen-borrow-one and qwen-plane-o)
+endif
+# qwen-add-o acts on the completed GPU output, including direct paired O.
+ifneq ($(filter qwen-fold-o qwen-partial qwen-two qwen-packed8,$(QW_KEYS)),)
+$(error Direct O requires the unmodified paired O programs and unsplit attention)
+endif
+QW_FLAGS += -DQWEN_DIRECT_O
+endif
+ifneq ($(filter qwen-borrow-one qwen-prefetch-pair qwen-lines qwen-feed qwen-feed-tile,$(QW_KEYS)),)
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Input staging experiments need qwen-row-wide)
+endif
+ifneq ($(QW_ROW):$(QW_SETUP),2:3)
+$(error Input staging experiments require QW_ROW=2 QW_SETUP=3)
+endif
+ifneq ($(filter qwen-borrow-one,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_BORROW_ONE
+endif
+ifneq ($(filter qwen-lines,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_LINES
+else ifneq ($(filter qwen-prefetch-pair,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_PREFETCH_PAIR
+endif
+ifneq ($(filter qwen-feed qwen-feed-tile,$(QW_KEYS)),)
+ifneq ($(filter qwen-row-up qwen-row-spill qwen-chain-gate qwen-chain-down qwen-zip qwen-paired-ff,$(QW_KEYS)),)
+$(error FFN feed needs separate wide gate and up projections, then staged down)
+endif
+QW_FLAGS += -DQWEN_FEED
+ifneq ($(filter qwen-feed-tile,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_FEED_TILE
+endif
+endif
+endif
+QW_EDGE_HINT := $(sort $(filter qwen-hint32 qwen-hint64,$(QW_KEYS)))
+ifneq ($(QW_EDGE_HINT),)
+ifneq ($(words $(QW_EDGE_HINT)),1)
+$(error Select one size for a down input hint)
+endif
+ifneq ($(QW_ROW):$(QW_EDGE):$(QW_SETUP),2:2:3)
+$(error Down hints require the two-position edge2 path)
+endif
+ifneq ($(filter qwen-prefix% qwen-chain-down qwen-row-spill,$(QW_KEYS)),)
+$(error Down hints need the original standalone suffix job)
+endif
+QW_FLAGS += -DQWEN_EDGE_HINT=$(patsubst qwen-hint%,%,$(QW_EDGE_HINT))
+endif
+QW_PREFIX := $(filter qwen-prefix%,$(QW_KEYS))
+ifneq ($(QW_PREFIX),)
+ifneq ($(words $(QW_PREFIX)),1)
+$(error Specify just one QW41 prefix length)
+endif
+ifeq ($(filter $(addprefix qwen-prefix,8 12 16 18 20 22 24 28),$(QW_PREFIX)),)
+$(error Unsupported prefix length)
+endif
+ifneq ($(filter qwen-chain-down qwen-chain-gate qwen-row-up qwen-zip,$(QW_KEYS)),)
+$(error Prefix down requires separate staged gate, up and raw input)
+endif
+QW_FLAGS += -DQWEN_PREFIX=$(patsubst qwen-prefix%,%,$(QW_PREFIX))
+endif
+ifneq ($(filter qwen-ahead8,$(QW_KEYS)),)
+ifneq ($(QW_ROW):$(QW_FLOW):$(QW_ISSUE):$(QW_LATCH),2:1:2:octave)
+$(error The eight-read single down requires raw flow1 and a paired row schedule)
+endif
+ifneq ($(filter qwen-solo% qwen-row-spill qwen-row-up qwen-row192 qwen-zip,$(QW_KEYS)),)
+$(error The eight-read single down needs the unmodified four-slot down panel)
+endif
+QW_FLAGS += -DQWEN_AHEAD8
+endif
+QW_SOLO := $(sort $(filter qwen-solo%,$(QW_KEYS)))
+ifneq ($(QW_SOLO),)
+ifneq ($(words $(QW_SOLO)),1)
+$(error Specify just one prefix length for a single down)
+endif
+ifeq ($(filter qwen-solo12 qwen-solo20 qwen-solo28,$(QW_SOLO)),)
+$(error Unsupported single prefix length)
+endif
+ifneq ($(filter qwen-chain-down qwen-chain-gate qwen-row-up qwen-zip qwen-row-spill,$(QW_KEYS)),)
+$(error Single prefix cannot use another down schedule)
+endif
+ifeq ($(filter qwen-borrow-one,$(QW_KEYS)),)
+$(error Single prefix expects explicit qwen-borrow-one)
+endif
+QW_FLAGS += -DQWEN_SOLO=$(patsubst qwen-solo%,%,$(QW_SOLO))
+endif
+ifneq ($(filter qwen-chain-down qwen-chain-gate qwen-prefix% qwen-solo%,$(QW_KEYS)),)
+ifneq ($(QW_ROW):$(QW_LATCH):$(QW_EDGE):$(QW_READ):$(QW_SUFFIX_READ):$(QW_SETUP),2:octave:2:2:3:3)
+$(error Qwen chained projections require the 2-position span/edge2 layout)
+endif
+ifeq ($(filter qwen-row-wide,$(QW_KEYS)),)
+$(error Qwen chained projections require explicit qwen-row-wide)
+endif
+ifneq ($(filter qwen-row-spill qwen-phases qwen-paired-ff,$(QW_KEYS)),)
+$(error Incompatible buffer or timing layout for chained projections)
+endif
+ifneq ($(filter qwen-ping qwen-stage-ff,$(QW_KEYS)),)
+ifeq ($(filter qwen-cascade,$(QW_KEYS)),)
+$(error Only the completed four-panel handoff supports banked results before prefix down)
+endif
+endif
+ifneq ($(filter qwen-chain-down,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_CHAIN_DOWN
+endif
+ifneq ($(filter qwen-chain-gate,$(QW_KEYS)),)
+QW_FLAGS += -DQWEN_CHAIN_GATE
+endif
+endif
+ifneq ($(filter qwen-bus,$(QW_KEYS)),)
+ifeq ($(filter qwen-widths,$(QW_KEYS)),)
+$(error Explicitly enable qwen-widths for the memory contention probe)
+endif
+QW_FLAGS += -DQWEN_BUS
 endif
 ifneq ($(filter qwen-counters qwen-shapes qwen-widths qwen-scan qwen-bank,$(QW_KEYS)),)
 QW_FLAGS += -DSARA_STRIDE_PROBE
@@ -410,9 +764,11 @@ qwen-test: qwen-zero
 	SARA_ASSETS="$(abspath $(QW))/assets" cargo test --locked --features $(QW_FEATURES) --manifest-path $(SZ_SRC)/Cargo.toml --target-dir $(QW)/target
 	go test -buildvcs=false ./internal/qwen ./cmd/qwenpack ./cmd/pillm
 
-.PHONY: qwen-sim-test
+.PHONY: qwen-sim-test qwen-tuned-sim-test
 qwen-sim-test: qwen-zero
 	QWEN_SIM_TEST=1 go test -buildvcs=false -timeout 10m -count=1 -v -run '^TestQwenSim$$' ./cmd/pillm
+qwen-tuned-sim-test: qwen-trio-tuned
+	QWEN_SIM_TEST=tuned go test -buildvcs=false -timeout 14m -count=1 -v -run '^TestQwenSim$$' ./cmd/pillm
 
 # These are independent RAM-only images. Keep the ordinary kernel and
 # model untouched. The trained proposal is used only for greedy decode.
@@ -424,7 +780,7 @@ QW_PANEL := $(QW_TUNE) QW_STREAM=4 QW_PIPE=1 QW_FLOW=1
 QW_SEARCH := qwen-join,qwen-online,qwen-clock,qwen-plane,qwen-adjust,qwen-rank,qwen-rescue,qwen-map,qwen-fitted,qwen-route,qwen-turn,qwen-recheck,qwen-cap512,qwen-screen,qwen-guard
 QW_OVERLAP := $(QW_SEARCH),qwen-overlap-ff,qwen-vgate,qwen-early-mul
 QW_PIPELINE := $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1 QW_ISSUE=2 QW_SETUP=3
-QW_EXPERIMENTS := qwen-strict qwen-full qwen-speed qwen-search qwen-trio qwen-trio-overlap qwen-trio-stream qwen-trio-ffn qwen-trio-ffn-span qwen-trio-penalty qwen-recall qwen-trio-recall
+QW_EXPERIMENTS := qwen-strict qwen-full qwen-speed qwen-search qwen-trio qwen-trio-overlap qwen-trio-stream qwen-trio-ffn qwen-trio-ffn-span qwen-trio-penalty qwen-trio-tuned qwen-recall qwen-trio-recall
 .PHONY: $(QW_EXPERIMENTS)
 qwen-trio: QW_PRESET := QW_FEATURES=$(QW_SEARCH) $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1
 # Development measurements and accuracy comparisons are in the 15 t/s study.
@@ -436,6 +792,9 @@ QW_FFN_FLAGS := $(QW_PIPELINE) QW_LOOP=1 QW_READ=2 QW_EDGE=2 QW_ROW=2 QW_LATCH=o
 qwen-trio-ffn: QW_PRESET := QW_FEATURES=$(QW_FFN) $(QW_FFN_FLAGS)
 qwen-trio-ffn-span: QW_PRESET := QW_FEATURES=$(QW_FFN),qwen-row-wide $(QW_FFN_FLAGS) QW_SUFFIX_READ=3
 qwen-trio-penalty: QW_PRESET := QW_FEATURES=$(QW_FFN),qwen-row-wide,qwen-penalty $(QW_FFN_FLAGS) QW_SUFFIX_READ=3
+# Separate RAM image. Keep the established penalty/control target intact.
+QW_TUNED := qwen-borrow-one,qwen-prefetch-pair,qwen-feed-tile,qwen-rotate,qwen-stable-duo,qwen-condense,qwen-ranked,qwen-cascade,qwen-prefix18,qwen-solo12,qwen-lines,qwen-bounded,qwen-mac,qwen-angles,qwen-direct-o,qwen-add-o,qwen-add-down,qwen-lex,qwen-lex-tile,qwen-fill-arm
+qwen-trio-tuned: QW_PRESET := QW_FEATURES=$(QW_FFN),qwen-row-wide,qwen-penalty,$(QW_TUNED) $(QW_FFN_FLAGS) QW_SUFFIX_READ=3
 qwen-recall: QW_PRESET := QW_FEATURES=$(QW_SEARCH),qwen-recall $(QW_PANEL) QW_SHARE_KV=1
 qwen-trio-recall: QW_PRESET := QW_FEATURES=$(QW_SEARCH),qwen-recall $(QW_PANEL) QW_SHARE_KV=1 QW_TRIO=1
 qwen-search: QW_PRESET := QW_FEATURES=$(QW_SEARCH) $(QW_PANEL) QW_SHARE_KV=1

@@ -1,0 +1,6 @@
+=== RUN   TestProject
+PROJECT q sixloop -> foldsix outputs=55296 reads=3870720 code=3128B issues=16213->15233 mismatch=0
+PROJECT o issue2 -> fold2 outputs=36864 reads=2580480 code=3488B issues=11254->10162 mismatch=0
+--- PASS: TestProject (12.79s)
+PASS
+ok  	command-line-arguments	13.236s

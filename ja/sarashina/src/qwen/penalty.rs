@@ -85,7 +85,7 @@ impl Mask {
     }
 
     #[inline]
-    fn hit(&self, id: usize) -> bool {
+    pub(crate) fn hit(&self, id: usize) -> bool {
         self.bits[id / 32] & (1 << (id % 32)) != 0
     }
 

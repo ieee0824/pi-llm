@@ -42,6 +42,102 @@ const SCALE_BYTES: usize = VOCAB * D / 8;
 const STRIP: usize = 64;
 const TILE: usize = STRIP * F / 2;
 
+// Only the 195 complete embedding panels. The 192 rows chosen by the
+// search index share no common base, so each row should walk a short
+// stride. The four vectors of a dense pass still advance linearly.
+#[cfg(feature = "qwen-lex")]
+pub(crate) const fn lexical_word(row: usize, g: usize, plane: usize) -> usize {
+    let stream = row / 768 * 192 + row % 192;
+    ((stream * (D / 32) + g) * 5 + plane) * 4 + row % 768 / 192
+}
+
+// Each source panel contains twelve strips of 64 rows. Combine the same
+// row in strips 0,3,6,9 (then 1,4,7,10 and 2,5,8,11) into four slots.
+// Every slot contains the same original 32 bits in both directions.
+#[cfg(feature = "qwen-lex-words")]
+fn lexical_panel(dst: &mut [u8], src: &[u8], reverse: bool) -> bool {
+    const WORDS: usize = D / 32 * 5;
+    const STRIDE: usize = 192 * WORDS;
+    const LANES: usize = if cfg!(feature = "qwen-lex-tile") {
+        8
+    } else {
+        1
+    };
+    const COLS: usize = if cfg!(feature = "qwen-lex-tile") {
+        8
+    } else {
+        WORDS
+    };
+    assert_eq!(src.len(), STRIDE * 16);
+    assert_eq!(dst.len(), src.len());
+    // SAFETY: All u32 patterns are valid, the byte arrays are initialized
+    // and disjoint, and align_to handles unaligned edges. No writes before
+    // finding out that the entire panel can be traversed as words.
+    let (a, src, b) = unsafe { src.align_to::<u32>() };
+    let (c, dst, d) = unsafe { dst.align_to_mut::<u32>() };
+    if !(a.is_empty() && b.is_empty() && c.is_empty() && d.is_empty()) {
+        return false;
+    }
+    for first in (0..192).step_by(LANES) {
+        if first % 16 == 0 {
+            crate::service();
+        }
+        for col in (0..WORDS).step_by(COLS) {
+            for lane in first..first + LANES {
+                for w in col..(col + COLS).min(WORDS) {
+                    let a = (lane / 64 * WORDS + w) * 64 + lane % 64;
+                    let b = (lane * WORDS + w) * 4;
+                    for slot in 0..4 {
+                        let lo = a + slot * STRIDE;
+                        let hi = b + slot;
+                        if reverse {
+                            dst[lo] = src[hi];
+                        } else {
+                            dst[hi] = src[lo];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
+// For gate and up only, choose how many adjacent workers are interleaved.
+// One physical panel is always addressable in isolation, including prefill.
+#[cfg(feature = "qwen-cluster")]
+pub(crate) const CLUSTER: usize = {
+    let widths = [
+        (1, cfg!(feature = "qwen-cluster1")),
+        (2, cfg!(feature = "qwen-cluster2")),
+        (3, cfg!(feature = "qwen-cluster3")),
+        (4, cfg!(feature = "qwen-cluster4")),
+        (6, cfg!(feature = "qwen-cluster6")),
+        (12, cfg!(feature = "qwen-cluster12")),
+    ];
+    let mut idx = 0;
+    let mut chosen = 0;
+    while idx < widths.len() {
+        if widths[idx].1 {
+            assert!(chosen == 0, "choose one cluster width");
+            chosen = widths[idx].0;
+        }
+        idx += 1;
+    }
+    assert!(chosen > 0, "specify the cluster width");
+    chosen
+};
+
+#[cfg(feature = "qwen-cluster")]
+pub(crate) fn cluster_word(row: usize, group: usize, plane: usize) -> usize {
+    const VECTORS: usize = D / 32 * 5 * 8;
+    let worker = row % 192 / 16;
+    let slot = row % 1536 / 192;
+    let run = (row / 1536 * 12 + worker / CLUSTER * CLUSTER) * VECTORS;
+    let word = (group * 5 + plane) * 8 + slot;
+    (run + word * CLUSTER + worker % CLUSTER) * 16 + row % 16
+}
+
 #[repr(C)]
 pub(crate) struct Scratch {
     scales: [u8; SCALE_BYTES],
@@ -209,13 +305,54 @@ impl Scratch {
         let len = width * size;
         let ng = cols / 32;
         assert!(!linear || ng % 4 == 0);
+        #[cfg(feature = "qwen-lex")]
+        let vocab = cols == D && data.len() == VOCAB * D * 5 / 8;
         for p in data[..prefix * size].chunks_exact_mut(len) {
             self.scales[..len].copy_from_slice(p);
+            #[cfg(feature = "qwen-lex")]
+            if vocab {
+                assert!(width == 768 && prefix == 149760);
+                #[cfg(feature = "qwen-lex-words")]
+                if lexical_panel(p, &self.scales[..len], reverse) {
+                    continue;
+                }
+                // Use checked four-byte chunks in the ordinary conversion
+                // scratch. This does not extend its lifetime into decode.
+                let dst = p.as_chunks_mut::<4>().0;
+                let src = self.scales[..len].as_chunks::<4>().0;
+                for lane in 0..192 {
+                    if lane % 16 == 0 {
+                        crate::service();
+                    }
+                    for g in 0..ng {
+                        for word in 0..5 {
+                            for slot in 0..4 {
+                                let row = lane + 192 * slot;
+                                let old = ((row / 64 * ng + g) * 5 + word) * 64 + row % 64;
+                                let new = lexical_word(row, g, word);
+                                let (a, b) = if reverse { (new, old) } else { (old, new) };
+                                dst[b] = src[a];
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
             for group in 0..ng {
                 if group % 16 == 0 {
                     crate::service()
                 }
                 for plane in 0..5 {
+                    #[cfg(feature = "qwen-cluster")]
+                    if width == 1536 && cols == D {
+                        for row in (0..width).step_by(16) {
+                            let old = ((row / 64 * ng + group) * 5 + plane) * 256 + row % 64 * 4;
+                            let new = cluster_word(row, group, plane) * 4;
+                            let (a, b) = if reverse { (new, old) } else { (old, new) };
+                            p[b..b + 64].copy_from_slice(&self.scales[a..a + 64]);
+                        }
+                        continue;
+                    }
                     for i in 0..width / 64 {
                         let old = ((i * ng + group) * 5 + plane) * 256;
                         let new = if linear {
@@ -279,6 +416,60 @@ mod tests {
         }
     }
     #[test]
+    #[cfg(feature = "qwen-lex-words")]
+    fn lexical_alignment_and_tail() {
+        const LEN: usize = 768 * D * 5 / 8;
+        let mut data = vec![0u8; LEN + 16];
+        let mut packed = vec![0x5a; LEN + 16];
+        let mut restored = vec![0xa5; LEN + 16];
+        let offset = |x: &[u8]| 4 + x.as_ptr().align_offset(4);
+        let (s, d, b) = (offset(&data), offset(&packed), offset(&restored));
+        for (i, word) in data[s..s + LEN].chunks_exact_mut(4).enumerate() {
+            word.copy_from_slice(&(i as u32).wrapping_mul(0x9e37_79b9).to_le_bytes());
+        }
+        for x in 0..4 {
+            for y in 0..4 {
+                if x == 0 && y == 0 {
+                    continue;
+                }
+                for reverse in [false, true] {
+                    assert!(!lexical_panel(
+                        &mut packed[d + y..][..LEN],
+                        &data[s + x..][..LEN],
+                        reverse
+                    ));
+                }
+            }
+        }
+        assert!(packed.iter().all(|&v| v == 0x5a));
+        assert!(lexical_panel(
+            &mut packed[d..][..LEN],
+            &data[s..][..LEN],
+            false
+        ));
+        for r in 0..768 {
+            for g in 0..28 {
+                for w in 0..5 {
+                    let orig = 4 * ((r / 64 * 28 + g) * 5 * 64 + w * 64 + r % 64);
+                    let addr = 4 * lexical_word(r, g, w);
+                    assert_eq!(&packed[d + addr..][..4], &data[s + orig..][..4]);
+                }
+            }
+        }
+        assert!(lexical_panel(
+            &mut restored[b..][..LEN],
+            &packed[d..][..LEN],
+            true
+        ));
+        assert_eq!(restored[b..][..LEN], data[s..][..LEN]);
+        for (slice, start, marker) in [(&packed, d, 0x5a), (&restored, b, 0xa5)] {
+            assert!(slice[..start]
+                .iter()
+                .chain(&slice[start + LEN..])
+                .all(|&v| v == marker));
+        }
+    }
+    #[test]
     fn strip_mapping() {
         let mut scratch = scratch();
         for k in [D, F] {
@@ -306,6 +497,40 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "qwen-cluster")]
+    #[test]
+    fn every_wide_word_and_native_tail_round_trip() {
+        let mut scratch = scratch();
+        let mut data = (0..F * D * 5 / 8 / 4)
+            .flat_map(|j| (j as u32).to_le_bytes())
+            .collect::<Vec<_>>();
+        let old = data.clone();
+        scratch.layout(&mut data, D, false);
+        assert_eq!(panel_rows(F, D), 4608);
+        let mut seen = vec![false; data.len() / 4];
+        for row in 0..F {
+            for g in 0..D / 32 {
+                for plane in 0..5 {
+                    let direct = if plane == 4 {
+                        F * D / 8 + row * (D / 32) + g
+                    } else {
+                        (row / 16 * D / 32 + g) * 64 + plane * 16 + row % 16
+                    };
+                    let at = if row < 4608 {
+                        cluster_word(row, g, plane)
+                    } else {
+                        ((row / 64 * D / 32 + g) * 5 + plane) * 64 + row % 64
+                    };
+                    assert!(!seen[at]);
+                    seen[at] = true;
+                    assert_eq!(&data[at * 4..at * 4 + 4], &(direct as u32).to_le_bytes());
+                }
+            }
+        }
+        assert!(seen.iter().all(|v| *v));
+        scratch.layout(&mut data, D, true);
+        assert_eq!(data, old);
+    }
     #[cfg(feature = "qwen-row192")]
     #[test]
     fn ffn_rows_keep_the_qw41_order_and_raw_suffix() {
@@ -374,6 +599,32 @@ mod tests {
         // Read the reordered embedding via the actual inference path
         // and compare to direct decoding in the original QW41 layout.
         let embed = crate::accel::Matrix::read(&mut &work[64..], VOCAB, D);
+        #[cfg(feature = "qwen-lex")]
+        {
+            // Independent of lexical_word: visit the complete physical
+            // stream, pairing each word with its original storage location.
+            let mut at = 64;
+            for panel in (0..149760).step_by(768) {
+                for local in 0..192 {
+                    for g in 0..28 {
+                        for w in 0..5 {
+                            for slot in 0..4 {
+                                let r = panel + local + 192 * slot;
+                                let source = if w == 4 {
+                                    64 + VOCAB * D / 2 + (r * 28 + g) * 4
+                                } else {
+                                    64 + (r / 16 * 112 + 4 * g + w) * 64 + 4 * (r % 16)
+                                };
+                                assert_eq!(64 + 4 * lexical_word(r, g, w), at);
+                                assert_eq!(&work[at..at + 4], &original[source..source + 4]);
+                                at += 4;
+                            }
+                        }
+                    }
+                }
+            }
+            assert_eq!(at, 64 + 149760 * 560);
+        }
         let mut dst = [0f32; D];
         for r in [
             0,

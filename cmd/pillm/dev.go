@@ -23,6 +23,7 @@ import (
 const (
 	devQwenKernelPath      = "build/qwen/boot/kernel.img"
 	devQwenPenaltyPath     = "build/qwen-trio-penalty/boot/kernel.img"
+	devQwenTunedPath       = "build/qwen-trio-tuned/boot/kernel.img"
 	devQwenModelPath       = "build/qwen/boot/model.sfm"
 	devKernelPath          = "build/sarashina/dev/boot/kernel.img"
 	devKVKernelPath        = "build/sarashina/dev-kv2048/boot/kernel.img"
@@ -775,7 +776,7 @@ func (d *device) devRunInterval(w io.Writer, k devImage, modelPath string, fresh
 }
 
 func devCommand(args []string, w io.Writer) error {
-	const usage = "usage: pillm dev sim [--kv2048 | --kv-fast | --qwen] [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--kv2048 | --kv-fast | --qwen] [--ram] [--length N] [--] PROMPT | chat [--kv2048 | --kv-fast | --qwen] [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]"
+	const usage = "usage: pillm dev sim [--kv2048 | --kv-fast | --qwen | --qwen-tuned] [--prepack] [--length N] [--reuse | [--] PROMPT] | [--port DEVICE] status | ask [--kv2048 | --kv-fast | --qwen | --qwen-tuned] [--ram] [--length N] [--] PROMPT | chat [--kv2048 | --kv-fast | --qwen | --qwen-tuned] [--keep-open] [--ram [--delta]] [--reuse] [--length N] | stride [PAD] | rans audit|0|1|2|3 | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | --qwen-tuned | KERNEL.IMG [MODEL.SFM]]"
 	if len(args) > 0 && args[0] == "sim" {
 		return devSim(args[1:], os.Stdin, w)
 	}
@@ -858,21 +859,22 @@ func devUpdateCommand(open devAccess, args []string, w io.Writer) error {
 
 func prepareDevUpdate(args []string, w io.Writer) (func(*device) error, error) {
 	started := time.Now()
-	const usage = "usage: pillm dev [--port DEVICE] status | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | KERNEL.IMG [MODEL.SFM]]"
+	const usage = "usage: pillm dev [--port DEVICE] status | run|plan [--fresh | --if-changed] [--full | --delta | --sd-model] [--qwen | --qwen-tuned | KERNEL.IMG [MODEL.SFM]]"
 	status := len(args) == 1 && args[0] == "status"
 	plan := len(args) > 0 && args[0] == "plan"
 	if !status && !plan && (len(args) == 0 || args[0] != "run") {
 		return nil, fmt.Errorf("%s", usage)
 	}
 	args = args[1:]
-	var fresh, full, sdModel, delta, ifChanged, qwen bool
+	var fresh, full, sdModel, delta, ifChanged bool
+	var qwenFlag string
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
 		switch args[0] {
-		case "--qwen":
-			if qwen {
+		case "--qwen", "--qwen-tuned":
+			if qwenFlag != "" {
 				return nil, fmt.Errorf("%s", usage)
 			}
-			qwen = true
+			qwenFlag = args[0]
 		case "--fresh":
 			fresh = true
 		case "--if-changed":
@@ -888,11 +890,15 @@ func prepareDevUpdate(args []string, w io.Writer) (func(*device) error, error) {
 		}
 		args = args[1:]
 	}
-	if qwen {
+	if qwenFlag != "" {
 		if len(args) != 0 || sdModel || delta {
-			return nil, fmt.Errorf("--qwen uses build/qwen/boot via USB")
+			return nil, fmt.Errorf("%s uses its own kernel and the QW41 model via USB", qwenFlag)
 		}
-		args = []string{devQwenKernelPath, devQwenModelPath}
+		path := devQwenKernelPath
+		if qwenFlag == "--qwen-tuned" {
+			path = devQwenTunedPath
+		}
+		args = []string{path, devQwenModelPath}
 	}
 	if (ifChanged && fresh) || len(args) > 2 || (sdModel && (len(args) > 1 || full)) || (delta && (full || sdModel)) {
 		return nil, fmt.Errorf("%s", usage)

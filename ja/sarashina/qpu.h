@@ -26,6 +26,9 @@ struct QJobs {
 #ifdef QWEN_PING
   u32 bank;
 #endif
+#ifdef QWEN_DIRECT_O
+  u32 direct_o;
+#endif
 };
 static const u32 QALIGN q_code[] = {
 #include "gemv.inc"
@@ -130,7 +133,11 @@ u32 hal_q_spill_vpm(void) { return q_spill_vpm; }
 #endif
 #ifdef QWEN_CROSS
 static const u32 QALIGN q_cross1[]={
+#ifdef QWEN_FRINGE
+#include "gemv4qwenedge1.inc"
+#else
 #include "gemv4qwencross1.inc"
+#endif
 };
 static const u32 QALIGN q_cross2[]={
 #ifdef QWEN_EDGE2
@@ -139,13 +146,26 @@ static const u32 QALIGN q_cross2[]={
 #include "gemv4qwencross2.inc"
 #endif
 };
+#ifdef QWEN_EDGE_HINT
+static const u32 QALIGN q_hint2[]={
+#if QWEN_EDGE_HINT == 32
+#include "gemv4qwenhint32.inc"
+#elif QWEN_EDGE_HINT == 64
+#include "gemv4qwenhint64.inc"
+#else
+#error Incorrect size for a down input line
+#endif
+};
+#endif
 #endif
 #ifdef QWEN_SIX
 static const u32 QALIGN q_six1[]={
 #include "gemv4qwensix1.inc"
 };
 static const u32 QALIGN q_six2[]={
-#ifdef QWEN_LOOP
+#ifdef QWEN_FOLD_QKV
+#include "gemv4qwenfoldsix.inc"
+#elif defined(QWEN_LOOP)
 #include "gemv4qwensixloop.inc"
 #else
 #include "gemv4qwensix2.inc"
@@ -179,6 +199,9 @@ static const u32 QALIGN q_rank1[]={
 static const u32 QALIGN q_rank2[]={
 #include "gemv4qwenrank2.inc"
 };
+#ifdef QWEN_LEX
+#include "qlex.h"
+#endif
 #endif
 #ifdef QWEN_SPLIT
 static const u32 QALIGN q_split1[]={
@@ -202,6 +225,11 @@ static const u32 QALIGN q_five1[]={
 };
 static const u32 QALIGN q_five2[]={
 #include "gemv4qwenfive2.inc"
+};
+#endif
+#ifdef QWEN_AHEAD8
+static const u32 QALIGN q_ahead8[]={
+#include "gemv4qwenahead8.inc"
 };
 #endif
 static const u32 QALIGN q_plane1[]={
@@ -327,10 +355,10 @@ static const u32 QALIGN q_row2[]={
 #endif
 #elif defined(QWEN_LATCH_fuse)
 #include "gemv4qwenfuse2.inc"
+#elif defined(QWEN_LATCH_warm) || defined(QWEN_WARM_DOWN)
+#include "gemv4qwenwarm2.inc"
 #elif defined(QWEN_LATCH_fold) || defined(QWEN_LATCH_octave)
 #include "gemv4qwenfold2.inc"
-#elif defined(QWEN_LATCH_warm)
-#include "gemv4qwenwarm2.inc"
 #elif defined(QWEN_LATCH_penta)
 #include "gemv4qwenpenta2.inc"
 #elif defined(QWEN_LATCH_braid)
@@ -344,17 +372,61 @@ static const u32 QALIGN q_row2[]={
 #endif
 };
 #ifdef QWEN_ROW_WIDE
+#ifdef QWEN_CLUSTER
+#if QWEN_CLUSTER < 1 || (12 % QWEN_CLUSTER) || QWEN_ROW!=2 || !defined(QWEN_ROW_STAGE)
+#error Cluster size must divide twelve in the staged wide QW41 layout
+#endif
+enum { QClusterStep=QWEN_CLUSTER*64, QClusterPanel=1536*896*5/8,
+       QClusterRun=8*5*(896/32)*QClusterStep };
+static inline u32 q_cluster_offset(u32 worker) {
+  return (worker/QWEN_CLUSTER)*QClusterRun+(worker%QWEN_CLUSTER)*64;
+}
+#endif
 static const u32 QALIGN q_span1[]={
+#ifdef QWEN_CLUSTER
+#include "gemv4qwencluster1.inc"
+#elif QWEN_PREPARED_DUAL == 1
+#include "gemv4qwendual1.inc"
+#elif QWEN_PREPARED_DUAL == 4
+#include "gemv4qwendual4.inc"
+#elif defined(QWEN_CONDENSE)
+#include "gemv4qwencondense.inc"
+#elif QWEN_DUPLEX == 1
+#include "gemv4qwenalternate.inc"
+#elif QWEN_DUPLEX == 4
+#include "gemv4qwenhalves.inc"
+#else
 #include "gemv4qwenspan1.inc"
+#endif
 };
 static const u32 QALIGN q_span2[]={
+#ifdef QWEN_CLUSTER
+#include "gemv4qwencluster2.inc"
+#elif QWEN_DUPLEX_PAIR == 1
+#include "gemv4qwenalternate2.inc"
+#elif QWEN_DUPLEX_PAIR == 4
+#include "gemv4qwenhalves2.inc"
+#elif QWEN_WARM_SPAN == 16
+#include "gemv4qwenspanwarm.inc"
+#elif QWEN_WARM_SPAN == 1
+#include "gemv4qwenlinewarm.inc"
+#else
 #include "gemv4qwenspan2.inc"
+#endif
 };
 static const u32 QALIGN q_spanpair[]={
+#ifdef QWEN_CLUSTER
+#include "gemv4qwenclusterpair.inc"
+#else
 #include "gemv4qwenspanpair.inc"
+#endif
 };
 static const u32 QALIGN q_spanquad[]={
+#ifdef QWEN_CLUSTER
+#include "gemv4qwenclusterquad.inc"
+#else
 #include "gemv4qwenspanquad.inc"
+#endif
 };
 #elif defined(QWEN_LATCH_octave)
 static const u32 QALIGN q_octave2[]={
@@ -406,7 +478,27 @@ static const u32 QALIGN q_code_partial[] = {
 };
 #endif
 static const u32 QALIGN q_code_attention[] = {
-#if defined(QWEN_TRIO)
+#if defined(QWEN_KV_BURST)
+#include "qwenattnkvburst.inc"
+#elif defined(QWEN_KV_PAIR)
+#include "qwenattnkvpair.inc"
+#elif defined(QWEN_COVER)
+#if defined(QWEN_ROTATE) && defined(QWEN_STABLE_DUO)
+#include "qwenattnflowkv.inc"
+#elif defined(QWEN_STABLE_TRIO)
+#include "qwenattncover3.inc"
+#else
+#include "qwenattncover.inc"
+#endif
+#elif defined(QWEN_ROTATE) && defined(QWEN_STABLE_DUO)
+#include "qwenattnsteady.inc"
+#elif defined(QWEN_ROTATE)
+#include "qwenattnrotate.inc"
+#elif defined(QWEN_STABLE_DUO)
+#include "qwenattnstable.inc"
+#elif defined(QWEN_STABLE_TRIO)
+#include "qwenattnstable3.inc"
+#elif defined(QWEN_TRIO)
 #include "qwenattntrio.inc"
 #elif defined(QWEN_SHARE_KV)
 #include "qwenattnduo.inc"
@@ -495,6 +587,26 @@ enum { QBankSize = QBatch * QRows / 2 };
 static u32 q_bank;
 #endif
 static float QALIGN QSCRATCH q_input[QBatch * QCols + 16];
+#ifdef QWEN_BORROW_ONE
+#if !defined(QWEN_ROW_WIDE) || !defined(QWEN_ROW_STAGE) || QWEN_ROW!=2 || QWEN_SETUP!=3
+#error Single-position borrow needs the raw width-one QW41 path
+#endif
+// One raw position has exactly the uniform stream's layout. Borrow only
+// statically backed, identity-mapped inputs until the matching wait. All
+// output writes still target q_result. Stack and model addresses use the
+// ordinary copy. Exclude the shared driver buffers, including the banks.
+static inline int q_static_input(const float *x,u32 k) {
+  extern byte __bss_end[],__runtime_end[];
+  const u32 at=(u32)x, end=(u32)__runtime_end;
+  if(!k || k>QCols || (at&3) || at<(u32)__bss_end ||
+     at>=end || k*4>end-at) return 0;
+  return (at+4*k<=(u32)q_result || at>=(u32)q_result+sizeof(q_result)) &&
+         (at+4*k<=(u32)q_input  || at>=(u32)q_input+sizeof(q_input));
+}
+static inline int q_borrow_single(const float *x,u32 n,u32 k) {
+  return n==1 && q_static_input(x,k);
+}
+#endif
 static u32 q_error, q_initialized, q_pending, q_started, q_status;
 #ifdef QWEN_ROW
 // A given source can be shared only within a Rust-borrowed group.
@@ -511,6 +623,9 @@ static void q_raw_tag(const float *x,u32 n,u32 k,u32 stride) {
   q_raw_k=k;
   q_raw_stride=stride;
 }
+#ifdef QWEN_FEED
+#include "qfeed.h"
+#endif
 #endif
 #ifdef QWEN_ROW_STAGE
 // While the GPU consumes the raw tail, the ARM fills a completely
@@ -522,6 +637,55 @@ enum { QRowOffset=0 };
 #endif
 _Static_assert(QRowOffset+2*(QCols+QCols/32)<=QBatch*QCols, "row input");
 static u32 q_row_type(u32 n,u32 k){ return 8+n+((k==4864)?2:0); }
+#if defined(QWEN_CASCADE) && defined(QWEN_FEED)
+// The final up job reads only the staged row above QRowOffset. Products
+// below it are private until BOTH halves have been validated and written.
+_Static_assert(QRowOffset>=2*4864, "nonoverlapping cascade input");
+static u32 q_cascade_source;
+#ifdef QWEN_PANEL
+u32 hal_q_cascade_panel(float *gate,const float *up,u32 last) {
+#else
+u32 hal_q_cascade_stage(const float *gate,u32 last) {
+#endif
+  const u32 previous=q_cascade_source;
+  q_cascade_source=0;
+  if (!gate || last>1 || q_error || q_bank!=2 ||
+      q_previous_input_type!=q_row_type(2,896) ||
+      (last && (q_pending || previous!=(u32)gate)) || (!last && previous))
+    return 12;
+  const u32 i=last ? 3072 : 0;
+#ifdef QWEN_PANEL
+  // At the first call V3D can still be writing the second bank. Do
+  // not touch its results, or the live staged row above QRowOffset.
+  if(up!=q_result+last*QBankSize || ((u32)gate & 3))return 12;
+  const u32 n=last ? 1536 : 3072;
+#if QWEN_PANEL == 8
+  extern u32 qw_feed_span(float *,const float *,float *,u32);
+  if(qw_feed_span(gate+i,up,q_input+2*i,n))return 14;
+#elif QWEN_PANEL == 256
+  extern u32 qw_mul_checked(const float *,float *,u32);
+  for(u32 j=0;j<n;j+=256) {
+    float *g=gate+i+j;
+    if(qw_mul_checked(up+j,g,256) || qw_mul_checked(up+n+j,g+4864,256))return 14;
+    qw_interleave2(q_input+2*(i+j),g,g+4864,256);
+  }
+#else
+#error Unsupported cascade staging span
+#endif
+  // Tail products were completed during the first gate job.
+  if(last) qw_interleave2(q_input+2*4608,gate+4608,gate+4864+4608,256);
+#else
+  qw_interleave2(q_input+2*i,gate+i,gate+4864+i,last ? 4864-3072 : 3072);
+#endif
+  if (last) {
+    q_raw_tag(gate,2,4864,4864);
+    q_previous_input_type=0;
+  } else {
+    q_cascade_source=(u32)gate;
+  }
+  return 0;
+}
+#endif
 static void q_row_prepare(const float *x,u32 k,u32 n) {
   extern void qw_pack_row(float *, const float *, u32, u32);
   qw_pack_row(q_input+QRowOffset,x,k,n);
@@ -535,6 +699,12 @@ void hal_q_stage_down(const float *x,u32 n) {
   if(q_pending && !q_error && x && n && n<=2 && (QWEN_ROW & n))
     q_row_prepare(x,4864,n);
 }
+#ifdef QWEN_FOLD_O
+// The 128 raw rows keep using their own interleaved prefix of q_input.
+void hal_q_stage_o(const float *x) {
+  if(q_pending && !q_error && x) q_row_prepare(x,896,2);
+}
+#endif
 #endif
 #endif
 static u32 q_previous, q_min_us, q_max_us, q_fault;
@@ -564,13 +734,46 @@ static inline u32 q_pair_alias(const byte *g,const byte *u,u32 n) {
 }
 #endif
 #endif
+#ifdef QWEN_CLEAN_ONLY
+// ARM1176 TRM table 3-71. RA must allow whole-cache maintenance.
+// This is an observation of the current privileged state, never a change
+// to the controller. Bit 0 records a clean and bit 1 records a fallback.
+static u32 q_publish_seen;
+u32 hal_q_publish_modes(void) { return q_publish_seen; }
+static inline int q_clean_allowed(u32 aux, u32 psr) {
+  return !(aux & BIT(4)) && (psr & 0xc0u) == 0xc0u;
+}
+#endif
 static inline void q_publish(void) {
   // Single ARM core, no interrupts. The current DMA job has finished. A
   // full D clean/invalidate is bounded by cache size, not by tile size.
+#ifdef QWEN_CLEAN_ONLY
+  u32 aux, psr;
+  __asm__ volatile("mrc p15,0,%0,c1,c0,1" : "=r"(aux));
+  __asm__ volatile("mrs %0,cpsr" : "=r"(psr));
+  if (q_clean_allowed(aux, psr)) {
+    // Publish all writes, including poisoned output lines. The only DMA
+    // destination is q_result, with exclusive ownership until the wait.
+    // hal_q_output still discards those lines before any CPU read.
+    q_publish_seen |= 1;
+    __asm__ volatile("mcr p15,0,%0,c7,c10,0" ::"r"(0) : "memory");
+    drain();
+    return;
+  }
+  q_publish_seen |= 2;
+#endif
   __asm__ volatile("mcr p15,0,%0,c7,c14,0" ::"r"(0) : "memory");
   drain();
 }
 
+#ifdef QWEN_BUS
+// A read-only snapshot after the ARM traffic burst. The normal wait
+// still owns completion, timeouts and the final cache barrier.
+u32 hal_q_bus_busy(void) {
+  if(!q_initialized || q_error || q_pending!=12)return 0;
+  return ((QV3D(0x43c)>>16)&255)<12;
+}
+#endif
 static void q_poll(void) {
   if (!q_pending) return;
 #if defined(SARA_STRIDE_PROBE) && defined(QWEN)
@@ -596,6 +799,9 @@ static void q_poll(void) {
 static u32 q_count_request;
 static void q_count_start(void);
 #endif
+#ifdef QWEN_FILL_ARM
+#include "qfill.h"
+#else
 #ifdef QWEN_FAST
 // All submissions have positive lengths in whole 16-lane vectors.
 static inline void q_poison(float *dst,u32 count) {
@@ -609,13 +815,57 @@ static inline void q_poison(float *dst,u32 count) {
       : "r"(nan_bits) : "cc","memory","d0","d1","d2","d3","d4","d5","d6","d7");
 }
 #endif
+static inline void q_fill_result(float *dst,u32 count) {
+  for (u32 i=0;i<count;i++) dst[i]=__builtin_nanf("");
+}
+#endif
 #ifdef QWEN_SPILL
 static inline const u32 *q_spill_entry(const u32 *code,u32 idx) {
   // q_cross2 is also used by all twelve workers on the gate/up job.
   return code==q_spill2 && idx<8 ? q_cross2 : code;
 }
 #endif
+#ifdef QWEN_CHAIN_DOWN
+static const u32 QALIGN q_chain_down[] = {
+#include "gemv4qwenchaindown.inc"
+};
+// The first eight workers also process 128 raw rows. The other four
+// start at the unmodified fold2 suffix of the very same code allocation.
+static inline const u32 *q_down_entry(const u32 *code, u32 idx) {
+  _Static_assert(sizeof(q_chain_down)>sizeof(q_row2),"chain prefix");
+  return code==q_chain_down && idx>=8 ?
+      q_chain_down+(sizeof(q_chain_down)-sizeof(q_row2))/sizeof(u32) : code;
+}
+#endif
+#ifdef QWEN_STRIPE
+#include "qorder.h"
+#endif
+#ifdef QWEN_SOLO
+static const u32 QALIGN q_first_down[] = {
+#include "gemv4qwenfirstdown.inc"
+};
+static const u32 QALIGN q_last_down[] = {
+#include "gemv4qwenlastdown.inc"
+};
+static inline const u32 *q_solo_entry(const u32 *code, u32 idx) {
+  return code==q_first_down && idx<8 ? q_code4 : code;
+}
+#endif
+#ifdef QWEN_PREFIX
+static const u32 QALIGN q_start_down[] = {
+#include "gemv4qwenstartdown.inc"
+};
+static const u32 QALIGN q_resume_down[] = {
+#include "gemv4qwenresumedown.inc"
+};
+static inline const u32 *q_prefix_entry(const u32 *code, u32 idx) {
+  return code==q_start_down && idx<8 ? q_cross2 : code;
+}
+#endif
 static void q_start(const u32 *code, u32 workers) {
+#if defined(QWEN_CASCADE) && defined(QWEN_FEED)
+  q_cascade_source=0;
+#endif
   QV3D(0xe00) = 0;
   QV3D(0xe2c) = 0;
   QV3D(0xe30) = ~0u;
@@ -637,15 +887,29 @@ static void q_start(const u32 *code, u32 workers) {
   q_started = NOW;
   for (u32 i=0; i<workers; i++) {
     u32 idx = i;
+#ifdef QWEN_STRIPE
+    idx = q_panel_index(code,workers,i);
+#endif
 #if defined(QWEN_FAST) && QW_ORDER == 1
     if (workers==8 || workers==12) {
       const u32 groups = workers / 4;
       idx = i / groups + 4*(i % groups);
     }
 #endif
+    // Compose the selectors. A non-matching pair selector must leave
+    // the single-position tail selected for this worker intact.
     const u32 *entry=code;
+#ifdef QWEN_SOLO
+    entry=q_solo_entry(entry,idx);
+#endif
+#ifdef QWEN_PREFIX
+    entry=q_prefix_entry(entry,idx);
+#endif
+#ifdef QWEN_CHAIN_DOWN
+    entry=q_down_entry(entry,idx);
+#endif
 #ifdef QWEN_SPILL
-    entry=q_spill_entry(code,idx);
+    entry=q_spill_entry(entry,idx);
 #endif
 #ifdef QWEN_MIXED_FIVE
     // A complete down has 56 SIMD vectors: 8*5 + 4*4. Choose the
@@ -685,6 +949,10 @@ u32 hal_q_max_us(void) { return q_max_us; }
 u32 hal_q_status(void) { return q_status; }
 u32 hal_q_fault(void) { return q_fault; }
 u32 hal_q_v3d(void) { return boost.first.v3d; }
+
+#if defined(QWEN_CHAIN_DOWN) || defined(QWEN_CHAIN_GATE)
+#include "qchain.h"
+#endif
 
 static int q_enable(void) {
   q_mail[0] = 28;
@@ -774,6 +1042,17 @@ u32 hal_q_init(void) {
 #ifdef QWEN_CROSS
   clean(q_cross1,sizeof q_cross1);
   clean(q_cross2,sizeof q_cross2);
+#ifdef QWEN_EDGE_HINT
+  clean(q_hint2,sizeof q_hint2);
+#endif
+#ifdef QWEN_SOLO
+  clean(q_first_down,sizeof q_first_down);
+  clean(q_last_down,sizeof q_last_down);
+#endif
+#ifdef QWEN_PREFIX
+  clean(q_start_down,sizeof q_start_down);
+  clean(q_resume_down,sizeof q_resume_down);
+#endif
 #ifdef QWEN_SPILL
   // VC4 table 69. Inspect the existing reservation, never change it.
   q_spill_vpm=QV3D(0x504) & 31u;
@@ -796,6 +1075,14 @@ u32 hal_q_init(void) {
 #endif
   clean(q_rank1,sizeof q_rank1);
   clean(q_rank2,sizeof q_rank2);
+#ifdef QWEN_LEX
+  clean(q_lex1,sizeof q_lex1);
+  clean(q_lex2,sizeof q_lex2);
+  clean(q_lexpair,sizeof q_lexpair);
+  clean(q_lexquad,sizeof q_lexquad);
+  clean(q_lexrank1,sizeof q_lexrank1);
+  clean(q_lexrank2,sizeof q_lexrank2);
+#endif
 #endif
 #ifdef QWEN_SPLIT
   clean(q_split1,sizeof q_split1);
@@ -826,6 +1113,9 @@ u32 hal_q_init(void) {
 #endif
 #endif
   clean(q_plane1,sizeof q_plane1);
+#ifdef QWEN_AHEAD8
+  clean(q_ahead8,sizeof q_ahead8);
+#endif
   clean(q_plane2,sizeof q_plane2);
   clean(q_planepair,sizeof q_planepair);
   clean(q_planequad,sizeof q_planequad);
@@ -963,19 +1253,36 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
   if (slots!=4) return 12;
 #endif
   if(planes && (m%(slots*192) || jobs->count!=12 || !tail || group!=32 || input_stride!=k))return 12;
+#ifdef QWEN_LEX
+  const int lexical=q_lex_panel(codes,m,k);
+  if(lexical && (!planes || slots!=4 || third))return 12;
+#endif
 #ifdef QWEN_ROW
 #ifdef QWEN_ROW192
   const int row_job=planes && slots==1 && n<=2;
 #else
-  const int row_job=planes && n<=2 && (QWEN_ROW & n) &&
+  const int row_job=planes && n<=2 && ((QWEN_ROW & n)
+#ifdef QWEN_CONDENSE
+                    || (slots==8 && n==1)
+#endif
+                    ) &&
 #ifdef QWEN_ROW_WIDE
-                    (slots==8 || (slots==4 && m==768 && k==4864));
+                    (slots==8 || (slots==4 && m==768 && k==4864)
+#ifdef QWEN_FOLD_O
+                     || (slots==4 && n==2 && m==768 && k==896)
+#endif
+                    );
 #else
                     slots==4 && ((m==4608 && k==896) || (m==768 && k==4864));
 #endif
 #endif
 #ifdef QWEN_LATCH_penta
   const int row_dot=0; // FIFO-only control uses the existing raw input.
+#elif defined(QWEN_FOLD_QKV)
+  // Only change the uniform format of the six-slot pair. The program
+  // is selected by the existing slots==6 path, never by q_row2.
+  if (planes && slots==6 && n==2 && (m!=1152 || k!=896)) return 12;
+  const int row_dot=row_job || (planes && slots==6 && n==2);
 #else
   const int row_dot=row_job;
 #endif
@@ -1020,6 +1327,22 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
 #endif
 #else
   const int reuse_input = 0;
+#endif
+#ifdef QWEN_DIRECT_O
+  // Only the immediately preceding paired Attention result has the
+  // [left,right] layout. The producer marks each O tile independently.
+  const int direct_o=jobs && jobs->direct_o;
+  if (direct_o) {
+    if (jobs->direct_o!=1 || jobs->reuse_input || n!=2 || !paired || quad ||
+        k!=896 || input_stride!=k || group!=32 || input_type || row_dot ||
+        !((m==768 && planes && slots==4) || (m==128 && !planes)) ||
+        head_bytes!=m*k/2 || !q_static_input(x,1792)) return 12;
+    // This job never filled the ordinary staging area. Even the same
+    // address passed to a later, non-interleaved job must be copied.
+    q_raw_n=0;
+    q_row_source=0;
+    q_previous_input_type=~0u;
+  } else
 #endif
 #ifdef QWEN_FAST
 #ifdef QWEN_PLANE
@@ -1066,7 +1389,11 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
   } else
 #endif
   if (n==1) {
-    if (!reuse_input) {
+    if (!reuse_input
+#ifdef QWEN_BORROW_ONE
+        && !q_borrow_single(x,n,k)
+#endif
+       ) {
 #ifdef QWEN_CENTER
       _Static_assert(QBatch * QCols >= QCols + QCols / 32, "group corrections");
       extern void qw_pack_center(float *dst, const float *src, u32 k);
@@ -1096,8 +1423,20 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
   } else
 #endif
   q_prepare_input(q_input, x, n, k, input_stride, paired, quad, reuse_input);
+  const float *raw=q_input;
+#ifdef QWEN_DIRECT_O
+  if (direct_o) raw=x;
+#endif
+#ifdef QWEN_BORROW_ONE
+  if(q_borrow_single(x,n,k)) raw=x;
+#endif
   const u32 workers = jobs ? jobs->count : QWorkers;
   if (workers < QWorkers || workers > QMaxWorkers || (!tail && jobs)) return 12;
+#ifdef QWEN_RAW_HEAD
+  const int raw_head=!planes && tail && jobs && workers==12 && n==2 && k==896 &&
+      (m==2176 || (m>=6656 && m<=10752)) && group==32 &&
+      input_stride==k && head_bytes==m*k/2;
+#endif
 #if defined(QWEN_SUFFIX_READ) && (QWEN_SUFFIX_READ & 2)
   const u32 tail_alias = (!planes && tail && jobs && workers==8 && n<=2 &&
         m==128 && k==4864 && group==32 && head_bytes==m*k/2 &&
@@ -1125,14 +1464,35 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
       u[2]=q_shared(codes+64*i);
 #endif
 #ifdef QWEN_ROW_STAGE
-      u[3]=q_shared(q_input+(row_dot?QRowOffset:0));
+      u[3]=q_shared(row_dot ? q_input+QRowOffset : raw);
 #else
       u[3]=q_shared(q_input);
 #endif
       u[4]=k/32;
       u[5]=m*4;
+#ifdef QWEN_LEX
+      if(lexical)u[2]=(u[2]&0xc0000000u) | (u32)(codes+16*i*QLexRow);
+#endif
 #ifdef QWEN_ROW_WIDE
       if(slots==8)u[0]=m/1536;
+#ifdef QWEN_WARM_SPAN
+      if(slots==8 && n==2) {
+        // The paired, prepared input has 66 floats/group. A vector
+        // must start at or before 50, a single word can start at 64.
+        const u32 off=QWEN_WARM_SPAN==16 && i%5==4 ? 50u : 16*(i%5);
+        u[6]=q_shared(q_input+QRowOffset+off);
+      }
+#endif
+#ifdef QWEN_WARM_DOWN
+      if(slots==4 && row_job && n==2)u[6]=(i%5==4)?200:64*(i%5);
+#endif
+#ifdef QWEN_CLUSTER
+      if(slots==8) {
+        u[2]=alias | (u32)(codes+q_cluster_offset(i));
+        u[6]=QClusterStep;
+        u[7]=QClusterPanel-QClusterRun;
+      }
+#endif
 #elif defined(QWEN_LATCH_octave)
       if(row_job && m==4608 && k==896){
         u[0]=3;
@@ -1163,7 +1523,7 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
     u[1] = q_shared(result + row);
     if (!tail) u[2] = q_shared(codes + row*pitch);
     u[3] = q_shared(scales + row*stride);
-    u[4] = q_shared(q_input);
+    u[4] = q_shared(raw);
     u[5] = pitch;
     u[6] = 4*stride;
     u[7] = n;
@@ -1215,7 +1575,20 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
 #endif
       u[3]=u[2]+1024;
       u[6]=4;
+#ifdef QWEN_FRINGE
+      if(workers==8 && n==1 && m==128 && k==4864 && !planes && input_stride==k)
+        u[6]=0;
+#endif
+#ifdef QWEN_RAW_HEAD
+      if (raw_head) u[6]=0;
+#endif
       u[13]=u[14]=k*40;
+#ifdef QWEN_EDGE_HINT
+      if(workers==8 && n==2 && m==128 && k==4864 && !planes) {
+        const u32 off=(i*QWEN_EDGE_HINT)%256;
+        u[18]=q_shared(raw+64+off/4);
+      }
+#endif
 #ifdef QWEN_PLANE
       if (planes) {
         if (u[0]!=m/192 || k<64) return 12;
@@ -1238,6 +1611,20 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
         u[3]=u[2]+3072*slots;
         u[6]=k*120*slots-768*(slots-1);
         u[13]=u[14]=768;
+#ifdef QWEN_LEX
+        if(lexical)q_lex_prefill(u,q_shared(codes+16*i*QLexRow));
+#endif
+#ifdef QWEN_CLUSTER
+        if(slots==8) {
+          u[2]=q_shared(codes+q_cluster_offset(i));
+          u[3]=u[2]+32*QClusterStep;
+          u[6]=QClusterPanel-7*QClusterStep;
+          u[13]=u[14]=QClusterStep;
+          u[18]=8*QClusterStep;
+          u[19]=40*QClusterStep;
+          u[20]=16*QClusterStep;
+        }
+#endif
 #ifdef QWEN_FETCH_linear
         if(slots==1) {
           u[6]=k*480-3*15360;
@@ -1321,6 +1708,12 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
   }
 #endif
   if(planes){
+#ifdef QWEN_LEX
+    if(lexical){
+      q_start(n==1?q_lex1:n==2?q_lex2:quad?q_lexquad:q_lexpair,workers);
+      return 0;
+    }
+#endif
 #ifdef QWEN_ROW_WIDE
     if(slots==8) {
       q_start(n==1?q_span1:n==2?q_span2:quad?q_spanquad:q_spanpair,workers);
@@ -1369,6 +1762,12 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
       return 0;
     }
 #endif
+#ifdef QWEN_AHEAD8
+    if(n==1 && slots==4 && m==768 && k==4864){
+      q_start(q_ahead8,workers);
+      return 0;
+    }
+#endif
     q_start(n==1?q_plane1:n==2?q_plane2:quad?q_planequad:q_planepair,workers);
     return 0;
   }
@@ -1386,11 +1785,33 @@ static inline u32 q_submit(const byte *codes, const float *scales, const float *
   }
 #endif
 #ifdef QWEN_EDGE2
+#ifdef QWEN_FRINGE
+  // One strip per worker. No actual jump from gate to up, even for
+  // the eighth worker. Leave the raw layout for other projections alone.
+  if(tail && jobs && workers==8 && n==1 && m==128 && k==4864 &&
+     group==32 && input_stride==k && head_bytes==m*k/2) {
+    q_start(q_cross1,workers);
+    return 0;
+  }
+#endif
+#ifdef QWEN_RAW_HEAD
+  // The two-position raw projection has the same four accumulation
+  // chains as edge2. Clear the cross-panel jump in the descriptor:
+  // every 64-row strip here is contiguous, including the second one.
+  if (raw_head) {
+    q_start(q_cross2,workers);
+    return 0;
+  }
+#endif
   // Exactly one 16-row bundle per worker. No crossing, reshaping
   // or reuse of the prepared main-row buffer in this raw-input job.
   if(tail && jobs && workers==8 && n==2 && m==128 && k==4864 &&
      group==32 && input_stride==k && head_bytes==m*k/2) {
+#ifdef QWEN_EDGE_HINT
+    q_start(q_hint2,workers);
+#else
     q_start(q_cross2,workers);
+#endif
     return 0;
   }
 #endif
@@ -1436,6 +1857,13 @@ u32 hal_q_twin(const byte *g,const byte *u,const float *x,u32 n,u32 blocks,u32 r
 // Eight 64-row strips, 4 workers per strip: GGG / GUU / UU.
 // Jump only once, after the middle group's first strip. The two
 // buffers need not be contiguous, and neither gets copied.
+#ifdef QWEN_PHASES
+static u32 q_cross_submitted,q_cross_packed;
+void hal_q_cross_stamps(u32 *dest) {
+  dest[0]=q_cross_submitted;
+  dest[1]=q_cross_packed;
+}
+#endif
 u32 hal_q_cross(const byte *gate,const byte *up,const float *x,u32 n) {
   enum { k=896, m=512, strip=k*40 };
   if (q_error) return q_error;
@@ -1448,6 +1876,11 @@ u32 hal_q_cross(const byte *gate,const byte *up,const float *x,u32 n) {
       (((u32)gate | (u32)up) & 63)) return 12;
 #ifdef QWEN_PING
   q_bank=0;
+#endif
+  const float *raw=q_input;
+#ifdef QWEN_BORROW_ONE
+  if(q_borrow_single(x,n,k)) raw=x;
+  else
 #endif
   q_prepare_input(q_input,x,n,k,k,n>1,0,0);
   q_previous_input_type=0;
@@ -1462,7 +1895,7 @@ u32 hal_q_cross(const byte *gate,const byte *up,const float *x,u32 n) {
     u[1]=q_shared(q_result+group*192+lane*16);
     u[2]=alias | (u32)((group==2?up+2*strip:gate+group*3*strip)+lane*64);
     u[3]=u[2]+1024;
-    u[4]=q_shared(q_input);
+    u[4]=q_shared(raw);
     u[5]=4;
     u[6]=group==1?q_shared(up)-q_shared(gate)-4*strip:0;
     u[7]=1;
@@ -1474,16 +1907,26 @@ u32 hal_q_cross(const byte *gate,const byte *up,const float *x,u32 n) {
     u[15]=u[16]=0;
     u[17]=m*4;
   }
-  for (u32 i=0;i<n*m;i++) q_result[i]=__builtin_nanf("");
+  q_fill_result(q_result,n*m);
   q_publish();
 #ifdef QWEN_DEPTH3
   if(third) q_start(q_cross3,12);
   else
 #endif
   q_start(n==1?q_cross1:q_cross2,12);
+#ifdef QWEN_PHASES
+  q_cross_submitted=NOW;
+#endif
 #ifdef QWEN_ROW_STAGE
-  if(QWEN_ROW & n) q_row_prepare(x,k,n);
+  if((QWEN_ROW & n)
+#ifdef QWEN_CONDENSE
+     || n==1
+#endif
+     ) q_row_prepare(x,k,n);
   else q_raw_tag(x,n,k,k);
+#endif
+#ifdef QWEN_PHASES
+  q_cross_packed=NOW;
 #endif
   return hal_q_wait();
 }
@@ -1611,6 +2054,15 @@ u32 hal_q_five(const byte *codes,const float *x,u32 n) {
 }
 #endif
 #ifdef QWEN_RANK
+#if defined(QWEN_READ_RANK) || defined(QWEN_READ_PICKED)
+// Restrict the alternative bus alias to the immutable QW41 embedding.
+// The projected 128-column index and the address table are CPU-owned.
+static inline u32 q_vocab_alias(const byte *codes,u32 k) {
+  extern unsigned char __model_start[];
+  return ((k==896 && (u32)codes==(u32)__model_start+64 &&
+           q_model_range(codes,151936*560)) ? QWEN_READ : 1u)<<30;
+}
+#endif
 // Read the entire panel prefix of the embedding, reduce to two scores
 // and stripe indexes per lane, then one sticky non-finite flag per lane.
 // The short unpanelled suffix stays on the normal checked output path.
@@ -1623,17 +2075,36 @@ static u32 q_rank_run(const byte *codes, const float *x, u32 m, u32 n, u32 k) {
   #endif
   q_prepare_input(q_input, x, n, k, k, n==2, 0, 0);
   q_previous_input_type=0;
+#ifdef QWEN_LEX
+  const int lexical=q_lex_panel(codes,m,k);
+#endif
+#ifdef QWEN_READ_RANK
+  const u32 alias=q_vocab_alias(codes,k);
+#endif
   for (u32 i=0; i<12; i++) {
     u32 *u=q_uniforms[i];
     u[0]=m/768;
     u[1]=q_shared(q_result+16*i);
+#ifdef QWEN_READ_RANK
+    u[2]=alias | (u32)(codes+64*i);
+#else
     u[2]=q_shared(codes+64*i);
+#endif
     u[3]=q_shared(q_input);
     u[4]=k/32;
     u[5]=m*4;
+#ifdef QWEN_LEX
+    if(lexical)u[2]=(u[2]&0xc0000000u) | (u32)(codes+16*i*QLexRow);
+#endif
   }
-  for (u32 i=0;i<192*(4*n+1);i++) q_result[i]=__builtin_nanf("");
+  q_fill_result(q_result,192*(4*n+1));
   q_publish();
+#ifdef QWEN_LEX
+  if(lexical){
+    q_start(n==1?q_lexrank1:q_lexrank2,12);
+    return hal_q_wait();
+  }
+#endif
   q_start(n==1?q_rank1:q_rank2,12);
   return hal_q_wait();
 }
@@ -1657,7 +2128,7 @@ u32 hal_q_map(const float *weights,const float *x,u32 n) {
     u[2]=896/8-1;
     u[3]=q_shared(q_input);
   }
-  for (u32 i=0;i<128*n;i++) q_result[i]=__builtin_nanf("");
+  q_fill_result(q_result,128*n);
   q_publish();
   q_start(n==1?q_map1:q_map2,8);
   return hal_q_wait();
@@ -1670,12 +2141,34 @@ u32 hal_q_probe(const byte *codes, const float *x, u32 m, u32 n) {
 u32 hal_q_gather(const byte *codes, const float *x, const u32 *ids) {
   if (q_error) return q_error;
   if (!q_initialized || q_pending || ((u32)codes & 63)) return 12;
+#ifdef QWEN_READ_PICKED
+  const u32 alias=q_vocab_alias(codes,896);
+#endif
+#ifdef QWEN_LEX
+  if(!q_lex_panel(codes,149760,896))return 12;
+#endif
   for (u32 j=0; j<192; j++) {
     const u32 r=ids[j];
     if (r>=151665) return 12;
+#ifdef QWEN_LEX
+    if (r<149760) {
+      const byte *row=codes+q_lex_offset(r);
+#ifdef QWEN_READ_PICKED
+      q_addresses[0][j]=alias | (u32)row;
+#else
+      q_addresses[0][j]=q_shared(row);
+#endif
+      q_addresses[1][j]=16;
+      continue;
+    }
+#endif
     const u32 pitch=r<149760 ? 768 : 64;
     const u32 local=r%pitch;
+#ifdef QWEN_READ_PICKED
+    q_addresses[0][j]=alias | (u32)(codes+(r-local)*560+4*local);
+#else
     q_addresses[0][j]=q_shared(codes+(r-local)*560+4*local);
+#endif
     q_addresses[1][j]=pitch*4;
   }
   #ifdef QWEN_PING
@@ -1695,7 +2188,7 @@ u32 hal_q_gather(const byte *codes, const float *x, const u32 *ids) {
     u[10]=896/32;
     u[11]=0xc0000000u;
   }
-  for (u32 i=0;i<192;i++) q_result[i]=__builtin_nanf("");
+  q_fill_result(q_result,192);
   q_publish();
   q_start(q_gather,12);
   return hal_q_wait();
@@ -1734,6 +2227,10 @@ const float *hal_q_output(u32 elements) {
   discard(out, elements*4);
   return out;
 }
+
+#if defined(QWEN_PREFIX) || defined(QWEN_SOLO)
+#include "qprefix.h"
+#endif
 
 #ifdef QWEN_IMUL
 static const u32 QALIGN q_imul[]={
@@ -1776,20 +2273,43 @@ u32 hal_q_attention(const float *q, const unsigned short *k,
   q_bank=0;
 #endif
 #ifdef QWEN_SHARE_KV
-  // Three adjacent pairs per KV group. The seventh head uses the
-  // single-head path. Output offsets use the original head order.
+  // Three adjacent pairs and a single per KV group unless a pair
+  // of query positions can share a three-head job (below).
   if (split) return 12;
+#ifdef QWEN_ATTN_FAN
+#if !defined(QWEN_TRIO) || (QWEN_ATTN_FAN != 10 && QWEN_ATTN_FAN != 12)
+#error Invalid single attention fan-out
+#endif
+  const u32 workers=n==1?QWEN_ATTN_FAN:12;
+#else
   const u32 pairs=6*n;
   const u32 workers=n==1?8:12;
+#endif
   for (u32 i=0;i<workers;i++) {
     u32 *u=q_uniforms[i];
 #ifdef QWEN_TRIO
     // With two query positions all 12 workers can stay inside a KV
     // group: three workers per group, owning heads 0..2, 3..4, 5..6.
-    const u32 slot=i%3;
+    // Reorder whole descriptors. The causal length and destinations
+    // always come from the logical job, never from dispatch order.
+#ifdef QWEN_ATTN_ORDER
+#if QWEN_ATTN_ORDER == 1
+    static const byte order[]={0,3,6,9,1,2,4,5,7,8,10,11};
+#elif QWEN_ATTN_ORDER == 2
+    static const byte order[]={1,2,4,5,7,8,10,11,0,3,6,9};
+#elif QWEN_ATTN_ORDER == 3
+    static const byte order[]={0,6,1,7,2,8,3,9,4,10,5,11};
+#else
+#error Unknown attention order
+#endif
+    const u32 job=order[i];
+#else
+    const u32 job=i;
+#endif
+    const u32 slot=job%3;
     *u++=n==2 && slot==0;
     if (n==2) {
-      const u32 group=i/3, row=group/2;
+      const u32 group=job/3, row=group/2;
       const u32 h=7*(group%2)+(slot ? 1+2*slot : 0);
       if (slot) *u++=1; // pair with no trailing single
       *u++=past+1+row;
@@ -1801,6 +2321,23 @@ u32 hal_q_attention(const float *q, const unsigned short *k,
       continue;
     }
 #endif
+#ifdef QWEN_ATTN_FAN
+    // Single position only. Pair the first consecutive heads of each
+    // group and dispatch the remaining heads as separate complete jobs.
+    // Neither a K/V group nor a temporal prefix is split across a head.
+    enum { per=7-QWEN_ATTN_FAN/2, single=7-2*per };
+    const u32 duo=i<2*per, j=duo?i:i-2*per;
+    const u32 group=duo?j/per:j/single;
+    const u32 h=7*group+(duo?2*(j%per):2*per+j%single);
+    *u++=duo;
+    if (!duo) *u++=1;
+    *u++=past+1;
+    *u++=q_shared(q+64*h);
+    *u++=q_shared(k+4096*64*group);
+    *u++=q_shared(v+4096*64*group);
+    *u++=q_shared(q_result+64*h);
+    if (duo) *u++=0;
+#else
     *u++=i<pairs;
     if(i<pairs) {
       const u32 group=i/3, row=group/2, h=7*(group%2)+2*(i%3);
@@ -1820,6 +2357,7 @@ u32 hal_q_attention(const float *q, const unsigned short *k,
       *u++=q_shared(v+4096*64*(group%2));
       *u++=q_shared(q_result+896*row+64*h);
     }
+#endif
   }
   const u32 count=n, width=896;
 #else
@@ -1856,7 +2394,7 @@ u32 hal_q_attention(const float *q, const unsigned short *k,
     }
   }
 #endif
-  for (u32 i=0;i<count*width;i++) q_result[i]=__builtin_nanf("");
+  q_fill_result(q_result,count*width);
   q_publish();
 #ifdef QWEN_PARTIAL
   if (split) q_start(q_code_partial,workers);

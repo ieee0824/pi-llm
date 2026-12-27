@@ -35,6 +35,24 @@ __asm__(
     "qw_interleave2:\n"
     "push {r4-r11}\n"
     "1:\n"
+#if defined(QWEN_LINES)
+    // Hint both 32-byte lines consumed by the next iteration. The
+    // second address must still be inside each source slice.
+    "cmp r3,#24\n"
+    "bls 2f\n"
+    "pld [r1,#64]\n"
+    "pld [r2,#64]\n"
+    "pld [r1,#96]\n"
+    "pld [r2,#96]\n"
+    "2:\n"
+#elif defined(QWEN_PREFETCH_PAIR)
+    // 16 pairs per iteration. Never hint past either source slice.
+    "cmp r3,#32\n"
+    "bls 2f\n"
+    "pld [r1,#128]\n"
+    "pld [r2,#128]\n"
+    "2:\n"
+#endif
     ".rept 4\n"
     "ldmia r1!,{r4,r6,r8,r10}\n"
     "ldmia r2!,{r5,r7,r9,r11}\n"

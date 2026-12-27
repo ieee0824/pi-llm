@@ -83,7 +83,7 @@ func devAskOptions(args []string) (string, bool, error) {
 }
 
 func (s saraWindow) askOptions(args []string) (string, bool, error) {
-	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast | --qwen [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--ram] [--length N] [--] PROMPT"
+	const usage = "usage: pillm dev ask [--kv2048 | --kv-fast | (--qwen | --qwen-tuned) [--cpu] [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--ram] [--length N] [--] PROMPT"
 	limit := 6
 	var ram, haveLength bool
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {

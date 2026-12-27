@@ -1,0 +1,60 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=531e9344 model=be34a60c layout=qw41
+入力受付まで 3.418 秒（Mac上の実時間）
+greedy repeat_penalty=1.20 repeat_ngram=4 history=output
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 16 16 16 16 16 16 16 16 16 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+TOKEN 1 16 41629527 40 41484028 62007888
+PIECE 1 16 31
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 2 16 416ff6b3 17 411e60bf 66613172
+PIECE 2 16 31
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 3 16 418141f0 11 412a242b 71118491
+PIECE 3 16 31
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 4 16 418c867e 11 4137ad8d 75285710
+PIECE 4 16 31
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 5 16 416505f5 220 413197bb 80065418
+PIECE 5 16 31
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 6 16 416b316e 15 41199fd7 84755017
+PIECE 6 16 31
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 7 16 4168a25a 15 41190460 89420383
+PIECE 7 16 31
+TEXT 1111111
+STATS tokens=7 eos=0 first_us=62007888 decode_us=27412495 total_us=89420383 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2943329 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 repeat_x100=120 repeat_n=4 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 jobs=0 gpu_us=0 cycles=0 stall=0 quads=0 miss=0 l2hit=0 l2miss=0 submit=0 during=0 wait=0 invalidate=0 collect=0 query=1753 dot=60946 softmax=15007 value=65104 q_idle=0 scoreboard=0 ic_hit=0 ic_miss=0 uc_hit=0 uc_miss=0 vdw_stall=0 vcd_stall=0 polls=0 br_n=0 br_cycles=0 branches=0 br_miss=0 dep_n=0 dep_cycles=0 ifetch_stall=0 dep_stall=0 cache_n=0 cache_cycles=0 arm_i_miss=0 arm_d_miss=0 jq1_n=0 jq1_min=0 jq1_max=0 jq1_exec=0 jq1_tm=0 jq1_idle=0 jq1_uc=0 jq1_l2=0 jq2_n=0 jq2_min=0 jq2_max=0 jq2_exec=0 jq2_tm=0 jq2_idle=0 jq2_uc=0 jq2_l2=0 jout_n=0 jout_min=0 jout_max=0 jout_exec=0 jout_tm=0 jout_idle=0 jout_uc=0 jout_l2=0 jgate_n=0 jgate_min=0 jgate_max=0 jgate_exec=0 jgate_tm=0 jgate_idle=0 jgate_uc=0 jgate_l2=0 jup_n=0 jup_min=0 jup_max=0 jup_exec=0 jup_tm=0 jup_idle=0 jup_uc=0 jup_l2=0 jdown_n=0 jdown_min=0 jdown_max=0 jdown_exec=0 jdown_tm=0 jdown_idle=0 jdown_uc=0 jdown_l2=0 jhead_n=0 jhead_min=0 jhead_max=0 jhead_exec=0 jhead_tm=0 jhead_idle=0 jhead_uc=0 jhead_l2=0 jdend_n=0 jdend_min=0 jdend_max=0 jdend_exec=0 jdend_tm=0 jdend_idle=0 jdend_uc=0 jdend_l2=0 jgend_n=0 jgend_min=0 jgend_max=0 jgend_exec=0 jgend_tm=0 jgend_idle=0 jgend_uc=0 jgend_l2=0 juend_n=0 juend_min=0 juend_max=0 juend_exec=0 juend_tm=0 juend_idle=0 juend_uc=0 juend_l2=0 p_misc=98294 p_qkv=4221599 p_attn=530548 p_out=3246600 p_ff=34913367 p_down=17869881 p_head=1123434 p_top=889 d_misc=16613 d_qkv=1413679 d_attn=148484 d_out=976482 d_ff=11085181 d_down=5954418 d_head=7811263 d_top=5152
+[done]
+RESULT tokens=7 first_us=62007888 decode_us=27412495 total_us=89420383 wall_first_us=62008688 wall_us=89426040 tok_s=0.21888 text="1111111"

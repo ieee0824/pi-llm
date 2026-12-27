@@ -1,0 +1,27 @@
+basis128.bin: OK
+draft.bin: OK
+gate-6144.bin: OK
+query128.bin: OK
+risk.bin: OK
+route.bin: OK
+search-draft.bin: OK
+build/qwen/boot/model.sfm: OK
+SARA_ASSETS="build/ffn-isolated.625Qfp/controlwork/assets" RUSTFLAGS="-C target-cpu=arm1176jzf-s" cargo +nightly-2026-02-12 build --locked \
+	  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem --target armv6-none-eabihf \
+	  --manifest-path build/ffn-isolated.625Qfp/ja/control/Cargo.toml --release --features qwen-join,qwen-online,qwen-clock,qwen-plane,qwen-adjust,qwen-rank,qwen-rescue,qwen-map,qwen-fitted,qwen-route,qwen-turn,qwen-recheck,qwen-cap512,qwen-screen,qwen-guard,qwen-overlap-ff,qwen-vgate,qwen-early-mul,qwen-plane-qkv,qwen-plane-o,qwen-gate-run,qwen-row,qwen-row-stage,qwen-row-wide,qwen-penalty --target-dir build/ffn-isolated.625Qfp/controlwork/target
+   Compiling compiler_builtins v0.1.160 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (~/.rustup/toolchains/nightly-2026-02-12-aarch64-apple-darwin/lib/rustlib/src/rust/library/core)
+   Compiling sarashina-zero v0.1.0 (build/ffn-isolated.625Qfp/ja/control)
+    Finished `release` profile [optimized] target(s) in 13.18s
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -c start.S -o build/ffn-isolated.625Qfp/controlwork/start.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -c cache.S -o build/ffn-isolated.625Qfp/controlwork/cache.o
+clang --target=arm-none-eabi -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -DQWEN -DQWEN_BURST -DQWEN_CROSS -DQWEN_EDGE2 -DQWEN_FAST -DQWEN_FLOW -DQWEN_FOUR -DQWEN_HI -DQWEN_ISSUE=2 -DQWEN_LATCH_octave -DQWEN_LOOP -DQWEN_MAP -DQWEN_ONLINE -DQWEN_PIPE -DQWEN_PLANE -DQWEN_RANK -DQWEN_READ=2 -DQWEN_RESCUE -DQWEN_ROW=2 -DQWEN_ROW_STAGE -DQWEN_ROW_WIDE -DQWEN_SETUP=3 -DQWEN_SHARE_KV -DQWEN_SIX -DQWEN_STREAM -DQWEN_SUFFIX_READ=3 -DQWEN_TRIO -DQWEN_WIDE -DQW_BACKOFF=0 -DQW_BRANCH=1 -DQW_ORDER=0 -DSARASHINA -DSARA_DEV -DSARA_INPUT_REUSE  -DSARA_QPU -DSARA_PITCH -DSARA_EP0 -DSARA_DIRECT -DSARA_PAIR_Q4 -DSARA_QUAD_Q4 -DSARA_QUAD_MIN=9 -DSARA_TMU_AHEAD -O3 -ffreestanding -Wall -Wextra -Werror -Wno-unused-function -c build/ffn-isolated.625Qfp/ja/control/hal.c -o build/ffn-isolated.625Qfp/controlwork/hal.o
+/opt/homebrew/opt/lld@20/bin/ld.lld --gc-sections --defsym=__model_start=0x05000000 -T link.ld -Map=build/ffn-isolated.625Qfp/controlwork/kernel.map \
+	  build/ffn-isolated.625Qfp/controlwork/start.o build/ffn-isolated.625Qfp/controlwork/cache.o build/ffn-isolated.625Qfp/controlwork/hal.o build/ffn-isolated.625Qfp/controlwork/target/armv6-none-eabihf/release/libsarashina_zero.a -o build/ffn-isolated.625Qfp/controlwork/kernel.elf
+llvm-objcopy -O binary build/ffn-isolated.625Qfp/controlwork/kernel.elf build/ffn-isolated.625Qfp/controlwork/boot/kernel.img
+llvm-size build/ffn-isolated.625Qfp/controlwork/kernel.elf
+   text	   data	    bss	    dec	    hex	filename
+7194204	     20	74045416	81239640	4d79e58	build/ffn-isolated.625Qfp/controlwork/kernel.elf
+test "$(wc -c <build/ffn-isolated.625Qfp/controlwork/boot/kernel.img)" -le 8388608
+50ded9658be3c5a48a864479b869c9423531eee1c1bed062a67806f9abbc770c  build/ffn-isolated.625Qfp/control/boot/kernel.img
+build/ffn-isolated.625Qfp/control/boot/kernel.img build/qwen-trio-penalty/boot/kernel.img differ: char 129, line 1

@@ -1,0 +1,60 @@
+QEMUでRAM起動と重みを検査中。CPUのみで実行します。推論時間はシミュレータの値です。
+QEMU ready  image=4658f54e model=be34a60c layout=qw41
+入力受付まで 2.685 秒（Mac上の実時間）
+greedy repeat_penalty=1.00 repeat_ngram=4 history=output
+pi-llm / qwen2.5-coder 0.5B QW41
+INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 16 16 16 16 16 16 16 16 16 151645 198 151644 77091 198
+LAYER 16 6
+LAYER 16 12
+LAYER 16 18
+LAYER 16 24
+LAYER 32 6
+LAYER 32 12
+LAYER 32 18
+LAYER 32 24
+LAYER 39 6
+LAYER 39 12
+LAYER 39 18
+LAYER 39 24
+TOKEN 1 16 41629527 40 41484028 48137583
+PIECE 1 16 31
+LAYER 40 6
+LAYER 40 12
+LAYER 40 18
+LAYER 40 24
+TOKEN 2 16 416ff6b3 17 411e60bf 51801187
+PIECE 2 16 31
+LAYER 41 6
+LAYER 41 12
+LAYER 41 18
+LAYER 41 24
+TOKEN 3 16 418141f0 11 412a242b 55603146
+PIECE 3 16 31
+LAYER 42 6
+LAYER 42 12
+LAYER 42 18
+LAYER 42 24
+TOKEN 4 16 418c867e 11 4137ad8d 59277262
+PIECE 4 16 31
+LAYER 43 6
+LAYER 43 12
+LAYER 43 18
+LAYER 43 24
+TOKEN 5 16 418969fa 220 413197bb 63034734
+PIECE 5 16 31
+LAYER 44 6
+LAYER 44 12
+LAYER 44 18
+LAYER 44 24
+TOKEN 6 16 418d1da9 15 41199fd7 66921333
+PIECE 6 16 31
+LAYER 45 6
+LAYER 45 12
+LAYER 45 18
+LAYER 45 24
+TOKEN 7 16 418b949d 15 41190460 70868251
+PIECE 7 16 31
+TEXT 1111111
+STATS tokens=7 eos=0 first_us=48137583 decode_us=22730668 total_us=70868251 run_arm=4294967295 end_arm=4294967295 idle_arm=4294967295 boost_error=1 temp_mc=25000 flags=0 sd_mode=0 load_us=2149872 attention_jobs=0 attention_us=0 attention_error_ppm=0 proposed=0 verified=0 repeat_x100=100 repeat_n=4 shortlist=0 offered=0 full_rescan=0 search_build_us=0 search_n=0 search_proj_us=0 search_rank_us=0 search_gather_us=0 search_tail_us=0 search_diff=0 search_error_bits=0 v3d=4294967295 p_misc=75255 p_qkv=3249110 p_attn=433373 p_out=2506384 p_ff=27036483 p_down=13794607 p_head=1039112 p_top=943 d_misc=14163 d_qkv=1159654 d_attn=132473 d_out=795445 d_ff=9183942 d_down=4942826 d_head=6496614 d_top=4484
+[done]
+RESULT tokens=7 first_us=48137583 decode_us=22730668 total_us=70868251 wall_first_us=48138250 wall_us=70870734 tok_s=0.26396 text="1111111"

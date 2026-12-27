@@ -9,10 +9,12 @@
         mov r0, r2; mov rb2, unif
     .elseif j == 7
         fadd ra1+PART0, r1, r3; fmul r2, src, rb14
-        .if FIVE_AHEAD && word == 2
+        .if (FIVE_AHEAD && word == 2) || (DUAL == 1 && word > 0)
             fadd ra0+PART0, r0, r2; mov r1, ra3+PART0; ldtmu1
         .elseif word > 0
             fadd ra0+PART0, r0, r2; mov r1, ra3+PART0; ldtmu0
+        .elseif DUAL == 1
+            fadd ra0+PART0, r0, r2; ldtmu1
         .else
             fadd ra0+PART0, r0, r2; ldtmu0
         .endif
@@ -40,6 +42,11 @@
     .ifset WARM_X
         .if word == 0
             mov t1s, ra10
+        .endif
+    .endif
+    .ifset SPAN_WARM
+        .if word == 0
+            mov t1s, ra3
         .endif
     .endif
     and HI, r4, HIGH_NIBBLES; mov rb0, unif
@@ -86,7 +93,9 @@
     single_pair 2, LO.8cf, LO.8df, r3, r1
     single_pair 4, HI.8af, HI.8bf, r1, r3
     single_pair 6, HI.8cf, HI.8df, r3, r1
-    .if FIVE_AHEAD && word == 2
+    # The next input after the fused slot is slot 1. Alternating loads
+    # place it on TMU1, which must retire before that queue is refilled.
+    .if DUAL == 1 || (FIVE_AHEAD && word == 2)
         fadd ra0+PART0, r0, r1; ldtmu1
     .else
         fadd ra0+PART0, r0, r1; ldtmu0

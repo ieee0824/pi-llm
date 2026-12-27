@@ -82,7 +82,7 @@ func (s saraWindow) simOptions(args []string) (limit int, reuse bool, frame stri
 	if q, ram, e := s.askOptions(args); e == nil && !ram {
 		return 0, false, q, nil
 	}
-	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast | --qwen [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
+	return 0, false, "", fmt.Errorf("usage: pillm dev sim [--kv2048 | --kv-fast | (--qwen | --qwen-tuned) [--trace] [--sample[=SEED] | --repeat-penalty=K [--repeat-ngram=4]]] [--prepack] [--length 1..%d] [--reuse | [--] PROMPT]", s.maxOutput())
 }
 
 // Keep one emulated Pi across prompts, including code-only updates. No
@@ -115,12 +115,14 @@ func (s saraWindow) simVariant(fast, penalty bool) (devImage, *os.File, error) {
 	}
 	if s == qwen4096 {
 		path, target = devQwenKernelPath, "qwen-zero"
-		if penalty {
+		if fast {
+			path, target = devQwenTunedPath, "qwen-trio-tuned"
+		} else if penalty {
 			path, target = devQwenPenaltyPath, "qwen-trio-penalty"
 		}
 	}
 	modelDir := filepath.Dir(path)
-	if fast {
+	if fast && s != qwen4096 {
 		if s != saraKV2048 {
 			return devImage{}, nil, fmt.Errorf("K8V7 requires the 2048-token window")
 		}

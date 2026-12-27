@@ -9,6 +9,11 @@ const MAIN: usize = 4608;
 const END: usize = F - MAIN;
 const _: () = assert!(D == 896 && END == 256);
 
+#[cfg(all(feature = "qwen-feed", not(feature = "qwen-feed-tile")))]
+core::arch::global_asm!(include_str!("feed.S"), options(raw));
+#[cfg(feature = "qwen-panel-reg")]
+core::arch::global_asm!(".set FEED_SPAN,1", include_str!("feed.S"), options(raw));
+
 fn finish(gate: &mut [f32], up: &[f32], start: usize, rows: usize) {
     for (g, u) in gate.chunks_exact_mut(F).zip(up.chunks_exact(F)) {
         crate::net::activate_slice(&mut g[start..][..rows]);
@@ -27,11 +32,195 @@ fn stop_count(slot: usize, n: usize) {
 }
 
 impl Matrix<'_> {
+    #[cfg(feature = "qwen-solo")]
+    pub(super) fn solo_down<const ADD: bool>(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        extern "C" {
+            fn hal_q_solo_down(main: *const u8, x: *const f32) -> u32;
+        }
+        assert_eq!(
+            (self.rows, self.cols, self.panel, self.pitch),
+            (D, F, 768, 768)
+        );
+        assert_eq!((x.len(), y.len()), (F, D));
+        let e = unsafe { hal_q_solo_down(self.codes.as_ptr(), x.as_ptr()) };
+        if e != 0 {
+            return Err(e);
+        }
+        let ptr = unsafe { hal_q_output(D as u32) };
+        if ptr.is_null() {
+            return Err(13);
+        }
+        if !receive::<ADD>(unsafe { core::slice::from_raw_parts(ptr, D) }, y) {
+            return Err(14);
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "qwen-solo")]
+    pub(super) fn check_solo_down(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        let (expected, new) = y[..2 * D].split_at_mut(D);
+        self.rows(768, 128)
+            .gpu(x, 1, &mut expected[768..], D, false, || {})?;
+        self.rows(0, 768).gpu(x, 1, expected, D, false, || {})?;
+        new.fill(f32::NAN);
+        self.solo_down::<false>(x, new)?;
+        if expected
+            .iter()
+            .zip(new)
+            .any(|(a, b)| !b.is_finite() || a.to_bits() != b.to_bits())
+        {
+            return Err(15);
+        }
+        Ok(())
+    }
+
+    #[cfg(any(feature = "qwen-chain-down", feature = "qwen-prefix"))]
+    pub(super) fn chain_down<const ADD: bool>(
+        self,
+        x: &[f32],
+        y: &mut [f32],
+        _fed: bool,
+    ) -> Result<(), u32> {
+        extern "C" {
+            fn hal_q_chain_down(main: *const u8, x: *const f32) -> u32;
+            #[cfg(all(feature = "qwen-prefix", feature = "qwen-feed"))]
+            fn hal_q_prefix_fed(main: *const u8, x: *const f32) -> u32;
+        }
+        assert_eq!(
+            (self.rows, self.cols, self.panel, self.pitch),
+            (D, F, 768, 768)
+        );
+        assert_eq!((x.len(), y.len()), (2 * F, 2 * D));
+        #[cfg(all(feature = "qwen-prefix", feature = "qwen-feed"))]
+        let run = if _fed {
+            hal_q_prefix_fed
+        } else {
+            hal_q_chain_down
+        };
+        #[cfg(not(all(feature = "qwen-prefix", feature = "qwen-feed")))]
+        let run = hal_q_chain_down;
+        let err = unsafe { run(self.codes.as_ptr(), x.as_ptr()) };
+        if err != 0 {
+            return Err(err);
+        }
+        let ptr = unsafe { hal_q_output((2 * D) as u32) };
+        if ptr.is_null() {
+            return Err(13);
+        }
+        // One checked DMA block. Only the first eight workers emit tails.
+        let (body, edge) = unsafe { core::slice::from_raw_parts(ptr, 2 * D) }.split_at(2 * 768);
+        for ((dst, main), tail) in y
+            .chunks_exact_mut(D)
+            .zip(body.chunks_exact(768))
+            .zip(edge.chunks_exact(128))
+        {
+            if !receive::<ADD>(main, &mut dst[..768]) || !receive::<ADD>(tail, &mut dst[768..]) {
+                return Err(14);
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(any(feature = "qwen-chain-down", feature = "qwen-prefix"))]
+    pub(super) fn check_chain_down(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        let (expected, new) = y[..4 * D].split_at_mut(2 * D);
+        self.rows(768, 128)
+            .gpu(x, 2, &mut expected[768..], D, false, || {})?;
+        self.rows(0, 768).gpu(x, 2, expected, D, false, || {})?;
+        new.fill(f32::NAN);
+        self.chain_down::<false>(x, new, false)?;
+        if expected
+            .iter()
+            .zip(new)
+            .any(|(a, b)| !b.is_finite() || a.to_bits() != b.to_bits())
+        {
+            return Err(15);
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "qwen-chain-gate")]
+    fn chain_gate(self, up: Self, x: &[f32], gate: &mut [f32], out: &mut [f32]) -> Result<(), u32> {
+        extern "C" {
+            fn hal_q_chain_gate(g: *const u8, u: *const u8, x: *const f32) -> u32;
+        }
+        for m in [self, up] {
+            assert_eq!((m.rows, m.cols, m.panel, m.pitch), (F, D, MAIN, 1536));
+        }
+        assert_eq!((x.len(), gate.len(), out.len()), (2 * D, 2 * F, 2 * F));
+        let err = unsafe { hal_q_chain_gate(self.codes.as_ptr(), up.codes.as_ptr(), x.as_ptr()) };
+        if err != 0 {
+            return Err(err);
+        }
+        const N: usize = 2 * (MAIN + 2 * END);
+        let ptr = unsafe { hal_q_output(N as u32) };
+        if ptr.is_null() {
+            return Err(13);
+        }
+        let (body, edges) = unsafe { core::slice::from_raw_parts(ptr, N) }.split_at(2 * MAIN);
+        for (i, dst) in gate.chunks_exact_mut(F).enumerate() {
+            let offset = i * 2 * END;
+            if !copy_checked(&body[i * MAIN..][..MAIN], &mut dst[..MAIN])
+                || !copy_checked(&edges[offset..][..END], &mut dst[MAIN..])
+                || !copy_checked(
+                    &edges[offset + END..][..END],
+                    &mut out[i * F + MAIN..][..END],
+                )
+            {
+                return Err(14);
+            }
+        }
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        // The prepared input is still current. Reuse only within this
+        // pair, and complete the independent 256-row suffix during up.
+        up.rows(0, MAIN).gpu_op::<true, false>(
+            x,
+            2,
+            gate,
+            F,
+            true,
+            #[cfg(feature = "qwen-ping")]
+            None,
+            |g| finish(g, out, MAIN, END),
+        )
+    }
+
+    // As with down, run the raw tail while preparing the paired input.
+    // The two sets of output rows have no dependencies on each other.
+    #[cfg(feature = "qwen-fold-o")]
+    pub(super) fn staged_o(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        extern "C" {
+            fn hal_q_stage_o(x: *const f32);
+        }
+        assert_eq!(
+            (self.rows, self.cols, self.panel, self.pitch),
+            (D, D, 768, 768)
+        );
+        assert_eq!((x.len(), y.len()), (2 * D, 2 * D));
+        self.rows(768, D - 768)
+            .gpu(x, 2, &mut y[768..], D, false, || unsafe {
+                hal_q_stage_o(x.as_ptr())
+            })?;
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        self.rows(0, 768).gpu(x, 2, y, D, true, || {})
+    }
+
     // The tail uses the existing raw input ABI. Prepare the main panel
     // while it runs. The two outputs occupy independent ranges and the
     // first gpu() always waits, including on a USB cancellation.
     #[cfg(all(feature = "qwen-row-stage", not(feature = "qwen-row-up")))]
     pub(super) fn staged_down(self, x: &[f32], y: &mut [f32]) -> Result<(), u32> {
+        self.down_reuse(x, y, false)
+    }
+
+    #[cfg(all(feature = "qwen-row-stage", not(feature = "qwen-row-up")))]
+    pub(super) fn down_reuse(self, x: &[f32], y: &mut [f32], fed: bool) -> Result<(), u32> {
         extern "C" {
             fn hal_q_stage_down(x: *const f32, n: u32);
         }
@@ -39,12 +228,20 @@ impl Matrix<'_> {
         assert!(n == 1 || n == 2);
         assert_eq!((self.rows, self.cols, self.panel), (D, F, 768));
         assert_eq!((x.len(), y.len()), (n * F, n * D));
+        #[cfg(feature = "qwen-solo")]
+        if n == 1 {
+            return self.solo_down::<false>(x, y);
+        }
+        #[cfg(any(feature = "qwen-chain-down", feature = "qwen-prefix"))]
+        if n == 2 {
+            return self.chain_down::<false>(x, y, fed);
+        }
         #[cfg(feature = "qwen-row-spill")]
         if n == 2 {
             return self.spilled_down(x, y);
         }
         self.rows(768, D - 768)
-            .gpu(x, n, &mut y[768..], D, false, || unsafe {
+            .gpu(x, n, &mut y[768..], D, fed, || unsafe {
                 hal_q_stage_down(x.as_ptr(), n as u32)
             })?;
         crate::service();
@@ -165,11 +362,15 @@ impl Matrix<'_> {
         assert_eq!((gate.len(), out.len()), (n * F, n * F));
         let g = self.rows(MAIN, END);
         let u = up.rows(MAIN, END);
+        #[cfg(feature = "qwen-phases")]
+        let start = super::stamp();
         #[cfg(feature = "qwen-widths")]
         unsafe {
             super::hal_q_count_start()
         };
         let err = unsafe { hal_q_cross(g.codes.as_ptr(), u.codes.as_ptr(), x.as_ptr(), n as u32) };
+        #[cfg(feature = "qwen-phases")]
+        let waited = super::stamp();
         #[cfg(feature = "qwen-widths")]
         stop_count(10, n);
         if err != 0 {
@@ -189,6 +390,16 @@ impl Matrix<'_> {
             {
                 return Err(14);
             }
+        }
+        #[cfg(feature = "qwen-phases")]
+        {
+            extern "C" {
+                fn hal_q_cross_stamps(out: *mut u32);
+            }
+            let end = super::stamp();
+            let mut t = [0; 2];
+            unsafe { hal_q_cross_stamps(t.as_mut_ptr()) };
+            super::phases::job(n, 0, [start, t[0], t[1], waited, end]);
         }
         Ok(())
     }
@@ -270,6 +481,216 @@ impl Matrix<'_> {
         Ok(())
     }
 
+    // Keep the three wide panels intact. The ARM consumes a completed
+    // panel while the QPUs write to the other half of their own scratch.
+    // Each bank is returned only after wait + output invalidation.
+    #[cfg(feature = "qwen-peel")]
+    fn partial_gate(self, up: Self, x: &[f32], gate: &mut [f32], out: &[f32]) -> Result<(), u32> {
+        const FIRST: usize = if cfg!(feature = "qwen-peel-long") {
+            3072
+        } else {
+            1536
+        };
+        const REST: usize = MAIN - FIRST;
+        const COPY: bool = cfg!(feature = "qwen-peel-copy");
+        let n = x.len() / D;
+        assert!((1..=2).contains(&n) && gate.len() == n * F && out.len() == n * F);
+        assert_eq!((self.pitch, up.pitch), (1536, 1536));
+        let mut a = core::ptr::null();
+        let mut b = core::ptr::null();
+        self.rows(0, FIRST).gpu_op::<false, false>(
+            x,
+            n,
+            gate,
+            F,
+            true,
+            Some((1, &mut a)),
+            |g| finish(g, out, MAIN, END),
+        )?;
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        let mut valid = true;
+        self.rows(FIRST, REST).gpu_op::<false, false>(
+            x,
+            n,
+            gate,
+            F,
+            true,
+            Some((2, &mut b)),
+            |g| {
+                // SAFETY: only bank 2 is in flight. The slice ends before
+                // bank 1 can be reused for up (bank 0 in the HAL).
+                let done = unsafe { core::slice::from_raw_parts(a, n * FIRST) };
+                for (src, dst) in done.chunks_exact(FIRST).zip(g.chunks_exact_mut(F)) {
+                    let dst = &mut dst[..FIRST];
+                    valid &= if COPY {
+                        copy_checked(src, dst)
+                    } else {
+                        crate::net::activate_from(src, dst)
+                    };
+                    crate::service();
+                }
+            },
+        )?;
+        if !valid {
+            return Err(14);
+        }
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        #[cfg(feature = "qwen-cascade")]
+        {
+            const _: () = assert!(FIRST == 1536 && REST == 3072 && !COPY);
+            // Bank 2 will be reused before cascade_up returns.
+            return up.cascade_up(x, gate, b);
+        }
+        #[cfg(not(feature = "qwen-cascade"))]
+        {
+            // SAFETY: bank 2 is complete. The subsequent up output starts
+            // at zero and occupies at most 2 * 4608 floats, all in bank 1.
+            let done = unsafe { core::slice::from_raw_parts(b, n * REST) };
+            if COPY {
+                for (src, dst) in done.chunks_exact(REST).zip(gate.chunks_exact_mut(F)) {
+                    if !copy_checked(src, &mut dst[FIRST..MAIN]) {
+                        return Err(14);
+                    }
+                }
+            }
+            up.rows(0, MAIN)
+                .gpu_op::<true, { !COPY }>(x, n, gate, F, true, None, |g| {
+                    if !COPY {
+                        for (src, dst) in done.chunks_exact(REST).zip(g.chunks_exact_mut(F)) {
+                            let dst = &mut dst[FIRST..MAIN];
+                            if !crate::net::activate_from(src, dst) {
+                                valid = false;
+                                dst.fill(0.);
+                            }
+                            crate::service();
+                        }
+                    }
+                })?;
+            if valid {
+                Ok(())
+            } else {
+                Err(14)
+            }
+        }
+    }
+
+    // The first gate panel is activated already. The other two are in
+    // bank 2. Only consume a bank after wait and invalidation, never while
+    // the QPUs are writing to it. No bank is returned to the caller.
+    #[cfg(feature = "qwen-cascade")]
+    fn cascade_up(self, x: &[f32], gate: &mut [f32], second_gate: *const f32) -> Result<(), u32> {
+        const STEP: usize = 1536;
+        const LEAD: usize = MAIN - STEP;
+        let n = x.len() / D;
+        assert_eq!(gate.len(), n * F);
+        let mut first = core::ptr::null();
+        let mut last = core::ptr::null();
+        let mut valid = true;
+        self.rows(0, LEAD).gpu_op::<false, false>(
+            x,
+            n,
+            gate,
+            F,
+            true,
+            Some((1, &mut first)),
+            |g| {
+                // SAFETY: bank 2 belongs to the CPU only until this
+                // callback returns. The next submit will overwrite it.
+                let second_gate = unsafe { core::slice::from_raw_parts(second_gate, n * LEAD) };
+                for (src, dst) in second_gate.chunks_exact(LEAD).zip(g.chunks_exact_mut(F)) {
+                    valid &= crate::net::activate_from(src, &mut dst[STEP..MAIN]);
+                    crate::service();
+                }
+            },
+        )?;
+        if !valid {
+            return Err(14);
+        }
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        fn finish_up(
+            g: &mut [f32],
+            values: &[f32],
+            start: usize,
+            count: usize,
+            last: bool,
+        ) -> Result<(), u32> {
+            extern "C" {
+                fn qw_mul_checked(src: *const f32, dst: *mut f32, n: usize) -> usize;
+                #[cfg(all(
+                    feature = "qwen-feed",
+                    not(any(feature = "qwen-panel-reg", feature = "qwen-panel-256"))
+                ))]
+                fn hal_q_cascade_stage(gate: *const f32, last: u32) -> u32;
+            }
+            // Each call consumes full rows of 1536 or 3072 words.
+            assert_eq!(values.len(), g.len() / F * count);
+            #[cfg(any(feature = "qwen-panel-reg", feature = "qwen-panel-256"))]
+            if g.len() == 2 * F {
+                extern "C" {
+                    fn hal_q_cascade_panel(gate: *mut f32, up: *const f32, last: u32) -> u32;
+                }
+                assert_eq!((start, count), if last { (3072, 1536) } else { (0, 3072) });
+                // SAFETY: each span contains two complete rows. The HAL
+                // verifies the up result bank before writing either gate row.
+                let e =
+                    unsafe { hal_q_cascade_panel(g.as_mut_ptr(), values.as_ptr(), last as u32) };
+                return if e == 0 { Ok(()) } else { Err(e) };
+            }
+            for (src, dst) in values.chunks_exact(count).zip(g.chunks_exact_mut(F)) {
+                let out = &mut dst[start..start + count];
+                if unsafe { qw_mul_checked(src.as_ptr(), out.as_mut_ptr(), count) } != 0 {
+                    return Err(14);
+                }
+            }
+            #[cfg(all(
+                feature = "qwen-feed",
+                not(any(feature = "qwen-panel-reg", feature = "qwen-panel-256"))
+            ))]
+            if g.len() == 2 * F {
+                // The previous tail has already been multiplied. Publish
+                // the tag only after all three up panels have passed.
+                let e = unsafe { hal_q_cascade_stage(g.as_ptr(), last as u32) };
+                if e != 0 {
+                    return Err(e);
+                }
+            }
+            #[cfg(not(feature = "qwen-feed"))]
+            let _ = last;
+            Ok(())
+        }
+        let mut result = Ok(());
+        self.rows(LEAD, STEP).gpu_op::<false, false>(
+            x,
+            n,
+            gate,
+            F,
+            true,
+            Some((2, &mut last)),
+            |g| {
+                // SAFETY: bank 1 is complete and disjoint from bank 2.
+                let src = unsafe { core::slice::from_raw_parts(first, n * LEAD) };
+                result = finish_up(g, src, 0, LEAD, false);
+            },
+        )?;
+        result?;
+        crate::service();
+        if usb::cancelled() {
+            return Ok(());
+        }
+        // SAFETY: the final up panel has completed and is now CPU-owned.
+        let src = unsafe { core::slice::from_raw_parts(last, n * STEP) };
+        finish_up(gate, src, LEAD, STEP, true)
+    }
+
     pub(crate) fn joint_ff(
         self,
         up: Self,
@@ -280,6 +701,10 @@ impl Matrix<'_> {
         crate::service();
         if usb::cancelled() {
             return Ok(());
+        }
+        #[cfg(feature = "qwen-chain-gate")]
+        if x.len() == 2 * D {
+            return self.chain_gate(up, x, gate, out);
         }
         #[cfg(feature = "qwen-paired-ff")]
         {
@@ -318,7 +743,14 @@ impl Matrix<'_> {
         }
         #[cfg(all(feature = "qwen-cross", feature = "qwen-paired-ff"))]
         return Ok(());
+        #[cfg(feature = "qwen-peel")]
+        if matches!(x.len() / D, 1 | 2) {
+            return self.partial_gate(up, x, gate, out);
+        }
         #[cfg(all(feature = "qwen-stage-ff", not(feature = "qwen-paired-ff")))]
+        if (!cfg!(feature = "qwen-receive-single") && !cfg!(feature = "qwen-receive-pair"))
+            || (cfg!(feature = "qwen-receive-single") && x.len() == D)
+            || (cfg!(feature = "qwen-receive-pair") && x.len() == 2 * D)
         {
             let n = x.len() / D;
             let mut bank = core::ptr::null();
@@ -362,16 +794,9 @@ impl Matrix<'_> {
                         }
                     },
                 )?;
-            if valid {
-                Ok(())
-            } else {
-                Err(14)
-            }
+            return if valid { Ok(()) } else { Err(14) };
         }
-        #[cfg(not(any(
-            feature = "qwen-stage-ff",
-            all(feature = "qwen-cross", feature = "qwen-paired-ff")
-        )))]
+        #[cfg(not(all(feature = "qwen-cross", feature = "qwen-paired-ff")))]
         {
             let n = x.len() / D;
             let (start, rows) = if cfg!(feature = "qwen-paired-ff") {
@@ -390,6 +815,8 @@ impl Matrix<'_> {
                 |g| {
                     if cfg!(feature = "qwen-overlap-ff") && start == 0 {
                         finish(g, out, MAIN, END);
+                        #[cfg(feature = "qwen-bus")]
+                        super::bus::inject(n);
                     }
                 },
             )?;
@@ -514,4 +941,20 @@ impl Matrix<'_> {
         }
         Ok(())
     }
+}
+
+// Startup tests and ordinary projections always overwrite their scratch.
+// Only a forward pass that owns the residual can request addition.
+#[cfg(any(
+    feature = "qwen-solo",
+    feature = "qwen-prefix",
+    feature = "qwen-chain-down"
+))]
+#[inline]
+fn receive<const ADD: bool>(src: &[f32], dst: &mut [f32]) -> bool {
+    #[cfg(feature = "qwen-add-down")]
+    if ADD {
+        return super::residual::add_checked(src, dst);
+    }
+    copy_checked(src, dst)
 }

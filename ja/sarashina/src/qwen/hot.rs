@@ -2,6 +2,9 @@
 //! Never used for sampling, the first prediction or the scalar/CPU path.
 use super::{Matrix, D};
 use crate::{net::Prediction, sfm::u32at, text::PIECES, CTX};
+#[cfg(any(feature = "qwen-ranked", feature = "qwen-bands"))]
+#[path = "scores.rs"]
+mod scores;
 pub(crate) const BASE: usize = 6144;
 const FIXED: usize = BASE
     + if cfg!(feature = "qwen-screen") {
@@ -110,6 +113,12 @@ impl Index {
             score: f32::NEG_INFINITY,
             runner: f32::NEG_INFINITY,
         };
+        #[cfg(feature = "qwen-ranked")]
+        {
+            scores::rank(&mut p, &y[..BASE], &self.ids[..BASE]);
+            scores::rank(&mut p, &y[FIXED..self.used], &self.ids[FIXED..self.used]);
+        }
+        #[cfg(not(feature = "qwen-ranked"))]
         for i in (0..BASE).chain(FIXED..self.used) {
             let (token, v) = (self.ids[i], y[i]);
             let id = token as usize;
@@ -146,17 +155,23 @@ impl Index {
             (3072, BASE),
             (BASE, FIXED),
         ] {
-            let mut sum = 0f64;
-            let mut sq = 0f64;
-            let mut peak = f32::NEG_INFINITY;
-            for &v in &scores[lo..hi] {
-                let x = v as f64;
-                sum += x;
-                sq += x * x;
-                if v > peak {
-                    peak = v
+            #[cfg(feature = "qwen-bands")]
+            let (sum, sq, peak) = scores::moments(&scores[lo..hi]);
+            #[cfg(not(feature = "qwen-bands"))]
+            let (sum, sq, peak) = {
+                let mut sum = 0f64;
+                let mut sq = 0f64;
+                let mut peak = f32::NEG_INFINITY;
+                for &v in &scores[lo..hi] {
+                    let x = v as f64;
+                    sum += x;
+                    sq += x * x;
+                    if v > peak {
+                        peak = v
+                    }
                 }
-            }
+                (sum, sq, peak)
+            };
             let len = (hi - lo) as f64;
             let mean = sum / len;
             f[next] = p.score - mean as f32;
@@ -260,10 +275,13 @@ impl Index {
         choice: usize,
         x: &[f32],
         y: &mut [f32],
+        #[cfg(feature = "qwen-mask-overlap")] repeat: (crate::net::penalty::Rule, &[usize]),
     ) -> Option<[Prediction; 2]> {
         if self.used == 0 || self.seen[choice / 32] & (1 << (choice % 32)) == 0 {
             #[cfg(feature = "qwen-penalty")]
             {
+                #[cfg(feature = "qwen-mask-overlap")]
+                self.penalty[1].prepare(repeat.0, repeat.1, Some(choice));
                 let [a, b] = embed.double_head(x, y)?;
                 let a = self.correct_full(embed, &x[..D], y, 0, a)?;
                 let b = if a.best == choice {
@@ -286,7 +304,12 @@ impl Index {
         };
         let n = self.used.next_multiple_of(128);
         let m = Matrix::read(&mut &self.weights[..], n, D);
-        if let Err(e) = m.gpu(x, 2, y, n, false, || {}) {
+        // No sampled token or provisional score is read by this callback.
+        // The CPU owns both masks until the GPU has finished writing y.
+        if let Err(e) = m.gpu(x, 2, y, n, false, || {
+            #[cfg(feature = "qwen-mask-overlap")]
+            self.penalty[1].prepare(repeat.0, repeat.1, Some(choice));
+        }) {
             super::fail(e);
             return None;
         }

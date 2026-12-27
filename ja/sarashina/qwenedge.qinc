@@ -80,6 +80,23 @@ mov rb4, unif
     ldi ra16, 0xbfffffc0
     mov rb11, unif
 .endif
+.ifset NEXT_INPUT
+    # Dedicated single-bundle, two-position down suffix. The host
+    # supplies the first line of the NEXT 256-byte input group.
+    .if NEXT_INPUT == 32
+        and r1, elem_num, 7
+        mul24 r1, r1, 4
+    .else
+        mul24 r1, elem_num, 4
+    .endif
+    add ra30, unif, r1
+    ldi rb30, 256
+.endif
+.ifset CHAIN_MAIN
+    # The raw-input kernel rewinds uniforms for every bundle. Preserve
+    # the next descriptor in an unused A-register until all DMA is done.
+    mov ra31, unif
+.endif
 ldi ra7, 0x41000000
 ldi rb14, 0x41000000
 ldi rb8, 0x0f0f0f0f
@@ -112,7 +129,7 @@ add ra2, ra2, r1
     ldi rb15, SPILL*2*64
     ldi rb28, 3*48*2*64
 .endif
-:bundle
+:edge_bundle
 .ifset SPILL
     mov ra14, SPILL
 .endif
@@ -138,7 +155,7 @@ mov ra15, ra6
 add ra13, ra13, rb6; mov t0s, ra13
 nop
 add ra13, ra13, rb6; mov t0s, ra13
-:group
+:edge_group
 .rep tail, 2
     .if !tail
         sub.setf ra15, ra15, rb7; ldtmu0
@@ -146,6 +163,11 @@ add ra13, ra13, rb6; mov t0s, ra13
         ldtmu0
     .endif
     and ra18, r4, rb8; mov t0s, ra13
+    .ifset NEXT_INPUT
+        .if !tail
+            add ra30, ra30, rb30; mov t1s, ra30
+        .endif
+    .endif
     add r1, ra13, rb6
     and ra19, r4, rb13; fmul r2, ra18.8af, r0
     .rep word, 4
@@ -182,7 +204,7 @@ add ra13, ra13, rb6; mov t0s, ra13
         add ra13, ra13, rb9
         fadd r1, rb18, ra26
         .if !tail
-            brr.anynz -, :group
+            brr.anynz -, :edge_group
         .endif
         fadd r1, r3, r1
         fmul r1, r1, r4
@@ -251,7 +273,7 @@ add ra13, ra13, rb6; mov t0s, ra13
                 mov ra14, SPILL
               :next_product
                 mov.setf -, ra15
-                brr.anynz -, :group
+                brr.anynz -, :edge_group
                 .if SPILL == 8
                     mov ra9, ra10; mov rb25, rb26
                     mov ra10, ra11; mov rb26, rb27
@@ -264,11 +286,20 @@ add ra13, ra13, rb6; mov t0s, ra13
             .endif
         .else
             .if !tail
-                brr.anynz -, :group
+                brr.anynz -, :edge_group
             .endif
             add ra13, ra13, rb9
             fadd ra20, ra20, r1; fmul r2, r2, r4
-            fadd ra21, ra21, r2
+            .ifset NEXT_INPUT
+                .if !tail
+                    # Last use of the current scale was one issue ago.
+                    fadd ra21, ra21, r2; ldtmu1
+                .else
+                    fadd ra21, ra21, r2
+                .endif
+            .else
+                fadd ra21, ra21, r2
+            .endif
         .endif
     .endif
 .endr
@@ -276,7 +307,7 @@ add ra13, ra13, rb6; mov t0s, ra13
 .ifset SPILL
     # The next 64-row strip is four 16-row output bundles away.
     sub.setf ra0, ra0, 1
-    brr.anynz -, :bundle
+    brr.anynz -, :edge_bundle
     add ra1, ra1, rb28
     add ra2, ra2, rb4
     nop
@@ -300,12 +331,19 @@ mov mutex_rel, 0
 .else
     add ra2, ra2, rb1
     sub.setf ra0, ra0, 1
-    brr.anynz -, :bundle
+    brr.anynz -, :edge_bundle
     add ra1, ra1, rb6
     add ra2, ra2, rb4
     mov rb1, 0
 .endif
 .endif
-thrend
-nop
-nop
+.ifset CHAIN_MAIN
+    mov unif_addr, ra31
+    nop
+    nop
+    nop
+.else
+    thrend
+    nop
+    nop
+.endif
