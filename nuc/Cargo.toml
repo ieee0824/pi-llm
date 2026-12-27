@@ -1,0 +1,23 @@
+[package]
+name = "pillm-nuc"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "pillm-nuc"
+test = false
+bench = false
+
+[features]
+default = ["qwen"]
+qwen = []
+
+[target.'cfg(target_os = "uefi")'.dependencies]
+uefi = { version = "0.37", features = ["alloc", "global_allocator"] }
+smoltcp = { version = "0.13", default-features = false, features = ["medium-ethernet", "proto-ipv4", "socket-tcp"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = "thin"

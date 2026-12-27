@@ -6,7 +6,16 @@ fn sqrt(x: f64) -> f64 {
                          options(pure,nomem,nostack));
         y
     }
-    #[cfg(not(target_arch = "arm"))]
+    #[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
+    {
+        use core::arch::x86_64::{_mm_cvtsd_f64, _mm_set_sd, _mm_sqrt_sd};
+        // The x64 EFI build targets SSE2, but does not link libm.
+        unsafe {
+            let a = _mm_set_sd(x);
+            _mm_cvtsd_f64(_mm_sqrt_sd(a, a))
+        }
+    }
+    #[cfg(not(any(target_arch = "arm", all(target_os = "uefi", target_arch = "x86_64"))))]
     {
         x.sqrt()
     }

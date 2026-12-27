@@ -95,6 +95,17 @@ build/pillm usb --kin-bench
 
 [研究方針](AGENTS.md)に沿って、仮説、先行研究の調査、実験、まとめの順に[実験記録](experiments/TEMPLATE.md)を作成する。
 
+## Intel NUC向けの x64 UEFI をMacのVMで試す
+
+[手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwenのトークン化・24層の推論・復号を行う。実機のディスクは使わない。
+
+```sh
+make qwen-fetch
+make nuc-kit
+./build/pillm nuc sim --info
+./build/pillm nuc sim --length 4 '1+1は？ 数字だけで答えて。'
+```
+
 ## Qwen2.5-Coder 0.5B Instruct を4bitで使う
 
 複数の調査でPiを共有する場合は[Macの実機計測キュー](MEASUREMENT_QUEUE.md)を使える。Macで `./build/pillm queue worker` を1つ起動し、各調査は `./build/pillm queue run JOB.json` で順番を待つ。RAM更新、質問、冷却、終了確認までを1件として扱う。[実機での確認記録](experiments/2026-12-27-measurement-queue.md)。

@@ -429,7 +429,6 @@ impl Network {
         }
     }
 
-    // Fill KV for this batch. Only the last prompt chunk needs a prediction.
     pub fn advance(
         &mut self,
         file: &[u8],
@@ -437,6 +436,7 @@ impl Network {
         ids: &[usize],
         last: bool,
         mut progress: impl FnMut(usize),
+        #[cfg(target_os = "uefi")] gate_check: &mut crate::GateCheck<'_>,
     ) -> Option<Prediction> {
         self.clock.mark(8);
         let n = ids.len();
@@ -559,15 +559,10 @@ impl Network {
             }
             self.clock.mark(2);
             let output = Matrix::read(&mut b, D, D);
-            // Only a complete GPU pair packs both attention outputs for O.
-            // In particular the three-row path also runs a pair, but stores
-            // its results in the ordinary layout alongside the last row.
             #[cfg(all(target_os = "none", feature = "qwen-direct-o"))]
             let direct = gpu_attn && n == 2;
             #[cfg(not(all(target_os = "none", feature = "qwen-direct-o")))]
             let direct = false;
-            // With qwen-add-o the direct collector updates x itself.
-            // Short-circuit here so the packed input is consumed only once.
             #[cfg(all(target_os = "none", feature = "qwen-add-o"))]
             let added = direct || output.add_projection(tmp, x, false);
             #[cfg(not(all(target_os = "none", feature = "qwen-add-o")))]
@@ -583,8 +578,6 @@ impl Network {
                 output.apply(tmp, a);
             }
             self.clock.mark(3);
-            // If the collector already added O, a still contains the old
-            // normalized input. Recompute it only after the residual is ready.
             if !added {
                 combine::<false>(x, a);
             }
@@ -592,7 +585,18 @@ impl Network {
             let gate_matrix = Matrix::read(&mut b, F, D);
             let up_matrix = Matrix::read(&mut b, F, D);
             self.clock.mark(0);
-            let fused = gate_matrix.gate_up(up_matrix, a, gate, up);
+            let fused = gate_matrix.gate_up(
+                up_matrix,
+                a,
+                gate,
+                up,
+                #[cfg(target_os = "uefi")]
+                gate_check,
+            );
+            #[cfg(target_os = "uefi")]
+            if gate_check.result.is_err() {
+                return None;
+            }
             self.clock.mark(4);
             if interrupted() {
                 return None;
@@ -605,10 +609,6 @@ impl Network {
             }
             self.clock.mark(0);
             let down = Matrix::read(&mut b, D, F);
-            // Fusing gate and up determines where the product is available.
-            // Pass that fact to both paths so each reads the correct buffer.
-            // The return value of add_projection separately determines
-            // whether the last residual addition is still required.
             #[cfg(all(target_os = "none", feature = "qwen-add-down"))]
             let added = down.add_projection(gate, x, fused);
             #[cfg(not(all(target_os = "none", feature = "qwen-add-down")))]

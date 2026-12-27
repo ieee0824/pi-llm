@@ -1,0 +1,138 @@
+=== RUN   TestNucVM
+    nuc_vm_test.go:139: Go reference NUC CRC gate=cd75fa56 output=997f2449
+=== RUN   TestNucVM/probe
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC PASS
+
+=== RUN   TestNucVM/usb-sequential
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC READ bytes=309012032 addr=0x498a9000
+        NUC MODEL QW41 309012032 be34a60c
+        NUC AUDIT gate=86246464 bytes=2723840 lines=42560 workers=serial
+        NUC CRC gate=cd75fa56 output=997f2449
+        NUC LAYOUT 0x5df6f000 Linear 21280 21280 rows=4864
+        NUC LAYOUT 0x5df6f000 Bit6 42560 21280 rows=4864
+        NUC LAYOUT 0x5df6f000 Xor8 21280 42560 rows=4864
+        NUC SKIP high-memory
+        NUC AUDIT verified
+        NUC PASS
+
+=== RUN   TestNucVM/64GiB-serial
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=65485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=4 enabled=4
+        NUC READ bytes=309012032 addr=0x69889000
+        NUC MODEL QW41 309012032 be34a60c
+        NUC AUDIT gate=86246464 bytes=2723840 lines=42560 workers=ap2
+        NUC CRC gate=cd75fa56 output=997f2449
+        NUC LAYOUT 0x7df7d000 Linear 21280 21280 rows=4864
+        NUC LAYOUT 0x7df7d000 Bit6 42560 21280 rows=4864
+        NUC LAYOUT 0x7df7d000 Xor8 21280 42560 rows=4864
+        NUC LAYOUT 0x107fd67000 Linear 21280 21280 rows=4864
+        NUC LAYOUT 0x107fd67000 Bit6 42560 21280 rows=4864
+        NUC LAYOUT 0x107fd67000 Xor8 21280 42560 rows=4864
+        NUC AUDIT verified
+        READY pillm-nuc/1
+        PONG
+        BYE
+        NUC PASS
+
+=== RUN   TestNucVM/missing-NIC
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC READ bytes=309012032 addr=0x498a9000
+        NUC MODEL QW41 309012032 be34a60c
+        NUC FAIL no SNP
+
+=== RUN   TestNucVM/missing-model
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC FAIL model open
+
+=== RUN   TestNucVM/truncated-model
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC FAIL model length
+
+=== RUN   TestNucVM/bad-header
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC READ bytes=309012032 addr=0x498a9000
+        NUC FAIL model header
+
+=== RUN   TestNucVM/bad-crc
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1485
+        NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC READ bytes=309012032 addr=0x498a9000
+        NUC FAIL model crc32
+
+=== RUN   TestNucVM/tcp-recovery
+    nuc_vm_test.go:148:
+        NUC START x64-uefi
+        NUC CPU sse2=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0
+        NUC MEMORY conventional_mib=1484
+        NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1
+        NUC MP total=2 enabled=2
+        NUC READ bytes=309012032 addr=0x498a9000
+        NUC MODEL QW41 309012032 be34a60c
+        NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+        NUC TCP connected
+        READY pillm-nuc/1
+        ERROR frame
+        ERROR limit
+        ERROR limit
+        ERROR utf8
+        ERROR input
+        ERROR input
+        ERROR context
+        ERROR frame
+        PONG
+        PONG
+        BYE
+        NUC PASS
+
+--- PASS: TestNucVM (26.13s)
+    --- PASS: TestNucVM/probe (1.38s)
+    --- PASS: TestNucVM/usb-sequential (4.45s)
+    --- PASS: TestNucVM/64GiB-serial (4.01s)
+    --- PASS: TestNucVM/missing-NIC (3.45s)
+    --- PASS: TestNucVM/missing-model (1.39s)
+    --- PASS: TestNucVM/truncated-model (1.39s)
+    --- PASS: TestNucVM/bad-header (2.57s)
+    --- PASS: TestNucVM/bad-crc (3.37s)
+    --- PASS: TestNucVM/tcp-recovery (3.86s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	26.362s

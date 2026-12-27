@@ -1,0 +1,11 @@
+=== RUN   TestNucNVMe
+=== RUN   TestNucNVMe/info
+    nuc_headless_test.go:105: qemu-img check OK, format=qcow2 virtual=1000000000000 allocated=5783552 bytes
+    nuc_headless_test.go:165: TCP
+        output ""
+    nuc_headless_test.go:167: receiver=signal: killed read=<nil> context=context deadline exceeded VM=signal: killed ""
+--- FAIL: TestNucNVMe (90.15s)
+    --- FAIL: TestNucNVMe/info (90.15s)
+FAIL
+FAIL	github.com/ieee0824/pi-llm/cmd/pillm	90.631s
+FAIL
