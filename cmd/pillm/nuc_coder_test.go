@@ -19,7 +19,7 @@ func TestNucCoderModels(t *testing.T) {
 		size   int64
 		format string
 		large  bool
-	}{{309012032, "QW41", false}, {278139456, "QW4B", false}, {965310528, "QW41", true}, {868837440, "QW4B", true}} {
+	}{{309012032, "QW41", false}, {278139456, "QW4B", false}, {965310528, "QW41", true}, {868837440, "QW4B", true}, {1929527360, "QW41", true}, {1736671296, "QW4B", true}} {
 		b := nucHeader(tc.size)
 		if len(b) != 64 || string(b[5:9]) != tc.format || binary.LittleEndian.Uint32(b[12:]) != uint32(tc.size) || nucHeader(tc.size-1) != nil || nucHeader(tc.size+1) != nil {
 			t.Fatal(tc, b)

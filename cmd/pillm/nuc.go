@@ -165,7 +165,7 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	set.BoolVar(&ram.timing, "timing", false, "report first prediction latency and subsequent predictions per second on stderr")
 	set.StringVar(&ram.model, "model", "", "send QW41/QW4B model over Ethernet (implies --ram)")
 	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
-	set.StringVar(&ram.draft, "draft", "", "1.5B guide only: maximum guessed tokens and minimum classifier probability in percent (default 3:55)")
+	set.StringVar(&ram.draft, "draft", "", "1.5B or 3B with matching guide: maximum guessed tokens and minimum classifier probability in percent (default 3:55)")
 	var vm nucVM
 	var probe, layout, serial, audit bool
 	if sim {

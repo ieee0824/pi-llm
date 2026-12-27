@@ -1,0 +1,13 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL QW41 965310528 100689bc pi-block-guide-avx2-mp
+NUC MODEL QW41 965310528 100689bc pi-block-guide-avx2-mp
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp   /stats   /avx   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-mp
+NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-mp
+> DETACHED

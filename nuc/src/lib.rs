@@ -8,6 +8,7 @@ use alloc::{boxed::Box, string::String};
 use core::fmt::Write;
 
 mod accel;
+mod coder3;
 #[path = "../../ja/sarashina/src/qwen/previous.rs"]
 mod history;
 #[cfg(test)]
@@ -172,7 +173,7 @@ impl Engine {
             write!(out, " {id}").unwrap();
         }
         send(&out)?;
-        let mode = (options.kernel as u8) * 4 + options.format as u8;
+        let mode = options.prefix_mode();
         let mut past = self.prefix.common(old, session, mode, &self.ids[..n]);
         if session != 0 {
             send(&alloc::format!("PREFIX {past}"))?;
@@ -197,8 +198,8 @@ impl Engine {
         } else {
             (options.kernel.lookahead(), 0.55)
         };
-        if guided && self.guide.is_none() {
-            self.guide = Some(trio::Guide::new().ok_or("memory")?);
+        if guided && self.guide.as_ref().is_none_or(|g| g.width() != width) {
+            self.guide = Some(trio::Guide::new(options.format).ok_or("memory")?);
         }
         let mut window = lookahead::Window::default();
         for step in 0..count {
@@ -207,7 +208,9 @@ impl Engine {
                 let upto = (past + BATCH).min(end);
                 let mut result = Ok(());
                 let mut progress = |layer| {
-                    if result.is_ok() {
+                    // RAM 1 has four milestones per batch, also replayed on
+                    // verified hits. Deeper profiles still finish all layers.
+                    if layer <= 24 && result.is_ok() {
                         out.clear();
                         write!(out, "PROGRESS {upto} {layer}").unwrap();
                         result = send(&out);

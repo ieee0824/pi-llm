@@ -544,6 +544,112 @@ fn exact15() {
     }
 }
 
+// Check the larger shape on x86 independently of the emulated AVX2 path.
+#[test]
+#[ignore = "requires NUC_CODER3"]
+fn coder3() {
+    let format = Format::QW41Coder3;
+    let mut file = std::fs::read(std::env::var("NUC_CODER3").unwrap()).unwrap();
+    format.validate(&file).unwrap();
+    println!(
+        "IMAGE {format:?} {} {:08x}",
+        file.len(),
+        crate::model::crc32(0, &file)
+    );
+    for pos in [16, 28, 32, 63] {
+        file[pos] ^= 1;
+        assert_eq!(format.validate(&file), Err("header"));
+        file[pos] ^= 1;
+    }
+    let last = file.len() - 2;
+    let keep = [file[last], file[last + 1]];
+    file[last..].copy_from_slice(&0x7f80u16.to_le_bytes());
+    assert_eq!(format.validate(&file), Err("numeric"));
+    file[last..].copy_from_slice(&keep);
+    let mut panels = vec![0u8; format.size()];
+    let mut engine = Engine::new().unwrap();
+    let prompt = "Write Python function inc(x) that returns x+1. Code only.";
+    let mut reference = None;
+    for kernel in [
+        Kernel::Pi,
+        Kernel::PiBlockAvx2Mp,
+        Kernel::PiBlockGuideAvx2Mp,
+    ] {
+        if kernel.for_format(format) != kernel {
+            assert!(kernel.guided() && !crate::trio::HAS_GUIDE3);
+            continue;
+        }
+        if !kernel.guided() {
+            panel::prepare_for(format, &file, &mut panels, kernel.block()).unwrap();
+        }
+        assert!(engine.draft("1 35"));
+        let options = Options { format, kernel };
+        if kernel == Kernel::Pi {
+            let rows = run(
+                &mut engine,
+                &panels,
+                options,
+                "1+1は？ 数字だけで答えて。",
+                2,
+            );
+            assert!(rows.iter().any(|s| s.starts_with("TOKEN 17 ")));
+            assert_eq!(rows.last().unwrap(), "DONE eos");
+        }
+        println!("KERNEL {}", kernel.name());
+        let lines = run(&mut engine, &panels, options, prompt, 32);
+        assert_eq!(lines.last().unwrap(), "DONE eos");
+        let n = lines.iter().filter(|r| r.starts_with("TOKEN ")).count();
+        let inputs = lines[0].split_ascii_whitespace().count() - 1;
+        assert_eq!(
+            lines.iter().filter(|s| s.starts_with("PROGRESS ")).count(),
+            4 * (inputs.div_ceil(16) + n - 1)
+        );
+        if let Some(want) = &reference {
+            assert_eq!(want, &lines);
+        } else {
+            reference = Some(lines);
+        }
+        let stats = engine.stats;
+        if kernel.guided() {
+            assert!(stats.proposed > 0 && stats.accepted > 0);
+        } else {
+            assert_eq!((stats.proposed, stats.accepted), (0, 0));
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires NUC_COMPACT3"]
+fn coder3_compact() {
+    let format = Format::QW4BCoder3;
+    let file = std::fs::read(std::env::var("NUC_COMPACT3").unwrap()).unwrap();
+    format.validate(&file).unwrap();
+    println!(
+        "IMAGE {format:?} {} {:08x}",
+        file.len(),
+        crate::model::crc32(0, &file)
+    );
+    let mut engine = Engine::new().unwrap();
+    let mut panels = vec![0u8; format.size()];
+    let mut previous = None;
+    for kernel in [Kernel::Pi, Kernel::PiBlockAvx2Mp] {
+        panel::prepare_for(format, &file, &mut panels, kernel.block()).unwrap();
+        let rows = run(
+            &mut engine,
+            &panels,
+            Options { format, kernel },
+            "1+1は？ 数字だけで答えて。",
+            2,
+        );
+        assert!(rows.iter().any(|s| s.starts_with("TOKEN 17 ")));
+        assert_eq!(rows.last().unwrap(), "DONE eos");
+        if let Some(first) = &previous {
+            assert_eq!(first, &rows);
+        }
+        previous = Some(rows);
+    }
+}
+
 #[test]
 fn bounded_guide_configuration() {
     let mut engine = Engine::new().unwrap();

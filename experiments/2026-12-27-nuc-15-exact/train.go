@@ -1,6 +1,6 @@
 //go:build nucdraft
 
-// Train a proposal-only classifier for 1.5B. Run train.sh from this directory.
+// Train a proposal-only classifier for 1.5B or 3B. Run train.sh from this directory.
 // No labels or input from the new speed measurements are used here.
 package main
 
@@ -23,7 +23,6 @@ import (
 
 const (
 	old    = "experiments/2026-12-27-nuc-coder-15/"
-	width  = 1536
 	in     = 2 * width
 	hidden = 256
 	out    = 1024
@@ -244,7 +243,7 @@ func main() {
 		check(e)
 		check(os.WriteFile(path+"questions.json", manifest, 0644))
 		fmt.Printf("training=%d prompts_sha256=%x limit=112 streams=32 pcg=42,15 epochs=16\n", len(prompts), sha256.Sum256(manifest))
-		tok, e := q.OpenTokenizer("build/asm-comparison/qwen-1.5b")
+		tok, e := q.OpenTokenizer("build/asm-comparison/qwen-" + profile)
 		check(e)
 		ids := [][]int{tok.Prompt("1+1は？ 数字だけで答えて。")}
 		for _, p := range prompts {

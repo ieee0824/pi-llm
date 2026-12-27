@@ -1,0 +1,74 @@
+A predictions=717 decode_pps=12.5527 median_first_s=1.4006 total_s=84.6696 all_pps=8.4682 accepted=0/0 calls=137157 verified_APs=411471
+first_request_s=7.0268 median_total_s=9.4450
+B predictions=717 decode_pps=13.8581 median_first_s=1.3031 total_s=76.9164 all_pps=9.3218 accepted=0/0 calls=109869 verified_APs=329607
+first_request_s=6.2616 median_total_s=8.4799
+G65 predictions=717 decode_pps=14.7744 median_first_s=1.3064 total_s=74.2264 all_pps=9.6596 accepted=209/286 calls=79564 verified_APs=238692
+first_request_s=6.4162 median_total_s=8.4110
+G80 predictions=717 decode_pps=14.8545 median_first_s=1.3093 total_s=74.0597 all_pps=9.6814 accepted=185/236 calls=83044 verified_APs=249132
+first_request_s=6.4717 median_total_s=8.4187
+selected G80 pi-block-guide-avx2-mp 1:80
+load15 MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-mp -> MODEL QW41 965310528 100689bc pi-block-guide-avx2-mp
+S1 predictions=448 decode_pps=30.6884 median_first_s=1.9974 total_s=39.1635 all_pps=11.4392 accepted=151/191 calls=43193 verified_APs=129579
+first_request_s=3.0884 median_total_s=2.9566
+swap3 MODEL QW41 965310528 100689bc pi-block-guide-avx2-mp -> MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-mp
+A1 predictions=486 decode_pps=12.2334 median_first_s=4.7184 total_s=97.1380 all_pps=5.0032 accepted=0/0 calls=103446 verified_APs=310338
+first_request_s=7.1196 median_total_s=7.8093
+W1 predictions=486 decode_pps=15.3507 median_first_s=4.3017 total_s=84.2925 all_pps=5.7656 accepted=150/175 calls=61104 verified_APs=183312
+first_request_s=6.5213 median_total_s=6.8018
+W2 predictions=486 decode_pps=15.2928 median_first_s=4.9091 total_s=84.8018 all_pps=5.7310 accepted=150/175 calls=61104 verified_APs=183312
+first_request_s=4.8363 median_total_s=6.6430
+A2 predictions=486 decode_pps=12.1929 median_first_s=5.3677 total_s=97.9716 all_pps=4.9606 accepted=0/0 calls=103446 verified_APs=310338
+first_request_s=5.2646 median_total_s=7.6142
+swap15 MODEL QW41 1929527360 1ef377ed pi-avx2-mp -> MODEL QW41 965310528 100689bc pi-avx2-mp
+S2 predictions=448 decode_pps=29.9529 median_first_s=2.3440 total_s=40.4339 all_pps=11.0798 accepted=151/191 calls=43193 verified_APs=129579
+first_request_s=2.3048 median_total_s=3.1453
+restore3 MODEL QW41 965310528 100689bc pi-block-guide-avx2-mp -> MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-mp
+1.5B predictions=896 decode_pps=30.3162 median_first_s=2.3125 total_s=79.5974 all_pps=11.2567 accepted=302/382 calls=86386 verified_APs=259158
+1.5B responses=24 median_s=3.0992 range_s=2.2454,4.9775 output_tokens=872 output_tokens_per_wall_s=10.9551
+3B A predictions=972 decode_pps=12.2131 median_first_s=5.3617 total_s=195.1096 all_pps=4.9818 accepted=0/0 calls=206892 verified_APs=620676
+3B A responses=24 median_s=7.6142 range_s=5.9009,12.2641 output_tokens=948 output_tokens_per_wall_s=4.8588
+3B G80 predictions=972 decode_pps=15.3217 median_first_s=4.9010 total_s=169.0943 all_pps=5.7483 accepted=300/350 calls=122208 verified_APs=366624
+3B G80 responses=24 median_s=6.6430 range_s=5.0077,10.4670 output_tokens=948 output_tokens_per_wall_s=5.6063
+task predictions_15 predictions_3 median_s_15 median_s_3 pps_15 pps_A pps_W hits_W proposals_W
+1 26 26 3.540 7.312 31.772 12.259 16.024 18 20
+2 34 47 2.661 6.354 30.601 12.298 15.063 26 34
+3 40 33 3.866 7.429 29.538 12.180 15.417 22 26
+4 26 39 2.397 5.873 31.857 12.356 15.475 28 36
+5 59 47 4.881 9.065 28.239 12.083 14.921 28 34
+6 36 33 2.832 5.742 31.277 12.180 15.211 18 20
+7 23 33 3.193 7.416 33.992 12.024 15.789 22 22
+8 28 42 2.466 6.066 30.344 12.277 15.019 22 26
+9 47 45 3.898 8.001 29.743 12.203 14.563 24 30
+10 30 30 2.516 5.024 30.085 12.376 16.617 22 22
+11 72 80 4.895 10.364 29.199 12.119 15.281 50 56
+12 27 31 2.655 5.901 34.240 12.367 15.694 20 24
+forward 3B/1.5B=0.50021 W/A=1.25482
+reverse 3B/1.5B=0.51056 W/A=1.25424
+combined 3B/1.5B=0.50540 W/A=1.25453
+1.5B 1 heatloss_857(a, b) wrong args=(-22, -21) expected=0 got=1
+1.5B 2 tileborder_248(w, h) wrong args=(1, 1) expected=1 got=4
+1.5B 3 buffergrow_507(n, cap) pass cases=2485
+1.5B 4 freepass_983(n) wrong args=(1,) expected=18 got=4
+1.5B 5 uplink_341(n) wrong args=(1,) expected=4 got=0
+1.5B 6 stackfit_729(a, b, c) pass cases=4096
+1.5B 7 turncost_526(a, b) wrong args=(0, 7) expected=5 got=7
+1.5B 8 signpair_407(x, y) pass cases=841
+1.5B 9 safestep_469(x, target, s) wrong args=(-9, -8, 1) expected=-8 got=-9
+1.5B 10 racklevel_287(n, k) pass cases=3870
+1.5B 11 legcharge_679(t) wrong args=(16,) expected=60 got=20
+1.5B 12 splitminute_569(t) pass cases=3603
+1.5B passed 5 of 12 [3, 6, 8, 10, 12]
+3B 1 heatloss_857(a, b) wrong args=(-22, -21) expected=0 got=1
+3B 2 tileborder_248(w, h) wrong args=(1, 1) expected=1 got=4
+3B 3 buffergrow_507(n, cap) pass cases=2485
+3B 4 freepass_983(n) wrong args=(4,) expected=54 got=18
+3B 5 uplink_341(n) wrong args=(1,) expected=4 got=37
+3B 6 stackfit_729(a, b, c) pass cases=4096
+3B 7 turncost_526(a, b) pass cases=144
+3B 8 signpair_407(x, y) pass cases=841
+3B 9 safestep_469(x, target, s) pass cases=4332
+3B 10 racklevel_287(n, k) pass cases=3870
+3B 11 legcharge_679(t) wrong args=(16,) expected=60 got=20
+3B 12 splitminute_569(t) pass cases=3603
+3B passed 7 of 12 [3, 6, 7, 8, 9, 10, 12]
+gained [7, 9] lost []

@@ -118,7 +118,7 @@ fn draft_table_excludes_padding_and_has_unique_classes() {
     assert_eq!(crate::sfm::u32at(ids, 4 * (CLASSES - 1)), u32::MAX);
 }
 
-// 1.5B gets a separate proposal network. Only the target has access to
+// Larger profiles each get a proposal network. Only the target has access to
 // the answer path. This table has an explicit abstain class.
 const LARGE_D: usize = crate::large::shape::D;
 const LARGE_H: usize = 256;
@@ -126,29 +126,46 @@ const LARGE_N: usize = (2 * LARGE_D + CLASSES) * LARGE_H * 5 / 8 + 4 * CLASSES;
 const LARGE_GUIDE: &[u8; LARGE_N] =
     include_bytes!("../../experiments/2026-12-27-nuc-15-exact/guide.bin");
 
+const THREE_D: usize = crate::coder3::shape::D;
+const THREE_N: usize = (2 * THREE_D + CLASSES) * LARGE_H * 5 / 8 + 4 * CLASSES;
+const THREE_GUIDE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/guide-3b.bin"));
+pub(super) const HAS_GUIDE3: bool = !THREE_GUIDE.is_empty();
+const _: () = assert!(!HAS_GUIDE3 || THREE_GUIDE.len() == THREE_N);
+
 pub(super) struct Guide {
-    weights: [u8; LARGE_N],
-    input: [f32; 2 * LARGE_D],
+    weights: [u8; THREE_N],
+    input: [f32; 2 * THREE_D],
+    width: usize,
 }
 
 impl Guide {
-    pub fn new() -> Option<alloc::boxed::Box<Self>> {
-        // SAFETY: only byte and f32 arrays. No firmware stack temporary.
+    pub fn new(format: Format) -> Option<alloc::boxed::Box<Self>> {
+        let src: &[u8] = match format {
+            Format::QW41Large | Format::QW4BLarge => LARGE_GUIDE,
+            Format::QW41Coder3 | Format::QW4BCoder3 if HAS_GUIDE3 => THREE_GUIDE,
+            _ => return None,
+        };
+        // SAFETY: only byte/f32 arrays and a width. No firmware stack temporary.
         let mut g: alloc::boxed::Box<Self> = unsafe { crate::zeroed_box()? };
+        g.width = format.width();
         let mut start = 0;
-        for (rows, cols) in [(LARGE_H, 2 * LARGE_D), (CLASSES, LARGE_H)] {
+        for (rows, cols) in [(LARGE_H, 2 * g.width), (CLASSES, LARGE_H)] {
             let end = start + rows * cols * 5 / 8;
             panel::pack(
                 Format::QW41,
-                &LARGE_GUIDE[start..end],
+                &src[start..end],
                 rows,
                 cols,
                 &mut g.weights[start..end],
             );
             start = end;
         }
-        g.weights[start..].copy_from_slice(&LARGE_GUIDE[start..]);
+        g.weights[start..src.len()].copy_from_slice(&src[start..]);
         Some(g)
+    }
+
+    pub fn width(&self) -> usize {
+        self.width
     }
 
     pub fn candidate(
@@ -176,7 +193,7 @@ impl Guide {
                     },
                 )
             },
-            &mut self.input,
+            &mut self.input[..2 * self.width],
         )?;
         proposal::softmax(&mut scores)?;
         // Include abstention when selecting the maximum. Never pass an
@@ -197,9 +214,14 @@ impl Guide {
 
 #[test]
 fn large_guide_has_its_own_embedding_width_and_abstain_class() {
-    let guide = Guide::new().unwrap();
-    assert_eq!(guide.input.len(), 3072);
-    let ids = &guide.weights[LARGE_N - 4 * CLASSES..];
+    let guide = Guide::new(Format::QW41Large).unwrap();
+    assert_eq!(guide.width(), 1536);
+    let other = Guide::new(Format::QW41Coder3);
+    assert_eq!(
+        other.as_deref().map(Guide::width),
+        HAS_GUIDE3.then_some(2048)
+    );
+    let ids = &guide.weights[LARGE_N - 4 * CLASSES..LARGE_N];
     let mut seen = std::collections::BTreeSet::new();
     for i in 0..CLASSES - 1 {
         let id = crate::sfm::u32at(ids, 4 * i) as usize;

@@ -129,7 +129,9 @@ impl Store {
             "STATUS" => self.status(link),
             _ if s.starts_with("DRAFT ") => {
                 if self.kernel.guided()
-                    && self.current.as_ref().is_some_and(|m| m.format.is_large())
+                    && self.current.as_ref().is_some_and(|m| {
+                        m.format.is_large() && self.kernel.for_format(m.format).guided()
+                    })
                     && engine.draft(&s[6..])
                 {
                     link.send(s)

@@ -3,7 +3,7 @@
 use crate::model::{Format, Kernel, Options};
 use crate::panel::{self, Workers};
 use crate::BATCH;
-use crate::{large, net::activate_slice};
+use crate::{coder3, net::activate_slice};
 
 pub fn floats(bytes: &[u8]) -> &[f32] {
     // SAFETY: all bit patterns are valid; QW41 and the x64 guest are little-endian.
@@ -102,8 +102,10 @@ impl<'a> Matrix<'a> {
             Scales::Panel(options.format)
         } else {
             match options.format {
-                Format::QW41 | Format::QW41Large => Scales::F32(floats(scales)),
-                Format::QW4B | Format::QW4BLarge => {
+                Format::QW41 | Format::QW41Large | Format::QW41Coder3 => {
+                    Scales::F32(floats(scales))
+                }
+                Format::QW4B | Format::QW4BLarge | Format::QW4BCoder3 => {
                     // SAFETY: QW4B is little endian and every matrix is 64-byte aligned.
                     let (before, s, after) = unsafe { scales.align_to::<u16>() };
                     assert!(before.is_empty() && after.is_empty());
@@ -172,7 +174,7 @@ impl<'a> Matrix<'a> {
                 );
             }
         }
-        let mut w = [0f32; large::shape::F];
+        let mut w = [0f32; coder3::shape::F];
         let w = &mut w[..self.cols];
         for row in 0..self.rows {
             self.decode(row, w);

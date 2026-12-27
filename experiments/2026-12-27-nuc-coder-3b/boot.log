@@ -1,0 +1,52 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+NUC LOAD QW41 1929527360 1ef377ed
+SEND 1929527360 1ef377ed
+LOADED QW41 1929527360 1ef377ed
+NUC loaded QW41 1929527360 1ef377ed in 103.987 s (17.70 MiB/s)
+KERNEL tile
+MODEL QW41 1929527360 1ef377ed tile
+NUC MODEL QW41 1929527360 1ef377ed tile
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp   /stats   /avx   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> KERNEL pi-avx2-mp
+NUC kernel pi-avx2-mp in 4.744779 s
+> MODEL QW41 1929527360 1ef377ed pi-avx2-mp
+NUC MODEL QW41 1929527360 1ef377ed pi-avx2-mp
+> INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 10 16 15322 11319 47685 18600 126631 99590 126600 1773 151645 198 151644 77091 198
+TOKEN 17 16 418293e1 415750e2 32
+TOKEN 151645 1773 419d33fc 41696dd3 -
+DONE eos
+NUC timing inputs=40 reused=0 predictions=2 first_s=1.431803 decode_s=0.076485 predictions_per_s=13.0745
+> STATS 0 0 722 0
+NUC proposed=0 accepted=0 dispatches=722 fallbacks=0
+> AVX2 2166 2166 2166 0 4432640
+NUC AVX2 entered=2166 changed=2166 restored=2166 skipped=0 rows=4432640
+> INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 13027 729 3625 2075 8 429 4675 856 10 16 13 6119 1172 13 151645 198 151644 77091 198
+TOKEN 73594 95456 41a5179a 41a4b616 606060
+TOKEN 12669 30280 41bafca9 4167343b 707974686f6e
+TOKEN 198 271 41c2120f 4164a4a3 0a
+TOKEN 750 2 41b5a253 4185294f 646566
+TOKEN 3625 16252 41da01de 4195acfa 20696e63
+TOKEN 2075 1445 41c9a581 41730c7e 2878
+TOKEN 982 1648 41c528ad 41934815 293a0a
+TOKEN 262 220 41c0d06a 41a216f8 202020
+TOKEN 470 3190 41b59899 41913042 2072657475726e
+TOKEN 856 320 41beec8a 416ef122 2078
+TOKEN 488 10 41bcb65d 4192430e 202b
+TOKEN 220 16 41c9c757 4167ab34 20
+TOKEN 16 15 41cf2800 41574505 31
+TOKEN 198 271 41aeabf9 418739b7 0a
+TOKEN 73594 13874 41c3c187 419832f3 606060
+TOKEN 151645 151644 41b3c313 4163a309 -
+DONE eos
+NUC timing inputs=44 reused=0 predictions=16 first_s=1.573655 decode_s=1.143824 predictions_per_s=13.1139
+> STATS 0 0 3256 0
+NUC proposed=0 accepted=0 dispatches=3256 fallbacks=0
+> AVX2 9768 9768 9768 0 21010432
+NUC AVX2 entered=9768 changed=9768 restored=9768 skipped=0 rows=21010432
+> DETACHED

@@ -74,9 +74,12 @@ def common(a, b):
     return 0 if n < 2 else min(n, len(b)-1)
 
 
-def parse(path, stage, kernel, draft, reverse):
+def parse(path, stage, kernel, draft, reverse, *, expected_ids=None,
+          model=MODEL, layers=28, body=645120, answers=None):
     reuse = stage != "general"
-    if stage == "legacy":
+    if expected_ids is not None:
+        ids = expected_ids
+    elif stage == "legacy":
         ids = legacy_board().inputs("fresh", "B")
     elif reuse:
         ids = json.loads((HERE / "inputs.json").read_text())[stage]
@@ -89,9 +92,9 @@ def parse(path, stage, kernel, draft, reverse):
     if draft:
         assert next(it) == "DRAFT " + draft.replace(":", " ")
     for _ in range(1 if stage == "legacy" else 2):
-        assert next(it) == f"MODEL {MODEL} {kernel}"
+        assert next(it) == f"MODEL {model} {kernel}"
     prev = []
-    for i in order(stage, reverse):
+    for i in range(len(ids))[::-1 if reverse else 1]:
         raw = next(it)
         assert raw == "INPUT " + " ".join(map(str, ids[i])), (path, i+1, raw[:45])
         reused = common(prev, ids[i]) if reuse else 0
@@ -135,9 +138,11 @@ def parse(path, stage, kernel, draft, reverse):
         # Each successful speculation saves both the transformer and the head.
         heads = n - hits
         batches = (len(prev)-reused+15)//16 + heads - 1
-        assert calls == (140 if kernel == A else 112) * batches + heads
-        rows = 645120 * batches + 151936 * heads
+        assert calls == (5 if kernel == A else 4) * layers * batches + heads
+        rows = body * batches + 151936 * heads
         assert next(it) == f"AVX2 {3*calls} {3*calls} {3*calls} 0 {rows}"
+        if answers is not None:
+            answers[i+1] = b"".join(bytes.fromhex(t.split()[-1]) for t in tokens if not t.endswith(" -"))
         yield dict(task=i+1, inputs=len(prev), reused=reused, n=n, eos=eos, sha256=digest,
                    first=first, decode=decode, proposed=prop, hits=hits, calls=calls)
     assert next(it) == "DETACHED" and not list(it)
