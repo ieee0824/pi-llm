@@ -6,13 +6,16 @@ cd "$(dirname "$0")/../.."
 b=build/qwen-goal
 d=experiments/2026-12-25-qwen-ffn-redesign
 mkdir -p "$b"
+# Concurrent submitters must not replace one another's scanner or source.
+scan=$(mktemp -d "$b/scanner.XXXXXX")
+trap 'rm -f "$scan/scan-image.go" "$scan/scan-image"; rmdir "$scan"' EXIT
 sed '/^func code(name string) \[\]byte {/a\
     prefix:="gemv4qwen"; if strings.HasPrefix(name,"attn"){prefix="qwen"}
 s/"gemv4qwen"+name/prefix+name/
-s|src := file(filepath.Join("ja/sarashina", prefix+name+".inc"))|dir:="ja/sarashina"; if name=="sweep"{dir="experiments/2026-12-26-qwen-15tps-plan";prefix=""}; src:=file(filepath.Join(dir,prefix+name+".inc"))|' "$d/image/main.go" > "$b/scan-image.go"
-grep -q 'prefix+name' "$b/scan-image.go"
-grep -q 'name=="sweep"' "$b/scan-image.go"
-go build -buildvcs=false -o "$b/scan-image" "$b/scan-image.go"
+s|src := file(filepath.Join("ja/sarashina", prefix+name+".inc"))|dir:="ja/sarashina"; if name=="sweep"{dir="experiments/2026-12-26-qwen-15tps-plan";prefix=""}; src:=file(filepath.Join(dir,prefix+name+".inc"))|' "$d/image/main.go" > "$scan/scan-image.go"
+grep -q 'prefix+name' "$scan/scan-image.go"
+grep -q 'name=="sweep"' "$scan/scan-image.go"
+go build -buildvcs=false -o "$scan/scan-image" "$scan/scan-image.go"
 for name in "$@"; do
     [[ $name =~ ^[a-z0-9-]+$ ]]
     image="$b/$name/boot/kernel.img"
@@ -73,8 +76,8 @@ for name in "$@"; do
     esac
     case $name in
         leadback|shortback|unrolled|shortmix)
-            crc=$(base=$PWD;cd "$b/$name/test-tree"; "$base/$b/scan-image" "$base/$image" "${programs[@]}") ;;
-        *) crc=$("$b/scan-image" "$image" "${programs[@]}") ;;
+            crc=$(base=$PWD;cd "$b/$name/test-tree"; "$base/$scan/scan-image" "$base/$image" "${programs[@]}") ;;
+        *) crc=$("$scan/scan-image" "$image" "${programs[@]}") ;;
     esac
     echo "$crc"
 done

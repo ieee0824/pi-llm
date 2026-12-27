@@ -62,7 +62,7 @@ func TestDevPTYQEMU(t *testing.T) {
 		if opened != 1 {
 			return fmt.Errorf("unexpected reopen")
 		}
-		return withPiPort(path, func(rw io.ReadWriter) error {
+		return withPort(path, func(rw io.ReadWriter) error {
 			// Start forwarding only after withPort has disabled echo.
 			done := make(chan struct{}, 2)
 			go func() { _, _ = io.Copy(guest.device, tty); done <- struct{}{} }()

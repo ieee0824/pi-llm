@@ -26,7 +26,7 @@ func TestW2BoostInterrupt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = withPort(port, func(rw io.ReadWriter) error {
+	err = withPiPort(port, func(rw io.ReadWriter) error {
 		d := device{rw, bufio.NewReaderSize(rw, 16384)}
 		if s, e := d.exchange("!"); e != nil || s != w2Ready {
 			return fmt.Errorf("expected New-42, got %q (%v)", s, e)

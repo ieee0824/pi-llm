@@ -140,12 +140,19 @@ func (d *device) devAskWindow(w io.Writer, frame, session string, window saraWin
 }
 
 func (d *device) devAskEngine(w io.Writer, frame, session string, window saraWindow, cpu, trace bool) error {
+	return d.devAskTarget(w, frame, session, window, cpu, trace, nil)
+}
+
+func (d *device) devAskTarget(w io.Writer, frame, session string, window saraWindow, cpu, trace bool, target *devImage) error {
 	v, err := d.devWait(w)
 	if err != nil {
 		return err
 	}
 	if !v.valid || v.phase != "idle" {
 		return fmt.Errorf("no idle model, run pillm dev status or resume the update")
+	}
+	if target != nil && (v.source != "ram" || v.image != target.id.crc || v.model != target.model) {
+		return fmt.Errorf("queued image or model changed before question (image=%08x model=%08x)", v.image, v.model.crc)
 	}
 	if err := window.checkDevice(v); err != nil {
 		return err
@@ -156,6 +163,9 @@ func (d *device) devAskEngine(w io.Writer, frame, session string, window saraWin
 	c, err := d.devCapabilities(v)
 	if err != nil {
 		return err
+	}
+	if target != nil && (c.mode != "Y" || c.layout != target.layout) {
+		return fmt.Errorf("queued capabilities changed before question (mode=%s layout=%s)", c.mode, c.layout)
 	}
 	if window == qwen4096 {
 		if strings.HasPrefix(frame, ":%") && !v.penalty {

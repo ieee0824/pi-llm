@@ -231,7 +231,7 @@ kin:
 PILLM = build/pillm
 .PHONY: cli test-kin
 cli: $(PILLM)
-$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/train/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html internal/saralog/*.go internal/qwen/*.go)
+$(PILLM): go.mod go.sum $(wildcard cmd/pillm/*.go internal/train/*.go internal/prepare/*.go internal/prepare/*.json internal/replay/*.go internal/replay/*.html internal/saralog/*.go internal/qwen/*.go internal/piqueue/*.go)
 	mkdir -p build
 	CGO_ENABLED=0 go build -buildvcs=false -o $@ ./cmd/pillm
 
