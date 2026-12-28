@@ -18,7 +18,7 @@ $(NUC_TARGET): nuc/Makefile
 nuc-efi: $(NUC_TARGET) $(QW)/assets/index.rs
 	$(NUC_CARGO) build --locked -Zjson-target-spec -Zbuild-std=core,alloc \
 	  -Zbuild-std-features=compiler-builtins-mem --target $(NUC_TARGET) \
-	  --manifest-path nuc/Cargo.toml --release --target-dir $(NUC_DIR)/target
+	  --manifest-path nuc/Cargo.toml --release --target-dir $(NUC_DIR)/target $(NUC_EFI_FEATURES)
 	mkdir -p "$(NUC_ESP)/EFI/BOOT"
 	cp $(NUC_DIR)/target/x64-sse2/release/pillm-nuc.efi "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI"
 
@@ -64,6 +64,29 @@ $(NUC_CODER3)/boot/model.sfm: build/qwenpack $(NUC_SRC3)/model.safetensors.index
 .PHONY: nuc-check3
 nuc-check3: nuc-efi $(NUC_CODER3)/boot/model.sfm $(NUC_CODER15)/boot/model.sfm
 	NUC_CODER3_TEST=$(if $(strip $(NUC_GUIDE3)),guide,plain) go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 75m -run '^TestNucCoder3VM$$' ./cmd/pillm
+
+.PHONY: nuc-check-pool-panels
+nuc-check-pool-panels:
+	$(MAKE) nuc-efi NUC_EFI_FEATURES="--features pool-check" NUC_ESP="$(abspath $(NUC_DIR)/pool-test)"
+	NUC_ESP="$(abspath $(NUC_DIR)/pool-test)" NUC_POOL_TEST=probe go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 6m -run '^TestNucPoolProbeVM$$' ./cmd/pillm
+
+.PHONY: nuc-check-pool
+nuc-check-pool:
+	@test -s "$(NUC_GUIDE3)" && test -s "$(NUC_CODER3)/boot/model.sfm" || { echo 'Set NUC_GUIDE3 to the 3B guide and run make nuc-model3 first.' >&2; exit 1; }
+	$(MAKE) nuc-efi
+	NUC_POOL_TEST=probe go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 6m -run '^TestNucPoolProbeVM$$' ./cmd/pillm
+	NUC_POOL_TEST=3b go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 115m -run '^TestNucPool3BVM$$' ./cmd/pillm
+
+# One VM at a time. No weights or hardware interfaces for the short tests.
+.PHONY: nuc-check-ports-micro nuc-check-ports
+nuc-check-ports-micro: nuc-efi
+	NUC_ESP="$(abspath $(NUC_ESP))" NUC_PORT_TEST=smt go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 22m -run '^TestNucContentionVM$$' ./cmd/pillm
+	NUC_ESP="$(abspath $(NUC_ESP))" NUC_PORT_TEST=micro go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 95m -run '^TestNucPortMicroVM$$' ./cmd/pillm
+
+nuc-check-ports:
+	@test -s "$(NUC_GUIDE3)" && test -s "$(NUC_CODER3)/boot/model.sfm" || { echo 'Set NUC_GUIDE3 and supply the QW41 Coder 3B file first.' >&2; exit 1; }
+	$(MAKE) nuc-check-ports-micro
+	NUC_ESP="$(abspath $(NUC_ESP))" NUC_PORT_TEST=3b go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 155m -run '^TestNucPort3BVM$$' ./cmd/pillm
 
 .PHONY: nuc-check-exact
 nuc-check-exact: nuc-efi $(QW)/boot/model.sfm $(NUC_CODER15)/boot/model.sfm

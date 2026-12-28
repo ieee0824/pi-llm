@@ -222,6 +222,8 @@ pub enum Kernel {
     PiBlockCopyAvx2Mp,
     PiGuideAvx2Mp,
     PiBlockGuideAvx2Mp,
+    PiBlockGuidePool3,
+    PiBlockGuidePool4,
 }
 
 impl Kernel {
@@ -235,7 +237,9 @@ impl Kernel {
         if format.is_coder3() && !crate::trio::HAS_GUIDE3 {
             match self {
                 Self::PiGuideAvx2Mp => return Self::PiAvx2Mp,
-                Self::PiBlockGuideAvx2Mp => return Self::PiBlockAvx2Mp,
+                Self::PiBlockGuideAvx2Mp | Self::PiBlockGuidePool3 | Self::PiBlockGuidePool4 => {
+                    return Self::PiBlockAvx2Mp
+                }
                 _ => {}
             }
         }
@@ -278,6 +282,8 @@ impl Kernel {
             "pi-block-copy-avx2-mp" => Some(Self::PiBlockCopyAvx2Mp),
             "pi-guide-avx2-mp" => Some(Self::PiGuideAvx2Mp),
             "pi-block-guide-avx2-mp" => Some(Self::PiBlockGuideAvx2Mp),
+            "pi-block-guide-avx2-pool3" => Some(Self::PiBlockGuidePool3),
+            "pi-block-guide-avx2-pool4" => Some(Self::PiBlockGuidePool4),
             _ => None,
         }
     }
@@ -310,6 +316,8 @@ impl Kernel {
             Self::PiBlockCopyAvx2Mp => "pi-block-copy-avx2-mp",
             Self::PiGuideAvx2Mp => "pi-guide-avx2-mp",
             Self::PiBlockGuideAvx2Mp => "pi-block-guide-avx2-mp",
+            Self::PiBlockGuidePool3 => "pi-block-guide-avx2-pool3",
+            Self::PiBlockGuidePool4 => "pi-block-guide-avx2-pool4",
         }
     }
 
@@ -344,6 +352,14 @@ impl Kernel {
         matches!(self, Self::PiAvx2Mp | Self::PiTrioAvx2Mp) || self.fused()
     }
 
+    pub(crate) fn pool(self) -> Option<usize> {
+        match self {
+            Self::PiBlockGuidePool3 => Some(3),
+            Self::PiBlockGuidePool4 => Some(4),
+            _ => None,
+        }
+    }
+
     pub(crate) fn fused(self) -> bool {
         matches!(
             self,
@@ -354,7 +370,7 @@ impl Kernel {
                 | Self::PiBlockCopyAvx2Mp
                 | Self::PiGuideAvx2Mp
                 | Self::PiBlockGuideAvx2Mp
-        )
+        ) || self.pool().is_some()
     }
 
     pub fn stream(self) -> bool {
@@ -365,11 +381,16 @@ impl Kernel {
         matches!(
             self,
             Self::PiBlockAvx2Mp | Self::PiBlockCopyAvx2Mp | Self::PiBlockGuideAvx2Mp
-        )
+        ) || self.pool().is_some()
+    }
+
+    /// Only these 8-row AVX2 modes are included in the port comparison.
+    pub fn port_trial(self) -> bool {
+        matches!(self, Self::PiBlockAvx2Mp | Self::PiBlockGuideAvx2Mp) || self.pool().is_some()
     }
 
     pub fn guided(self) -> bool {
-        matches!(self, Self::PiGuideAvx2Mp | Self::PiBlockGuideAvx2Mp)
+        matches!(self, Self::PiGuideAvx2Mp | Self::PiBlockGuideAvx2Mp) || self.pool().is_some()
     }
 
     pub(crate) fn lookahead(self) -> usize {
@@ -377,7 +398,9 @@ impl Kernel {
             Self::PiCopyAvx2Mp
             | Self::PiBlockCopyAvx2Mp
             | Self::PiGuideAvx2Mp
-            | Self::PiBlockGuideAvx2Mp => 3,
+            | Self::PiBlockGuideAvx2Mp
+            | Self::PiBlockGuidePool3
+            | Self::PiBlockGuidePool4 => 3,
             _ => 0,
         }
     }
@@ -420,7 +443,7 @@ impl Options {
     // Give each (kernel, image layout) pair a distinct KV reuse key.
     pub(crate) fn prefix_mode(self) -> u8 {
         const FORMATS: usize = Format::ALL.len();
-        const _: () = assert!((Kernel::PiBlockGuideAvx2Mp as usize + 1) * FORMATS <= 256);
+        const _: () = assert!((Kernel::PiBlockGuidePool4 as usize + 1) * FORMATS <= 256);
         (self.kernel as u8) * FORMATS as u8 + self.format as u8
     }
 }
@@ -477,6 +500,8 @@ fn guide_selection_follows_the_loaded_profile() {
     for (guide, plain) in [
         (Kernel::PiGuideAvx2Mp, Kernel::PiAvx2Mp),
         (Kernel::PiBlockGuideAvx2Mp, Kernel::PiBlockAvx2Mp),
+        (Kernel::PiBlockGuidePool3, Kernel::PiBlockAvx2Mp),
+        (Kernel::PiBlockGuidePool4, Kernel::PiBlockAvx2Mp),
     ] {
         for f in Format::ALL {
             let available = !f.is_coder3() || crate::trio::HAS_GUIDE3;

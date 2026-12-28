@@ -1,6 +1,11 @@
-//! Per-AP AVX state for a blocking MP Services callback. No Boot Services,
-//! allocations, BIOS writes, or changes on the boot processor in this module.
-use super::{worker, Job, Vectors};
+//! CPU-local AVX state. No Boot Services, allocation, synchronization waits
+//! or BIOS writes in the interrupt-masked region. The four-way pool and the
+//! single-worker microbenchmark use bounded slices on the BSP.
+use super::{
+    worker,
+    xstate::{Area, Plan, LARGE, SMALL},
+    Job, Vectors,
+};
 use core::{
     arch::{asm, x86_64::__cpuid_count},
     sync::atomic::Ordering,
@@ -8,13 +13,7 @@ use core::{
 
 const OSXSAVE: u64 = 1 << 18;
 const IF: u64 = 1 << 9;
-const OFFSET: usize = 576;
-const LENGTH: usize = 256;
-
-// Standard (not compacted) XSAVE, requesting only component 2. A fresh
-// buffer has a zero header including XCOMP_BV and all reserved fields.
-#[repr(C, align(64))]
-struct Area([u8; OFFSET + LENGTH]);
+const OSFXSR: u64 = 1 << 9;
 
 #[inline(always)]
 unsafe fn cr4() -> u64 {
@@ -47,84 +46,52 @@ unsafe fn set_xcr0(value: u64) {
 // The standard area also contains MXCSR. Save it explicitly because the
 // low halves of the vector registers continue to follow the x64 EFI ABI.
 #[inline(always)]
-unsafe fn save(a: &mut Area) {
+unsafe fn save<const N: usize>(a: &mut Area<N>, mask: u32) {
     unsafe {
         asm!("xsave64 [{area}]", "stmxcsr [{area} + 24]",
-            area = in(reg) a.0.as_mut_ptr(), in("eax") 4u32, in("edx") 0u32,
+            area = in(reg) a.0.as_mut_ptr(), in("eax") mask, in("edx") 0u32,
             options(nostack, preserves_flags))
     }
 }
 
 #[inline(always)]
-unsafe fn restore(a: &Area) {
+unsafe fn restore<const N: usize>(a: &Area<N>, mask: u32) {
     unsafe {
         asm!("xrstor64 [{area}]", "ldmxcsr [{area} + 24]",
-            area = in(reg) a.0.as_ptr(), in("eax") 4u32, in("edx") 0u32,
+            area = in(reg) a.0.as_ptr(), in("eax") mask, in("edx") 0u32,
             options(nostack, preserves_flags))
     }
 }
 
-impl Area {
-    fn upper(&self) -> &[u8] {
-        // XRSTOR initializes the component when XSTATE_BV[2] is clear.
-        if self.0[512] & 4 == 0 {
-            &[0u8; LENGTH]
-        } else {
-            &self.0[OFFSET..]
-        }
-    }
+fn plan(old: u64, supported: u32) -> Option<Plan> {
+    Plan::new(old, supported, |n| {
+        let p = __cpuid_count(0xd, n);
+        (p.eax, p.ebx, p.ecx)
+    })
 }
 
-/// SAFETY: caller is the AP itself, in our UEFI application, with XSAVE,
-/// XMM, YMM and AVX2 advertised by CPUID. No other caller may invoke this.
-pub(super) unsafe fn execute(job: &Job<'_>, counts: &Vectors) -> bool {
-    let component = __cpuid_count(0xd, 2);
-    if component.ebx != OFFSET as u32 || component.eax != LENGTH as u32 {
-        return false;
-    }
+fn access() -> Option<(u64, u64)> {
     let (cs, cr0): (u16, u64);
-    unsafe { asm!("mov {0:x}, cs", out(reg) cs, options(nostack, preserves_flags)) };
+    unsafe { asm!("mov {0:x}, cs",out(reg) cs,options(nostack,preserves_flags)) };
     if cs & 3 != 0 {
-        return false;
+        return None;
     }
-    unsafe { asm!("mov {}, cr0", out(reg) cr0, options(nostack, preserves_flags)) };
-    let old_cr4 = unsafe { cr4() };
-    if cr0 & 0xc != 0 || old_cr4 & (1 << 9) == 0 {
-        return false; // TS, EM or no OSFXSR
-    }
-    let mut before = Area([0; OFFSET + LENGTH]);
-    let mut after = Area([0; OFFSET + LENGTH]);
+    unsafe { asm!("mov {}, cr0",out(reg) cr0,options(nostack,preserves_flags)) };
+    Some((cr0, unsafe { cr4() }))
+}
+
+// SAFETY: CPL0, XSAVE supported. The closure must not use Boot Services,
+// allocate, wait for another CPU, or leave an altered XCR0 behind.
+unsafe fn with_xsave<T>(old_cr4: u64, run: impl FnOnce(u64) -> T) -> (T, bool) {
     let flags: u64;
-    // SAFETY: privilege, CPUID and area bounds were checked above. Save
-    // IF, cover only local work, and take a single path back to EFI. An
-    // interrupt handler cannot see a partially restored register set.
-    let mut ran = None;
-    let mut ok = true;
     unsafe {
-        asm!("pushfq", "pop {}", "cli", out(reg) flags);
+        asm!("pushfq","pop {}","cli",out(reg) flags);
         if old_cr4 & OSXSAVE == 0 {
             set_cr4(old_cr4 | OSXSAVE);
         }
-        let old_xcr0 = xcr0();
-        // Do not touch a wider active context (e.g. AVX-512). Its state
-        // would need a larger XSAVE image. Bit 0 must always be enabled.
-        if matches!(old_xcr0, 1 | 3 | 7) {
-            if old_xcr0 != 7 {
-                set_xcr0(7);
-            }
-            if xcr0() == 7 {
-                save(&mut before);
-                let rows = worker(job);
-                restore(&before);
-                save(&mut after);
-                ok = before.upper() == after.upper() && before.0[24..28] == after.0[24..28];
-                ran = Some((rows, old_xcr0 != 7 || old_cr4 & OSXSAVE == 0));
-            }
-            if old_xcr0 != 7 {
-                set_xcr0(old_xcr0);
-            }
-            ok &= xcr0() == old_xcr0;
-        }
+        let old = xcr0();
+        let result = run(old);
+        let mut ok = xcr0() == old;
         if old_cr4 & OSXSAVE == 0 {
             set_cr4(old_cr4);
         }
@@ -132,15 +99,109 @@ pub(super) unsafe fn execute(job: &Job<'_>, counts: &Vectors) -> bool {
         if flags & IF != 0 {
             asm!("sti", options(nostack));
         }
+        (result, ok)
     }
-    let Some((rows, changed)) = ran else {
+}
+
+// Inspect the firmware's real XCR0, even if CR4.OSXSAVE was clear. Return
+// only configuration flags, never saved register values or addresses.
+pub(super) fn status(supported: u32) -> Result<[u64; 8], &'static str> {
+    let (cr0, cr) = access().ok_or("ERROR state privilege")?;
+    let mut result = [
+        u64::from(supported != 0),
+        cr0 & 12,
+        u64::from(cr & OSFXSR != 0),
+        u64::from(cr & OSXSAVE != 0),
+        0,
+        u64::from(supported),
+        0,
+        0,
+    ];
+    if supported != 0 && cr0 & 12 == 0 && cr & OSFXSR != 0 {
+        let (old, ok) = unsafe { with_xsave(cr, |x| x) };
+        if !ok {
+            return Err("ERROR state restore");
+        }
+        result[4] = old;
+        if let Some(p) = plan(old, supported) {
+            result[6] = u64::from(p.mask);
+            result[7] = p.size() as u64;
+        }
+    }
+    Ok(result)
+}
+
+// Keep the large image off the ordinary AP path. Standard XSAVE only
+// touches requested components. Both headers are initially zero.
+#[inline(never)]
+unsafe fn guarded<const N: usize>(
+    job: &Job<'_>,
+    first: Option<usize>,
+    limit: usize,
+    p: Plan,
+) -> (usize, bool) {
+    let mut before = Area([0; N]);
+    let mut after = Area([0; N]);
+    unsafe {
+        save(&mut before, p.mask);
+        let rows = worker(job, first, limit);
+        restore(&before, p.mask);
+        save(&mut after, p.mask);
+        (rows, p.same(&before, &after))
+    }
+}
+
+/// SAFETY: executing in our UEFI application on the CPU whose XSAVE,
+/// XMM, YMM and AVX2 support the caller just checked.
+pub(super) unsafe fn execute(
+    job: &Job<'_>,
+    counts: &Vectors,
+    first: Option<usize>,
+    limit: usize,
+    supported: u32,
+) -> bool {
+    let Some((cr0, cr)) = access() else {
+        return false;
+    };
+    if cr0 & 12 != 0 || cr & OSFXSR == 0 {
+        return false;
+    }
+    // SAFETY: CPU-local transition and a single return path to firmware.
+    // Keep enabled non-vector components intact. No AVX-512 instructions
+    // or new AVX-512 enablement are needed to preserve an existing context.
+    let (ran, back) = unsafe {
+        with_xsave(cr, |old| {
+            let p = plan(old, supported)?;
+            if p.active != old {
+                set_xcr0(p.active);
+            }
+            let result = if xcr0() == p.active {
+                let (rows, same) = if p.size() == SMALL {
+                    guarded::<SMALL>(job, first, limit, p)
+                } else {
+                    guarded::<LARGE>(job, first, limit, p)
+                };
+                Some((rows, same, old != p.active || cr & OSXSAVE == 0))
+            } else {
+                None
+            };
+            if p.active != old {
+                set_xcr0(old);
+            }
+            result
+        })
+    };
+    if !back {
+        counts.broken.store(true, Ordering::Release);
+    }
+    let Some((rows, same, changed)) = ran else {
         return false;
     };
     counts.entered.fetch_add(1, Ordering::Relaxed);
     if changed {
         counts.changed.fetch_add(1, Ordering::Relaxed);
     }
-    if ok {
+    if back && same {
         counts.restored.fetch_add(1, Ordering::Relaxed);
     } else {
         counts.broken.store(true, Ordering::Release);

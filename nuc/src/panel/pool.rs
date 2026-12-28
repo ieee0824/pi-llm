@@ -1,0 +1,444 @@
+//! One producer (BSP) and exactly three APs for the lifetime of one request.
+//! No firmware, allocator, or output protocol access from an AP.
+use super::{avx, Job, PoolStats, VectorStats, Vectors};
+use core::{
+    ffi::c_void,
+    hint::spin_loop,
+    ptr,
+    sync::atomic::{AtomicPtr, AtomicUsize, Ordering::*},
+};
+
+const APS: usize = 3;
+const BSP: usize = APS;
+const STOP: usize = usize::MAX;
+const IDLE: usize = 1;
+
+#[repr(align(64))]
+#[derive(Default)]
+struct Lane(Vectors);
+
+struct Shared {
+    width: usize,
+    arrived: AtomicUsize,
+    generation: AtomicUsize,
+    job: AtomicPtr<c_void>,
+    done: AtomicUsize,
+    active: AtomicUsize,
+    overlap: AtomicUsize,
+    lanes: [Lane; 4],
+}
+
+impl Shared {
+    fn new(width: usize) -> Self {
+        assert!(width == APS || width == APS + 1);
+        Self {
+            width,
+            arrived: 0.into(),
+            generation: 0.into(),
+            job: AtomicPtr::new(ptr::null_mut()),
+            done: 0.into(),
+            active: 0.into(),
+            overlap: 0.into(),
+            lanes: Default::default(),
+        }
+    }
+
+    fn serve(&self) {
+        let lane = self.arrived.fetch_add(1, AcqRel);
+        // A firmware that silently blocks instead of returning to the BSP
+        // must not strand an AP in the initial rendezvous. Only a not-yet-
+        // armed pool can be cancelled here, never a published job.
+        for _ in 0..1_000_000 {
+            if self.generation.load(Acquire) != 0 {
+                break;
+            }
+            spin_loop();
+        }
+        let _ = self.generation.compare_exchange(0, STOP, AcqRel, Acquire);
+        let mut last = IDLE;
+        loop {
+            let next = self.generation.load(Acquire);
+            if next == STOP {
+                return;
+            }
+            if next == last {
+                spin_loop();
+                continue;
+            }
+            last = next;
+            // SAFETY: only dispatch publishes non-idle generations. Its
+            // borrow outlives our release of done, and a new job cannot
+            // replace this pointer until all three readers have released it.
+            let job = unsafe { &*self.job.load(Relaxed).cast::<Job<'_>>() };
+            self.compute(lane, job);
+            self.done.fetch_add(1, AcqRel);
+        }
+    }
+
+    fn compute(&self, lane: usize, job: &Job<'_>) {
+        let v = &self.lanes[lane].0;
+        // Count intersecting worker intervals, not CPU count or events
+        // delivered. No barrier forces the intervals to overlap.
+        if self.active.fetch_add(1, AcqRel) + 1 == self.width {
+            self.overlap.fetch_add(1, Relaxed);
+        }
+        let mut first = Some(lane * 64);
+        let limit = if lane == BSP { 256 } else { usize::MAX };
+        let end = if job.second.is_some() {
+            job.rows.next_multiple_of(64) + job.rows
+        } else {
+            job.rows
+        };
+        loop {
+            if v.broken.load(Acquire) || !avx::part(job, v, first.take(), limit) {
+                v.skipped.fetch_add(1, Relaxed);
+                break;
+            }
+            // Restore IF and the complete vector context on the BSP at
+            // least every 256 rows, even for the 151936-row output head.
+            if lane != BSP || job.next.load(Relaxed) >= end {
+                break;
+            }
+        }
+        self.active.fetch_sub(1, AcqRel);
+    }
+
+    // Serialized by the owning BSP. Never abandon a borrowed job on a timeout.
+    fn dispatch(&self, job: &Job<'_>) -> bool {
+        // Each lane gets one distinct 64-row unit before competing for
+        // the rest. The output tail and padding are handled by chunk_at.
+        job.next.store(64 * self.width, Relaxed);
+        self.done.store(0, Relaxed);
+        self.job
+            .store(ptr::from_ref(job).cast_mut().cast(), Relaxed);
+        self.generation.fetch_add(1, Release);
+        if self.width == APS + 1 {
+            self.compute(BSP, job);
+        }
+        while self.done.load(Acquire) != APS {
+            spin_loop();
+        }
+        self.job.store(ptr::null_mut(), Relaxed);
+        job.complete()
+            && self
+                .lanes
+                .iter()
+                .all(|lane| !lane.0.broken.load(Relaxed) && lane.0.skipped.load(Relaxed) == 0)
+    }
+
+    fn stats(&self) -> PoolStats {
+        PoolStats {
+            width: self.width,
+            rows: core::array::from_fn(|i| self.lanes[i].0.rows.load(Relaxed)),
+            bsp_calls: self.lanes[BSP].0.entered.load(Relaxed),
+            overlap: self.overlap.load(Relaxed),
+        }
+    }
+
+    fn vectors(&self) -> VectorStats {
+        let mut total = VectorStats::default();
+        for lane in &self.lanes {
+            let v = lane.0.snapshot();
+            total.entered += v.entered;
+            total.changed += v.changed;
+            total.restored += v.restored;
+            total.skipped += v.skipped;
+            total.rows += v.rows;
+        }
+        total
+    }
+}
+
+#[cfg(target_os = "uefi")]
+mod firmware {
+    use super::*;
+    use crate::panel::{boot, Input, MatrixJob, MpServices};
+    use alloc::sync::Arc;
+    use core::{sync::atomic::AtomicU32, time::Duration};
+    use uefi::{Event, Status};
+
+    pub(crate) struct Pool {
+        shared: Arc<Shared>,
+        event: Option<Event>,
+    }
+
+    extern "efiapi" fn worker(arg: *mut c_void) {
+        // SAFETY: Pool retains this allocation until the completion event,
+        // including early returns from tokenization, network or inference.
+        unsafe { &*arg.cast::<Shared>() }.serve();
+    }
+
+    impl Pool {
+        pub(crate) fn start(mp: &MpServices, width: usize) -> Result<Self, &'static str> {
+            if mp
+                .get_number_of_processors()
+                .map_err(|_| "ERROR mp")?
+                .enabled
+                != APS + 1
+            {
+                return Err("ERROR pool cpus");
+            }
+            if width == APS + 1 {
+                let s = avx::status()?;
+                if s[0] != 0 && s[6] == 0 {
+                    return Err("ERROR pool bsp");
+                }
+            }
+            let shared = Arc::new(Shared::new(width));
+            // SAFETY: no notification function or context, used at APPLICATION.
+            let event = unsafe {
+                boot::create_event(boot::EventType::empty(), boot::Tpl::APPLICATION, None, None)
+            }
+            .map_err(|_| "ERROR pool event")?;
+            // SAFETY: the alias passed to MP Services expires before close_event.
+            let handle = unsafe { event.unsafe_clone() };
+            let arg = Arc::as_ptr(&shared).cast_mut().cast();
+            if let Err(e) = mp.startup_all_aps(false, worker, arg, Some(handle), None) {
+                let _ = boot::close_event(event);
+                return Err(if e.status() == Status::UNSUPPORTED {
+                    "ERROR pool unsupported"
+                } else {
+                    "ERROR pool startup"
+                });
+            }
+            let pool = Self {
+                shared,
+                event: Some(event),
+            };
+            if pool
+                .shared
+                .generation
+                .compare_exchange(0, IDLE, AcqRel, Acquire)
+                .is_ok()
+            {
+                for _ in 0..10_000 {
+                    if pool.shared.arrived.load(Acquire) == APS {
+                        return Ok(pool);
+                    }
+                    boot::stall(Duration::from_micros(100));
+                }
+            }
+            Err("ERROR pool rendezvous")
+        }
+
+        pub(crate) fn run(&self, job: &Job<'_>) -> bool {
+            self.shared.dispatch(job)
+        }
+
+        pub(crate) fn stats(&self) -> PoolStats {
+            self.shared.stats()
+        }
+
+        pub(crate) fn vectors(&self) -> VectorStats {
+            self.shared.vectors()
+        }
+    }
+
+    impl Drop for Pool {
+        fn drop(&mut self) {
+            self.shared.generation.store(STOP, Release);
+            if let Some(mut event) = self.event.take() {
+                // Successful non-blocking StartupAllAPs with timeout zero
+                // signals only after all callbacks have returned. Do not free
+                // their context or close MP Services before this point.
+                boot::wait_for_event(core::slice::from_mut(&mut event)).expect("MP completion");
+                let _ = boot::close_event(event);
+            }
+        }
+    }
+
+    // A small known-answer check before uploading any model. Each lane
+    // must process at least one unit. Codes=9, scale=1, all inputs=1.
+    pub fn probe() -> Result<(), &'static str> {
+        let handle = boot::get_handle_for_protocol::<MpServices>().map_err(|_| "ERROR mp")?;
+        let mp = boot::open_protocol_exclusive::<MpServices>(handle).map_err(|_| "ERROR mp")?;
+        let pool = Pool::start(&mp, 4)?;
+        const ROWS: usize = 256;
+        let mut bytes = [0x99u8; ROWS * 20];
+        for panel in bytes.chunks_exact_mut(160) {
+            for scale in panel[128..].chunks_exact_mut(4) {
+                scale.copy_from_slice(&1f32.to_le_bytes());
+            }
+        }
+        let out = [const { AtomicU32::new(0) }; ROWS];
+        let job = Job {
+            trial: None,
+            first: MatrixJob {
+                bytes: &bytes,
+                output: &out,
+            },
+            second: None,
+            vectors: None,
+            block: true,
+            inputs: &[Input::new(&[1.; 32])],
+            groups: 1,
+            rows: ROWS,
+            size: 80,
+            split: &[],
+            wide: &[],
+            bytesplit: false,
+            next: 0.into(),
+            finished: 0.into(),
+        };
+        if !pool.run(&job)
+            || pool.stats().rows != [64; 4]
+            || out.iter().any(|x| x.load(Relaxed) != 32f32.to_bits())
+        {
+            return Err("ERROR pool vector");
+        }
+        #[cfg(feature = "pool-check")]
+        {
+            // The diagnostic build also checks partial chunks and paired
+            // outputs. Never include its scratch or loops in a normal EFI.
+            drop(pool);
+            for width in [3, 4] {
+                let test = Pool::start(&mp, width)?;
+                if compare(&test.shared)? != 96 {
+                    return Err("ERROR pool coverage");
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "uefi")]
+pub use firmware::probe;
+#[cfg(target_os = "uefi")]
+pub(crate) use firmware::Pool;
+
+// The same test runs in OVMF when the host cannot execute AVX2.
+#[cfg(any(test, feature = "pool-check"))]
+fn compare(pool: &Shared) -> Result<usize, &'static str> {
+    use crate::panel::{Input, MatrixJob};
+    use alloc::{vec, vec::Vec};
+    use core::sync::atomic::AtomicU32;
+    let width = pool.width;
+    let mut expected = 0;
+    let mut jobs = 0;
+    for rows in [16, 64, 208, 256, 272, 656, 2048, 4096] {
+        let make = |seed: usize| {
+            let mut bytes = vec![0u8; rows * 40];
+            for (i, p) in bytes.chunks_exact_mut(160).enumerate() {
+                for (j, b) in p[..128].iter_mut().enumerate() {
+                    *b = (i * 13 + j * 17 + seed) as u8;
+                }
+                for (j, b) in p[128..].chunks_exact_mut(4).enumerate() {
+                    b.copy_from_slice(&((1 + i + j) as f32 / 333.).to_le_bytes());
+                }
+            }
+            bytes
+        };
+        let a = make(9);
+        let b = make(4);
+        for n in [1, 2, 3, 4, 7, 16] {
+            let inputs: Vec<_> = (0..n * 2)
+                .map(|i| {
+                    let x: [f32; 32] =
+                        core::array::from_fn(|c| ((i * 13 + c * 5) % 91) as f32 - 37.5);
+                    Input::new(&x)
+                })
+                .collect();
+            for pair in [false, true] {
+                let out: Vec<_> = (0..rows * n * (1 + pair as usize))
+                    .map(|_| AtomicU32::new(0))
+                    .collect();
+                let job = Job {
+                    trial: None,
+                    first: MatrixJob {
+                        bytes: &a,
+                        output: &out[..n * rows],
+                    },
+                    second: pair.then_some(MatrixJob {
+                        bytes: &b,
+                        output: &out[n * rows..],
+                    }),
+                    inputs: &inputs,
+                    groups: 2,
+                    size: 80,
+                    rows,
+                    vectors: None,
+                    block: true,
+                    split: &[],
+                    wide: &[],
+                    bytesplit: false,
+                    next: 0.into(),
+                    finished: 0.into(),
+                };
+                job.worker();
+                let reference: Vec<_> = out
+                    .iter()
+                    .map(|x| x.swap(f32::NAN.to_bits(), Relaxed))
+                    .collect();
+                job.restart();
+                let before = pool.stats();
+                if !pool.dispatch(&job)
+                    || !out
+                        .iter()
+                        .zip(reference)
+                        .all(|(x, bits)| x.load(Relaxed) == bits)
+                {
+                    return Err("ERROR pool comparison");
+                }
+                let after = pool.stats();
+                if rows >= width * 64 && (0..width).any(|i| after.rows[i] < before.rows[i] + 64) {
+                    return Err("ERROR pool reservation");
+                }
+                expected += rows * (1 + pair as usize);
+                jobs += 1;
+                let vectors = pool.vectors();
+                if after.rows.iter().sum::<usize>() != expected
+                    || vectors.rows != expected
+                    || after.overlap > jobs
+                    || vectors.entered != jobs * APS + after.bsp_calls
+                    || vectors.entered != vectors.restored
+                    || (after.rows[BSP] > before.rows[BSP]) != (width == 4 && rows > 192)
+                {
+                    return Err("ERROR pool accounting");
+                }
+            }
+        }
+    }
+    Ok(jobs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::thread;
+
+    struct Stop<'a>(&'a Shared);
+
+    impl Drop for Stop<'_> {
+        fn drop(&mut self) {
+            self.0.generation.store(STOP, Release);
+        }
+    }
+
+    #[test]
+    fn never_publish_work_to_an_unarmed_pool() {
+        let pool = Shared::new(4);
+        pool.serve();
+        assert_eq!(pool.generation.load(Acquire), STOP);
+        assert_eq!(pool.vectors().entered, 0);
+    }
+
+    #[test]
+    fn reused_pool_matches_sse2_including_partial_and_fused_matrices() {
+        if !avx::available() {
+            eprintln!("AVX2 unavailable on host, use nuc-check-pool-panels in QEMU");
+            return;
+        }
+        for width in [3, 4] {
+            let pool = Shared::new(width);
+            pool.generation.store(IDLE, Release);
+            thread::scope(|scope| {
+                for _ in 0..APS {
+                    scope.spawn(|| pool.serve());
+                }
+                let _stop = Stop(&pool);
+                assert_eq!(compare(&pool), Ok(96));
+            });
+        }
+    }
+}

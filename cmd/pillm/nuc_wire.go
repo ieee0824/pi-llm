@@ -128,6 +128,7 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 	if l.session != "" {
 		frame = ":@" + l.session + frame[1:]
 	}
+	sent := time.Now()
 	if err := l.send(frame); err != nil {
 		return a, err
 	}
@@ -142,6 +143,8 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 	switch s {
 	case "ERROR model":
 		return a, fmt.Errorf("%w。/load PATH でモデルを転送してください", errNucQuestion)
+	case "ERROR pool unavailable":
+		return a, fmt.Errorf("%w (%s)。/poolcheck で確認するか /kernel pi-block-guide-avx2-mp に戻してください", errNucQuestion, s)
 	case "ERROR mp", "ERROR memory":
 		return a, fmt.Errorf("%w (%s)。/kernel tile で切り替えられます", errNucQuestion, s)
 	case "ERROR context":
@@ -224,6 +227,7 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 		return a, err
 	}
 	if l.timing != nil {
+		total := time.Since(sent)
 		span := last.Sub(first).Seconds()
 		rate := "NA"
 		if span > 0 && len(a.Tokens) > 1 {
@@ -231,6 +235,8 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 		}
 		fmt.Fprintf(l.timing, "NUC timing inputs=%d reused=%d predictions=%d first_s=%.6f decode_s=%.6f predictions_per_s=%s\n",
 			len(a.InputIDs), a.Reused, len(a.Tokens), first.Sub(started).Seconds(), span, rate)
+		// Include tokenization and worker startup, outside the legacy timer.
+		fmt.Fprintf(l.timing, "NUC request first_s=%.6f total_s=%.6f\n", first.Sub(sent).Seconds(), total.Seconds())
 	}
 	if l.session != "" {
 		l.previous = slices.Clone(a.InputIDs)

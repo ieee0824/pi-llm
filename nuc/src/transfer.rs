@@ -4,7 +4,7 @@ use crate::io::{Deadline, Link};
 use crate::{memory::Pages, Check};
 use alloc::{format, string::String};
 use pillm_nuc::model::{crc32, Format, Kernel, Options};
-use pillm_nuc::Engine;
+use pillm_nuc::{panel::Port, Engine};
 use uefi::boot::AllocateType;
 
 const CHUNK: usize = 4 << 20;
@@ -139,6 +139,59 @@ impl Store {
                     link.send("ERROR draft")
                 }
             }
+            _ if s.starts_with("PORT ") => {
+                let Some(port) = Port::parse(&s[5..]) else {
+                    return link.send("ERROR port");
+                };
+                if port == Port::Expanded
+                    || !self.kernel.port_trial()
+                    || !self
+                        .current
+                        .as_ref()
+                        .is_some_and(|m| m.format == Format::QW41Coder3)
+                {
+                    return link.send("ERROR port");
+                }
+                engine.port(Some(port));
+                link.send(s)
+            }
+            "PORTSTATS" => {
+                let s = &engine.stats;
+                let [one, two, four] = s.blocks;
+                link.send(&format!("PORTS {} {one} {two} {four}", s.port.name()))
+            }
+            "VSTATE" => match pillm_nuc::panel::micro::state() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "CLOCK" => link.send(&pillm_nuc::panel::micro::clock()),
+            "TOPO" => match pillm_nuc::panel::micro::topology() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            _ if s.starts_with("CONTEND ") => match pillm_nuc::panel::micro::contend(&s[8..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "MICROCHECK" => match pillm_nuc::panel::micro::check() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            _ if s.starts_with("MICRO ") => match pillm_nuc::panel::micro::bench(&s[6..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "POOLCHECK" => match pillm_nuc::panel::probe() {
+                Ok(()) => link.send("POOL OK"),
+                Err(e) => link.send(e),
+            },
+            "PSTATS" => {
+                let s = &engine.stats.pool;
+                link.send(&format!(
+                    "POOL {} {} {} {} {} {} {}",
+                    s.width, s.rows[0], s.rows[1], s.rows[2], s.rows[3], s.bsp_calls, s.overlap
+                ))
+            }
             "VSTATS" => {
                 let v = &engine.stats.avx;
                 link.send(&format!(
@@ -157,7 +210,7 @@ impl Store {
                 if self.previous.is_none() {
                     return link.send("ERROR previous");
                 }
-                engine.forget();
+                engine.port(None);
                 core::mem::swap(&mut self.current, &mut self.previous);
                 self.status(link)
             }
@@ -166,7 +219,7 @@ impl Store {
                 Err("detached")
             }
             _ if s.starts_with("LOAD ") => {
-                engine.forget();
+                engine.port(None);
                 self.load(link, &s[5..])
             }
             _ if s.starts_with("KERNEL ") => {
@@ -181,7 +234,7 @@ impl Store {
                         return link.send("ERROR memory");
                     }
                 }
-                engine.forget();
+                engine.port(None);
                 self.kernel = k;
                 link.send(&format!("KERNEL {}", k.name()))
             }

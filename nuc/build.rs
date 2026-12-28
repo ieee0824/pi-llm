@@ -1,6 +1,7 @@
 // Both larger networks share the 128-wide rotary table. The optional 3B
 // proposal weights are generated locally, independently of the Pi assets.
 use std::{env, fs, path::PathBuf};
+mod build_ports;
 
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(pillm_nuc)");
@@ -19,6 +20,8 @@ fn main() {
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     fs::write(out.join("rope-128.bin"), rope).unwrap();
+    println!("cargo:rerun-if-changed=build_ports.rs");
+    fs::write(out.join("avx2_ports.rs"), build_ports::generate()).unwrap();
 
     println!("cargo:rerun-if-env-changed=NUC_GUIDE3");
     let mut guide = Vec::new();

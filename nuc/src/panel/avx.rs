@@ -1,38 +1,61 @@
 //! Combine two four-row panels or use a contiguous eight-row panel.
 //! All instructions needing YMM are confined to the target-feature functions.
-use super::{Input, Job, MatrixJob, Vectors};
+use super::{Input, Job, MatrixJob, Port, Vectors};
+mod ports;
 use core::arch::x86_64::*;
 use core::sync::atomic::Ordering;
 
 #[cfg(target_os = "uefi")]
 mod state;
+#[cfg(any(target_os = "uefi", test))]
+mod xstate;
 
-fn hardware() -> bool {
+#[cfg(target_os = "uefi")]
+pub(super) fn status() -> Result<[u64; 8], &'static str> {
+    state::status(hardware())
+}
+
+fn hardware() -> u32 {
     const REQUIRED: u32 = (1 << 26) | (1 << 28); // XSAVE, AVX
-    __cpuid(0).eax >= 0xd
-        && __cpuid(1).ecx & REQUIRED == REQUIRED
-        && __cpuid_count(7, 0).ebx & (1 << 5) != 0
-        && __cpuid_count(0xd, 0).eax & 7 == 7
+    if __cpuid(0).eax < 0xd
+        || __cpuid(1).ecx & REQUIRED != REQUIRED
+        || __cpuid_count(7, 0).ebx & (1 << 5) == 0
+    {
+        return 0;
+    }
+    let supported = __cpuid_count(0xd, 0).eax;
+    if supported & 7 == 7 {
+        supported
+    } else {
+        0
+    }
 }
 
 #[cfg(not(target_os = "uefi"))]
 pub(super) fn available() -> bool {
     // SAFETY: the host OS must already have enabled XSAVE and YMM state.
-    hardware() && __cpuid(1).ecx & (1 << 27) != 0 && unsafe { _xgetbv(0) & 7 == 7 }
+    hardware() != 0 && __cpuid(1).ecx & (1 << 27) != 0 && unsafe { _xgetbv(0) & 7 == 7 }
 }
 
 pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
+    part(job, counts, None, usize::MAX)
+}
+
+// A pool lane owns its reserved first chunk. The BSP limits work per
+// interrupt-masked invocation and rejoins the dynamic queue between calls.
+pub(super) fn part(job: &Job<'_>, counts: &Vectors, first: Option<usize>, limit: usize) -> bool {
     if job.rows % 8 != 0 || job.bytesplit {
         return false;
     }
     #[cfg(target_os = "uefi")]
     {
-        if !hardware() {
+        let supported = hardware();
+        if supported == 0 {
             return false;
         }
-        // SAFETY: called only in the firmware's synchronous AP callback,
-        // never on the BSP, after checking this AP's CPU features.
-        unsafe { state::execute(job, counts) }
+        // SAFETY: the current CPU passed the feature checks. This region
+        // does no allocation, firmware calls, or waiting on other CPUs.
+        unsafe { state::execute(job, counts, first, limit, supported) }
     }
     #[cfg(not(target_os = "uefi"))]
     {
@@ -40,7 +63,7 @@ pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
             return false;
         }
         // SAFETY: the OS manages vector state on this host.
-        let rows = unsafe { worker(job) };
+        let rows = unsafe { worker(job, first, limit) };
         counts.entered.fetch_add(1, Ordering::Relaxed);
         counts.restored.fetch_add(1, Ordering::Relaxed);
         counts.rows.fetch_add(rows, Ordering::Relaxed);
@@ -60,6 +83,26 @@ unsafe fn batch<const N: usize, const BLOCK: bool>(
     let groups = job.groups;
     let size = job.size;
     let input: &[Input] = &job.inputs[pos * groups..][..N * groups];
+    if let Some(trial) = job.trial.filter(|t| t.port != Port::Stock) {
+        assert!(BLOCK);
+        let source = match trial.port {
+            Port::Split => &job.split[pos * groups..][..N * groups],
+            Port::SplitOne if N == 1 => {
+                debug_assert_eq!((pos + 1) * groups, job.inputs.len());
+                &job.split[job.split.len() - groups..]
+            }
+            _ => input,
+        };
+        // SAFETY: same per-CPU guard as the reference loop below.
+        let result = unsafe { ports::compute::<N>(trial.port, panels, source, groups) };
+        for (k, values) in result.iter().enumerate() {
+            let start = (pos + k) * job.rows + row;
+            for (d, x) in m.output[start..start + 8].iter().zip(values) {
+                d.store(x.to_bits(), Ordering::Relaxed);
+            }
+        }
+        return;
+    }
     assert!(size == 72 || size == 80);
     let width = groups * size;
     assert_eq!(panels.len(), 2 * width);
@@ -149,25 +192,54 @@ unsafe fn batch<const N: usize, const BLOCK: bool>(
 
 #[inline(never)]
 #[target_feature(enable = "avx2")]
-unsafe fn worker(job: &Job<'_>) -> usize {
-    // SAFETY: this callback entered with AVX2 enabled on this AP.
+unsafe fn worker(job: &Job<'_>, first: Option<usize>, limit: usize) -> usize {
+    // SAFETY: this callback entered with AVX2 enabled on this CPU.
+    let timed = job.trial.is_some_and(|t| t.timed);
+    let start = if timed { unsafe { timestamp() } } else { 0 };
     let written = unsafe {
         if job.block {
-            rows::<true>(job)
+            rows::<true>(job, first, limit)
         } else {
-            rows::<false>(job)
+            rows::<false>(job, first, limit)
         }
     };
     _mm256_zeroupper();
+    if let Some(trial) = job.trial {
+        let ticks = if timed {
+            unsafe { timestamp() }.wrapping_sub(start)
+        } else {
+            0
+        };
+        trial.record(
+            job.inputs.len() / job.groups,
+            (written / 8) * job.groups,
+            ticks,
+        );
+    }
     written
 }
 
+// Timed only in diagnostics. Each interval stays on one CPU. LFENCE orders execution on
+// either side of the TSC sample. Counts TSC ticks, not unhalted core cycles.
+#[inline(always)]
+pub(super) unsafe fn timestamp() -> u64 {
+    unsafe { _mm_lfence() };
+    let t = unsafe { _rdtsc() };
+    unsafe { _mm_lfence() };
+    t
+}
+
 #[target_feature(enable = "avx2")]
-unsafe fn rows<const BLOCK: bool>(job: &Job<'_>) -> usize {
+unsafe fn rows<const BLOCK: bool>(job: &Job<'_>, mut first: Option<usize>, limit: usize) -> usize {
     let n = job.inputs.len() / job.groups;
     let width = job.size * job.groups;
     let mut written = 0;
-    while let Some((m, start, end)) = job.chunk() {
+    while written < limit {
+        let chunk = match first.take() {
+            Some(row) => job.chunk_at(row),
+            None => job.chunk(),
+        };
+        let Some((m, start, end)) = chunk else { break };
         for row in (start..end).step_by(8) {
             let offset = row / 4 * width;
             let panels = &m.bytes[offset..offset + 2 * width];

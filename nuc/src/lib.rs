@@ -63,6 +63,9 @@ pub struct Stats {
     pub dispatches: usize,
     pub fallbacks: usize,
     pub avx: panel::VectorStats,
+    pub pool: panel::PoolStats,
+    pub port: panel::Port,
+    pub blocks: [usize; 3],
 }
 
 pub struct Engine {
@@ -75,6 +78,8 @@ pub struct Engine {
     guide: Option<Box<trio::Guide>>,
     draft_limit: u8,
     draft_percent: u8,
+    port: panel::Port,
+    report_port: bool,
 }
 
 /// SAFETY: all-zero bytes must be a valid, owned value of T.
@@ -98,6 +103,12 @@ impl Engine {
     /// underlying KV storage will be overwritten before it is used again.
     pub fn forget(&mut self) {
         self.prefix.begin();
+    }
+
+    pub fn port(&mut self, port: Option<panel::Port>) {
+        self.forget();
+        self.port = port.unwrap_or_default();
+        self.report_port = port.is_some();
     }
 
     // This override is scoped to a single connection. No uploaded code,
@@ -150,9 +161,23 @@ impl Engine {
         let Some(mut target) = self.networks.select(options.format) else {
             return send("ERROR memory");
         };
-        let Some(workers) = panel::Workers::new(options.kernel) else {
-            return send("ERROR mp");
+        if self.report_port
+            && (options.format != model::Format::QW41Coder3
+                || !options.kernel.port_trial()
+                || self.port == panel::Port::Expanded)
+        {
+            return send("ERROR port");
+        }
+        let Some(mut workers) = panel::Workers::new(options.kernel) else {
+            return send(if options.kernel.pool().is_some() {
+                "ERROR pool unavailable"
+            } else {
+                "ERROR mp"
+            });
         };
+        if self.report_port {
+            workers.trial = Some(panel::Trial::new(self.port, false));
+        }
         let width = options.format.width();
         let mut body = &file[64..];
         let embed =
@@ -335,6 +360,20 @@ impl Engine {
             self.stats.dispatches = workers.calls.get();
             self.stats.fallbacks = workers.failures.get();
             self.stats.avx = workers.vector_stats();
+            self.stats.pool = workers.pool_stats();
+            if let Some(trial) = workers.trial.as_ref() {
+                self.stats.port = trial.port;
+                self.stats.blocks = trial.snapshot();
+                if self.stats.fallbacks != 0
+                    || self.stats.avx.skipped != 0
+                    || self.stats.avx.entered == 0
+                {
+                    return send("ERROR port avx2");
+                }
+            }
+            if self.stats.pool.width != 0 && self.stats.fallbacks != 0 {
+                return send("ERROR pool vector");
+            }
             if self.stats.avx.entered != self.stats.avx.restored {
                 return send("ERROR vector state");
             }
