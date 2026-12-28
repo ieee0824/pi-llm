@@ -1,0 +1,9 @@
+task,name,n,eos,grade,detail,digest
+1,"stamp_rewards(held, earned, need)",25,True,wrong,"args=(0, 1, 2) expected=0 got=1",f80af90a570ddc72d1f2bca4ddbba7dd958896035ef113cd98c88bc04c2b128d
+2,"seconds_until_midnight(hour, minute, second)",48,True,wrong,"args=(0, 0, 0) expected=86400 got=86399",c398e48a8351de1e16f8df5e2cffd64431bf4172133998bfca60580e4a209caf
+3,"bill_after_coupon(subtotal, coupon, fee)",35,True,pass,cases=2100,2bf66957d0b7517af21ed003847476d2ae1af477cbecb4caa3ed7148802bef18
+4,"seat_pairs(rows, seats_per_row)",23,True,wrong,"args=(1, 1) expected=0 got=1",f15f15177fe69bec600227b75d50838c024f06a39176ad43a0e16d4a0e322997
+5,"rental_days(start, end)",30,True,wrong,"args=(0, 1) expected=1 got=0",6ebb3785ed1afa150bae387a480393a9d7eec15fb748497aa10911fac11e6ddd
+6,"free_megabytes(capacity, used, reserved)",29,True,pass,cases=1755,2cb2ed95e443d79bcfe75744bb5e09a2e9dfa797aab641dca7544d1e7c596865
+7,"meeting_end(hour, minute, duration)",41,True,pass,cases=3840,46b8d0b9a9f0395ef1d0d88730a995853438d6b48c7c313ba9f99520692eddb9
+8,"checked_luggage(total, passengers)",60,True,pass,cases=1890,0b8d29edc4762a0cefd045344aaae5fe4b1c694e1105ecda588488b3b747fee7

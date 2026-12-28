@@ -97,6 +97,8 @@ build/pillm usb --kin-bench
 
 ## Intel NUCの実機とMacのVMで x64 UEFI を試す
 
+実機で[署名付きLAN起動](nuc/lanboot/README.md)を設定済みなら、USBをNUCに挿したまま、Macの [NUC-LAN.command](nuc/NUC-LAN.command) から3Bを起動・再接続できる。通常の推論から `/quit` で次のEFIの受信待ちに戻る。[2種類のEFIを同じ起動中に実行した記録](experiments/2026-12-28-nuc-efi-lan.md)。
+
 [手順と検証範囲](nuc/README.md)。QEMUでUEFIアプリを起動し、仮想LANを通してMacから質問を送る。ゲストがQwen2.5-Coder-Instructのトークン化・推論・復号を行う。起動ディスクでは0.5B、LAN経由では0.5B、1.5B、[3B（研究・評価用）](nuc/README.md#3bをlanから読み込む)を使える。実機のディスクは使わない。
 
 ```sh

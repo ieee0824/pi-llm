@@ -1,0 +1,86 @@
+NUC listening on 10.0.2.100:24041
+NUC PONG
+NUC LOAD QW41 1929527360 1ef377ed
+NUC 32 / 1841 MiB
+NUC 64 / 1841 MiB
+NUC 96 / 1841 MiB
+NUC 128 / 1841 MiB
+NUC 160 / 1841 MiB
+NUC 192 / 1841 MiB
+NUC 224 / 1841 MiB
+NUC 256 / 1841 MiB
+NUC 288 / 1841 MiB
+NUC 320 / 1841 MiB
+NUC 352 / 1841 MiB
+NUC 384 / 1841 MiB
+NUC 416 / 1841 MiB
+NUC 448 / 1841 MiB
+NUC 480 / 1841 MiB
+NUC 512 / 1841 MiB
+NUC 544 / 1841 MiB
+NUC 576 / 1841 MiB
+NUC 608 / 1841 MiB
+NUC 640 / 1841 MiB
+NUC 672 / 1841 MiB
+NUC 704 / 1841 MiB
+NUC 736 / 1841 MiB
+NUC 768 / 1841 MiB
+NUC 800 / 1841 MiB
+NUC 832 / 1841 MiB
+NUC 864 / 1841 MiB
+NUC 896 / 1841 MiB
+NUC 928 / 1841 MiB
+NUC 960 / 1841 MiB
+NUC 992 / 1841 MiB
+NUC 1024 / 1841 MiB
+NUC 1056 / 1841 MiB
+NUC 1088 / 1841 MiB
+NUC 1120 / 1841 MiB
+NUC 1152 / 1841 MiB
+NUC 1184 / 1841 MiB
+NUC 1216 / 1841 MiB
+NUC 1248 / 1841 MiB
+NUC 1280 / 1841 MiB
+NUC 1312 / 1841 MiB
+NUC 1344 / 1841 MiB
+NUC 1376 / 1841 MiB
+NUC 1408 / 1841 MiB
+NUC 1440 / 1841 MiB
+NUC 1472 / 1841 MiB
+NUC 1504 / 1841 MiB
+NUC 1536 / 1841 MiB
+NUC 1568 / 1841 MiB
+NUC 1600 / 1841 MiB
+NUC 1632 / 1841 MiB
+NUC 1664 / 1841 MiB
+NUC 1696 / 1841 MiB
+NUC 1728 / 1841 MiB
+NUC 1760 / 1841 MiB
+NUC 1792 / 1841 MiB
+NUC 1824 / 1841 MiB
+NUC loaded QW41 1929527360 1ef377ed in 103.879 s (17.71 MiB/s)
+NUC port zswap
+NUC attention soft
+NUC swiglu wide
+NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /attention NAME   /attnstats   /attnmicro NAME KEYS   /swiglu NAME   /glustats   /glumicro NAME   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+> NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> 入力はテンプレート込みで153トークンです。
+入力処理 16 / 153
+入力処理 32 / 153
+入力処理 48 / 153
+入力処理 64 / 153
+入力処理 80 / 153
+入力処理 96 / 153
+入力処理 112 / 153
+入力処理 128 / 153
+入力処理 144 / 153
+入力処理 153 / 153
+NUC timing inputs=153 reused=0 predictions=35 first_s=2.679625 decode_s=1.157125 predictions_per_s=29.3832
+NUC request first_s=2.685157 total_s=3.842758
+継続出力 33トークン、28.52トークン/秒（先頭と終了記号を除く）
+> NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+>

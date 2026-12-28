@@ -1,0 +1,35 @@
+form,uops,ports,latency_or_addr_cycles,loop_cpi,unrolled_cpi,source
+"VADDPS (ZMM, ZMM, ZMM)",1,1*p0,4,1.00,1.00,https://uops.info/html-instr/VADDPS_ZMM_ZMM_ZMM.html
+"VADDPS_EVEX (YMM, YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VADDPS_EVEX_YMM_YMM_YMM.html
+"VCVTDQ2PS (ZMM, ZMM)",1,1*p0,4,1.00,1.00,https://uops.info/html-instr/VCVTDQ2PS_ZMM_ZMM.html
+"VCVTDQ2PS_EVEX (YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VCVTDQ2PS_EVEX_YMM_YMM.html
+"VMOVUPS (ZMM, M512)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVUPS_ZMM_M512.html
+"VMOVUPS_EVEX (YMM, M256)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVUPS_EVEX_YMM_M256.html
+"VMULPS (ZMM, ZMM, M32_1to16)",2,1*p0+1*p23,4/addr<=12/mem<=9,1.00,1.00,https://uops.info/html-instr/VMULPS_ZMM_ZMM_M32_1to16.html
+"VMULPS (ZMM, ZMM, ZMM)",1,1*p0,4,1.00,1.00,https://uops.info/html-instr/VMULPS_ZMM_ZMM_ZMM.html
+"VMULPS_EVEX (YMM, YMM, M32_1to8)",2,1*p01+1*p23,4/addr<=12/mem<=9,0.50,0.50,https://uops.info/html-instr/VMULPS_EVEX_YMM_YMM_M32_1to8.html
+"VMULPS_EVEX (YMM, YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VMULPS_EVEX_YMM_YMM_YMM.html
+"VPADDD (ZMM, ZMM, ZMM)",1,1*p05,1,0.50,0.50,https://uops.info/html-instr/VPADDD_ZMM_ZMM_ZMM.html
+"VPADDD_EVEX (YMM, YMM, YMM)",1,1*p015,1,0.33,0.37,https://uops.info/html-instr/VPADDD_EVEX_YMM_YMM_YMM.html
+"VPANDD (YMM, YMM, YMM)",1,1*p015,1,0.33,0.35,https://uops.info/html-instr/VPANDD_YMM_YMM_YMM.html
+"VPANDD (ZMM, ZMM, ZMM)",1,1*p05,1,0.50,0.50,https://uops.info/html-instr/VPANDD_ZMM_ZMM_ZMM.html
+"VPBROADCASTD (ZMM, M32)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VPBROADCASTD_ZMM_M32.html
+"VPBROADCASTD_EVEX (YMM, M32)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VPBROADCASTD_EVEX_YMM_M32.html
+"VPDPBUSD (ZMM, ZMM, M32_1to16)",2,1*p0+1*p23,5/addr<=13/mem<=10,1.00,1.00,https://uops.info/html-instr/VPDPBUSD_ZMM_ZMM_M32_1to16.html
+"VPDPBUSD (ZMM, ZMM, ZMM)",1,1*p0,5,1.00,1.00,https://uops.info/html-instr/VPDPBUSD_ZMM_ZMM_ZMM.html
+"VPDPBUSD_EVEX (YMM, YMM, M32_1to8)",2,1*p01+1*p23,5/addr<=13/mem<=10,0.50,0.50,https://uops.info/html-instr/VPDPBUSD_EVEX_YMM_YMM_M32_1to8.html
+"VPDPBUSD_EVEX (YMM, YMM, YMM)",1,1*p01,5,0.50,0.50,https://uops.info/html-instr/VPDPBUSD_EVEX_YMM_YMM_YMM.html
+"VPDPWSSD (ZMM, ZMM, M32_1to16)",2,1*p0+1*p23,5/addr<=13/mem<=10,1.00,1.00,https://uops.info/html-instr/VPDPWSSD_ZMM_ZMM_M32_1to16.html
+"VPDPWSSD (ZMM, ZMM, ZMM)",1,1*p0,5,1.00,1.00,https://uops.info/html-instr/VPDPWSSD_ZMM_ZMM_ZMM.html
+"VPDPWSSD_EVEX (YMM, YMM, M32_1to8)",2,1*p01+1*p23,5/addr<=13/mem<=10,0.50,0.50,https://uops.info/html-instr/VPDPWSSD_EVEX_YMM_YMM_M32_1to8.html
+"VPDPWSSD_EVEX (YMM, YMM, YMM)",1,1*p01,5,0.50,0.50,https://uops.info/html-instr/VPDPWSSD_EVEX_YMM_YMM_YMM.html
+"VPSLLD (ZMM, ZMM, I8)",1,1*p0,1,1.00,1.00,https://uops.info/html-instr/VPSLLD_ZMM_ZMM_I8.html
+"VPSLLD_EVEX (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSLLD_EVEX_YMM_YMM_I8.html
+"VPSRAD (ZMM, ZMM, I8)",1,1*p0,1,1.00,1.00,https://uops.info/html-instr/VPSRAD_ZMM_ZMM_I8.html
+"VPSRAD_EVEX (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSRAD_EVEX_YMM_YMM_I8.html
+"VPSRLW (ZMM, ZMM, I8)",1,1*p0,1,1.00,1.00,https://uops.info/html-instr/VPSRLW_ZMM_ZMM_I8.html
+"VPSRLW_EVEX (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSRLW_EVEX_YMM_YMM_I8.html
+"VPSUBD (ZMM, ZMM, M32_1to16)",2,1*p05+1*p23,1/addr<=9/mem<=6,0.50,0.50,https://uops.info/html-instr/VPSUBD_ZMM_ZMM_M32_1to16.html
+"VPSUBD_EVEX (YMM, YMM, M32_1to8)",2,1*p015+1*p23,1/addr<=9/mem<=6,0.50,0.50,https://uops.info/html-instr/VPSUBD_EVEX_YMM_YMM_M32_1to8.html
+"VPXORD (YMM, YMM, YMM)",0,,0,0.20,0.37,https://uops.info/html-instr/VPXORD_YMM_YMM_YMM.html
+"VPXORD (ZMM, ZMM, ZMM)",0,,0,0.20,0.37,https://uops.info/html-instr/VPXORD_ZMM_ZMM_ZMM.html

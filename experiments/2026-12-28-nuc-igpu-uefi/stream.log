@@ -1,0 +1,9 @@
+test igpu::stream::tests::each_coefficient_in_every_lane ... ok
+test igpu::stream::tests::malformed_or_redirected_commands_are_rejected ... ok
+test igpu::stream::tests::mixed_and_extreme_signed_inputs ... cases=268 min=640 max=3200
+test igpu::tests::delayed_ack_and_reverse_release ... ok
+test igpu::tests::failure_at_any_sample_or_submission_releases_both ... ok
+test igpu::tests::gated_pci_access ... ok
+test igpu::tests::passive_and_occupied_never_write ... ok
+test igpu::tests::timeout_and_failed_release_are_bounded ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s

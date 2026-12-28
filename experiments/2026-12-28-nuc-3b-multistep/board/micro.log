@@ -1,0 +1,75 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> MICRO zwordpf 3 hot 159000 4096 33
+NUC micro zwordpf 3 hot ticks=159000 panels=4096 restores=33
+> MICRO zword3 3 hot 134308 4096 33
+NUC micro zword3 3 hot ticks=134308 panels=4096 restores=33
+> MICRO zword3 3 mid 220046 8192 6
+NUC micro zword3 3 mid ticks=220046 panels=8192 restores=6
+> MICRO zwordpf 3 mid 232118 8192 6
+NUC micro zwordpf 3 mid ticks=232118 panels=8192 restores=6
+> MICRO zwordpf 3 stream 4527724 131072 128
+NUC micro zwordpf 3 stream ticks=4527724 panels=131072 restores=128
+> MICRO zword3 3 stream 4088722 131072 128
+NUC micro zword3 3 stream ticks=4088722 panels=131072 restores=128
+> MICRO zword3 3 hot 133888 4096 33
+NUC micro zword3 3 hot ticks=133888 panels=4096 restores=33
+> MICRO zwordpf 3 hot 120346 4096 33
+NUC micro zwordpf 3 hot ticks=120346 panels=4096 restores=33
+> MICRO zwordpf 3 mid 232002 8192 6
+NUC micro zwordpf 3 mid ticks=232002 panels=8192 restores=6
+> MICRO zword3 3 mid 220004 8192 6
+NUC micro zword3 3 mid ticks=220004 panels=8192 restores=6
+> MICRO zword3 3 stream 4077996 131072 128
+NUC micro zword3 3 stream ticks=4077996 panels=131072 restores=128
+> MICRO zwordpf 3 stream 4524872 131072 128
+NUC micro zwordpf 3 stream ticks=4524872 panels=131072 restores=128
+> MICRO zwordpf 3 hot 142624 4096 33
+NUC micro zwordpf 3 hot ticks=142624 panels=4096 restores=33
+> MICRO zword3 3 hot 113114 4096 33
+NUC micro zword3 3 hot ticks=113114 panels=4096 restores=33
+> MICRO zword3 3 mid 219984 8192 6
+NUC micro zword3 3 mid ticks=219984 panels=8192 restores=6
+> MICRO zwordpf 3 mid 232008 8192 6
+NUC micro zwordpf 3 mid ticks=232008 panels=8192 restores=6
+> MICRO zwordpf 3 stream 4504058 131072 128
+NUC micro zwordpf 3 stream ticks=4504058 panels=131072 restores=128
+> MICRO zword3 3 stream 4084422 131072 128
+NUC micro zword3 3 stream ticks=4084422 panels=131072 restores=128
+> MICRO zword3 3 hot 146882 4096 33
+NUC micro zword3 3 hot ticks=146882 panels=4096 restores=33
+> MICRO zwordpf 3 hot 120266 4096 33
+NUC micro zwordpf 3 hot ticks=120266 panels=4096 restores=33
+> MICRO zwordpf 3 mid 232018 8192 6
+NUC micro zwordpf 3 mid ticks=232018 panels=8192 restores=6
+> MICRO zword3 3 mid 220120 8192 6
+NUC micro zword3 3 mid ticks=220120 panels=8192 restores=6
+> MICRO zword3 3 stream 4075616 131072 128
+NUC micro zword3 3 stream ticks=4075616 panels=131072 restores=128
+> MICRO zwordpf 3 stream 4518110 131072 128
+NUC micro zwordpf 3 stream ticks=4518110 panels=131072 restores=128
+> MICRO zwordpf 3 hot 141202 4096 33
+NUC micro zwordpf 3 hot ticks=141202 panels=4096 restores=33
+> MICRO zword3 3 hot 113146 4096 33
+NUC micro zword3 3 hot ticks=113146 panels=4096 restores=33
+> MICRO zword3 3 mid 220126 8192 6
+NUC micro zword3 3 mid ticks=220126 panels=8192 restores=6
+> MICRO zwordpf 3 mid 232078 8192 6
+NUC micro zwordpf 3 mid ticks=232078 panels=8192 restores=6
+> MICRO zwordpf 3 stream 4504556 131072 128
+NUC micro zwordpf 3 stream ticks=4504556 panels=131072 restores=128
+> MICRO zword3 3 stream 4087232 131072 128
+NUC micro zword3 3 stream ticks=4087232 panels=131072 restores=128
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> DETACHED

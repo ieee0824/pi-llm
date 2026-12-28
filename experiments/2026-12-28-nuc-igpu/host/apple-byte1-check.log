@@ -1,0 +1,15 @@
+GPU name="Apple M2" vendor=0x1027f00 type=0x4 fp=0xbe driver="1.2 1.0"
+ALGORITHM byte-reconstruction
+PROBE width=1 first=0 rows=160 checked=160 gpu_ns=2895
+PROBE width=1 first=7 rows=141 checked=141 gpu_ns=2877
+PROBE width=1 first=159 rows=1 checked=1 gpu_ns=2867
+PROBE width=2 first=0 rows=160 checked=320 gpu_ns=4273
+PROBE width=2 first=7 rows=141 checked=282 gpu_ns=4258
+PROBE width=2 first=159 rows=1 checked=2 gpu_ns=4243
+PROBE width=3 first=0 rows=160 checked=480 gpu_ns=5656
+PROBE width=3 first=7 rows=141 checked=423 gpu_ns=5641
+PROBE width=3 first=159 rows=1 checked=3 gpu_ns=5628
+PROBE width=4 first=0 rows=160 checked=640 gpu_ns=7902
+PROBE width=4 first=7 rows=141 checked=564 gpu_ns=7861
+PROBE width=4 first=159 rows=1 checked=4 gpu_ns=7884
+PROBE_OK launches=12 checked=3020 rejected=5

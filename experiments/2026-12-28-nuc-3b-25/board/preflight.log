@@ -1,0 +1,27 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL none scalar
+NUC MODEL none scalar
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> TOPO 0:0:0 2:1:0 3:1:1 1:0:1
+NUC TOPO 0:0:0 2:1:0 3:1:1 1:0:1
+> CLOCK 59906470 59949668 59907458 59907368 59906278
+NUC CLOCK 59906470 59949668 59907458 59907368 59906278
+> POOL OK
+NUC pool check OK
+> VNNICHECK 54 46368
+NUC VNNICHECK 54 46368
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> MICROCHECK 80 27440 90
+NUC MICROCHECK 80 27440 90
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> DETACHED

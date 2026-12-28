@@ -1,0 +1,43 @@
+=== vm1b ===
+PILLM selected GPU RAM test
+[   10.393248] Failed to execute /init (error -8)
+=== vm2 ===
+PILLM selected GPU RAM test
+STOP platforms: OpenCL error -1001
+Error! Loading of FCL library has failed! Filename: libigdfcl.so.1
+Error! FCL initialization failure. Error code = -6
+PILLM HALT offline-compiler
+=== vm3 ===
+PILLM selected GPU RAM test
+STOP platforms: OpenCL error -1001
+Build succeeded.
+PILLM HALT compiler-no-bin
+=== vm4 ===
+PILLM selected GPU RAM test
+STOP platforms: OpenCL error -1001
+Build succeeded.
+PILLM TGL COMPILED
+=== vm4cpu ===
+PILLM selected CPU
+NUC RAM waiting for model
+NUC FAIL no SNP
+=== vm4cpu2 ===
+PILLM selected CPU
+NUC RAM waiting for model
+NUC TCP connected
+=== vm5 ===
+PILLM selected GPU RAM test
+STOP platforms: OpenCL error -1001
+Build succeeded.
+PILLM TGL COMPILED
+PILLM VM received 65680 bytes
+PILLM HALT VM_OK
+=== vm6 ===
+PILLM selected GPU RAM test
+STOP platforms: OpenCL error -1001
+Build succeeded.
+PILLM TGL COMPILED
+error: undefined reference to `__builtin_spirv_OpDot_v4i8_v4i8'
+error: backend compiler failed build.
+Build failed with error code: -11
+PILLM HALT no-dot

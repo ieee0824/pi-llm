@@ -1,0 +1,4 @@
+form,uops,ports,latency_or_addr_cycles,loop_cpi,unrolled_cpi,source
+"VPERMB (ZMM, K, ZMM, ZMM)",1,1*p5,5,1.00,1.00,https://uops.info/html-instr/VPERMB_ZMM_K_ZMM_ZMM.html
+"VPERMB (ZMM, ZMM, M512)",2,1*p23+1*p5,3/addr<=11/mem<=9,1.00,1.00,https://uops.info/html-instr/VPERMB_ZMM_ZMM_M512.html
+"VPSRLD (ZMM, K, ZMM, I8)",1,1*p0,1,1.00,1.00,https://uops.info/html-instr/VPSRLD_ZMM_K_ZMM_I8.html

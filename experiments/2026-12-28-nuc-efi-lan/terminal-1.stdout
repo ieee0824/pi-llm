@@ -1,0 +1,15 @@
+NUCを待っています。初回や電源を切った後は、F10でPILLMを選んでください。
+USBは挿したままで使えます。待ち受けを中止するには Ctrl+C を押してください。
+Waiting for 10.0.2.15 on 10.0.2.100:24042  034fefac788be38c09c65710205faa9d2c0ae83681a52890febf079976e6e6a5.efi
+Verified in NUC RAM bytes=14375936 sha256=034fefac788be38c09c65710205faa9d2c0ae83681a52890febf079976e6e6a5
+Qwen2.5-Coder 3B  /  4スレッド  /  VNNI  /  先読み最大3個
+直結LANでNUCを待っています。再起動するときはF10からPILLMを選んでください。
+build/nuc/qwen-3b/boot/model.sfm: OK
+3BをLANで転送します。
+1行ずつ独立した質問を入力します。上限は192予測です。
+一時切断は /detach 、NUCのアプリを終了する場合は /quit を入力してください。
+```python
+def bill_after_coupon(subtotal, coupon, fee):
+    total = max(0, subtotal - coupon) + fee
+    return int(total)
+```

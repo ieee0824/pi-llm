@@ -1,0 +1,37 @@
+test igpu::ring::eu::head::tests::mapping_has_only_declared_range_and_permissions ... ok
+test igpu::ring::eu::head::tests::only_separate_aligned_dma_intervals ... ok
+test igpu::ring::eu::head::tests::walker_order_constants_stamps_and_addresses ... ok
+test igpu::ring::eu::tests::command_progress_alone_does_not_pass ... ok
+test igpu::ring::eu::tests::cpu_panel_decoder_agrees_for_every_row_and_column ... ok
+test igpu::ring::eu::tests::previous_window_cannot_execute_this_shader ... ok
+test igpu::ring::eu::tests::private_translation_walk_exposes_only_working_set ... ok
+test igpu::ring::eu::tests::project_layout_and_walker_domains ... ok
+test igpu::ring::eu::tests::project_requires_screen_setup_and_exact_sample ... ok
+test igpu::ring::eu::tests::real_projection_raw_cpu_and_readback ... ignored, needs the pinned 3B projection sample from tile.py
+test igpu::ring::eu::tests::walker_and_store_targets_are_disjoint ... ok
+test igpu::ring::tests::context_and_ring_layout ... ok
+test igpu::ring::tests::late_activity_or_changed_window_must_not_write ... ok
+test igpu::ring::tests::map_then_unmap_never_submits ... ok
+test igpu::ring::tests::no_release_on_uncertain_submission ... ok
+test igpu::ring::tests::posted_failures_before_doorbell_undo_even_last_entry ... ok
+test igpu::ring::tests::preserve_foreign_entry_and_pin_on_uncertain_cleanup ... ok
+test igpu::ring::tests::require_cold_state_and_moving_timestamp ... ok
+test igpu::ring::tests::restricted_bar_offsets_and_no_existing_mappings ... ok
+test igpu::ring::tests::simulated_completion_checks_full_signed_results_and_guard ... ok
+test igpu::ring::tests::surface::broken_linear_layout_overlap_and_out_of_bounds_are_refused ... ok
+test igpu::ring::tests::surface::cannot_mix_paths_or_submit_before_three_successes ... ok
+test igpu::ring::tests::surface::invalid_nonzero_mapping_is_restored_exactly ... ok
+test igpu::ring::tests::surface::scan_distinguishes_scratch_and_invalid_without_writing ... ok
+test igpu::ring::tests::surface::screen_posted_failures_and_alias_check_restore_the_original_entries ... ok
+test igpu::stream::tests::each_coefficient_in_every_lane ... ok
+test igpu::stream::tests::malformed_or_redirected_commands_are_rejected ... ok
+test igpu::stream::tests::mixed_and_extreme_signed_inputs ... ok
+test igpu::tests::delayed_ack_and_reverse_release ... ok
+test igpu::tests::failure_at_any_sample_or_submission_releases_both ... ok
+test igpu::tests::gated_pci_access ... ok
+test igpu::tests::passive_and_occupied_never_write ... ok
+test igpu::tests::timeout_and_failed_release_are_bounded ... ok
+test panel::eu_head::tests::full_cpu_reference ... ignored, requires the original QW41 C and saved CPU activations
+test panel::eu_head::tests::input_split_is_signed_and_lossless ... ok
+test panel::eu_tile::bad_tile_is_never_accepted ... ok
+test result: ok. 87 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.37s
