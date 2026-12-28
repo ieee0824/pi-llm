@@ -307,8 +307,91 @@ pub use firmware::probe;
 #[cfg(target_os = "uefi")]
 pub(crate) use firmware::Pool;
 
+// Same 64-row reservations and work queue, OS threads for this experiment.
+// Only the owner may dispatch. The three lanes never interact with OpenCL.
+#[cfg(nuc_gpu_lab)]
+pub(super) struct Pool {
+    shared: std::sync::Arc<Shared>,
+    threads: Vec<std::thread::JoinHandle<()>>,
+    owner: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+
+#[cfg(nuc_gpu_lab)]
+impl Pool {
+    pub(super) fn start(width: usize) -> Option<Self> {
+        use std::time::{Duration, Instant};
+        if !avx::available() {
+            return None;
+        }
+        let mut pool = Self {
+            shared: std::sync::Arc::new(Shared::new(width)),
+            threads: Vec::with_capacity(APS),
+            owner: std::marker::PhantomData,
+        };
+        pool.shared.generation.store(IDLE, Release);
+        let start = Instant::now();
+        for _ in 0..APS {
+            let shared = pool.shared.clone();
+            pool.threads.push(
+                std::thread::Builder::new()
+                    .spawn(move || {
+                        // A worker may never unwind past a published, borrowed job.
+                        let _guard = NoUnwind;
+                        shared.serve();
+                    })
+                    .ok()?,
+            );
+        }
+        while pool.shared.arrived.load(Acquire) != APS {
+            if start.elapsed() > Duration::from_secs(5) {
+                return None;
+            }
+            std::thread::yield_now();
+        }
+        Some(pool)
+    }
+    pub(super) fn run(&self, job: &Job<'_>) -> bool {
+        let _guard = NoUnwind;
+        self.shared.dispatch(job)
+    }
+    pub(super) fn stats(&self) -> PoolStats {
+        self.shared.stats()
+    }
+    pub(super) fn vectors(&self) -> VectorStats {
+        self.shared.vectors()
+    }
+}
+
+#[cfg(nuc_gpu_lab)]
+struct NoUnwind;
+#[cfg(nuc_gpu_lab)]
+impl Drop for NoUnwind {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            std::process::abort()
+        }
+    }
+}
+
+#[cfg(nuc_gpu_lab)]
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.shared.generation.store(STOP, Release);
+        for t in self.threads.drain(..) {
+            t.join().expect("lab worker stopped");
+        }
+    }
+}
+
+#[cfg(nuc_gpu_lab)]
+pub fn check_host_pool() -> Result<usize, &'static str> {
+    let pool = Pool::start(4).ok_or("lab pool unavailable")?;
+    let _guard = NoUnwind;
+    compare(&pool.shared)
+}
+
 // The same test runs in OVMF when the host cannot execute AVX2.
-#[cfg(any(test, feature = "pool-check"))]
+#[cfg(any(test, feature = "pool-check", nuc_gpu_lab))]
 fn compare(pool: &Shared) -> Result<usize, &'static str> {
     use crate::panel::{Input, MatrixJob};
     use alloc::{vec, vec::Vec};

@@ -5,6 +5,9 @@ use crate::{panel, Engine};
 use std::fmt::Write;
 use std::time::Instant;
 
+mod multistep;
+mod replay3;
+
 fn run(
     engine: &mut Engine,
     file: &[u8],
@@ -662,4 +665,46 @@ fn bounded_guide_configuration() {
     }
     assert!(engine.draft("1 1"));
     assert!(engine.draft("4 100"));
+    for bad in [
+        "1 80 single",
+        "2 35 head",
+        "1 35 prefer ",
+        "1 35 blend x",
+        "1 1 what",
+    ] {
+        assert!(!engine.draft(bad));
+        assert_eq!(engine.draft_policy, crate::trio::Policy::CopyFirst);
+    }
+    for ok in ["1 100 single", "1 35 head", "1 35 prefer", "1 35 blend"] {
+        assert!(engine.draft(ok));
+        assert_ne!(engine.draft_policy, crate::trio::Policy::CopyFirst);
+    }
+    assert!(engine.draft("1 80"));
+    assert_eq!(engine.draft_policy, crate::trio::Policy::CopyFirst);
+    let steps = "2 50 dep-0-50";
+    assert!(!engine.draft_for(steps, Format::QW41Large));
+    assert!(!engine.draft_for(steps, Format::QW4BCoder3));
+    assert_eq!(
+        engine.draft(steps),
+        crate::trio::extend::Rule::parse("dep-0-50", 2)
+            .unwrap()
+            .available()
+    );
+    if engine.step_rule.enabled() {
+        assert_eq!(engine.draft_policy, crate::trio::Policy::Prefer);
+        assert!(!engine.draft("2 50 dep-0-0"));
+        engine.port(Some(panel::Port::Zword3));
+        assert!(engine.step_rule.enabled());
+        engine.port(None);
+        assert!(!engine.step_rule.enabled());
+        assert_eq!(engine.draft_limit, 0);
+        assert!(engine.draft(steps));
+        assert!(engine.draft("1 80"));
+        assert!(!engine.step_rule.enabled());
+    }
+    assert!(!engine.shadow(true));
+    engine.port(Some(panel::Port::Zword));
+    assert!(engine.shadow(true) && engine.check_vnni);
+    engine.port(Some(panel::Port::Mix));
+    assert!(!engine.check_vnni && !engine.shadow(true));
 }

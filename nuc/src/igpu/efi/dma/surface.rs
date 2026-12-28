@@ -1,0 +1,164 @@
+//! Opt-in, one boot only. The original pixels and PTEs stay on this NUC.
+//! Scanout may retain translations even after CPU readback has succeeded.
+//! Keep all CommonBuffers ever bound in this strip allocated until power-off.
+use super::*;
+use crate::igpu::ring::{scan, STRIP};
+use alloc::vec;
+use uefi::proto::console::gop::FrameBuffer;
+
+static HELD: AtomicU8 = AtomicU8::new(0);
+pub(super) fn reservations() -> u8 {
+    HELD.load(Ordering::Relaxed)
+}
+pub(super) fn reserve() {
+    HELD.fetch_add(1, Ordering::Relaxed);
+}
+
+pub(super) fn survey(hw: &mut Pci, cfg: &Config, out: &mut String) -> Result<scan::Report> {
+    let stolen = hw
+        .config(0xc0)
+        .ok()
+        .zip(hw.config(0xc4).ok())
+        .map(|(l, h)| ((u64::from(h) << 32) | u64::from(l)) & !0xf_ffff);
+    let mut report = scan::Report::default();
+    critical(hw, cfg, out, |hw| scan::inspect(hw, stolen, &mut report))?;
+    for (i, stats) in report
+        .windows
+        .iter()
+        .chain(core::iter::once(&report.strip))
+        .enumerate()
+    {
+        writeln!(
+            out,
+            "IGPU RANGE index={i} zero={} present={} same={} sequential={}",
+            stats.zero, stats.present, stats.same, stats.sequential
+        )
+        .unwrap();
+    }
+    writeln!(
+        out,
+        "IGPU CHOICE free={} linear={} stolen={}",
+        u8::from(report.free.is_some()),
+        u8::from(report.display.is_some()),
+        u8::from(report.in_stolen)
+    )
+    .unwrap();
+    Ok(report)
+}
+
+struct Alias<'a, 'b> {
+    fb: &'a FrameBuffer<'b>,
+    ram: &'a Common,
+}
+impl Alias<'_, '_> {
+    fn pixel(&self, i: usize) -> u32 {
+        assert!(i < BYTES / 4);
+        // SAFETY: a 32-bit linear GOP mode, checked stride, size and
+        // alignment. STRIP..STRIP+BYTES is entirely within the same GOP.
+        unsafe { self.fb.read_value::<u32>(STRIP as usize + i * 4) }
+    }
+}
+impl Buffer for Alias<'_, '_> {
+    fn word(&self, i: usize) -> u32 {
+        self.ram.word(i)
+    }
+    fn attached(&self, image: &Image) -> Result<()> {
+        if image.window.addr() != STRIP {
+            return Err("wrong-strip");
+        }
+        // Observe all pages through GMADR before a possible submission.
+        // No writes to the original scanout backing store, even on error.
+        for (i, &expected) in image.words.iter().enumerate() {
+            if self.pixel(i) != expected {
+                return Err("aperture-mismatch");
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn run(
+    hw: &mut Pci,
+    cfg: &Config,
+    out: &mut String,
+    mem: &Common,
+    image: &Image,
+    execute: bool,
+    r: &mut Trial,
+) -> Result<()> {
+    if reservations() >= 4 || (reservations() == 3) != execute {
+        return Err("surface-limit");
+    }
+    if image.window.addr() != STRIP {
+        return Err("wrong-strip");
+    }
+    let mut original = vec![0u32; BYTES / 4];
+    for h in boot::find_handles::<GraphicsOutput>().unwrap_or_default() {
+        // SAFETY: the same single GOP was validated in inspect(). It is
+        // held throughout this operation and no mode change is requested.
+        let Ok(mut g) = (unsafe {
+            boot::open_protocol::<GraphicsOutput>(params(h), OpenProtocolAttributes::GetProtocol)
+        }) else {
+            continue;
+        };
+        let info = g.current_mode_info();
+        if !matches!(info.pixel_format(), PixelFormat::Bgr | PixelFormat::Rgb)
+            || info.resolution() != (1920, 1080)
+            || info.stride() != 1920
+        {
+            continue;
+        }
+        let mut fb = g.frame_buffer();
+        if fb.size() != 8294400 || fb.as_mut_ptr() as usize != 0x4000000000 {
+            continue;
+        }
+        let view = Alias { fb: &fb, ram: mem };
+        let mut restored = false;
+        let run = critical(hw, cfg, out, |hw| {
+            #[cfg(feature = "native-head")]
+            if image.full {
+                super::projection::calibrate(hw, r)?;
+            }
+            for (i, v) in original.iter_mut().enumerate() {
+                *v = view.pixel(i);
+            }
+            let trial = ring::run(hw, &view, image, execute, r);
+            if !r.pinned {
+                restored = original
+                    .iter()
+                    .enumerate()
+                    .all(|(i, &v)| view.pixel(i) == v);
+                // Any in-flight display fetch still directed to our reserved
+                // pages should see the old pixels even if its TLB is stale.
+                // Never overwrite potentially live command or context data.
+                if r.touched {
+                    // SAFETY: no live command and all PTEs restored. This
+                    // memory belongs to this app until the machine is off.
+                    unsafe {
+                        ptr::copy_nonoverlapping(
+                            original.as_ptr(),
+                            mem.host.as_ptr(),
+                            original.len(),
+                        );
+                    }
+                    fence(Ordering::SeqCst);
+                    hw.drain()?;
+                }
+            }
+            trial?;
+            if !restored {
+                return Err("pixel-restore");
+            }
+            Ok(())
+        });
+        writeln!(
+            out,
+            "IGPU DISPLAY words={} restored={}",
+            original.len(),
+            u8::from(restored)
+        )
+        .unwrap();
+        return run;
+    }
+    Err("gop-mode")
+}

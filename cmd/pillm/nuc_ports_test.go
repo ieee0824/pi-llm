@@ -24,7 +24,7 @@ func TestNucPortValidation(t *testing.T) {
 			t.Fatalf("accepted %#v", r)
 		}
 	}
-	for _, cmd := range []string{"/ports x", "/port expanded", "/port stock\nQUIT", "/microcheck x", "/micro stock 3 hot", "/micro stock 1 hot\nPING", "/micro xxx 1 stream", "/micro fold 01 mid"} {
+	for _, cmd := range []string{"/ports x", "/port expanded", "/port stock\nQUIT", "/microcheck x", "/vnnicheck x", "/port zword\nQUIT", "/contend zword hot same", "/micro stock 3 hot", "/micro stock 1 hot\nPING", "/micro xxx 1 stream", "/micro fold 01 mid"} {
 		var tx bytes.Buffer
 		l := nucLink{in: bufio.NewReader(strings.NewReader("")), out: &tx}
 		if err := (nucRAM{}).command(&l, cmd, io.Discard, io.Discard); err == nil || tx.Len() > 0 {
@@ -38,6 +38,21 @@ func TestNucPortValidation(t *testing.T) {
 		{"/port fold", "PORT fold", true}, {"/port fold", "PORT pipe", false},
 		{"/ports", "PORTS direct 3 4 1", true}, {"/ports", "PORTS direct 3 04 1", false},
 		{"/ports", "PORTS expanded 3 1 1", false}, {"/ports", "PORTS stock 3 1 -1", false},
+		{"/shadow on", "SHADOW on", true}, {"/shadow off", "SHADOW on", false},
+		{"/shadowstats", "CHECKED 0", true}, {"/shadowstats", "CHECKED 1189072", true},
+		{"/shadowstats", "CHECKED -1", false}, {"/shadowstats", "CHECKED 01", false},
+		{"/vnnicheck", nucVNNITriple, true}, {"/vnnicheck", "VNNICHECK 72 61825", false},
+		{"/vnnicheck", nucVNNIOK, true}, {"/vnnicheck", "VNNICHECK 54 46367", false},
+		{"/vnnicheck", "ERROR vnni unavailable", false},
+		{"/vnnicheck", nucVNNILegacy, true}, {"/vnnicheck", "VNNICHECK 63 54095", false},
+		{"/ports", "PORTS zswap 1 2 3 4", true}, {"/ports", "PORTS zswap 1 2 3", false},
+		{"/micro zswap 3 hot", "MICRO zswap 3 hot 11 4096 33", true},
+		{"/ports", "PORTS zword3 1 2 3 4", true}, {"/ports", "PORTS zword3 1 2 3", false},
+		{"/ports", "PORTS zwordpf 1 2 3 4", false}, {"/ports", "PORTS zword3 1 2 -5 4", false},
+		{"/micro zword3 3 hot", "MICRO zword3 3 hot 11 4096 33", true},
+		{"/micro zwordpf 3 hot", "MICRO zwordpf 3 hot 11 4096 33", true},
+		{"/micro zword 1 hot", "MICRO zword 1 hot 11 4096 33", true},
+		{"/micro ybyte 1 hot", "MICRO ybyte 1 hot 11 4096 33", false},
 		{"/microcheck", nucMicroOK, true}, {"/microcheck", "ERROR micro mismatch", false},
 		{"/micro stock 1 hot", "MICRO stock 1 hot 1 2048 33", true},
 		{"/micro expanded 2 stream", "MICRO expanded 2 stream 44 131072 128", true},
@@ -82,7 +97,7 @@ func TestNucPortMicroVM(t *testing.T) {
 			if err := (nucRAM{}).command(l, "/microcheck", io.Discard, os.Stdout); err != nil {
 				return err
 			}
-			variants := strings.Split(nucPorts+"|expanded", "|")
+			variants := strings.Split(nucAVX2Ports+"|expanded", "|")
 			for round := range 5 {
 				fmt.Printf("ROUND %d\n", round+1)
 				for i, size := range []string{"hot", "mid", "stream"} {
@@ -144,13 +159,13 @@ func checkNucPortWork(l *nucLink, mode string, guided bool, width int) error {
 		}
 	}
 	// Three prefill chunks (16+16+12) and one vocabulary projection.
-	want := [3]uint64{uint64((heads-1-proposed)*body + (heads-proposed)*head), uint64(proposed * (body + head)), 11 * body}
+	want := [4]uint64{uint64((heads-1-proposed)*body + (heads-proposed)*head), uint64(proposed * (body + head)), 0, 11 * body}
 	got, counts, err := l.portStats()
 	if err != nil {
 		return err
 	}
 	if mode == "plain" {
-		if got != "stock" || counts != [3]uint64{} {
+		if got != "stock" || counts != [4]uint64{} {
 			return fmt.Errorf("plain unexpectedly used a PORT kernel: %s %v", got, counts)
 		}
 		return nil
@@ -241,7 +256,7 @@ func TestNucPort3BVM(t *testing.T) {
 		if err := run("plain", false, 0); err != nil {
 			return err
 		}
-		names := strings.Split(nucPorts, "|")
+		names := strings.Split(nucAVX2Ports, "|")
 		for _, name := range names {
 			if err := run(name, false, 0); err != nil {
 				return err

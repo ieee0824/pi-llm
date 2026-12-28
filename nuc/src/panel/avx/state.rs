@@ -63,8 +63,8 @@ unsafe fn restore<const N: usize>(a: &Area<N>, mask: u32) {
     }
 }
 
-fn plan(old: u64, supported: u32) -> Option<Plan> {
-    Plan::new(old, supported, |n| {
+fn plan(old: u64, supported: u32, vnni: bool) -> Option<Plan> {
+    Plan::for_worker(old, supported, vnni, |n| {
         let p = __cpuid_count(0xd, n);
         (p.eax, p.ebx, p.ecx)
     })
@@ -123,7 +123,7 @@ pub(super) fn status(supported: u32) -> Result<[u64; 8], &'static str> {
             return Err("ERROR state restore");
         }
         result[4] = old;
-        if let Some(p) = plan(old, supported) {
+        if let Some(p) = plan(old, supported, false) {
             result[6] = u64::from(p.mask);
             result[7] = p.size() as u64;
         }
@@ -167,11 +167,12 @@ pub(super) unsafe fn execute(
         return false;
     }
     // SAFETY: CPU-local transition and a single return path to firmware.
-    // Keep enabled non-vector components intact. No AVX-512 instructions
-    // or new AVX-512 enablement are needed to preserve an existing context.
+    // VNNI uses the extended plan even if an AP entered with only x87
+    // enabled. Restore the full saved context before reverting XCR0.
+    let vnni = job.trial.is_some_and(|t| t.port.vnni());
     let (ran, back) = unsafe {
         with_xsave(cr, |old| {
-            let p = plan(old, supported)?;
+            let p = plan(old, supported, vnni)?;
             if p.active != old {
                 set_xcr0(p.active);
             }
@@ -208,4 +209,50 @@ pub(super) unsafe fn execute(
     }
     counts.rows.fetch_add(rows, Ordering::Relaxed);
     true
+}
+
+// One validated GQA group or gate row on the BSP. No allocation,
+// firmware call, or synchronization while interrupts are off.
+#[inline(never)]
+pub(super) fn wide_guard(run: impl FnOnce()) -> bool {
+    let supported = super::hardware(true);
+    if supported == 0 {
+        return false;
+    }
+    let Some((cr0, cr)) = access() else {
+        return false;
+    };
+    if cr0 & 12 != 0 || cr & OSFXSR == 0 {
+        return false;
+    }
+    let mut before = Area([0; LARGE]);
+    let mut after = Area([0; LARGE]);
+    // SAFETY: processor-local hardware, privilege and XSAVE checks above.
+    let (same, back) = unsafe {
+        with_xsave(cr, |old| {
+            let Some(p) = plan(old, supported, true) else {
+                return false;
+            };
+            if p.size() != LARGE || p.active & 0xe7 != 0xe7 || p.mask != 0xe4 {
+                return false;
+            }
+            if p.active != old {
+                set_xcr0(p.active);
+            }
+            let matched = if xcr0() == p.active {
+                save(&mut before, p.mask);
+                run();
+                restore(&before, p.mask);
+                save(&mut after, p.mask);
+                p.same(&before, &after)
+            } else {
+                false
+            };
+            if p.active != old {
+                set_xcr0(old);
+            }
+            matched
+        })
+    };
+    same && back
 }

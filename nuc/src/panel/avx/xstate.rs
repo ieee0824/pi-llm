@@ -1,6 +1,6 @@
 //! Standard (not compacted) XSAVE format. We never request PKRU, MPX,
-//! other non-vector state, or a feature that was not present on entry
-//! except the minimum SSE/AVX pair needed for the existing AVX2 worker.
+//! other non-vector state. Extra AVX-512 components are enabled only for
+//! explicit VNNI or wide attention after CPU-local capability checks.
 pub(super) const SMALL: usize = 832;
 pub(super) const LARGE: usize = 2688;
 const YMM: u32 = 4;
@@ -16,6 +16,21 @@ pub(super) struct Plan {
 }
 
 impl Plan {
+    // Validate the original combination before enabling anything. In particular,
+    // never turn an invalid partial set of AVX-512 components into a valid plan.
+    pub fn for_worker(
+        old: u64,
+        supported: u32,
+        vnni: bool,
+        get: impl Fn(u32) -> (u32, u32, u32),
+    ) -> Option<Self> {
+        let basic = Self::new(old, supported, &get)?;
+        if vnni && basic.mask == YMM {
+            return Self::new(basic.active | u64::from(WIDE), supported, get);
+        }
+        Some(basic)
+    }
+
     /// Accept only known architectural combinations. No component may
     /// overflow our buffer, overlap the legacy area or another component,
     /// or require supervisor-state instructions.
@@ -107,6 +122,25 @@ mod tests {
             7 => (1024, 1664, 0),
             _ => panic!(),
         }
+    }
+    #[test]
+    fn vnni_preserves_prior_state_and_needs_the_entire_wide_image() {
+        for old in [1, 3, 7, 0x207, 0xe7, 0x2e7, 0x2ff] {
+            for wide in [false, true] {
+                let p = Plan::for_worker(old, 0x2ff, wide, component).unwrap();
+                assert_eq!(p.active, old | if wide { 0xe7 } else { 7 });
+                assert_eq!(p.mask, if p.active & 0xe0 != 0 { 0xe4 } else { 4 });
+            }
+        }
+        for (old, supported) in [(0, 0xe7), (0x47, 0xe7), (7, 7), (1, 0x67), (1, 0xa7)] {
+            assert!(Plan::for_worker(old, supported, true, component).is_none());
+        }
+        assert!(Plan::for_worker(1, 0xe7, true, |i| if i == 7 {
+            (1024, 1665, 0)
+        } else {
+            component(i)
+        })
+        .is_none());
     }
     #[test]
     fn user_state_never_drops_enabled_bits() {

@@ -17,6 +17,14 @@ pub(super) fn available() -> bool {
 // AVX2 reloads one packed dword per broadcast. The original input is
 // retained independently for the SSE2 fallback and the reference check.
 pub(super) fn separate(input: &Input) -> Input {
+    // VPMADDUBSW needs a bias to keep the low sums in signed range.
+    Input {
+        correction: 65536 - input.correction,
+        ..planes(input)
+    }
+}
+
+pub(super) fn planes(input: &Input) -> Input {
     let mut pairs = [0; 16];
     let mask = 0x00ff00ff;
     for i in 0..4 {
@@ -29,7 +37,7 @@ pub(super) fn separate(input: &Input) -> Input {
     }
     Input {
         pairs,
-        correction: 65536 - input.correction,
+        correction: input.correction,
         factor: input.factor,
     }
 }

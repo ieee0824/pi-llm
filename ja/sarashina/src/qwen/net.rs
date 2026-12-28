@@ -1,5 +1,5 @@
 //! Fixed-shape Qwen2.5-Coder. The Pi builds one 0.5B network. The NUC
-//! compiles this module twice, with separate dimensions, RoPE and KV.
+//! compiles this module for each profile, with separate dimensions, RoPE and KV.
 #[cfg(not(pillm_nuc))]
 #[path = "shape.rs"]
 mod shape;
@@ -62,8 +62,10 @@ struct Cache {
     k: History,
     v: History,
 }
-struct Attn {
-    scores: [[f32; CTX]; REPEAT],
+pub(crate) struct Attn {
+    pub(crate) scores: [[f32; CTX]; REPEAT],
+    #[cfg(pillm_nuc)]
+    pub(crate) trial: crate::attention::State,
 }
 // The optional timer counts only work inside advance(), in microseconds.
 // The hardware timer wraps at 2^32; individual intervals are much shorter.
@@ -218,10 +220,31 @@ impl Attn {
             dest,
             &mut self.scores,
         );
-        #[cfg(not(feature = "qwen-fast"))]
+        #[cfg(all(not(feature = "qwen-fast"), not(pillm_nuc)))]
         self.scalar(&keys[..=pos], &values[..=pos], queries, dest);
+        #[cfg(pillm_nuc)]
+        self.cpu_group(&keys[..=pos], &values[..=pos], queries, dest);
     }
 
+    #[cfg(pillm_nuc)]
+    pub(crate) fn cpu_group(
+        &mut self,
+        keys: &[[u16; HEAD]],
+        values: &[[u16; HEAD]],
+        queries: &[[f32; HEAD]],
+        dest: &mut [[f32; HEAD]],
+    ) {
+        if !self.trial.enabled() {
+            return self.scalar(keys, values, queries, dest);
+        }
+        self.trial
+            .apply(keys, values, queries, dest, &mut self.scores);
+        if self.trial.checking() && !self.trial.failed {
+            let mut expected = [[0.; HEAD]; REPEAT];
+            self.scalar(keys, values, queries, &mut expected);
+            self.trial.compare(dest, &expected);
+        }
+    }
     #[cfg(any(test, not(feature = "qwen-fast")))]
     fn scalar(
         &mut self,
@@ -580,6 +603,10 @@ impl Network {
                     );
                 }
             }
+            #[cfg(pillm_nuc)]
+            if self.attn.trial.failed {
+                return None;
+            }
             self.clock.mark(2);
             let output = matrix(&mut b, D, D);
             #[cfg(all(target_os = "none", feature = "qwen-direct-o"))]
@@ -658,6 +685,11 @@ impl Network {
             return None;
         }
         self.predict(embed, final_norm, n - 1)
+    }
+
+    #[cfg(pillm_nuc)]
+    pub(crate) fn attention(&mut self) -> &mut crate::attention::State {
+        &mut self.attn.trial
     }
 
     // CPU inference can share one visit to the complete vocabulary between
@@ -777,6 +809,8 @@ mod tests {
         let mut b = empty_cache();
         let mut attn = Attn {
             scores: [[0.; CTX]; REPEAT],
+            #[cfg(pillm_nuc)]
+            trial: Default::default(),
         };
         let bias: [f32; QKV] = core::array::from_fn(|i| (i % 101) as f32 / 32. - 1.);
         for t in 0..19 {
@@ -822,6 +856,8 @@ mod tests {
         };
         let mut attn = Attn {
             scores: [[0.; CTX]; REPEAT],
+            #[cfg(pillm_nuc)]
+            trial: Default::default(),
         };
         let mut z = [0f32; QKV];
         let mut dst = [0f32; D];

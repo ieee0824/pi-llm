@@ -4,6 +4,8 @@ Macから質問を送り、ゲストが4ビットのQwen2.5-Coder-Instructで回
 
 Apple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMFで動作確認した。NUC11PAHi3の実機でも[USB起動とMacへの有線LAN診断](../experiments/2026-12-27-nuc-uefi-hardware.md)、[Qwenの推論と再質問](../experiments/2026-12-27-nuc-uefi-qwen.md)が完了した。推論の計算にはCPUを使う。
 
+3Bを直結LANで使う人向けに、[高速設定の仕組みと比較結果](#3bのどの処理を速くするか)と[高速起動用のコマンド](NUC-3B-Fast.command)がある。この構成は3B用の分類器と追加の提案器を組み込んだEFIを使う。
+
 ## Macで試す
 
 リポジトリ直下で実行する。ビルド済みなら次の3コマンドをそのまま使える。通常のVMでは、画面を表示せず、シリアルは起動ログ、仮想LANは質問と回答に使う。
@@ -37,7 +39,7 @@ make qwen-fetch
 make nuc-kit
 ```
 
-- `make nuc-efi` は `build/nuc/guest/EFI/BOOT/BOOTX64.EFI` を作る。標準のRust UEFIターゲットからSSE2を使える設定を生成し、core・allocも同じ設定でビルドする。末尾が `-avx2-mp` の方式は補助CPUだけでAVX2を使う。実験用の `-pool4` では起動CPUもAVX2を使う。AVX-512は使わない。
+- `make nuc-efi` は `build/nuc/guest/EFI/BOOT/BOOTX64.EFI` を作る。標準のRust UEFIターゲットからSSE2を使える設定を生成し、core・allocも同じ設定でビルドする。既定の行列演算は、末尾が `-avx2-mp` の方式では補助CPUだけで、`-pool4` では起動CPUも含めてAVX2を使う。3Bの実験用にVNNI、広いAttention、広いSwiGLUを明示した場合や、対応する診断では、実行CPUの状態を検査してAVX-512を使う。
 - `make nuc-kit` はEFI・Mac側CLIと、診断用・推論用の2つのフォルダを作る。起動ファイルだけが必要なら `make nuc-efi cli` でもよい。
 - モデルは `build/qwen/boot/model.sfm`。QW41 C、309,012,032バイト、CRC32 `be34a60c`。EFIに対応する語彙・RoPEを組み込む。起動ボリュームから読むモードはビルド時のサイズとCRC32で照合する。
 - 既定でQEMUの `share/qemu/edk2-x86_64-code.fd` と `edk2-i386-vars.fd` を探す。別の場所なら `NUC_QEMU_DATA`、別名の組み合わせなら `NUC_OVMF_CODE` と `NUC_OVMF_VARS` を設定する。VMごとに変数ファイルのコピーを作る。
@@ -72,9 +74,13 @@ VMのLANは `restrict=on` のユーザーネットワークと `guestfwd` を使
 
 通信が来ないときはモニターなどのコンソールを使い、`nuc.cfg` を置かずEFIだけで起動すれば診断を表示できる。`snp=0` の場合、ファームウェアから利用できるネットワークプロトコルが見つかっていない。PCIでNICが見えていてもSNPが利用できるとは限らない。`model length`、`model header`、`model crc32` は別々の検査で、いずれも推論開始前に失敗する。CRCは転送ミスの検出用。
 
+## USBを挿したまま起動用のプログラムも切り替える
+
+[署名付きLAN起動](lanboot/README.md)を導入したPILLMでは、電源投入後にF10でUSBを選び、Macで [NUC-LAN.command](NUC-LAN.command) を開く。推論プログラムとモデルを直結LANでRAMに送る。通常の推論は `/detach` で一時切断、`/quit` で次のEFIを待つ状態に戻る。[実機](../experiments/2026-12-28-nuc-efi-lan.md)で異なる2本のEFIを同じ起動中に実行した。GPUのコマンド提出後には電源の入れ直しが必要だが、USBを動かす必要はない。以下の従来版の手順でUSB上の起動用EFIを上書きしないこと。
+
 ## LAN経由でモデルを交換する
 
-LAN版を初めて使うときや推論プログラムを更新するときは、起動ファイルを更新する。下のコマンドはMacにファイルを作る。既存の起動ファイルと設定を退避した上で、`build/nuc/kit/lan/` の中身をFAT32の起動用USBのルートに置く。既存の `model.sfm` は残っていても開かない。**モデルの交換にはUSBを抜く必要がない**。電源断やEFI終了でモデルは消える。内蔵SSDやUSBへのモデル書き込みは行わない。
+従来の推論用EFIを直接USBから起動する構成では、LAN版を初めて使うときや推論プログラムを更新するときに起動ファイルを更新する。下のコマンドはMacにファイルを作る。既存の起動ファイルと設定を退避した上で、`build/nuc/kit/lan/` の中身をFAT32の起動用USBのルートに置く。既存の `model.sfm` は残っていても開かない。**モデルの交換にはUSBを抜く必要がない**。電源断やEFI終了でモデルは消える。内蔵SSDやUSBへのモデル書き込みは行わない。
 
 ```sh
 make nuc-lan
@@ -205,7 +211,7 @@ Write Python function inc(x) that returns x+1. Code only.
 /kernel pi-block-guide-avx2-mp
 ```
 
-- `/vstate` では検査前後で全項目が一致することを確認する。`xcr0` はファームウェアの実際の値、`supported` はCPUIDの対応ビット、`mask` と `bytes` は保存する成分と領域の大きさ。マスクはYMM上位のみなら `0x4`、起動時からAVX-512の状態が有効なら `0xe4`。内積命令はどちらもAVX2。マスクが0なら起動CPUは使わない。`ERROR pool bsp` が出れば4本の実行は取りやめる。
+- `/vstate` では検査前後で全項目が一致することを確認する。`xcr0` はファームウェアの実際の値、`supported` はCPUIDの対応ビット、`mask` と `bytes` は保存する成分と領域の大きさ。マスクはYMM上位のみなら `0x4`、起動時からAVX-512の状態が有効なら `0xe4`。これは通常のAVX2経路の保存計画。演算命令の選択は別で、VNNIや広いAttention、SwiGLUの実行中は拡張状態の成分をすべて含む `0xe4` を使い、終了時に元の状態に戻す。マスクが0なら起動CPUは使わない。`ERROR pool bsp` が出れば4本の実行は取りやめる。
 - `/pool` の `ap_rows` は到着順の補助CPU別の行数、`bsp_rows` は起動CPUの行数。全行数の和が `/avx` の `rows` と一致する。起動CPUは最大256行ごとに割り込みとAVX状態を復元するので、`entered = restored = 3 × dispatches + bsp_calls` となる。`overlap_jobs` は全員の処理区間が交わった行列の数。同期版では `/pool` の各項目は0になる。
 - [PIの規定](https://github.com/tianocore/edk2/blob/master/MdePkg/Include/Protocol/MpService.h#L270-L275)により、起動時点でファームウェアが非同期呼び出しを拒否する可能性がある。`ERROR pool` が出た場合は実験を止め、`/kernel pi-block-guide-avx2-mp` で従来の3本に戻す。プールではSSE2への切り替えを成功扱いにしない。
 
@@ -237,6 +243,122 @@ Write Python function inc(x) that returns x+1. Code only.
 - `/ports` は直前に明示的に選択した方式で扱った8行×32列の回数を、同時に処理した位置数別に表示する。例えば2位置を同時に処理したパネルは `n2` に1回加える。実験用の方式を明示しなかった場合は計数しない。AVX2の代替実行が発生した測定は採用しない。
 - 以下はモデル不要の診断。 `/microcheck` でSSE2との全要素一致と状態復元を確認してから、例えば `/micro fold 2 hot` で測定する。位置数は1・2・4、範囲はhot・mid・stream。事前展開した `expanded` はこの診断だけで有効。所要時間はTSCの刻み数。起動CPUの状態が対応外でAVX2ハードウェアがある場合に限り、測定開始前に別コアの補助CPUを選ぶ。演算や復元に失敗したときの再試行はしない。
 - `/clock` は20 msの待機を5回計測する。`/topo` はAPIC ID、物理コア、スレッドの順で4つの論理CPUを表示する。 `/contend fold stream same` で同一物理コア2本、`apart` で別コア2本、`solo` で1本、`all` で3本を測る。データはhotとstream、各1位置。演算部分を連続読み出しだけに置き換える対照は `/contend read stream all`。物理配置が取得できなければ比較を中止する。
+
+#### 3Bのどの処理を速くするか
+
+NUC11PAHi3では2物理コア、4論理CPUを使う。行列の行を分担する4本には起動CPUも含める。AttentionとSwiGLUは起動CPUで処理する。同一物理コアの2本は実行資源を共有する。重みは全て同じQW41 C、KVはBF16、出力は3B本体のgreedy選択を保つ。
+
+| 処理 | 実装と狙い | 変更しないもの |
+|---|---|---|
+| [行列の積和](../experiments/2026-12-28-nuc-vnni-shuffle.md) | `zswap` はAVX-512 VNNIで16行ずつ計算。4ビット重みを取り出すシフトの一部をPort 5のバイト交換に置き換え、Port 0での競合を減らす狙い。 | 整数の補正結果、浮動小数点での乗算と加算の順序 |
+| [Attention](../experiments/2026-12-28-nuc-attention.md) | `soft` はKVを共有する8ヘッドの内積や値の加重和を並列に計算し、指数関数を16個ずつ求める。 | ヘッド内で足す順序、正規化と指数の式 |
+| [SwiGLU](../experiments/2026-12-28-nuc-swiglu.md) | `wide` は各層の11,008要素を32個ずつ処理し、SiLUと後続の乗算を一度の走査にまとめる。 | 元の丸め位置と除算 |
+| [先読み](../experiments/2026-12-28-nuc-3b-multistep.md) | 小さい予測器で最大3個を提案し、確定した入力と一緒に最大4位置を同じ重みで計算する。 | 全語彙で選んだ本体の答え。外れた位置より先の計算は捨てる。 |
+
+##### 4ビット重みの展開とPort 5
+
+[行列演算の実装](build_vnni.rs)を、4個の重みが下位から順に1、2、3、4と入った16ビット値 `0x4321` で説明する。`VPSHUFB` で2バイトを交換すると `0x2143`。元の値と交換後の値に、それぞれ `0x000F` と `0x00F0` のマスクをビットANDで適用すると、1、32、3、64を得る。2と4を16倍したまま別々の入力と積和し、この2組の和だけを最後に4ビット右へずらす。部分和は負でも16の倍数で、32ビットに収まる。ここで元の整数の積和に戻るので、この後の補正、スケールを掛ける順番、丸めは変わらない。
+
+Tiger Lakeの512ビット命令では、シフトと積和がPort 0を使う一方、バイト交換はPort 5を使える。2位置の[機械語から見積もったPort 0専用の演算](../experiments/2026-12-28-nuc-vnni-shuffle.md)は16行1グループあたり48→42個。[別の8問で順に差し替えた実測](../experiments/2026-12-28-nuc-ports-final.md)では、AVX2から16行のVNNIと先取りなどへの変更が+22.55%、3位置をまとめる変更が+0.44%、上の交換が+2.78%だった。[補正を汎用レジスタに移す案](../experiments/2026-12-27-nuc-ports.md)は、値をベクトルに戻す手間が増え、AVX2の2位置の連続走査で2.36%遅くなった。
+
+##### 先読みで何回の計算を省けるか
+
+例として[統合検査の問8](../experiments/2026-12-28-nuc-3b-code/integrated/elements.csv)は、最初の出力に続く127予測に対して本体を58回呼び、85個を提案して69個を採用した。計算した143位置のうち16位置は棄却し、その処理時間も含めて評価した。1回ごとの計算は増えるが、同じ行列を走査する回数が127回から58回になる。実際のDRAM転送量や、個々の実行ポートの使用率は測っていない。
+
+[実機での比較](../experiments/2026-12-28-nuc-3b-code.md)。1系列、質問順と設定順を反転して各2巡。従来版はAVX2 `mix` と1個先の `1:80`、高速版は下記の設定。継続は最初の出力を除き、出力数に終了記号を含めない。先頭の待ち時間は中央値、入力込みの出力/秒には先頭を含む。いずれもモデル転送後に測った。
+
+| コード生成の問題 | 継続出力/秒　従来→高速 | 高速版の継続予測/秒（終了記号込み） | 先頭秒　従来→高速 | 入力込みの出力/秒　従来→高速 |
+|---|---:|---:|---:|---:|
+| 従来の12問 | 19.25 → 27.85 | 28.58 | 3.92 → 2.63 | 6.93 → 10.42 |
+| 新しい文字列・リストなど8問 | 17.98 → 23.71 | 23.98 | 2.98 → 1.95 | 11.66 → 16.09 |
+
+文字列などの8問で先読みを両方とも止めると16.10 → 18.78出力/秒。1個先の設定を固定すると17.98 → 23.06出力/秒。速さは出力内容や文脈の長さで変わる。元の回答との一致を調べており、コードの正しさや一般会話の速度を保証する試験ではない。保存ログから各表を再確認するには、リポジトリ直下で `python3 -B experiments/2026-12-28-nuc-3b-25/recheck.py` を実行する。再検査にはモデルや実機は不要。
+
+[3BをRAMに保持した再接続](../experiments/2026-12-28-nuc-lan-reconnect.md)では、Macが現在のモデルとカーネルを照合し、同じ場合だけ重みの再配置を省く。起動ファイルから `--resident-crc 1ef377ed` を指定し、対話を始める接続で再確認する。手動で使う場合は `nuc listen` の `--kernel` と `--port` を指定する。`--model` とは併用できない。
+
+#### 3Bの内蔵GPU実験
+
+NUC11PAHi3の実機ではUEFIからIntel UHD Graphics（8086:9a78）を直接制御する。[電源と状態の確認](../experiments/2026-12-28-nuc-igpu-uefi.md)でGTとRenderの起動・解除を3回確認した。[コマンドストリーマーの検査](../experiments/2026-12-28-nuc-igpu-uefi-ring.md)は、専用ページへの一時マッピングと固定整数内積を切り分ける。[実機のEU実行](../experiments/2026-12-28-nuc-igpu-uefi-mask.md)では、QW41 Cの出力層16行×2,048列で1,024個の整数内積・倍率後の1,024項・16行の得点すべてがCPUとビット単位で一致した。通常のビルドでは無効。[検査手順と制約](../experiments/2026-12-28-nuc-igpu-uefi/README.md)を参照。
+
+[全語彙の実測](../experiments/2026-12-28-nuc-igpu-uefi-head.md)では出力層151,936行×4入力×GPUの2方式で、1,215,488個の得点がCPUとビット一致した。1入力あたりの出力層の中央値は4論理CPUのZswapで4.8192 ms、GPUのWORDで27.5019 ms、BYTEで27.3949 ms。通常の生成にはCPUを使う。上の3Bの推論速度はCPUだけで測定した。GPUでの全層の推論は未測定。[Macでの数値検査](gpu/README.md)は別実験で、実機の起動や演算にOS、OpenCL、外部GPUドライバは使わない。
+
+#### 3BでVNNIと先読みの費用を比較する
+
+署名付きLAN起動では [NUC-LAN.command](NUC-LAN.command) が下記の操作を引き継ぐ。既に推論プログラムが動いている場合は、Macの `make cli` でクライアントを作り、対応済みのNUCとLANで直結して [NUC-3B-Fast.command](NUC-3B-Fast.command) を開く。通常は一般の質問用で、ターミナルから `./nuc/NUC-3B-Fast.command --code` とすると下の実験用の指示になる。1系列、上限192予測。電源を入れ直してRAMが空のときだけ3Bのファイルを照合して転送し、別モデルが動いていればそのまま切断する。`--check` ではMac上のクライアントとモデルだけを検査する。NUCの接続を待っている別のクライアントがある場合は、同じLANポートで同時に起動できない。終了には `/detach`（モデル保持）か `/quit`（UEFIアプリ終了）を使う。
+
+高速版の `--timing` はMacのターミナルに「継続出力」を表示する。先頭が届いてから最後の予測までの秒数で、先頭と終了記号を除いたトークン数を割る。終了記号を予測する時間は含む。既存の `predictions_per_s` は終了記号も数えるため少し高い。先頭の待ち時間は `NUC request first_s`、入力処理込みの時間は `total_s`。複数問をまとめるときはトークン数の合計を秒数の合計で割る。ログ用の `--trace` には日本語の速度表示を追加しない。
+
+上の高速版は[3方式の同時照合](../experiments/2026-12-28-nuc-3b-code.md)に使った8方式対応のEFI、通常の3B用分類器と追加ヘッドが必要。設定は次の通り。初回はモデルを送り、同じモデルがRAMにあれば `--model` を省く。CLIの通常の既定値は変わらない。
+
+```sh
+./build/pillm nuc listen --ram --addr 10.0.2.100:24041 --peer 10.0.2.15 \
+  --model build/nuc/qwen-3b/boot/model.sfm --kernel pi-block-guide-avx2-pool4 \
+  --port zswap --draft 3:40:dep-80-70-70 --attention soft --swiglu wide \
+  --code --length 192 --reuse --timing
+```
+
+[最初の6方式の比較](../experiments/2026-12-28-nuc-3b-25.md)で使った1個先の設定は以下。こちらは追加ヘッドを使わない。
+
+```sh
+./build/pillm nuc listen --ram --addr 10.0.2.100:24041 --peer 10.0.2.15 \
+  --model build/nuc/qwen-3b/boot/model.sfm --kernel pi-block-guide-avx2-pool4 \
+  --port zwordpf --draft 1:50:prefer --code --length 192 --reuse --timing
+```
+
+```text
+/vstate
+/vnnicheck
+/port zwordpf
+/shadow on
+Write Python function inc(x) that returns x+1. Code only.
+/shadowstats
+/shadow off
+/vstate
+```
+
+- 最初に `VNNICHECK 72 61824`（8方式）と、最後に元と同じCPU状態を確認する。以前のEFIでは `VNNICHECK 54 46368`（6方式）または `VNNICHECK 63 54096`（3位置の積和を追加した7方式）となる。条件を満たさない場合は新命令を拒否する。従来のAVX2測定には `/port mix` を使う。CPUごとにAVX-512F/BW/VL/VNNIと拡張状態の対応を検査する。BIOS変更は不要。
+- `yword`、`ybyte` は256ビット、`zword`、`zbyte` は512ビット。`zwordpf`、`zbytepf` はさらに先の重みをキャッシュに要求する。wordは16ビット積和、byteは同じ16ビット入力を上位と下位に分ける。8行と16行が切り替わる時に作業領域を作り直す。元のモデルファイルと転送形式は共通。`/ports` は16行を8行の2回分として数える。`/avx` の応答名は互換性のため全方式で `AVX2`。
+- `/shadow on` はVNNI計算後にSSE2で全行を再計算し、FP32が一致しなければエラーで停止。`/shadowstats` は直前の要求で照合した個数を返す。検証専用で、速度測定の前には必ず `/shadow off` を実行する。方式切替時は照合と入力の再利用をリセットする。
+- `--draft 1:100:single` で同じワーカーのまま先読みを停止できる。`1:50` は従来の履歴優先。`1:50:head` は分類器だけを使う。`1:50:prefer` は分類器が50%以上で候補を返せばそちらを優先し、見送ったときは履歴から探す。`1:50:blend` は末尾一致に基づく票と分類器の値を混ぜる。いずれも候補をそのまま出力することはなく、3B本体の全語彙で検証する。新しい設定は明示的な指定時だけ有効。
+
+[2〜3個先までの追加実験](../experiments/2026-12-28-nuc-3b-multistep.md)では、`--port zword3` を選ぶと3位置を1回で検証する。ほかの幅は `zwordpf` と共通。[バイト交換の実験](../experiments/2026-12-28-nuc-vnni-shuffle.md)用の `--port zswap` は各ワード内の2バイトを入れ替え、重み展開のシフトを減らす。以上の3方式は `/micro zword3 3 stream` のように幅3を指定できる。`/ports` は `zword3` と `zswap` で `n3` も表示する。従来の方式では幅3が `n2` と `n1` に1回ずつ入る。
+
+追加の提案器はビルド時に学習済み重みのディレクトリ `NUC_STEP_HEADS` と通常の `NUC_GUIDE3` の両方を絶対パスで渡したEFIでだけ使える。たとえば `--draft 3:50:dep-80-60-50` は `1:50:prefer` と同じ1個目を選び、その確信度が80%以上のときに続きを予測する。2個目が60%以上、3個目が50%以上の間だけ延ばす。最初の下限を0にすれば履歴からの候補も延長できる。`2:50:dep-80-60` なら2個まで。`ind` にすると直前の仮トークンを入力しない独立ヘッドになる。これらの数値は書式例。候補が外れたら、その先の状態も破棄する。別のモデルやカーネルに切り替えると追加の提案器の指定は解除される。
+
+#### 3BのAttentionを同じ行列・先読み設定で比較する
+
+[Attentionの実験](../experiments/2026-12-28-nuc-attention.md)に対応したEFIとCLIを使う。QW41 Cの3Bと明示した `--port` が必要。起動時は例えば `--port zwordpf --draft 1:50:prefer --attention soft` を指定する。接続中も変更できる。
+
+```text
+/attnmicro ref 192
+/attnmicro soft 192
+/attention check-soft
+Write Python function inc(x) that returns x+1. Code only.
+/attnstats
+/attention soft
+```
+
+- `ref` は元の計算で既定。 `sse` は8クエリの内積をSSE2で並行処理、`zmm` はAVX-512でキー4個と値32チャネルをまとめ、`soft` は加えて指数計算を16並列にする。KVのBF16表現と、各和の加算順を維持する。広い版はVNNIと同じCPU要件を満たすときだけ受け付ける。非対応なら `/attention ref` または `/attention sse` を選ぶ。
+- `check-sse`、`check-zmm`、`check-soft` は各層の出力を元の計算とビット照合する。照合時間が入るので速度測定の前に `check-` のない設定に戻す。`/attnstats` はモード、処理したKVグループの総数、参照キー数の合計、上位レジスタの復元確認数、出力の照合要素数、失敗フラグ。refは全て0。実行中に失敗したらその位置を出力せず、KV再利用を破棄する。
+- `/attnmicro MODE KEYS` はBSPで合成データを計算する。MODEはref、sse、zmm、soft、KEYSは1〜4096。応答は設定、キー数、反復数、合計TSC、照合数、ウォームアップを含む復元数の順。TSCはコアの実サイクル数とは異なる。
+- `/attention` で設定し直すと入力の再利用を破棄する。`/kernel`、`/port`、`/load`、`/swap` ではrefに戻る。`/port` の後にAttentionの指定を行う。
+
+#### 3BのSwiGLUだけを切り替える
+
+[SwiGLUの実験](../experiments/2026-12-28-nuc-swiglu.md)に対応したEFIとCLIで、QW41 Cの3Bと `--port` を指定して使う。例えば `--port zwordpf --draft 1:50:prefer --attention ref --swiglu wide` で、行列とAttentionの設定を変えずにSiLUと後続の乗算を32要素ずつ処理する。
+
+```text
+/glumicro ref
+/glumicro wide
+/swiglu check-wide
+Write Python function inc(x) that returns x+1. Code only.
+/glustats
+/swiglu wide
+```
+
+- 既定の `ref` は元の計算。二つの処理をまとめる `sse` はSSE2の4要素単位、`wide` はAVX-512の16要素を2組。後者はVNNIと同じCPU条件を確認し、11,008要素の各行で状態を保存・復元する。切替時は入力の再利用を破棄し、モデル、カーネルまたはポートの変更でrefに戻る。
+- `check-sse` と `check-wide` は各行を元の計算とビット照合し、不一致があればその位置の出力を止める。速度を測る前に照合を外す。`/glustats` は設定、直前の要求で処理した行数、復元の確認数、照合した要素数、失敗フラグを返す。refでは全て0。
+- `/glumicro ref|sse|wide` は1位置分の36行を起動CPUで測定する。応答は設定、行数、合計TSC、ウォームアップを含む照合要素数と復元数。推論の速度は同じ質問で別に測定する。
 
 ### 1.5Bでコードを生成する
 
@@ -379,7 +501,7 @@ Pi由来の方式は、各モデルの初回使用時に元ファイルと同じ
 
 ### AVX2を実際に使ったか確認する
 
-起動時の `avx2_hw=1` はCPUの機能を示す。`xcr0=0x0` は起動CPUでOSXSAVEが有効でなく、XGETBVを実行していない場合にも表示される。AVX2指定時は参加CPUがそれぞれ実行条件を検査し、必要な場合だけCR4とXCR0を一時変更する。計算後はYMM上位・MXCSR・XCR0・CR4の復元を検査する。既に有効なAVX-512の状態もマスクレジスタ・ZMM上位・追加ZMMまで退避して照合する。対応範囲に収まらない場合は演算開始を拒否する。OSやBIOSの設定は書き換えない。通常の同期版では条件を満たさない補助CPUはSSE2を使う。復元の不一致は `ERROR vector state` となる。
+起動時の `avx2_hw=1` はCPUの機能を示す。`xcr0=0x0` は起動CPUでOSXSAVEが有効でなく、XGETBVを実行していない場合にも表示される。AVX2指定時は参加CPUがそれぞれ実行条件を検査し、必要な場合だけCR4とXCR0を一時変更する。計算後はYMM上位・MXCSR・XCR0・CR4の復元を検査する。AVX-512の状態が既に有効な場合と、明示的に対応する実験を選んだ場合は、マスクレジスタ・ZMM上位・追加ZMMまで退避して照合する。対応範囲に収まらない場合は演算開始を拒否する。OSやBIOSの設定は書き換えない。通常の同期版では条件を満たさない補助CPUはSSE2を使う。復元の不一致は `ERROR vector state` となる。
 
 質問後に `/stats` と `/avx` を実行する。実機で「1+1は？ 数字だけで答えて。」を送った際の表示例。
 
@@ -410,7 +532,7 @@ UEFIでは空いている物理ページの範囲を指定して確保できる�
 
 これらの比率はゲスト物理アドレスから計算した値。仮想DIMMの性能測定値ではない。別の試験ではQEMUのRAMを2つの32 GiB領域に分け、Mac側で両方のデータを直接検査した。領域の分割が明示されている場合に限り、低位と高位を選ぶ方法で別々に置けた。
 
-`--split bit6` と `--split xor8` は各層のgateを再配置して2つの補助CPUで行を分担し、通常計算と全行のビットを照合する。再配置と二重計算を伴う検算モード。GPUは使っていない。表示用のGOPやPCIデバイスの列挙で、内蔵GPUにLLMの演算を投入できるとは判定できない。[Intel GPUコマンド仕様](https://cdrdv2-public.intel.com/703062/intel-gfx-prm-osrc-tgl-vol-08-command-stream-programming.pdf#page=6) に対応する実装、同期、実機での検証が別に必要になる。
+`--split bit6` と `--split xor8` は各層のgateを再配置して2つの補助CPUで行を分担し、通常計算と全行のビットを照合する。再配置と二重計算を伴う検算モード。GPUは使っていない。表示用のGOPやPCIデバイスの列挙で、内蔵GPUにLLMの演算を投入できるとは判定できない。[内蔵GPUの独立した実機検査](#3bの内蔵gpu実験)ではコマンドの完了、計算結果、ページ表と表示内容の復元を別々に確認した。
 
 ## 再現テスト
 

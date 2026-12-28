@@ -14,6 +14,18 @@ default = ["qwen"]
 qwen = []
 # Extra numerical checks for POOLCHECK in the diagnostic VM only.
 pool-check = []
+# The optional GPU lab runs on a host with a compute driver, never in the EFI.
+host-gpu = []
+# Native Tiger Lake diagnostics. No operating system or compute runtime.
+native-igpu = []
+# Extra one-shot DMA and command streamer test, on a dedicated boot.
+native-ring = ["native-igpu"]
+# Allow a separately selected 96-page window inside this NUC's GOP.
+native-surface = ["native-ring"]
+# Fixed SIMD8 compute shader, distinct from command streamer arithmetic.
+native-eu = ["native-surface"]
+# Full-vocabulary, one-shot projection benchmark on the same verified NUC.
+native-head = ["native-eu"]
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.37", features = ["alloc", "global_allocator"] }

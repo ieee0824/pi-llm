@@ -8,11 +8,14 @@ use alloc::{boxed::Box, string::String};
 use core::fmt::Write;
 
 mod accel;
+pub mod attention;
 mod coder3;
 #[path = "../../ja/sarashina/src/qwen/previous.rs"]
 mod history;
 #[cfg(test)]
 mod host;
+#[cfg(feature = "native-igpu")]
+pub mod igpu;
 mod large;
 pub mod layout;
 mod lookahead;
@@ -20,6 +23,10 @@ pub mod model;
 pub mod panel;
 #[path = "../../ja/sarashina/src/prefix.rs"]
 mod prefix;
+#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
+pub mod swiglu;
+#[cfg(target_arch = "x86_64")]
+mod wide_exp;
 // These modules also compile on the Pi, where they have many optional ARM/QPU
 // paths. Keep those features in the Pi crate. Here we take the full-vocab CPU path.
 #[path = "../../ja/sarashina/src/checksum.rs"]
@@ -53,6 +60,7 @@ pub trait GateVerifier {
 #[cfg(target_os = "uefi")]
 struct GateCheck<'a> {
     verifier: Option<&'a mut dyn GateVerifier>,
+    gate: swiglu::Trial,
     result: Result<(), &'static str>,
 }
 
@@ -65,7 +73,11 @@ pub struct Stats {
     pub avx: panel::VectorStats,
     pub pool: panel::PoolStats,
     pub port: panel::Port,
-    pub blocks: [usize; 3],
+    pub blocks: [usize; 4],
+    pub checked: usize,
+    attention: attention::State,
+    #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
+    gate: swiglu::Report,
 }
 
 pub struct Engine {
@@ -73,13 +85,21 @@ pub struct Engine {
     ids: [usize; CTX],
     networks: target::Networks,
     pub stats: Stats,
+    #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+    pub lab: Option<Box<panel::projection::Request>>,
     prefix: prefix::Prefix,
     trio: trio::Trio,
     guide: Option<Box<trio::Guide>>,
     draft_limit: u8,
     draft_percent: u8,
+    draft_policy: trio::Policy,
+    step_rule: trio::extend::Rule,
     port: panel::Port,
     report_port: bool,
+    check_vnni: bool,
+    attention: attention::State,
+    #[cfg(target_os = "uefi")]
+    gate: swiglu::Report,
 }
 
 /// SAFETY: all-zero bytes must be a valid, owned value of T.
@@ -107,13 +127,80 @@ impl Engine {
 
     pub fn port(&mut self, port: Option<panel::Port>) {
         self.forget();
+        // A LOAD, SWAP or KERNEL command must not carry a Coder3-only
+        // extension into another model. Keep explicit PORT comparisons.
+        if port.is_none() && self.step_rule.enabled() {
+            self.step_rule = Default::default();
+            self.draft_policy = trio::Policy::CopyFirst;
+            self.draft_limit = 0;
+            self.draft_percent = 0;
+        }
         self.port = port.unwrap_or_default();
         self.report_port = port.is_some();
+        self.check_vnni = false;
+        self.stats.checked = 0;
+        self.attention = attention::State::default();
+        self.stats.attention = self.attention;
+        #[cfg(target_os = "uefi")]
+        {
+            self.gate = swiglu::Report::default();
+            self.stats.gate = self.gate;
+        }
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub fn swiglu(&mut self, name: &str) -> bool {
+        let Some(setting) = swiglu::Report::select(name).filter(|_| self.report_port) else {
+            return false;
+        };
+        self.forget();
+        self.gate = setting;
+        self.stats.gate = setting;
+        true
+    }
+
+    #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
+    pub fn gate_stats(&self) -> String {
+        self.stats.gate.describe()
+    }
+
+    /// Requires a PORT explicitly selected for this 3B model.
+    pub fn attention(&mut self, name: &str) -> bool {
+        let Some(state) = attention::State::select(name).filter(|_| self.report_port) else {
+            return false;
+        };
+        self.forget();
+        self.attention = state;
+        self.stats.attention = state;
+        true
+    }
+
+    pub fn attention_stats(&self) -> String {
+        self.stats.attention.report()
+    }
+
+    pub fn shadow(&mut self, on: bool) -> bool {
+        if !self.report_port || !self.port.vnni() {
+            return false;
+        }
+        self.forget();
+        self.check_vnni = on;
+        self.stats.checked = 0;
+        true
+    }
+
+    pub fn active_port(&self) -> panel::Port {
+        self.port
     }
 
     // This override is scoped to a single connection. No uploaded code,
     // dimensions, or scores can enter the target through this setting.
-    pub fn draft(&mut self, args: &str) -> bool {
+    #[cfg(test)]
+    fn draft(&mut self, args: &str) -> bool {
+        self.draft_for(args, model::Format::QW41Coder3)
+    }
+
+    pub fn draft_for(&mut self, args: &str, format: model::Format) -> bool {
         let Some((n, p)) = args.split_once(' ') else {
             return false;
         };
@@ -124,13 +211,26 @@ impl Engine {
                 s.parse::<u8>().ok()
             }
         };
+        let (p, mode) = p.split_once(' ').map_or((p, None), |(v, m)| (v, Some(m)));
         let (Some(limit), Some(percent)) = (parse(n), parse(p)) else {
             return false;
         };
         if !(1..lookahead::ROWS).contains(&(limit as usize)) || !(1..=100).contains(&percent) {
             return false;
         }
+        let (policy, rule) = if let Some(policy) = trio::Policy::parse(mode, limit, percent) {
+            (policy, trio::extend::Rule::default())
+        } else if let Some(rule) = mode.and_then(|s| trio::extend::Rule::parse(s, limit)) {
+            if format != model::Format::QW41Coder3 || !rule.available() {
+                return false;
+            }
+            (trio::Policy::Prefer, rule)
+        } else {
+            return false;
+        };
         self.forget();
+        self.step_rule = rule;
+        self.draft_policy = policy;
         self.draft_limit = limit;
         self.draft_percent = percent;
         true
@@ -168,6 +268,11 @@ impl Engine {
         {
             return send("ERROR port");
         }
+        if let target::Target::Coder3(net) = &mut target {
+            *net.attention() = self.attention;
+        } else if self.attention.enabled() {
+            return send("ERROR attention profile");
+        }
         let Some(mut workers) = panel::Workers::new(options.kernel) else {
             return send(if options.kernel.pool().is_some() {
                 "ERROR pool unavailable"
@@ -176,7 +281,35 @@ impl Engine {
             });
         };
         if self.report_port {
-            workers.trial = Some(panel::Trial::new(self.port, false));
+            let mut trial = panel::Trial::new(self.port, false);
+            trial.shadow = self.check_vnni;
+            workers.trial = Some(trial);
+        }
+        #[cfg(all(feature = "host-gpu", not(target_os = "uefi"), not(nuc_gpu_lab)))]
+        if let Some(lab) = self.lab.as_deref() {
+            if options.format != model::Format::QW41Coder3
+                || options.kernel != model::Kernel::Pi
+                || self.report_port
+            {
+                return send("ERROR reference lab configuration");
+            }
+            workers.offload = Some(lab.clone());
+        }
+        #[cfg(nuc_gpu_lab)]
+        if let Some(lab) = self.lab.as_deref() {
+            if options.format != model::Format::QW41Coder3
+                || options.kernel != model::Kernel::PiBlockGuidePool4
+                || self.port != panel::Port::Zswap
+                || !self.report_port
+                || !panel::wide_available()
+            {
+                return send("ERROR lab configuration");
+            }
+            workers.offload = Some(lab.clone());
+            workers.gate = Some(core::cell::RefCell::new(
+                swiglu::Trial::start(swiglu::Report::select("wide").ok_or("lab wide")?)
+                    .ok_or("lab gate")?,
+            ));
         }
         let width = options.format.width();
         let mut body = &file[64..];
@@ -206,6 +339,7 @@ impl Engine {
         #[cfg(target_os = "uefi")]
         let mut check = GateCheck {
             verifier,
+            gate: swiglu::Trial::start(self.gate).ok_or("memory")?,
             result: Ok(()),
         };
         // Matching inputs can share KV. The hidden state for the last
@@ -215,6 +349,11 @@ impl Engine {
         let mut ready = None;
         let mut runner = 0;
         let guided = options.format.is_large() && options.kernel.guided();
+        let policy = if guided {
+            self.draft_policy
+        } else {
+            trio::Policy::CopyFirst
+        };
         let (limit, threshold) = if guided && self.draft_limit != 0 {
             (
                 usize::from(self.draft_limit),
@@ -226,6 +365,11 @@ impl Engine {
         if guided && self.guide.as_ref().is_none_or(|g| g.width() != width) {
             self.guide = Some(trio::Guide::new(options.format).ok_or("memory")?);
         }
+        let mut extension = if guided {
+            self.step_rule.start(options.format)?
+        } else {
+            None
+        };
         let mut window = lookahead::Window::default();
         for step in 0..count {
             let mut best = None;
@@ -309,16 +453,37 @@ impl Engine {
                 } else {
                     let mut batch = [0; lookahead::ROWS];
                     let mut guesses = 0;
-                    if decoding && eligible && limit != 0 {
+                    if decoding && eligible && limit != 0 && policy != trio::Policy::Single {
                         batch[0] = self.ids[past];
                         let capacity = limit.min(count - step - 1);
-                        guesses = lookahead::copy(&self.ids[..end], &mut batch[1..=capacity]);
+                        let prefix = &self.ids[..end];
+                        if policy == trio::Policy::CopyFirst {
+                            guesses = lookahead::copy(prefix, &mut batch[1..=capacity]);
+                        }
                         if guesses == 0 && guided {
-                            if let Some(id) = self.guide.as_deref_mut().and_then(|g| {
-                                g.candidate(target.head_row(window.row), embed, batch[0], threshold)
-                            }) {
+                            let last = target.head_row(window.row);
+                            let mut confidence = 0.;
+                            if let Some((id, score)) = self
+                                .guide
+                                .as_deref_mut()
+                                .and_then(|g| g.candidate(last, embed, prefix, threshold, policy))
+                            {
                                 batch[1] = id;
+                                confidence = score;
                                 guesses = 1;
+                            } else if policy == trio::Policy::Prefer {
+                                guesses = lookahead::copy(prefix, &mut batch[1..=1]);
+                            }
+                            if guesses == 1 {
+                                if let Some(extra) = extension.as_mut() {
+                                    guesses = extra.extend(
+                                        last,
+                                        embed,
+                                        batch[0],
+                                        confidence,
+                                        &mut batch[1..=capacity],
+                                    );
+                                }
                             }
                         }
                     }
@@ -340,6 +505,24 @@ impl Engine {
                         #[cfg(target_os = "uefi")]
                         &mut check,
                     );
+                    #[cfg(target_os = "uefi")]
+                    if self.gate.enabled() {
+                        self.stats.gate = check.gate.report;
+                        if self.stats.gate.failed {
+                            return send("ERROR swiglu check");
+                        }
+                    }
+                    if self.attention.enabled() {
+                        // The 3B profile uses this path for prefill, single steps
+                        // and every speculative batch. Never score stale rows.
+                        let target::Target::Coder3(net) = &mut target else {
+                            return send("ERROR attention profile");
+                        };
+                        self.stats.attention = *net.attention();
+                        if self.stats.attention.failed {
+                            return send("ERROR attention check");
+                        }
+                    }
                     if guesses > 0 {
                         #[cfg(target_os = "uefi")]
                         check.result?;
@@ -357,6 +540,17 @@ impl Engine {
                 return Err("numeric");
             }
             runner = p.second;
+            #[cfg(nuc_gpu_lab)]
+            if let Some(gate) = &workers.gate {
+                self.stats.gate = gate.borrow().report;
+                if !self.stats.gate.enabled() || self.stats.gate.failed {
+                    return send("ERROR lab gate");
+                }
+            }
+            #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+            if workers.offload.is_some() && workers.failures.get() != 0 {
+                return send("ERROR gpu");
+            }
             self.stats.dispatches = workers.calls.get();
             self.stats.fallbacks = workers.failures.get();
             self.stats.avx = workers.vector_stats();
@@ -364,6 +558,14 @@ impl Engine {
             if let Some(trial) = workers.trial.as_ref() {
                 self.stats.port = trial.port;
                 self.stats.blocks = trial.snapshot();
+                if trial.shadow {
+                    use core::sync::atomic::Ordering;
+                    self.stats.checked = trial.checked.load(Ordering::Relaxed);
+                    if self.stats.checked == 0 || trial.mismatches.load(Ordering::Relaxed) != 0 {
+                        self.forget();
+                        return send("ERROR shadow");
+                    }
+                }
                 if self.stats.fallbacks != 0
                     || self.stats.avx.skipped != 0
                     || self.stats.avx.entered == 0

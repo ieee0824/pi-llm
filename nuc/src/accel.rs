@@ -145,7 +145,12 @@ impl<'a> Matrix<'a> {
     pub fn extract(self, row: usize, dst: &mut [f32]) {
         assert!(row < self.rows && dst.len() == self.cols);
         if let Scales::Panel(format) = self.scales {
-            return panel::extract(format, self.packed, row, dst, self.kernel.block());
+            let port = self
+                .workers
+                .and_then(|w| w.trial.as_ref())
+                .map(|t| t.port)
+                .unwrap_or_default();
+            return panel::extract(format, self.packed, row, dst, port.lanes(self.kernel));
         }
         self.decode(row, dst);
     }
@@ -203,7 +208,14 @@ impl<'a> Matrix<'a> {
         let audit = check.verifier.is_some();
         #[cfg(not(target_os = "uefi"))]
         let audit = false;
-        if self.kernel.shared_ffn() && !audit {
+        let shared = self.kernel.shared_ffn();
+        #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+        let shared = shared
+            || self
+                .workers
+                .and_then(|w| w.offload.as_ref())
+                .is_some_and(|r| r.gates.is_some());
+        if shared && !audit {
             let Scales::Panel(format) = self.scales else {
                 unreachable!()
             };
@@ -230,7 +242,23 @@ impl<'a> Matrix<'a> {
             }
             up.apply(x, out);
         }
-        // Both fixed widths are multiples of four. Use the actual FFN stride.
+        #[cfg(target_os = "uefi")]
+        if check.gate.report.enabled() {
+            // PORT is restricted to Coder 3B. The completion flag also tells
+            // the shared network not to multiply by up a second time.
+            if !check.gate.fused(gate, out) {
+                check.result = Err("ERROR swiglu check");
+            }
+            return true;
+        }
+        #[cfg(nuc_gpu_lab)]
+        if let Some(trial) = self.workers.and_then(|w| w.gate.as_ref()) {
+            // Both lab arms use the same wide SwiGLU. Failure is sticky and
+            // invalidates the request before any prediction can be returned.
+            trial.borrow_mut().fused(gate, out);
+            return true;
+        }
+        // All fixed widths are multiples of four. Use the actual FFN stride.
         for row in gate.chunks_exact_mut(self.rows) {
             activate_slice(row);
         }

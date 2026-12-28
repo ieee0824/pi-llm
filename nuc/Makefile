@@ -29,6 +29,22 @@ nuc-lan: nuc-efi cli
 	cp "$(NUC_ESP)/EFI/BOOT/BOOTX64.EFI" $(NUC_DIR)/kit/lan/EFI/BOOT/
 	printf '%s\n' 'ram tcp 10.0.2.15 10.0.2.100 24041' > $(NUC_DIR)/kit/lan/nuc.cfg
 
+# A separate, fixed EFI can load one signed RAM app at a time.
+# Stage only. The private key is neither a build input nor a USB file.
+NUC_LANBOOT_PUBLIC ?= $(HOME)/Library/Application Support/pi-llm/lanboot/public
+NUC_LANBOOT_DIR := $(NUC_DIR)/lanboot
+NUC_LANBOOT_ESP ?= $(NUC_LANBOOT_DIR)/stage
+.PHONY: nuc-lanboot
+nuc-lanboot: $(NUC_TARGET)
+	test -r "$(NUC_LANBOOT_PUBLIC)"
+	PILLM_LAN_PUBKEY="$(NUC_LANBOOT_PUBLIC)" RUSTFLAGS='--cfg curve25519_dalek_backend="serial"' \
+	  cargo +$(SZ_TOOLCHAIN) build --locked -j1 -Zjson-target-spec -Zbuild-std=core,alloc \
+	  -Zbuild-std-features=compiler-builtins-mem --target $(NUC_TARGET) \
+	  --manifest-path nuc/lanboot/Cargo.toml --release --target-dir $(NUC_LANBOOT_DIR)/target
+	mkdir -p "$(NUC_LANBOOT_ESP)/EFI/BOOT"
+	cp $(NUC_LANBOOT_DIR)/target/x64-sse2/release/pillm-lanboot.efi "$(NUC_LANBOOT_ESP)/EFI/BOOT/BOOTX64.EFI"
+	printf '%s\n' 'ram tcp 10.0.2.15 10.0.2.100 24041' > "$(NUC_LANBOOT_ESP)/nuc.cfg"
+
 # Large weights are optional, and never go onto the USB boot volume.
 NUC_CODER15 := $(NUC_DIR)/qwen-1.5b
 NUC_SRC15 := build/asm-comparison/qwen-1.5b

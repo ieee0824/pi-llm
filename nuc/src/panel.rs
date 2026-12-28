@@ -1,22 +1,38 @@
 //! Pi-style group-local storage in a scratch image. Codes stay at 4 bits.
-//! A panel holds four 16- or 32-byte vectors, then four or eight multipliers.
+//! A panel holds four vectors, then one group multiplier per row.
 //! For each row, two u16 lanes contain the even and odd columns of 8 codes.
 use crate::model::{Format, Kernel};
 use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
 #[cfg(target_arch = "x86_64")]
 mod avx;
+#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
+pub(crate) use avx::timestamp;
+#[cfg(target_arch = "x86_64")]
+pub(crate) use avx::{wide_available, with_wide_state};
 mod bytes;
+#[cfg(all(feature = "native-head", any(test, target_os = "uefi")))]
+pub(crate) mod eu_head;
+#[cfg(all(feature = "native-eu", any(test, target_os = "uefi")))]
+pub(crate) mod eu_tile;
 #[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
 pub mod micro;
 mod ports;
+#[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+pub mod projection;
 pub use ports::Port;
 pub(crate) use ports::Trial;
-#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi")))]
+#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
 mod pool;
 use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+#[cfg(nuc_gpu_lab)]
+pub use pool::check_host_pool;
 #[cfg(target_os = "uefi")]
 pub use pool::probe;
+#[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+pub fn vnni_supported() -> bool {
+    avx::vnni_supported()
+}
 #[cfg(target_os = "uefi")]
 use uefi::{boot, proto::pi::mp::MpServices};
 
@@ -34,6 +50,18 @@ pub fn prepare_for(
     dst: &mut [u8],
     block: bool,
 ) -> Result<(), &'static str> {
+    prepare_layout(format, src, dst, if block { 8 } else { 4 })
+}
+
+pub fn prepare_layout(
+    format: Format,
+    src: &[u8],
+    dst: &mut [u8],
+    lanes: usize,
+) -> Result<(), &'static str> {
+    if !matches!(lanes, 4 | 8 | 16) || (lanes == 16 && format != Format::QW41Coder3) {
+        return Err("panel layout");
+    }
     if dst.len() != format.size() {
         return Err("panel size");
     }
@@ -42,7 +70,9 @@ pub fn prepare_for(
         dst[copied..offset].copy_from_slice(&src[copied..offset]);
         copied = offset + matrix.len();
         let out = &mut dst[offset..copied];
-        if block {
+        if lanes == 16 {
+            pack_rows::<16>(format, matrix, rows, cols, out);
+        } else if lanes == 8 {
             pack_rows::<8>(format, matrix, rows, cols, out);
         } else {
             pack(format, matrix, rows, cols, out);
@@ -57,7 +87,7 @@ pub(crate) fn pack(format: Format, src: &[u8], rows: usize, cols: usize, dst: &m
 }
 
 fn pack_rows<const R: usize>(format: Format, src: &[u8], rows: usize, cols: usize, dst: &mut [u8]) {
-    assert!(matches!(R, 4 | 8) && rows % 16 == 0 && cols % 32 == 0);
+    assert!(matches!(R, 4 | 8 | 16) && rows % 16 == 0 && cols % 32 == 0);
     let width = format.scale_size();
     let groups = cols / 32;
     let (codes, scales) = src.split_at(rows * cols / 2);
@@ -100,8 +130,8 @@ fn code(panel: &[u8], lane: usize, c: usize, lanes: usize) -> i32 {
     ((panel[pos] >> (c % 4 / 2 * 4)) & 15) as i32
 }
 
-pub(crate) fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32], block: bool) {
-    let lanes = if block { 8 } else { 4 };
+pub(crate) fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32], lanes: usize) {
+    assert!(matches!(lanes, 4 | 8 | 16));
     let size = stride(format) * (lanes / 4);
     let start = row / lanes * (dst.len() / 32) * size;
     let lane = row % lanes;
@@ -238,6 +268,7 @@ fn scalar<const N: usize>(
 
 // Reuse 16 pre-broadcast pairs for each four rows of every input group.
 #[repr(align(16))]
+#[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
 struct Wide([[i32; 4]; 16]);
 
 #[cfg(target_arch = "x86_64")]
@@ -251,12 +282,12 @@ fn product<const N: usize, const WIDE: bool, const LANES: usize>(
     base: usize,
 ) -> [[f32; 4]; N] {
     use core::arch::x86_64::*;
-    assert!(matches!(LANES, 4 | 8) && base + 4 <= LANES);
+    assert!(matches!(LANES, 4 | 8 | 16) && base + 4 <= LANES);
     assert!(size == 18 * LANES || size == 20 * LANES);
     assert!(input.len() >= groups * N && panels.len() == groups * size);
     assert!(!WIDE || wide.len() >= groups * N);
     // SAFETY: SSE2 is part of the x64 target. All loads are unaligned and
-    // contained in the checked four- or eight-row panel, all stores in out.
+    // contained in the checked panel, all stores in out.
     unsafe {
         let mask = _mm_set1_epi16(15);
         let mut acc = [_mm_setzero_ps(); N];
@@ -395,6 +426,16 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
+    fn lanes(&self) -> usize {
+        if self.trial.is_some_and(|t| t.port.zmm()) {
+            16
+        } else if self.block {
+            8
+        } else {
+            4
+        }
+    }
+
     // Pad the first range to a whole work unit. No AP can straddle outputs
     // even if a test matrix ends on a partial 64-row unit. No barrier is
     // needed between two read-only visits to the same rounded input.
@@ -416,12 +457,12 @@ impl Job<'_> {
         Some((matrix, row, (row + 64).min(self.rows)))
     }
 
-    #[cfg(any(test, target_os = "uefi"))]
+    #[cfg(any(test, target_os = "uefi", feature = "host-gpu"))]
     fn complete(&self) -> bool {
         self.finished.load(Ordering::Acquire) == self.rows * (1 + self.second.is_some() as usize)
     }
 
-    #[cfg(any(test, target_os = "uefi"))]
+    #[cfg(any(test, target_os = "uefi", nuc_gpu_lab))]
     fn restart(&self) {
         self.next.store(0, Ordering::Relaxed);
         self.finished.store(0, Ordering::Relaxed);
@@ -430,7 +471,7 @@ impl Job<'_> {
     fn batch<const N: usize>(&self, row: usize, pos: usize, panel: &[u8], output: &[AtomicU32]) {
         let start = pos * self.groups;
         let input = &self.inputs[start..];
-        let base = row % 8;
+        let base = row % self.lanes();
         #[cfg(target_arch = "x86_64")]
         let values = if self.bytesplit {
             // SAFETY: only a positive SSSE3 check on the running processor
@@ -438,6 +479,8 @@ impl Job<'_> {
             unsafe {
                 bytes::product::<N>(panel, self.size, input, self.groups, &self.wide[start..])
             }
+        } else if self.lanes() == 16 {
+            product::<N, false, 16>(panel, 4 * self.size, input, self.groups, &[], base)
         } else if self.block {
             product::<N, false, 8>(panel, 2 * self.size, input, self.groups, &[], base)
         } else if self.wide.is_empty() {
@@ -449,7 +492,15 @@ impl Job<'_> {
         let values = {
             let _ = (self.wide, self.bytesplit);
             if self.block {
-                scalar::<N>(panel, 2 * self.size, input, self.groups, 8, base)
+                let lanes = self.lanes();
+                scalar::<N>(
+                    panel,
+                    (lanes / 4) * self.size,
+                    input,
+                    self.groups,
+                    lanes,
+                    base,
+                )
             } else {
                 scalar::<N>(panel, self.size, input, self.groups, 4, 0)
             }
@@ -476,7 +527,7 @@ impl Job<'_> {
 
     fn worker(&self) {
         let n = self.inputs.len() / self.groups;
-        let lanes = if self.block { 8 } else { 4 };
+        let lanes = self.lanes();
         let width = self.size * self.groups * (lanes / 4);
         while let Some((m, start, end)) = self.chunk() {
             for row in (start..end).step_by(4) {
@@ -510,8 +561,12 @@ pub(crate) struct Workers {
     byte_enabled: bool,
     vectors: Option<Vectors>,
     // Field order matters: stop and join the pool before closing MP Services.
-    #[cfg(target_os = "uefi")]
+    #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
     pool: Option<pool::Pool>,
+    #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+    pub(crate) offload: Option<projection::Request>,
+    #[cfg(nuc_gpu_lab)]
+    pub(crate) gate: Option<RefCell<crate::swiglu::Trial>>,
     #[cfg(target_os = "uefi")]
     mp: Option<boot::ScopedProtocol<MpServices>>,
     pub calls: Cell<usize>,
@@ -532,7 +587,8 @@ impl Workers {
             None
         };
         #[cfg(not(target_os = "uefi"))]
-        if kernel.pool().is_some() || (kernel.parallel() && !kernel.avx2()) {
+        if (kernel.pool().is_some() && !cfg!(nuc_gpu_lab)) || (kernel.parallel() && !kernel.avx2())
+        {
             return None;
         }
         Some(Self {
@@ -545,6 +601,15 @@ impl Workers {
                 Some(n) => Some(pool::Pool::start(mp.as_ref()?, n).ok()?),
                 None => None,
             },
+            #[cfg(nuc_gpu_lab)]
+            pool: match kernel.pool() {
+                Some(n) => Some(pool::Pool::start(n)?),
+                None => None,
+            },
+            #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+            offload: None,
+            #[cfg(nuc_gpu_lab)]
+            gate: None,
             #[cfg(target_os = "uefi")]
             mp,
             calls: Cell::new(0),
@@ -553,7 +618,7 @@ impl Workers {
     }
 
     pub fn pool_stats(&self) -> PoolStats {
-        #[cfg(target_os = "uefi")]
+        #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
         if let Some(pool) = &self.pool {
             return pool.stats();
         }
@@ -561,7 +626,7 @@ impl Workers {
     }
 
     pub fn vector_stats(&self) -> VectorStats {
-        #[cfg(target_os = "uefi")]
+        #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
         if let Some(pool) = &self.pool {
             return pool.vectors();
         }
@@ -572,7 +637,7 @@ impl Workers {
     }
 
     fn run(&self, job: &Job<'_>) {
-        #[cfg(target_os = "uefi")]
+        #[cfg(any(target_os = "uefi", nuc_gpu_lab))]
         if let Some(pool) = &self.pool {
             if self.failures.get() == 0 {
                 self.calls.set(self.calls.get() + 1);
@@ -671,22 +736,35 @@ pub(crate) fn apply(
     temp.split.clear();
     let separate = match trial.map(|t| t.port) {
         Some(Port::Split) => temp.inputs.len(),
+        Some(p) if p.byte_dot() => temp.inputs.len(),
         // AVX2 rows() always consumes 4+2 first. Only the final position
         // (if present) needs a copy of the two separate input byte planes.
         Some(Port::SplitOne) if n % 2 == 1 => cols / 32,
         _ => 0,
     };
     if separate > 0 {
-        temp.split.extend(
-            temp.inputs[temp.inputs.len() - separate..]
-                .iter()
-                .map(bytes::separate),
-        );
+        temp.split
+            .extend(temp.inputs[temp.inputs.len() - separate..].iter().map(
+                if trial.is_some_and(|t| t.port.byte_dot()) {
+                    bytes::planes
+                } else {
+                    bytes::separate
+                },
+            ));
+    }
+    #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+    if format == Format::QW41Coder3
+        && rows == projection::ROWS
+        && cols == projection::COLS
+        && up.is_none()
+    {
+        if let Some(w) = workers.filter(|w| w.offload.as_ref().is_some_and(|r| r.head.is_some())) {
+            projection::accelerate(w, &temp.inputs, packed, out);
+            return;
+        }
     }
     let size = stride(format);
-    let first = MatrixJob::new(packed, out, rows, cols, n, size);
-    let second = up.map(|(bytes, target)| MatrixJob::new(bytes, target, rows, cols, n, size));
-    let run = |first, second| {
+    let run = |first: MatrixJob<'_>, second: Option<MatrixJob<'_>>| {
         let job = Job {
             trial,
             vectors: workers.and_then(|w| w.vectors.as_ref()),
@@ -709,6 +787,38 @@ pub(crate) fn apply(
             job.worker();
         }
     };
+    #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
+    if format == Format::QW41Coder3
+        && n == 16
+        && rows == projection::FFN
+        && cols == projection::COLS
+        && up.is_some()
+    {
+        if let Some(w) = workers {
+            if let Some(device) = w.offload.as_ref().and_then(|r| r.gates.as_ref()) {
+                let (bytes, target) = up.unwrap();
+                let mut done = false;
+                let result = device.gate(
+                    packed,
+                    projection::as_bytes(&temp.inputs),
+                    out,
+                    &mut || {
+                        run(MatrixJob::new(bytes, target, rows, cols, n, size), None);
+                        done = true;
+                    },
+                    &mut |dst| run(MatrixJob::new(packed, dst, rows, cols, n, size), None),
+                );
+                if !done || result.is_err() {
+                    eprintln!("OFFLOAD_ERROR gate {result:?}");
+                    out.fill(f32::NAN);
+                    w.failures.set(1);
+                }
+                return;
+            }
+        }
+    }
+    let first = MatrixJob::new(packed, out, rows, cols, n, size);
+    let second = up.map(|(bytes, target)| MatrixJob::new(bytes, target, rows, cols, n, size));
     if kernel.fused() {
         run(first, second);
     } else {
@@ -790,6 +900,8 @@ mod tests {
             pack(format, &src, R, C, &mut packed);
             let mut block = vec![0x3e; src.len()];
             pack_rows::<8>(format, &src, R, C, &mut block);
+            let mut packed16 = vec![0x4d; src.len()];
+            pack_rows::<16>(format, &src, R, C, &mut packed16);
             let matrix = Matrix::read_as(
                 &mut &src[..],
                 R,
@@ -813,7 +925,9 @@ mod tests {
                 matrix.extract(row, &mut a);
                 fast.extract(row, &mut b);
                 assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
-                extract(format, &block, row, &mut b, true);
+                extract(format, &block, row, &mut b, 8);
+                assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
+                extract(format, &packed16, row, &mut b, 16);
                 assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
             }
             for n in [1, 2, 3, 4, 5, 7, BATCH] {
@@ -861,6 +975,34 @@ mod tests {
                                 .all(|(a, b)| a.to_bits() == b.to_bits()),
                             "{format:?} {kind:?} n={n}"
                         );
+                    }
+                }
+                if format == Format::QW41Coder3 {
+                    let kernel = Kernel::PiBlockGuideAvx2Mp;
+                    for port in [Port::Zword, Port::Zbyte] {
+                        let mut worker = Workers::new(kernel).unwrap();
+                        worker.trial = Some(Trial::new(port, false));
+                        let mut again = vec![f32::NAN; R * n];
+                        apply(
+                            format,
+                            &packed16,
+                            R,
+                            C,
+                            &x,
+                            &mut expanded,
+                            Some(&worker),
+                            kernel,
+                            Some((&packed16, &mut again)),
+                        );
+                        for values in [&expanded, &again] {
+                            assert!(
+                                values
+                                    .iter()
+                                    .zip(&out)
+                                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                                "{port:?} n={n}"
+                            );
+                        }
                     }
                 }
                 let inputs: Vec<Input> = x.chunks_exact(32).map(Input::new).collect();

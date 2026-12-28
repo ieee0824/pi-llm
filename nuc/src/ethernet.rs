@@ -1,6 +1,6 @@
 //! Active connection over a single Ethernet link. The firmware needs SNP only;
 //! TCP/IP, ARP and retransmission run in the guest. No IP forwarding or DHCP.
-use crate::io::{self, Deadline, Link};
+use crate::transport::{Deadline, Link};
 use crate::Check;
 use alloc::vec;
 use core::{arch::x86_64::_rdtsc, net::Ipv4Addr, time::Duration};
@@ -140,7 +140,7 @@ impl Device for Nic {
     }
 }
 
-struct Lan<'a> {
+pub(crate) struct Lan<'a> {
     dev: Nic,
     iface: Interface,
     sockets: SocketSet<'a>,
@@ -213,8 +213,9 @@ impl Link for Lan<'_> {
 
 pub fn run(
     config: &str,
-    mut task: io::Task<'_>,
-    verifier: &mut Option<crate::audit::Live>,
+    ram: bool,
+    mut session: impl FnMut(&mut Lan<'_>) -> Check<()>,
+    stop: impl Fn() -> bool,
 ) -> Check<()> {
     let mut fields = config.split_ascii_whitespace();
     let mut field = || fields.next().ok_or("TCP config");
@@ -242,7 +243,6 @@ pub fn run(
     cfg.random_seed = base;
     let mut iface = Interface::new(cfg, &mut dev, Instant::ZERO);
     iface.update_ip_addrs(|a| a.push(IpCidr::new(ip.into(), 24)).unwrap());
-    let ram = matches!(task, io::Task::Ram(..));
     let mut rx = vec![0u8; if ram { 256 << 10 } else { 8192 }];
     let mut tx = vec![0u8; 8192];
     let mut storage = [SocketStorage::EMPTY];
@@ -279,10 +279,13 @@ pub fn run(
             }
             connected = true;
             println!("NUC TCP connected");
-            io::serve(&mut link, &mut task, verifier)
+            session(&mut link)
         })();
         link.tcp().close();
         let _ = link.pump(&Deadline::new(2)?);
+        if stop() {
+            return output;
+        }
         if !ram || output.is_ok() || link.dev.error.is_some() {
             return output;
         }

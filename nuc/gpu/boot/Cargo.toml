@@ -1,0 +1,13 @@
+[package]
+name = "nuc-gpu-boot"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+uefi = { version = "=0.37.0", features = ["alloc", "global_allocator", "panic_handler"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = "thin"

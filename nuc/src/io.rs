@@ -3,45 +3,9 @@ use alloc::vec;
 use core::time::Duration;
 use pillm_nuc::{Engine, MAX_LINE};
 use uefi::proto::console::serial::Serial;
-use uefi::{boot, Event, Status};
+use uefi::{boot, Status};
 
-pub struct Deadline(Option<Event>);
-
-impl Deadline {
-    pub fn new(seconds: u64) -> Check<Self> {
-        // SAFETY: timer only, no callback. Closed before leaving Boot Services.
-        let event = unsafe {
-            boot::create_event(boot::EventType::TIMER, boot::Tpl::APPLICATION, None, None)
-        }
-        .map_err(|_| "timer")?;
-        let t = Self(Some(event));
-        boot::set_timer(
-            t.0.as_ref().unwrap(),
-            boot::TimerTrigger::Relative(seconds * 10_000_000),
-        )
-        .map_err(|_| "timer start")?;
-        Ok(t)
-    }
-    pub fn check(&self) -> Check<()> {
-        match boot::check_event(self.0.as_ref().unwrap()) {
-            Ok(false) => Ok(()),
-            Ok(true) => Err("timeout"),
-            Err(_) => Err("timer check"),
-        }
-    }
-}
-impl Drop for Deadline {
-    fn drop(&mut self) {
-        if let Some(e) = self.0.take() {
-            let _ = boot::close_event(e);
-        }
-    }
-}
-
-pub trait Link {
-    fn read(&mut self, buf: &mut [u8], deadline: &Deadline) -> Check<usize>;
-    fn send(&mut self, line: &str) -> Check<()>;
-}
+pub use crate::transport::{Deadline, Link};
 
 impl Link for Serial {
     fn read(&mut self, buf: &mut [u8], deadline: &Deadline) -> Check<usize> {
@@ -65,6 +29,29 @@ pub enum Task<'a> {
     Info(&'a str),
     Model(&'a [u8]),
     Ram(&'a str, crate::transfer::Store),
+}
+
+pub fn network(
+    config: &str,
+    mut task: Task<'_>,
+    verifier: &mut Option<crate::audit::Live>,
+) -> Check<()> {
+    let ram = matches!(task, Task::Ram(..));
+    crate::ethernet::run(
+        config,
+        ram,
+        |link| serve(link, &mut task, verifier),
+        || {
+            #[cfg(feature = "native-ring")]
+            {
+                pillm_nuc::igpu::power_off_only()
+            }
+            #[cfg(not(feature = "native-ring"))]
+            {
+                false
+            }
+        },
+    )
 }
 
 pub fn serve(
@@ -98,6 +85,77 @@ pub fn serve(
             match request {
                 None => link.send("ERROR frame")?,
                 Some("PING") => link.send("PONG")?,
+                #[cfg(feature = "native-ring")]
+                Some(cmd) if pillm_nuc::igpu::finished() && !matches!(cmd, "CAPS" | "QUIT") => {
+                    link.send("ERROR power-off")?;
+                }
+                #[cfg(feature = "native-surface")]
+                Some(cmd)
+                    if pillm_nuc::igpu::power_off_only()
+                        && !matches!(
+                            cmd,
+                            "CAPS"
+                                | "QUIT"
+                                | "IGPU STRIP"
+                                | "IGPU DOT"
+                                | "IGPU SIMD"
+                                | "IGPU PROJECT"
+                                | "IGPU HEAD"
+                        ) =>
+                {
+                    link.send("ERROR reserved")?;
+                }
+                #[cfg(feature = "native-igpu")]
+                Some(cmd)
+                    if matches!(task, Task::Ram(..))
+                        && (matches!(cmd, "IGPU PROBE" | "IGPU WAKE")
+                            || cfg!(feature = "native-ring")
+                                && matches!(cmd, "IGPU MAP" | "IGPU ALU")
+                            || cfg!(feature = "native-surface")
+                                && matches!(cmd, "IGPU SCAN" | "IGPU STRIP" | "IGPU DOT")
+                            || cfg!(feature = "native-eu")
+                                && matches!(cmd, "IGPU SIMD" | "IGPU PROJECT")
+                            || cfg!(feature = "native-head") && cmd == "IGPU HEAD") =>
+                {
+                    #[cfg(feature = "native-eu")]
+                    let data = if matches!(cmd, "IGPU PROJECT" | "IGPU HEAD") {
+                        if i + 1 != count {
+                            return Err("early tile");
+                        }
+                        if pillm_nuc::igpu::tile_ready() {
+                            let (name, size, seconds) = match cmd {
+                                #[cfg(feature = "native-head")]
+                                "IGPU HEAD" => ("head", pillm_nuc::igpu::HEAD_BYTES, 180),
+                                _ => ("tile", pillm_nuc::igpu::TILE_BYTES, 30),
+                            };
+                            let mut raw = alloc::vec::Vec::new();
+                            raw.try_reserve_exact(size).map_err(|_| "gpu-data-ram")?;
+                            raw.resize(size, 0u8);
+                            let limit = Deadline::new(seconds)?;
+                            link.send(&alloc::format!("SEND {name} {}", raw.len()))?;
+                            let mut pos = 0;
+                            while pos < raw.len() {
+                                let got = link.read(&mut raw[pos..], &limit)?;
+                                if got == 0 {
+                                    return Err("short tile");
+                                }
+                                pos += got;
+                            }
+                            Some(raw)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    #[cfg(not(feature = "native-eu"))]
+                    let data: Option<alloc::vec::Vec<u8>> = None;
+                    let report = pillm_nuc::igpu::report(cmd, data.as_deref());
+                    for row in report.lines() {
+                        link.send(row)?;
+                    }
+                    link.send("DONE igpu")?;
+                }
                 Some("QUIT") => {
                     link.send("BYE")?;
                     return Ok(());

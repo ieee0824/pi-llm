@@ -11,35 +11,35 @@ const CHUNK: usize = 4 << 20;
 
 struct Model {
     pages: Pages,
-    panels: Option<(bool, Pages)>,
+    panels: Option<(usize, Pages)>,
     format: Format,
     crc: u32,
 }
 
 impl Model {
-    fn select(&mut self, kernel: Kernel) -> Check<&[u8]> {
+    fn select(&mut self, kernel: Kernel, port: Port) -> Check<&[u8]> {
         if !kernel.uses_panels() {
             return Ok(self.pages.bytes());
         }
-        let block = kernel.block();
+        let lanes = port.lanes(kernel);
         if self
             .panels
             .as_ref()
-            .is_none_or(|(layout, _)| *layout != block)
+            .is_none_or(|(layout, _)| *layout != lanes)
         {
             // The original file is immutable. Reuse one model-sized
-            // allocation when comparing four- and eight-row layouts.
+            // allocation when comparing four-, eight- and sixteen-row layouts.
             let mut prepared = match self.panels.take() {
                 Some((_, pages)) => pages,
                 None => Pages::new(AllocateType::AnyPages, self.format.size())?,
             };
-            pillm_nuc::panel::prepare_for(
+            pillm_nuc::panel::prepare_layout(
                 self.format,
                 self.pages.bytes(),
                 prepared.bytes(),
-                block,
+                lanes,
             )?;
-            self.panels = Some((block, prepared));
+            self.panels = Some((lanes, prepared));
         }
         Ok(self.panels.as_mut().unwrap().1.bytes())
     }
@@ -130,9 +130,10 @@ impl Store {
             _ if s.starts_with("DRAFT ") => {
                 if self.kernel.guided()
                     && self.current.as_ref().is_some_and(|m| {
-                        m.format.is_large() && self.kernel.for_format(m.format).guided()
+                        m.format.is_large()
+                            && self.kernel.for_format(m.format).guided()
+                            && engine.draft_for(&s[6..], m.format)
                     })
-                    && engine.draft(&s[6..])
                 {
                     link.send(s)
                 } else {
@@ -152,13 +153,64 @@ impl Store {
                 {
                     return link.send("ERROR port");
                 }
+                if port.vnni() && !pillm_nuc::panel::vnni_supported() {
+                    return link.send("ERROR vnni unavailable");
+                }
+                if self
+                    .current
+                    .as_mut()
+                    .unwrap()
+                    .select(self.kernel, port)
+                    .is_err()
+                {
+                    return link.send("ERROR memory");
+                }
                 engine.port(Some(port));
                 link.send(s)
             }
+            _ if s.starts_with("SWIGLU ") => {
+                if engine.swiglu(&s[7..]) {
+                    link.send(s)
+                } else {
+                    link.send("ERROR swiglu")
+                }
+            }
+            "GLUSTATS" => link.send(&engine.gate_stats()),
+            _ if s.starts_with("GLUMICRO ") => match pillm_nuc::swiglu::bench(&s[9..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            _ if s.starts_with("ATTENTION ") => {
+                if engine.attention(&s[10..]) {
+                    link.send(s)
+                } else {
+                    link.send("ERROR attention")
+                }
+            }
+            "ATTNSTATS" => link.send(&engine.attention_stats()),
+            _ if s.starts_with("ATTNMICRO ") => match pillm_nuc::attention::bench(&s[10..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "SHADOW on" | "SHADOW off" => {
+                if engine.shadow(s == "SHADOW on") {
+                    link.send(s)
+                } else {
+                    link.send("ERROR shadow")
+                }
+            }
+            "SHADOWSTATS" => link.send(&format!("CHECKED {}", engine.stats.checked)),
             "PORTSTATS" => {
                 let s = &engine.stats;
-                let [one, two, four] = s.blocks;
-                link.send(&format!("PORTS {} {one} {two} {four}", s.port.name()))
+                let [one, two, three, four] = s.blocks;
+                if s.port.triples() {
+                    link.send(&format!(
+                        "PORTS {} {one} {two} {three} {four}",
+                        s.port.name()
+                    ))
+                } else {
+                    link.send(&format!("PORTS {} {one} {two} {four}", s.port.name()))
+                }
             }
             "VSTATE" => match pillm_nuc::panel::micro::state() {
                 Ok(result) => link.send(&result),
@@ -170,6 +222,10 @@ impl Store {
                 Err(reason) => link.send(reason),
             },
             _ if s.starts_with("CONTEND ") => match pillm_nuc::panel::micro::contend(&s[8..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "VNNICHECK" => match pillm_nuc::panel::micro::vnni_check() {
                 Ok(result) => link.send(&result),
                 Err(reason) => link.send(reason),
             },
@@ -230,7 +286,7 @@ impl Store {
                     if k.for_format(m.format) != k {
                         return link.send("ERROR kernel");
                     }
-                    if m.select(k).is_err() {
+                    if m.select(k, Port::Stock).is_err() {
                         return link.send("ERROR memory");
                     }
                 }
@@ -242,7 +298,7 @@ impl Store {
                 Some(m) => {
                     let format = m.format;
                     let kernel = self.kernel.for_format(format);
-                    let Ok(bytes) = m.select(kernel) else {
+                    let Ok(bytes) = m.select(kernel, engine.active_port()) else {
                         return link.send("ERROR memory");
                     };
                     let mut pending = String::new();
