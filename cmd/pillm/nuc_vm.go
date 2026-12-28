@@ -31,6 +31,7 @@ func nucBootPath() string {
 
 type nucVM struct {
 	ram, cpus int
+	smtPair   bool      // test-only 2 cores with 2 logical CPUs each
 	noAVX2    bool      // test-only CPU without YMM support
 	banks     [2]string // test-only shared QEMU RAM backends, private temporary files
 	usb, lan  bool
@@ -103,6 +104,10 @@ func (vm nucVM) stage(dir, vars string) error {
 func (vm nucVM) args(dir, code string, port int) []string {
 	machine, topology := "q35", strconv.Itoa(vm.cpus)
 	cpu := "max"
+	if vm.smtPair {
+		topology = "4,sockets=1,cores=2,threads=2"
+		cpu = "max,vendor=GenuineIntel"
+	}
 	if vm.noAVX2 {
 		cpu = "Nehalem"
 	}

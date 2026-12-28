@@ -14,18 +14,28 @@ pub(super) fn available() -> bool {
     }
 }
 
-pub(super) fn broadcast(input: &Input) -> Wide {
-    let mut out = Wide([[0; 4]; 16]);
+// AVX2 reloads one packed dword per broadcast. The original input is
+// retained independently for the SSE2 fallback and the reference check.
+pub(super) fn separate(input: &Input) -> Input {
+    let mut pairs = [0; 16];
     let mask = 0x00ff00ff;
     for i in 0..4 {
         for j in 0..2 {
             let a = input.pairs[4 * i + j];
             let b = input.pairs[4 * i + j + 2];
-            out.0[4 * i + 2 * j] = [(a & mask) | ((b & mask) << 8); 4];
-            out.0[4 * i + 2 * j + 1] = [((a >> 8) & mask) | (b & !mask); 4];
+            pairs[4 * i + 2 * j] = (a & mask) | ((b & mask) << 8);
+            pairs[4 * i + 2 * j + 1] = ((a >> 8) & mask) | (b & !mask);
         }
     }
-    out
+    Input {
+        pairs,
+        correction: 65536 - input.correction,
+        factor: input.factor,
+    }
+}
+
+pub(super) fn broadcast(input: &Input) -> Wide {
+    Wide(separate(input).pairs.map(|v| [v; 4]))
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -121,6 +131,35 @@ fn extreme_bytes_accumulate_without_saturating() {
             // SAFETY: feature checked above, exactly one complete group.
             let out = unsafe { product::<1>(&weights, 80, &input, 1, &wide) };
             assert_eq!(out[0], [(32 * x * (i32::from(code) - 8)) as f32; 4]);
+        }
+    }
+}
+
+#[test]
+fn byte_planes_reconstruct_all_signed_activations() {
+    // Visit all signed words, putting distinct values in each byte position.
+    // 257 is odd and permutes the 16-bit residues.
+    for base in (0u32..65536).step_by(32) {
+        let vals: [i16; 32] = core::array::from_fn(|i| ((base + i as u32) * 257) as i16);
+        let original = Input {
+            pairs: core::array::from_fn(|i| {
+                i32::from(vals[2 * i] as u16) | (i32::from(vals[2 * i + 1]) << 16)
+            }),
+            factor: 0.0125,
+            correction: 8 * vals.iter().map(|&x| i32::from(x)).sum::<i32>(),
+        };
+        let bytes = separate(&original);
+        assert_eq!(bytes.factor.to_bits(), original.factor.to_bits());
+        assert_eq!(bytes.correction + original.correction, 65536);
+        for i in 0..8 {
+            for (k, delta) in [0, 4, 1, 5].into_iter().enumerate() {
+                let low = (bytes.pairs[i * 2] >> (k * 8)) as u8;
+                let high = (bytes.pairs[i * 2 + 1] >> (k * 8)) as i8;
+                assert_eq!(
+                    i16::from(low) + (i16::from(high) << 8),
+                    vals[8 * (i / 2) + 2 * (i % 2) + delta]
+                );
+            }
         }
     }
 }

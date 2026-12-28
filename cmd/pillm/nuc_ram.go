@@ -19,19 +19,22 @@ const nucChunk = 4 << 20
 var errNucRAM = errors.New("NUC RAM")
 
 type nucRAM struct {
-	enabled, sim, reuse, timing, code  bool
-	model, kernel, instructions, draft string
-	peer                               net.IP
+	enabled, sim, reuse, timing, code        bool
+	model, kernel, instructions, draft, port string
+	peer                                     net.IP
 }
 
 const nucKernels = "scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp" +
-	"|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp"
+	"|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp" +
+	"|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4"
 
 func (r nucRAM) draftCommand() (string, error) {
 	if r.draft == "" {
 		return "", nil
 	}
-	if r.kernel != "pi-guide-avx2-mp" && r.kernel != "pi-block-guide-avx2-mp" {
+	switch r.kernel {
+	case "pi-guide-avx2-mp", "pi-block-guide-avx2-mp", "pi-block-guide-avx2-pool3", "pi-block-guide-avx2-pool4":
+	default:
 		return "", errors.New("--draft requires an explicit guide kernel")
 	}
 	a, b, ok := strings.Cut(r.draft, ":")
@@ -55,6 +58,9 @@ func nucCompatible(size int64, kernel string) bool {
 // Reject an incompatible initial model before opening a listener or
 // replacing either of the two RAM slots on the device.
 func (r nucRAM) checkInitialModel(size int64) error {
+	if r.port != "" && size != int64(qwen.Coder3.Size()) {
+		return errors.New("--port requires QW41 Coder 3B")
+	}
 	if !nucCompatible(size, r.kernel) {
 		return errors.New("pi-route と pi-trio 系は0.5B専用です。1.5Bと3Bでは --kernel pi-avx2-mp または tile を指定してください")
 	}
@@ -65,6 +71,9 @@ func (r nucRAM) checkInitialModel(size int64) error {
 }
 
 func (r nucRAM) start(l *nucLink, status io.Writer) error {
+	if err := r.checkPort(); err != nil {
+		return err
+	}
 	draft, err := r.draftCommand()
 	if err != nil {
 		return err
@@ -93,6 +102,12 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 		if err := l.setKernel(r.kernel); err != nil {
 			return err
 		}
+	}
+	if r.port != "" {
+		if err := l.setPort(r.port); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC port", r.port)
 	}
 	if draft != "" {
 		if err := l.exchange(draft, draft); err != nil {
@@ -242,6 +257,91 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 		}
 		fmt.Fprintf(status, "NUC kernel %s in %.6f s\n", arg, time.Since(start).Seconds())
 		return nil
+	case "/port":
+		if err := l.setPort(arg); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC port", arg)
+		return nil
+	case "/ports":
+		if line != cmd {
+			break
+		}
+		mode, c, err := l.portStats()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC panels %s n1=%d n2=%d n4=%d\n", mode, c[0], c[1], c[2])
+		return nil
+	case "/vstate":
+		if line != cmd {
+			break
+		}
+		_, err := l.vectorState(status)
+		return err
+	case "/clock":
+		if line != cmd {
+			break
+		}
+		if err := l.send("CLOCK\n"); err != nil {
+			return err
+		}
+		s, err := l.read()
+		if err != nil {
+			return err
+		}
+		f := strings.Split(s, " ")
+		var c [5]uint64
+		if len(f) != 6 || f[0] != "CLOCK" || nucNumbers(f[1:], c[:]) != nil || slices.Contains(c[:], 0) {
+			return fmt.Errorf("%w: invalid CLOCK reply %.150q", errNucRAM, saraTerminal(s))
+		}
+		fmt.Fprintln(status, "NUC", s)
+		return nil
+	case "/topo":
+		if line != cmd {
+			break
+		}
+		_, err := l.topology(status)
+		return err
+	case "/contend":
+		return l.contend(arg, status)
+	case "/microcheck":
+		if line != cmd {
+			break
+		}
+		if err := l.exchange("MICROCHECK", nucMicroOK); err != nil {
+			return fmt.Errorf("microcheck: %w", err)
+		}
+		fmt.Fprintln(status, "NUC", nucMicroOK)
+		return nil
+	case "/micro":
+		return l.micro(arg, status)
+	case "/poolcheck":
+		if line != cmd {
+			break
+		}
+		if err := l.send("POOLCHECK\n"); err != nil {
+			return err
+		}
+		s, err := l.read()
+		if err != nil {
+			return err
+		}
+		if s != "POOL OK" {
+			return fmt.Errorf("%w: /poolcheck %.100q", errNucRAM, saraTerminal(s))
+		}
+		fmt.Fprintln(status, "NUC pool check OK")
+		return nil
+	case "/pool":
+		if line != cmd {
+			break
+		}
+		p, err := l.poolStats()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC pool workers=%d ap_rows=%d,%d,%d bsp_rows=%d bsp_calls=%d overlap_jobs=%d\n", p[0], p[1], p[2], p[3], p[4], p[5], p[6])
+		return nil
 	case "/avx":
 		if line != cmd {
 			break
@@ -292,10 +392,11 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 			return l.inventory(out)
 		}
 	}
-	return fmt.Errorf("%w: /load PATH, /status, /swap, /kernel %s, /stats, /avx, /ask JSON, /info, /detach, /quit", errNucRAM, nucKernels)
+	return fmt.Errorf("%w: /load PATH, /status, /swap, /kernel %s, /stats, /avx, /poolcheck, /pool, /port NAME, /ports, /microcheck, /micro NAME N SIZE, /topo, /clock, /vstate, /contend NAME SIZE GROUP, /ask JSON, /info, /detach, /quit", errNucRAM, nucKernels)
 }
 
-// Vector statistics are per AP callback. STATS still counts matrix jobs.
+// Counts are per AVX2 entry, including bounded BSP slices in pool4.
+// STATS still counts matrix jobs.
 func (l *nucLink) vectorStats() ([5]uint64, error) {
 	var values [5]uint64
 	if err := l.send("VSTATS\n"); err != nil {
@@ -323,4 +424,34 @@ func (l *nucLink) vectorStats() ([5]uint64, error) {
 		return values, errors.New("inconsistent or unrestored AVX2 state")
 	}
 	return values, nil
+}
+
+func (l *nucLink) poolStats() ([7]uint64, error) {
+	var p [7]uint64
+	if err := l.send("PSTATS\n"); err != nil {
+		return p, err
+	}
+	s, err := l.read()
+	if err != nil {
+		return p, err
+	}
+	f := strings.Split(s, " ")
+	if len(f) != len(p)+1 || f[0] != "POOL" {
+		return p, fmt.Errorf("%w: invalid pool statistics %.100q", errNucRAM, saraTerminal(s))
+	}
+	for i, v := range f[1:] {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil || strconv.FormatUint(n, 10) != v {
+			return p, errors.New("invalid pool counter")
+		}
+		p[i] = n
+	}
+	if p == [7]uint64{} {
+		return p, nil // Last request did not use a pool.
+	}
+	if (p[0] != 3 && p[0] != 4) || p[1] == 0 || p[2] == 0 || p[3] == 0 ||
+		(p[0] == 4) != (p[4] > 0) || (p[0] == 4) != (p[5] > 0) {
+		return p, errors.New("inconsistent pool participation")
+	}
+	return p, nil
 }

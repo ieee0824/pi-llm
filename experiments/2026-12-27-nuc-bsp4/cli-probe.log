@@ -1,0 +1,32 @@
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL none scalar
+NUC MODEL none scalar
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /info   /ask JSON
+> POOL OK
+NUC pool check OK
+> KERNEL pi-block-guide-avx2-pool3
+NUC kernel pi-block-guide-avx2-pool3 in 0.000550 s
+> MODEL none pi-block-guide-avx2-pool3
+NUC MODEL none pi-block-guide-avx2-pool3
+> KERNEL pi-block-guide-avx2-pool4
+NUC kernel pi-block-guide-avx2-pool4 in 0.000345 s
+> MODEL none pi-block-guide-avx2-pool4
+NUC MODEL none pi-block-guide-avx2-pool4
+> POOL 0 0 0 0 0 0 0
+NUC pool workers=0 ap_rows=0,0,0 bsp_rows=0 bsp_calls=0 overlap_jobs=0
+> KERNEL pi-block-guide-avx2-mp
+NUC kernel pi-block-guide-avx2-mp in 0.000353 s
+> BYE
+NUC PASS

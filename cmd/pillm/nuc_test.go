@@ -28,7 +28,8 @@ func TestNucWire(t *testing.T) {
 		t.Fatalf("%+v %v output=%q sent=%q", got, err, screen.String(), tx.String())
 	}
 	if !strings.HasPrefix(timing.String(), "NUC timing inputs=30 reused=0 predictions=3 first_s=") ||
-		!strings.Contains(timing.String(), " predictions_per_s=") {
+		!strings.Contains(timing.String(), " predictions_per_s=") ||
+		!strings.Contains(timing.String(), "\nNUC request first_s=") || !strings.Contains(timing.String(), " total_s=") {
 		t.Fatal(timing.String())
 	}
 	timing.Reset()

@@ -7,7 +7,16 @@ use core::cell::{Cell, RefCell};
 #[cfg(target_arch = "x86_64")]
 mod avx;
 mod bytes;
+#[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
+pub mod micro;
+mod ports;
+pub use ports::Port;
+pub(crate) use ports::Trial;
+#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi")))]
+mod pool;
 use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+#[cfg(target_os = "uefi")]
+pub use pool::probe;
 #[cfg(target_os = "uefi")]
 use uefi::{boot, proto::pi::mp::MpServices};
 
@@ -110,6 +119,7 @@ pub(crate) fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32]
 // Per input group, broadcast a pair of signed activations to four rows.
 // Using unsigned weight codes avoids a subtraction for every unpacked value.
 // Even 32*15*32767 fits in i32. Correct the zero point before conversion.
+#[repr(C)]
 struct Input {
     pairs: [i32; 16],
     correction: i32,
@@ -305,6 +315,14 @@ pub struct VectorStats {
     pub rows: usize,
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PoolStats {
+    pub width: usize,
+    pub rows: [usize; 4], // APs in arrival order, then BSP
+    pub overlap: usize,
+    pub bsp_calls: usize,
+}
+
 #[derive(Default)]
 struct Vectors {
     #[cfg(target_arch = "x86_64")]
@@ -358,11 +376,15 @@ impl<'a> MatrixJob<'a> {
 }
 
 struct Job<'a> {
+    #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+    trial: Option<&'a Trial>,
     vectors: Option<&'a Vectors>,
     first: MatrixJob<'a>,
     second: Option<MatrixJob<'a>>,
     block: bool,
     inputs: &'a [Input],
+    #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+    split: &'a [Input],
     wide: &'a [Wide],
     bytesplit: bool,
     size: usize,
@@ -377,7 +399,10 @@ impl Job<'_> {
     // even if a test matrix ends on a partial 64-row unit. No barrier is
     // needed between two read-only visits to the same rounded input.
     fn chunk(&self) -> Option<(MatrixJob<'_>, usize, usize)> {
-        let mut row = self.next.fetch_add(64, Ordering::Relaxed);
+        self.chunk_at(self.next.fetch_add(64, Ordering::Relaxed))
+    }
+
+    fn chunk_at(&self, mut row: usize) -> Option<(MatrixJob<'_>, usize, usize)> {
         let matrix = if row < self.rows {
             self.first
         } else {
@@ -437,8 +462,7 @@ impl Job<'_> {
         }
     }
 
-    // Only the AP calls this in the guest. In particular the fallback
-    // path on the BSP never changes any control or extended registers.
+    // Synchronous MP callback only. Its local fallback retains SSE2.
     fn dispatched(&self) {
         if let Some(v) = self.vectors {
             #[cfg(target_arch = "x86_64")]
@@ -481,9 +505,13 @@ pub(crate) fn byte_supported() -> bool {
 }
 
 pub(crate) struct Workers {
+    pub trial: Option<Trial>,
     scratch: RefCell<Scratch>,
     byte_enabled: bool,
     vectors: Option<Vectors>,
+    // Field order matters: stop and join the pool before closing MP Services.
+    #[cfg(target_os = "uefi")]
+    pool: Option<pool::Pool>,
     #[cfg(target_os = "uefi")]
     mp: Option<boot::ScopedProtocol<MpServices>>,
     pub calls: Cell<usize>,
@@ -504,13 +532,19 @@ impl Workers {
             None
         };
         #[cfg(not(target_os = "uefi"))]
-        if kernel.parallel() && !kernel.avx2() {
+        if kernel.pool().is_some() || (kernel.parallel() && !kernel.avx2()) {
             return None;
         }
         Some(Self {
+            trial: None,
             scratch: RefCell::new(Scratch::default()),
             byte_enabled: kernel.byte() && byte_supported(),
             vectors: kernel.avx2().then(Vectors::default),
+            #[cfg(target_os = "uefi")]
+            pool: match kernel.pool() {
+                Some(n) => Some(pool::Pool::start(mp.as_ref()?, n).ok()?),
+                None => None,
+            },
             #[cfg(target_os = "uefi")]
             mp,
             calls: Cell::new(0),
@@ -518,7 +552,19 @@ impl Workers {
         })
     }
 
+    pub fn pool_stats(&self) -> PoolStats {
+        #[cfg(target_os = "uefi")]
+        if let Some(pool) = &self.pool {
+            return pool.stats();
+        }
+        PoolStats::default()
+    }
+
     pub fn vector_stats(&self) -> VectorStats {
+        #[cfg(target_os = "uefi")]
+        if let Some(pool) = &self.pool {
+            return pool.vectors();
+        }
         self.vectors
             .as_ref()
             .map(Vectors::snapshot)
@@ -526,6 +572,20 @@ impl Workers {
     }
 
     fn run(&self, job: &Job<'_>) {
+        #[cfg(target_os = "uefi")]
+        if let Some(pool) = &self.pool {
+            if self.failures.get() == 0 {
+                self.calls.set(self.calls.get() + 1);
+                if pool.run(job) {
+                    return;
+                }
+                self.failures.set(1);
+                job.restart();
+            }
+            // Complete initialized output for the current forward pass. The
+            // engine rejects this request before emitting the next token.
+            return job.worker();
+        }
         #[cfg(target_os = "uefi")]
         // A timeout can cost 30 seconds. After the first failure, finish
         // this request locally instead of retrying at every matrix.
@@ -559,6 +619,7 @@ impl Workers {
 #[derive(Default)]
 struct Scratch {
     inputs: Vec<Input>,
+    split: Vec<Input>,
     wide: Vec<Wide>,
 }
 
@@ -605,17 +666,35 @@ pub(crate) fn apply(
     let temp = retained.as_deref_mut().unwrap_or(&mut local);
     let bytesplit = kernel.byte() && workers.map_or_else(byte_supported, |w| w.byte_enabled);
     temp.prepare(x, kernel, bytesplit);
-    let size = stride(format);
+    let trial = workers.and_then(|w| w.trial.as_ref());
     let n = x.len() / cols;
+    temp.split.clear();
+    let separate = match trial.map(|t| t.port) {
+        Some(Port::Split) => temp.inputs.len(),
+        // AVX2 rows() always consumes 4+2 first. Only the final position
+        // (if present) needs a copy of the two separate input byte planes.
+        Some(Port::SplitOne) if n % 2 == 1 => cols / 32,
+        _ => 0,
+    };
+    if separate > 0 {
+        temp.split.extend(
+            temp.inputs[temp.inputs.len() - separate..]
+                .iter()
+                .map(bytes::separate),
+        );
+    }
+    let size = stride(format);
     let first = MatrixJob::new(packed, out, rows, cols, n, size);
     let second = up.map(|(bytes, target)| MatrixJob::new(bytes, target, rows, cols, n, size));
     let run = |first, second| {
         let job = Job {
+            trial,
             vectors: workers.and_then(|w| w.vectors.as_ref()),
             first,
             second,
             block: kernel.block(),
             inputs: &temp.inputs,
+            split: &temp.split,
             wide: &temp.wide,
             bytesplit,
             size,
@@ -806,6 +885,7 @@ mod tests {
                 let mut rotated = packed.clone();
                 rotated.rotate_left(4 * stride(format));
                 let job = Job {
+                    trial: None,
                     vectors: None,
                     first: MatrixJob {
                         bytes: &packed,
@@ -817,6 +897,7 @@ mod tests {
                     }),
                     block: false,
                     inputs: &inputs,
+                    split: &[],
                     wide: &[],
                     bytesplit: false,
                     size: stride(format),

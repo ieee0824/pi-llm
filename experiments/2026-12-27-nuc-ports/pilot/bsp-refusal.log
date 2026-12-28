@@ -1,0 +1,12 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL none scalar
+NUC MODEL none scalar
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /micro NAME N SIZE   /topo   /clock   /contend NAME SIZE GROUP   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> ERROR micro vector
+microcheck: NUC expected "MICROCHECK 80 27440 90", received "ERROR micro vector"

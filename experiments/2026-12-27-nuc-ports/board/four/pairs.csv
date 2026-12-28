@@ -1,0 +1,25 @@
+stage,contrast,baseline,candidate,decision,tasks,faster,round1,round2,pooled,task_min,task_median,task_max,omit_min,omit_max,first_ratio,total_ratio
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 gpr,exploratory,4,4,1.047968,1.080088,1.064069,1.04725,1.076727,1.102973,1.059561,1.076839,0.997207,1.037075
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 direct,exploratory,4,4,1.062779,1.099312,1.081059,1.062381,1.095684,1.124028,1.076097,1.095277,1.034704,1.062575
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 pipe,exploratory,4,4,1.072941,1.112776,1.092847,1.075484,1.106973,1.134234,1.088058,1.106031,1.035406,1.069809
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 shuffle,exploratory,4,4,1.075877,1.116936,1.096384,1.078276,1.111388,1.139588,1.091393,1.11015,1.044198,1.075516
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 fold,exploratory,4,4,1.095135,1.135759,1.115436,1.096229,1.129133,1.162751,1.109987,1.130055,1.036442,1.083372
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 split,exploratory,4,4,1.070102,1.110796,1.090428,1.073002,1.103742,1.130335,1.085804,1.103662,1.012363,1.058724
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 mix,exploratory,4,4,1.094074,1.134232,1.114146,1.094736,1.128402,1.158357,1.10904,1.128925,1.044227,1.085911
+dev,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 split1,exploratory,4,4,1.086951,1.123033,1.105016,1.085086,1.121496,1.149454,1.099886,1.120207,1.042282,1.079776
+dev,H1,pi-block-guide-avx2-pool4 direct,pi-block-guide-avx2-pool4 gpr,exploratory,4,0,0.986065,0.982513,0.984284,0.981162,0.982769,0.985757,0.983166,0.984637,0.963761,0.976002
+dev,H2,pi-block-guide-avx2-pool4 pipe,pi-block-guide-avx2-pool4 shuffle,exploratory,4,4,1.002736,1.003738,1.003237,1.002596,1.003927,1.004825,1.003058,1.003724,1.008491,1.005335
+dev,H3,pi-block-guide-avx2-pool4 direct,pi-block-guide-avx2-pool4 pipe,exploratory,4,4,1.009562,1.012248,1.010904,1.00908,1.010297,1.012333,1.009819,1.011568,1.000679,1.006808
+dev,H4,pi-block-guide-avx2-pool4 pipe,pi-block-guide-avx2-pool4 fold,exploratory,4,4,1.020686,1.020654,1.02067,1.018401,1.020482,1.025142,1.020097,1.02172,1.001001,1.012678
+dev,byte-split,pi-block-guide-avx2-pool4 pipe,pi-block-guide-avx2-pool4 split,exploratory,4,0,0.997354,0.99822,0.997786,0.995245,0.997127,0.99896,0.997118,0.998074,0.977745,0.989639
+dev,single-position,pi-block-guide-avx2-pool4 mix,pi-block-guide-avx2-pool4 split1,exploratory,4,0,0.993489,0.990126,0.991805,0.991048,0.99175,0.996659,0.99126,0.992278,0.998137,0.99435
+dev,four-position,pi-block-guide-avx2-pool4 fold,pi-block-guide-avx2-pool4 mix,exploratory,4,0,0.999031,0.998656,0.998844,0.996221,0.998763,0.999825,0.998285,0.999146,1.00751,1.002343
+confirm,kernel,pi-block-guide-avx2-pool3 stock,pi-block-guide-avx2-pool3 mix,supported,8,8,1.125591,1.128947,1.127268,1.110213,1.123593,1.144911,1.122851,1.129775,1.078477,1.097193
+confirm,kernel,pi-block-guide-avx2-pool3 mix,pi-block-guide-avx2-pool3 fold,hold,8,2,1.002576,0.994742,0.998647,0.995887,0.998462,1.003553,0.997915,0.999448,0.998773,0.998726
+confirm,kernel,pi-block-guide-avx2-pool3 stock,pi-block-guide-avx2-pool3 fold,supported,8,8,1.128491,1.123011,1.125742,1.108172,1.122595,1.146996,1.122231,1.128327,1.077154,1.095796
+confirm,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 mix,supported,8,8,1.148525,1.162151,1.155316,1.125173,1.152762,1.180298,1.150005,1.159754,1.076405,1.106227
+confirm,kernel,pi-block-guide-avx2-pool4 mix,pi-block-guide-avx2-pool4 fold,hold,8,5,1.004979,0.996237,1.000603,0.995838,1.000145,1.01102,1.000007,1.001343,0.990722,0.994432
+confirm,kernel,pi-block-guide-avx2-pool4 stock,pi-block-guide-avx2-pool4 fold,supported,8,8,1.154243,1.157778,1.156013,1.12542,1.152188,1.190847,1.150876,1.160519,1.066418,1.100068
+confirm,BSP,pi-block-guide-avx2-pool3 stock,pi-block-guide-avx2-pool4 stock,exploratory,8,8,1.106744,1.102464,1.104598,1.064464,1.107245,1.115599,1.103027,1.106969,1.106697,1.10586
+confirm,BSP,pi-block-guide-avx2-pool3 mix,pi-block-guide-avx2-pool4 mix,exploratory,8,8,1.129294,1.134889,1.132082,1.11841,1.13211,1.140087,1.130892,1.133058,1.10457,1.114965
+confirm,BSP,pi-block-guide-avx2-pool3 fold,pi-block-guide-avx2-pool4 fold,exploratory,8,8,1.132,1.136594,1.1343,1.131262,1.133844,1.137954,1.133732,1.134829,1.095666,1.110171

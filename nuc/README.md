@@ -37,7 +37,7 @@ make qwen-fetch
 make nuc-kit
 ```
 
-- `make nuc-efi` は `build/nuc/guest/EFI/BOOT/BOOTX64.EFI` を作る。標準のRust UEFIターゲットからSSE2を使える設定を生成し、core・allocも同じ設定でビルドする。AVX2は末尾が `-avx2-mp` の方式を選んだときに補助CPUでだけ使う。AVX-512は使わない。
+- `make nuc-efi` は `build/nuc/guest/EFI/BOOT/BOOTX64.EFI` を作る。標準のRust UEFIターゲットからSSE2を使える設定を生成し、core・allocも同じ設定でビルドする。末尾が `-avx2-mp` の方式は補助CPUだけでAVX2を使う。実験用の `-pool4` では起動CPUもAVX2を使う。AVX-512は使わない。
 - `make nuc-kit` はEFI・Mac側CLIと、診断用・推論用の2つのフォルダを作る。起動ファイルだけが必要なら `make nuc-efi cli` でもよい。
 - モデルは `build/qwen/boot/model.sfm`。QW41 C、309,012,032バイト、CRC32 `be34a60c`。EFIに対応する語彙・RoPEを組み込む。起動ボリュームから読むモードはビルド時のサイズとCRC32で照合する。
 - 既定でQEMUの `share/qemu/edk2-x86_64-code.fd` と `edk2-i386-vars.fd` を探す。別の場所なら `NUC_QEMU_DATA`、別名の組み合わせなら `NUC_OVMF_CODE` と `NUC_OVMF_VARS` を設定する。VMごとに変数ファイルのコピーを作る。
@@ -142,7 +142,7 @@ make nuc-fetch15
 make nuc-check3
 ```
 
-3B用の分類器を含むEFIをUSBに入れた場合、[実機の開発用10問](../experiments/2026-12-27-nuc-coder-3b.md)で選んだ設定は次のとおり。1回につき最大1トークンを先読みし、分類器の確率が80%以上のときだけ3B本体で検証する。
+3B用の分類器を含むEFIをUSBに入れた場合、[実機の開発用10問](../experiments/2026-12-27-nuc-coder-3b.md)で選んだ設定は次のとおり。1回につき最大1トークンを先読みする。履歴からコピーできる候補を優先し、候補がない場合は分類器の最大確率が80%以上で棄権を選ばなかったときに提案する。候補は必ず3B本体で検証する。
 
 ```sh
 ./build/pillm nuc listen --addr 10.0.2.100:24041 --peer 10.0.2.15 --ram \
@@ -163,6 +163,80 @@ make nuc-check3
 | 3B、先読み 1:80 | 7/12 | 15.32 | 4.90秒 | 6.64秒 |
 
 3Bは円周上の最短距離と目標を越えずに移動する関数を追加で解けた。温度差の向きや端数処理など5問で両モデルが誤った。通常の会話や長いプログラムはこの採点の対象外。
+
+#### NUC11PAHi3で確認した3Bの高速設定
+
+上の3B用ガイドと実行ポート比較用のEFIを使う。事前に下の `/poolcheck` が通ったNUCで、同じ3BがRAMに残っている場合はリポジトリのルートで次を実行する。
+
+```sh
+./build/pillm nuc listen --ram --addr 10.0.2.100:24041 --peer 10.0.2.15 \
+  --kernel pi-block-guide-avx2-pool4 --port mix --draft 1:80 \
+  --reuse --timing --code --length 192
+```
+
+起動直後は `--model build/nuc/qwen-3b/boot/model.sfm` を追加する。通常の質問では `--code` を外す。試し終わったら `/detach` でモデルを保持できる。4本での計算に対応しない場合は `--kernel pi-block-guide-avx2-mp` に替え、先読みなしは `--kernel pi-block-avx2-mp --port fold` に替えて `--draft` を外す。
+
+3Bだけをロードしたとき、[推論中の主要な確保量](../experiments/2026-12-27-nuc-ports/revb/memory.txt)は約3.74 GiB。重みと計算用コピーを4本で共有する。KVは1系列4,096位置分をBF16で144 MiB確保し、この3.74 GiBに含まれる。AVX2の方式や先読み、`--reuse` の有無でKVの予約量は変わらない。EFIや一時バッファは別にメモリを使う。
+
+[上と同じ12問の再測定](../experiments/2026-12-27-nuc-ports/board/history/summary.csv)では、この設定で **19.71予測/秒**。初回待ちの中央値は4.08秒、応答完了は5.44秒。以前の先読み版15.32予測/秒から28.6%向上し、正逆2巡の972予測すべてで上位2候補のIDと得点ビット、出力、停止が一致した。正解は同じ7/12。新しいEFIの同じ起動で、先読み1:80のまま従来の3 APで15.11、命令列を `mix` に替えて17.26、仕事を配る方式を `pool3` に替えて17.37、起動CPUを加えた `pool4` で19.71予測/秒だった。
+
+[新規8問での比較](../experiments/2026-12-27-nuc-ports/board/summary.csv)では、同じ3 APのまま先読みなしで13.17 → 13.93予測/秒、先読み1:80で14.26 → 16.33予測/秒。4本で18.40予測/秒、初回待ち中央値4.46秒。継続速度には最初の予測から最後の予測までの時間と、その間の予測数（EOSを含む）を使った。先読み・命令列・スレッド数の各比較は[実験ノート](../experiments/2026-12-27-nuc-ports.md)を参照。
+
+[別の8問](../experiments/2026-12-27-nuc-ports/board/four/summary.csv)で4本・先読み1:80に固定し、`--port stock` から `--port mix` に替えると16.72 → 19.31予測/秒（+15.53%）。`--port fold` は19.33予測/秒で正順と逆順で順位が入れ替わった。両者の継続生成で使う1・2位置の計算コードは同じ。
+
+#### 3Bで起動CPUを含めた4本を試す
+
+[実験記録と再現手順](../experiments/2026-12-27-nuc-bsp4.md)。同じEFIで3通りを切り替えられる。既定の設定は変わらない。上の3B用ガイドを組み込んで `--kernel pi-block-guide-avx2-mp --draft 1:80` で開始し、まず `/vstate` で起動CPUの状態を、`/poolcheck` で256行の既知解と4本の参加を確認する。モデル転送前にもこの検査を実行できる。
+
+```text
+/vstate
+/poolcheck
+/vstate
+/kernel pi-block-guide-avx2-pool3
+Write Python function inc(x) that returns x+1. Code only.
+/stats
+/avx
+/pool
+/kernel pi-block-guide-avx2-pool4
+Write Python function inc(x) that returns x+1. Code only.
+/stats
+/avx
+/pool
+/kernel pi-block-guide-avx2-mp
+```
+
+- `/vstate` では検査前後で全項目が一致することを確認する。`xcr0` はファームウェアの実際の値、`supported` はCPUIDの対応ビット、`mask` と `bytes` は保存する成分と領域の大きさ。マスクはYMM上位のみなら `0x4`、起動時からAVX-512の状態が有効なら `0xe4`。内積命令はどちらもAVX2。マスクが0なら起動CPUは使わない。`ERROR pool bsp` が出れば4本の実行は取りやめる。
+- `/pool` の `ap_rows` は到着順の補助CPU別の行数、`bsp_rows` は起動CPUの行数。全行数の和が `/avx` の `rows` と一致する。起動CPUは最大256行ごとに割り込みとAVX状態を復元するので、`entered = restored = 3 × dispatches + bsp_calls` となる。`overlap_jobs` は全員の処理区間が交わった行列の数。同期版では `/pool` の各項目は0になる。
+- [PIの規定](https://github.com/tianocore/edk2/blob/master/MdePkg/Include/Protocol/MpService.h#L270-L275)により、起動時点でファームウェアが非同期呼び出しを拒否する可能性がある。`ERROR pool` が出た場合は実験を止め、`/kernel pi-block-guide-avx2-mp` で従来の3本に戻す。プールではSSE2への切り替えを成功扱いにしない。
+
+#### 3BのAVX2命令列を比較する
+
+[実験ノート](../experiments/2026-12-27-nuc-ports.md)に元のEFIの逆アセンブル、実行ポートごとの推定、仮想機と実機の検証方法をまとめた。ここでの `--port` は行列演算の方式を選ぶ。LANの接続先は従来どおり `--addr` で指定する。指定を省けば従来の処理を使う。
+
+```sh
+./build/pillm nuc listen --addr 10.0.2.100:24041 --peer 10.0.2.15 --ram \
+  --kernel pi-block-guide-avx2-mp --draft 1:80 --port stock --reuse --timing
+```
+
+上の例はQW41の3BがRAMにあり、対応する提案器と実験用EFIで起動済みの場合。最初は `--model build/nuc/qwen-3b/boot/model.sfm` を追加する。先読みを止めて比較するときは `--kernel pi-block-avx2-mp` にして `--draft` を外す。
+
+```text
+/port stock
+Write Python function inc(x) that returns x+1. Code only.
+/ports
+/stats
+/avx
+/port fold
+Write Python function inc(x) that returns x+1. Code only.
+/ports
+/stats
+/avx
+```
+
+- `/port` は `stock`（対照）、`gpr`（汎用レジスタで補正）、`direct`（直接補正）、`pipe`（独立累積）、`shuffle`（バイト交換）、`fold`（桁ごとに後からシフト）、`split`（入力の上位と下位を分離）、`mix`（1・2位置はfold、4位置はshuffle）、`split1`（1位置だけsplitで、2・4位置はmixと同じ）から選ぶ。変更時は入力の再利用をリセットする。接続の切り替え、モデル・カーネルの切り替え後は再指定する。先読みのpool3・pool4でも使用できる。
+- `/ports` は直前に明示的に選択した方式で扱った8行×32列の回数を、同時に処理した位置数別に表示する。例えば2位置を同時に処理したパネルは `n2` に1回加える。実験用の方式を明示しなかった場合は計数しない。AVX2の代替実行が発生した測定は採用しない。
+- 以下はモデル不要の診断。 `/microcheck` でSSE2との全要素一致と状態復元を確認してから、例えば `/micro fold 2 hot` で測定する。位置数は1・2・4、範囲はhot・mid・stream。事前展開した `expanded` はこの診断だけで有効。所要時間はTSCの刻み数。起動CPUの状態が対応外でAVX2ハードウェアがある場合に限り、測定開始前に別コアの補助CPUを選ぶ。演算や復元に失敗したときの再試行はしない。
+- `/clock` は20 msの待機を5回計測する。`/topo` はAPIC ID、物理コア、スレッドの順で4つの論理CPUを表示する。 `/contend fold stream same` で同一物理コア2本、`apart` で別コア2本、`solo` で1本、`all` で3本を測る。データはhotとstream、各1位置。演算部分を連続読み出しだけに置き換える対照は `/contend read stream all`。物理配置が取得できなければ比較を中止する。
 
 ### 1.5Bでコードを生成する
 
@@ -252,7 +326,7 @@ NUC11PAHi3で[開発に使わなかったコード生成12問を正逆2巡](../e
 継続速度は最初の予測の後からEOSまで。完了時間は入力IDの受信から最後の予測までで、モデル転送、計算用の並べ替え、再接続を含まない。
 
 - `--draft 1:65` は現在の質問と確定した出力から最大1個を先読みする。繰り返しが見つからなければ1.5B用の小さな分類器を使い、softmaxの最大値が0.65以上なら1個だけ候補にする。最大数は1〜7、下限は1〜100%、省略時は3:55。下限は正解の保証を意味しない。
-- この指定は1.5Bと分類器を組み込んだ3Bの `pi-guide-avx2-mp` と `pi-block-guide-avx2-mp` に接続単位で適用する。0.5Bに交換中は現在の質問内の検索だけを使う。1.5Bに戻したときは同じ接続の設定が復帰する。
+- この指定は1.5Bと分類器を組み込んだ3Bの `pi-guide-avx2-mp`、`pi-block-guide-avx2-mp`、実験用の `pi-block-guide-avx2-pool3` と `pi-block-guide-avx2-pool4` に接続単位で適用する。0.5Bに交換中は現在の質問内の検索だけを使う。1.5Bに戻したときは同じ接続の設定が復帰する。
 - 本体は候補を含む複数位置を同時に計算し、各位置で全語彙を採点する。先頭から本体の1位と一致するところまで採用し、外れた位置には本体の1位を出す。残りの仮の計算は捨てる。質問への回答そのものは再利用しない。
 - `/stats` の `proposed` と `accepted` は候補トークン数と採用トークン数。早い段階で外れた後に破棄した候補も `proposed` に含む。候補が外れると遅くなることがある。先読みなしに戻すには `/kernel pi-avx2-mp`。配置の異なる方式への変更時は作業用コピーを作り直す。
 
@@ -262,7 +336,7 @@ NUC11PAHi3で[開発に使わなかったコード生成12問を正逆2巡](../e
 ./build/pillm nuc listen --addr 10.0.2.100:24041 --ram --kernel pi-avx2-mp --timing --length 256
 ```
 
-`--timing` は質問が正常に完了したらMacの標準エラーに計測結果を出す。回答の標準出力は変えない。`first_s` は入力ID受信から最初の予測受信までの秒数、`decode_s` は最初から最後の予測までの秒数。`predictions_per_s` はEOSを含む予測数から1を引いて `decode_s` で割る。1予測で終了した場合は `NA`。モデル転送と入力のトークン化は含まない。端末への表示、ネットワーク、Mac側の負荷も測定に影響する。
+`--timing` は質問が正常に完了したらMacの標準エラーに計測結果を出す。回答の標準出力は変えない。`first_s` は入力ID受信から最初の予測受信までの秒数、`decode_s` は最初から最後の予測までの秒数。`predictions_per_s` はEOSを含む予測数から1を引いて `decode_s` で割る。1予測で終了した場合は `NA`。この行にモデル転送と入力のトークン化は含まない。別行の `NUC request` は質問送信前から最初の予測までの `first_s` と、`DONE` 受信までの `total_s` を示す。こちらにはトークン化とワーカーの起動も含む。端末への表示、ネットワーク、Mac側の負荷も測定に影響する。
 
 ### 計算方法の選択
 
@@ -290,8 +364,9 @@ Macの起動引数は `--kernel 名前`、対話中は `/kernel 名前`。LAN初
 | `pi-block-avx2-mp` | 連続した8行分を読み出し、入力をSSE2で丸める | 入力精度と浮動小数点の計算順を維持 |
 | `pi-copy-avx2-mp`、`pi-block-copy-avx2-mp` | 4行・8行配置で既出列を検索し最大3候補を検証 | 追加の学習済み分類器を使わない |
 | `pi-guide-avx2-mp`、`pi-block-guide-avx2-mp` | 検索に加えて1.5Bまたは3Bに対応する分類器を使用 | 上の `--draft` で調整 |
+| `pi-block-guide-avx2-pool3`、`pi-block-guide-avx2-pool4` | 質問の間だけ補助CPUを3つ維持し、`pool4` では起動CPUも行を担当する | 実験用。論理CPUが4つ有効で、非同期MP ServicesとAVX2を利用できる場合のみ |
 
-Pi由来の方式は、各モデルの初回使用時に元ファイルと同じサイズの作業用コピーを1つ生成し、同じ配置なら再利用する。FP32への全展開はしない。先に `/kernel pi` を指定すると準備を質問時間から分けられる。`/stats` は直近の質問について、先読み提案数・採用数・補助CPU起動回数・失敗して単独で再計算した回数を表示する。
+Pi由来の方式は、各モデルの初回使用時に元ファイルと同じサイズの作業用コピーを1つ生成し、同じ配置なら再利用する。FP32への全展開はしない。先に `/kernel pi` を指定すると準備を質問時間から分けられる。`/stats` は直近の質問について、先読み提案数・採用数・行列の分配回数・失敗して単独で再計算した回数を表示する。
 
 名前の末尾が `-mp` の方式で補助CPUを利用できないときは `ERROR mp` を返す。実行中に起動に失敗した場合は、該当の行列からその質問の最後まで単独CPUで計算する。`/stats` の `fallbacks` が0であることを確認してから並列時の速度を比較する。
 
@@ -304,7 +379,7 @@ Pi由来の方式は、各モデルの初回使用時に元ファイルと同じ
 
 ### AVX2を実際に使ったか確認する
 
-起動時の `avx2_hw=1` はCPUの機能を示す。`xcr0=0x0` は起動CPUでOSXSAVEが有効でなく、XGETBVを実行していない場合にも表示される。AVX2指定時は補助CPUがそれぞれ実行条件を検査し、必要な場合だけCR4とXCR0を一時変更する。計算後はYMM上位・MXCSR・XCR0・CR4の復元を検査する。OSやBIOSの設定は書き換えない。条件を満たさない補助CPUはSSE2を使う。復元の不一致は `ERROR vector state` となる。
+起動時の `avx2_hw=1` はCPUの機能を示す。`xcr0=0x0` は起動CPUでOSXSAVEが有効でなく、XGETBVを実行していない場合にも表示される。AVX2指定時は参加CPUがそれぞれ実行条件を検査し、必要な場合だけCR4とXCR0を一時変更する。計算後はYMM上位・MXCSR・XCR0・CR4の復元を検査する。既に有効なAVX-512の状態もマスクレジスタ・ZMM上位・追加ZMMまで退避して照合する。対応範囲に収まらない場合は演算開始を拒否する。OSやBIOSの設定は書き換えない。通常の同期版では条件を満たさない補助CPUはSSE2を使う。復元の不一致は `ERROR vector state` となる。
 
 質問後に `/stats` と `/avx` を実行する。実機で「1+1は？ 数字だけで答えて。」を送った際の表示例。
 
@@ -313,7 +388,7 @@ NUC proposed=0 accepted=0 dispatches=482 fallbacks=0
 NUC AVX2 entered=1446 changed=1446 restored=1446 skipped=0 rows=1520384
 ```
 
-`dispatches` は行列を分配した回数。補助論理CPUが3個なら、正常時は `entered` と `restored` がそれぞれその3倍。`changed` は一時変更を要した回数で、既に有効なら0になり得る。`rows` はAVX2で処理した行列の行数で、複数位置を同時処理した場合も行ごとに1回数える。`fallbacks` と `skipped` が0で、`entered = restored > 0` と `rows > 0` を確認する。SSE2専用の方式では `/avx` の5項目はすべて0。
+`dispatches` は行列を分配した回数。同期版の補助論理CPUが3個なら、正常時は `entered` と `restored` がそれぞれその3倍。`changed` は一時変更を要した回数で、既に有効なら0になり得る。`rows` はAVX2で処理した行列の行数で、複数位置を同時処理した場合も行ごとに1回数える。`fallbacks` と `skipped` が0で、`entered = restored > 0` と `rows > 0` を確認する。SSE2専用の方式では `/avx` の5項目はすべて0。
 
 [実機の比較](../experiments/2026-12-27-nuc-avx2.md)では0.5BのQW41の12問で `pi-trio-wide-mp` が49.14予測/秒、`pi-trio-avx2-mp` が56.69予測/秒。最初の予測までの中央値は0.534秒から0.326秒になった。全2,783予測の上位2候補のIDと点数が一致した。ラズパイとの比較条件、質問ごとの速度、圧縮による出力差は実験記録を参照。
 
@@ -358,6 +433,9 @@ NUC_AVX_TEST=build/nuc/compact.sfm NUC_AVX_OFF_TEST=build/nuc/compact.sfm \
 | コマンド | 試験内容 |
 |---|---|
 | `make nuc-check3` | 9 GiBのVMで3Bのコード生成、通常経路との一致、接頭辞再利用、1.5Bとの切り替えを検査。`NUC_GUIDE3` 指定時は3Bの先読みも使用 |
+| `make nuc-check-ports-micro` | モデルを転送せず、CPUの配置・マイクロベンチ・AVX2非対応時の拒否を順に検査 |
+| `make nuc-check-ports` | 上の検査の後、3Bの旧通常版・8行の通常版と先読み版・プールを同一VMで比較。変換済み3Bと `NUC_GUIDE3` が必要 |
+| `make nuc-check-pool` | `NUC_GUIDE3` と変換済みの3Bが必要。軽量検査の後、4 vCPUのVMで同期3本・質問単位の3本と4本を正逆2巡で照合 |
 | `make nuc-check-exact` | AVX2なしのVMでSSE2への切り替え、AVX2対応VMで1.5Bの上位2候補・得点・出力の一致と先読みの採否を確認。VMは順に1台ずつ |
 | `make nuc-test` | Rust単体試験、Macのプロトコル検査、VMでの起動・異常系、LANでの入力復旧、2種類のキット |
 | `make nuc-check` | 不正入力8件に続けて既知の1問、独立したGo参照版との比較 |

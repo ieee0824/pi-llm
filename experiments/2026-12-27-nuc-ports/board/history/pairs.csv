@@ -1,0 +1,7 @@
+stage,contrast,baseline,candidate,decision,tasks,faster,round1,round2,pooled,task_min,task_median,task_max,omit_min,omit_max,first_ratio,total_ratio
+history,layout+dispatch,pi-avx2-mp plain,pi-block-avx2-mp stock,exploratory,12,12,1.12306,1.12657,1.124821,1.118065,1.124452,1.134361,1.123926,1.125483,1.094417,1.106186
+history,kernel,pi-block-avx2-mp stock,pi-block-avx2-mp fold,exploratory,12,12,1.055799,1.058195,1.057,1.052501,1.056977,1.06127,1.056726,1.05725,1.075083,1.068021
+history,kernel,pi-block-guide-avx2-mp stock,pi-block-guide-avx2-mp mix,exploratory,12,12,1.138985,1.145696,1.142333,1.127693,1.140206,1.169029,1.14008,1.143594,1.087302,1.10653
+history,guide,pi-block-avx2-mp stock,pi-block-guide-avx2-mp stock,exploratory,12,12,1.114721,1.120507,1.117616,1.07823,1.119555,1.19707,1.112863,1.121968,0.998261,1.041347
+history,persistent-APs,pi-block-guide-avx2-mp mix,pi-block-guide-avx2-pool3 mix,exploratory,12,12,1.008424,1.00427,1.006348,1.002425,1.006205,1.010758,1.005978,1.006899,1.029042,1.020994
+history,BSP,pi-block-guide-avx2-pool3 mix,pi-block-guide-avx2-pool4 mix,exploratory,12,12,1.135366,1.134262,1.134814,1.129447,1.1354,1.141649,1.13424,1.13591,1.106976,1.116681

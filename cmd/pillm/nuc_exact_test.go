@@ -23,7 +23,7 @@ func TestNucDraftConfig(t *testing.T) {
 	if _, err := (nucRAM{kernel: "pi-avx2-mp", draft: "3:55"}).draftCommand(); err == nil {
 		t.Error("draft without guide")
 	}
-	for _, k := range []string{"pi-guide-avx2-mp", "pi-block-guide-avx2-mp"} {
+	for _, k := range []string{"pi-guide-avx2-mp", "pi-block-guide-avx2-mp", "pi-block-guide-avx2-pool3", "pi-block-guide-avx2-pool4"} {
 		ram := nucRAM{kernel: k, draft: "7:55"}
 		for _, n := range []int64{309012032, 278139456, 965310528, 868837440, 1929527360, 1736671296} {
 			if ok := ram.checkInitialModel(n) == nil; ok != (n == 965310528 || n == 868837440 || n == 1929527360 || n == 1736671296) {

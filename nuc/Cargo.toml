@@ -12,6 +12,8 @@ bench = false
 [features]
 default = ["qwen"]
 qwen = []
+# Extra numerical checks for POOLCHECK in the diagnostic VM only.
+pool-check = []
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.37", features = ["alloc", "global_allocator"] }

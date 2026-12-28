@@ -1,0 +1,82 @@
+/Applications/Xcode.app/Contents/Developer/usr/bin/make nuc-efi NUC_EFI_FEATURES="--features pool-check" NUC_ESP="./build/nuc/pool-test"
+mkdir -p build/nuc
+rustc +nightly-2026-02-12 -Zunstable-options --target x86_64-unknown-uefi --print target-spec-json > build/nuc/x64-sse2.json.base
+sed -e '/"rustc-abi": "softfloat"/d' -e 's/-mmx,-sse,+soft-float/-mmx,+sse,+sse2/' \
+	  -e 's/"singlethread": true/"singlethread": false/' build/nuc/x64-sse2.json.base > build/nuc/x64-sse2.json.tmp
+grep -q '+sse2' build/nuc/x64-sse2.json.tmp
+mv build/nuc/x64-sse2.json.tmp build/nuc/x64-sse2.json
+SARA_ASSETS="./build/qwen/assets" cargo +nightly-2026-02-12 build --locked -Zjson-target-spec -Zbuild-std=core,alloc \
+	  -Zbuild-std-features=compiler-builtins-mem --target build/nuc/x64-sse2.json \
+	  --manifest-path nuc/Cargo.toml --release --target-dir build/nuc/target --features pool-check
+   Compiling pillm-nuc v0.1.0 (./nuc)
+    Finished `release` profile [optimized] target(s) in 5.64s
+mkdir -p "./build/nuc/pool-test/EFI/BOOT"
+cp build/nuc/target/x64-sse2/release/pillm-nuc.efi "./build/nuc/pool-test/EFI/BOOT/BOOTX64.EFI"
+NUC_ESP="./build/nuc/pool-test" NUC_POOL_TEST=probe go test -p 1 -buildvcs=false -count=1 -v -parallel=1 -timeout 6m -run '^TestNucPoolProbeVM$' ./cmd/pillm
+=== RUN   TestNucPoolProbeVM
+=== RUN   TestNucPoolProbeVM/cpus4_legacyfalse
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+POOL OK
+PONG
+POOL OK
+PONG
+POOL OK
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+=== RUN   TestNucPoolProbeVM/cpus3_legacyfalse
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=3 enabled=3
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+ERROR pool cpus
+PONG
+ERROR pool cpus
+PONG
+ERROR pool cpus
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+=== RUN   TestNucPoolProbeVM/cpus4_legacytrue
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=0 avx512f_hw=0 xcr0=0x0 signature=000106a3
+NUC MEMORY conventional_mib=1481
+NUC PROTO snp=1 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+ERROR pool vector
+PONG
+ERROR pool vector
+PONG
+ERROR pool vector
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+--- PASS: TestNucPoolProbeVM (7.64s)
+    --- PASS: TestNucPoolProbeVM/cpus4_legacyfalse (3.58s)
+    --- PASS: TestNucPoolProbeVM/cpus3_legacyfalse (2.19s)
+    --- PASS: TestNucPoolProbeVM/cpus4_legacytrue (1.87s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	7.890s
