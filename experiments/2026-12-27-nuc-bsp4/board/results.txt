@@ -1,0 +1,25 @@
+verified A1 6 answers
+verified B1 6 answers
+verified C1 6 answers
+verified C2 6 answers
+verified B2 6 answers
+verified A2 6 answers
+answers 36 predictions 1626 bit-exact across all paths and both orders
+round=1 A predictions=271 decode_s=17.496658 pps=15.145750 median_first_s=4.5564 median_total_s=8.2926 wall_s=46.5189 overlap=0/34173 rows=272313216 bsp_rows=0 slices=0 avx=102519
+round=1 B predictions=271 decode_s=17.295644 pps=15.321777 median_first_s=4.4646 median_total_s=8.2757 wall_s=46.0578 overlap=34173/34173 rows=272313216 bsp_rows=0 slices=0 avx=102519
+round=1 C predictions=271 decode_s=15.561946 pps=17.028719 median_first_s=4.0351 median_total_s=7.4782 wall_s=41.4961 overlap=34173/34173 rows=272313216 bsp_rows=63830656 slices=258025 avx=360544
+rate change C/B=+11.141% B/A=+1.162% C/A=+12.432%
+round=2 A predictions=271 decode_s=17.806336 pps=14.882343 median_first_s=5.3221 median_total_s=7.8472 wall_s=47.8076 overlap=0/34317 rows=273345408 bsp_rows=0 slices=0 avx=102951
+round=2 B predictions=271 decode_s=17.343709 pps=15.279315 median_first_s=5.1139 median_total_s=7.5712 wall_s=46.2494 overlap=34317/34317 rows=273345408 bsp_rows=0 slices=0 avx=102951
+round=2 C predictions=271 decode_s=15.591349 pps=16.996605 median_first_s=4.6425 median_total_s=6.8475 wall_s=41.7125 overlap=34317/34317 rows=273345408 bsp_rows=64077376 slices=258951 avx=361902
+rate change C/B=+11.239% B/A=+2.667% C/A=+14.207%
+round=all A predictions=542 decode_s=35.302994 pps=15.012891 median_first_s=5.1150 median_total_s=8.2562 wall_s=94.3265 overlap=0/68490 rows=545658624 bsp_rows=0 slices=0 avx=205470
+round=all B predictions=542 decode_s=34.639353 pps=15.300517 median_first_s=4.9857 median_total_s=8.0682 wall_s=92.3072 overlap=68490/68490 rows=545658624 bsp_rows=0 slices=0 avx=205470
+round=all C predictions=542 decode_s=31.153295 pps=17.012647 median_first_s=4.5140 median_total_s=7.2942 wall_s=83.2087 overlap=68490/68490 rows=545658624 bsp_rows=127908032 slices=516976 avx=722446
+rate change C/B=+11.190% B/A=+1.916% C/A=+13.320%
+1 drainbox_713(n, r, t) pass cases=1728 C/B=1.1222 C/A=1.1256
+2 padblock_643(n) pass cases=301 C/B=1.1108 C/A=1.1262
+3 sensortrip_416(a, b, c) pass cases=343 C/B=1.1088 C/A=1.1299
+4 stripfit_528(w, p, g) wrong args=(0, 1, 1) expected=0 got=-1 C/B=1.1118 C/A=1.1388
+5 liftmeter_952(a, b) unsupported name/decorator C/B=1.1145 C/A=1.1359
+6 mirrorpin_364(n) wrong args=(1,) expected=100 got=1 C/B=1.1080 C/A=1.1366

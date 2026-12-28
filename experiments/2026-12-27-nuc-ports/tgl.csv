@@ -1,0 +1,66 @@
+form,uops,ports,latency_or_addr_cycles,loop_cpi,unrolled_cpi,source,retire_slots,operands
+"ADD (R64, I32)",1,1*p0156,1,0.25,0.43,https://uops.info/html-instr/ADD_R64_I32.html,1,default
+"ADD (R64, I8)",1,1*p0156,1,0.25,0.25,https://uops.info/html-instr/ADD_R64_I8.html,1,default
+"ADD_01 (R64, R64)",1,1*p0156,1,0.25,0.31,https://uops.info/html-instr/ADD_01_R64_R64.html,1,default
+"AND_21 (R64, R64)",1,1*p0156,1,0.25,0.31,https://uops.info/html-instr/AND_21_R64_R64.html,1,default
+"CMP (R64, I8)",1,1*p0156,1,0.25,0.25,https://uops.info/html-instr/CMP_R64_I8.html,1,default
+"CMP_39 (R64, R64)",1,1*p0156,1,0.25,0.31,https://uops.info/html-instr/CMP_39_R64_R64.html,1,default
+DEC (R64),1,1*p0156,1,0.25,0.31,https://uops.info/html-instr/DEC_R64.html,1,default
+INC (R64),1,1*p0156,1,0.25,0.31,https://uops.info/html-instr/INC_R64.html,1,default
+JMP (Rel32),0,,,1.80,1.96,https://uops.info/html-instr/JMP_Rel32.html,1,default
+JMP (Rel8),0,,,3.58,5.62,https://uops.info/html-instr/JMP_Rel8.html,1,default
+JNB (Rel32),1,1*p06,,0.52,0.50,https://uops.info/html-instr/JNB_Rel32.html,1,default
+JNZ (Rel32),1,1*p06,,1.71,0.50,https://uops.info/html-instr/JNZ_Rel32.html,1,default
+JNZ (Rel8),1,1*p06,,2.98,0.52,https://uops.info/html-instr/JNZ_Rel8.html,1,default
+JZ (Rel32),1,1*p06,,0.50,0.50,https://uops.info/html-instr/JZ_Rel32.html,1,default
+JZ (Rel8),1,1*p06,,0.50,0.75,https://uops.info/html-instr/JZ_Rel8.html,1,default
+LEA_B_I (R64),1,1*p0156,addr1/index1,0.25,0.25,https://uops.info/html-instr/LEA_B_I_R64.html,1,default
+LEA_IS_D32 (R64),1,1*p15,index1,0.50,0.50,https://uops.info/html-instr/LEA_IS_D32_R64.html,1,default
+"MOV (R32, M32)",1,1*p23,addr5/mem<=0,0.50,0.50,https://uops.info/html-instr/MOV_R32_M32.html,1,default
+NEG (R32),1,1*p0156,1,0.25,0.30,https://uops.info/html-instr/NEG_R32.html,1,default
+"PEXT (R64, R64, R64)",1,1*p1,3,1.00,1.00,https://uops.info/html-instr/PEXT_R64_R64_R64.html,1,default
+"SHL (R64, I8)",1,1*p06,1,0.50,0.50,https://uops.info/html-instr/SHL_R64_I8.html,1,default
+"SHR (R64, I8)",1,1*p06,1,0.50,0.50,https://uops.info/html-instr/SHR_R64_I8.html,1,default
+"SUB (R32, M32)",2,1*p0156+1*p23,1/addr6/mem<=1,0.50,0.50,https://uops.info/html-instr/SUB_R32_M32.html,1,default
+"VADDPS (YMM, YMM, M256)",2,1*p01+1*p23,4/addr<=12/mem<=9,0.50,0.50,https://uops.info/html-instr/VADDPS_YMM_YMM_M256.html,1,default
+"VADDPS (YMM, YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VADDPS_YMM_YMM_YMM.html,1,default
+"VBROADCASTSS (YMM, M32)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VBROADCASTSS_YMM_M32.html,1,default
+"VCVTDQ2PS (YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VCVTDQ2PS_YMM_YMM.html,1,default
+"VINSERTI128 (YMM, YMM, M128, I8)",2,1*p015+1*p23,1/addr<=9/mem<=6,0.50,1.00,https://uops.info/html-instr/VINSERTI128_YMM_YMM_M128_I8.html,2,default
+"VMOVD (R32, XMM)",1,1*p0,<=3,1.00,1.00,https://uops.info/html-instr/VMOVD_R32_XMM.html,1,default
+"VMOVD (XMM, R32)",1,1*p5,<=3,1.00,1.00,https://uops.info/html-instr/VMOVD_XMM_R32.html,1,default
+"VMOVDQU (M256, YMM)",2,1*p49+1*p78,<=4/addr<=11,0.50,0.50,https://uops.info/html-instr/VMOVDQU_M256_YMM.html,1,default
+"VMOVDQU (XMM, M128)",1,1*p23,addr<=7/mem<=4,0.50,0.50,https://uops.info/html-instr/VMOVDQU_XMM_M128.html,1,default
+"VMOVDQU (YMM, M256)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVDQU_YMM_M256.html,1,default
+"VMOVQ (R64, XMM)",1,1*p0,<=3,1.00,1.00,https://uops.info/html-instr/VMOVQ_R64_XMM.html,1,default
+"VMOVQ (XMM, R64)",1,1*p5,<=3,1.00,1.00,https://uops.info/html-instr/VMOVQ_XMM_R64.html,1,default
+"VMOVUPS (M256, YMM)",2,1*p49+1*p78,<=4/addr<=11,0.50,0.50,https://uops.info/html-instr/VMOVUPS_M256_YMM.html,1,default
+"VMOVUPS (YMM, M256)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVUPS_YMM_M256.html,1,default
+"VMULPS (YMM, YMM, YMM)",1,1*p01,4,0.50,0.50,https://uops.info/html-instr/VMULPS_YMM_YMM_YMM.html,1,default
+"VPADDD (YMM, YMM, M256)",2,1*p015+1*p23,1/addr<=9/mem<=6,0.50,0.50,https://uops.info/html-instr/VPADDD_YMM_YMM_M256.html,1,default
+"VPADDD (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPADDD_YMM_YMM_YMM.html,1,default
+"VPADDW (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPADDW_YMM_YMM_YMM.html,1,default
+"VPAND (YMM, YMM, M256)",2,1*p015+1*p23,1/addr<=9/mem<=6,0.50,0.50,https://uops.info/html-instr/VPAND_YMM_YMM_M256.html,1,default
+"VPAND (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPAND_YMM_YMM_YMM.html,1,default
+"VPANDN (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPANDN_YMM_YMM_YMM.html,1,default
+"VPBROADCASTD (YMM, M32)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VPBROADCASTD_YMM_M32.html,1,default
+"VPBROADCASTD (YMM, XMM)",1,1*p5,3,1.00,1.00,https://uops.info/html-instr/VPBROADCASTD_YMM_XMM.html,1,default
+"VPBROADCASTW (YMM, M16)",2,1*p23+1*p5,addr<=9/mem<=6,1.00,1.00,https://uops.info/html-instr/VPBROADCASTW_YMM_M16.html,1,default
+"VPERMD (YMM, YMM, YMM)",1,1*p5,3,1.00,1.00,https://uops.info/html-instr/VPERMD_YMM_YMM_YMM.html,1,default
+"VPMADDUBSW (YMM, YMM, YMM)",1,1*p01,5,0.50,0.50,https://uops.info/html-instr/VPMADDUBSW_YMM_YMM_YMM.html,1,default
+"VPMADDWD (YMM, YMM, YMM)",1,1*p01,5,0.50,0.50,https://uops.info/html-instr/VPMADDWD_YMM_YMM_YMM.html,1,default
+"VPMOVSXBW (YMM, M128)",2,1*p23+1*p5,addr<=11/mem<=8,1.00,1.00,https://uops.info/html-instr/VPMOVSXBW_YMM_M128.html,2,default
+"VPMOVSXBW (YMM, XMM)",1,1*p5,3,1.00,1.00,https://uops.info/html-instr/VPMOVSXBW_YMM_XMM.html,1,default
+"VPMOVZXBW (YMM, M128)",2,1*p23+1*p5,addr<=11/mem<=8,1.00,1.00,https://uops.info/html-instr/VPMOVZXBW_YMM_M128.html,2,default
+"VPMOVZXBW (YMM, XMM)",1,1*p5,3,1.00,1.00,https://uops.info/html-instr/VPMOVZXBW_YMM_XMM.html,1,default
+"VPOR (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPOR_YMM_YMM_YMM.html,1,default
+"VPSHUFB (YMM, YMM, YMM)",1,1*p15,1,0.50,0.50,https://uops.info/html-instr/VPSHUFB_YMM_YMM_YMM.html,1,default
+"VPSHUFD (YMM, YMM, I8)",1,1*p15,1,0.50,0.50,https://uops.info/html-instr/VPSHUFD_YMM_YMM_I8.html,1,default
+"VPSLLW (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSLLW_YMM_YMM_I8.html,1,default
+"VPSRAD (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSRAD_YMM_YMM_I8.html,1,default
+"VPSRLW (YMM, YMM, I8)",1,1*p01,1,0.50,0.50,https://uops.info/html-instr/VPSRLW_YMM_YMM_I8.html,1,default
+"VPSUBD (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPSUBD_YMM_YMM_YMM.html,1,default
+"VPUNPCKLBW (YMM, YMM, YMM)",1,1*p15,1,0.50,0.50,https://uops.info/html-instr/VPUNPCKLBW_YMM_YMM_YMM.html,1,default
+"VPUNPCKLWD (YMM, YMM, YMM)",1,1*p15,1,0.50,0.50,https://uops.info/html-instr/VPUNPCKLWD_YMM_YMM_YMM.html,1,default
+"VPXOR (YMM, YMM, YMM)",1,1*p015,1,0.33,0.33,https://uops.info/html-instr/VPXOR_YMM_YMM_YMM.html,1,default
+"XOR_31 (R32, R32)",0,,0,0.20,0.30,https://uops.info/html-instr/XOR_31_R32_R32.html,1,same

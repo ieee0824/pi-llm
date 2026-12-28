@@ -1,0 +1,15 @@
+contrast,baseline,candidate,decision,tasks,faster,round1,round2,pooled,task_min,task_median,task_max,omit_min,omit_max,first_ratio,total_ratio
+counting,pi-block-avx2-mp default,pi-block-avx2-mp stock,exploratory,4,0,0.984201,1.000139,0.992209,0.989178,0.990805,0.993607,0.99117,0.992591,0.977999,0.986834
+vs-default,pi-block-avx2-mp default,pi-block-avx2-mp mix,exploratory,4,4,1.039586,1.060419,1.050034,1.042102,1.046859,1.053677,1.047338,1.05104,1.060717,1.054001
+kernel,pi-block-avx2-mp stock,pi-block-avx2-mp mix,exploratory,4,4,1.056274,1.060272,1.058279,1.053503,1.056572,1.060457,1.056667,1.058885,1.084579,1.068064
+vs-default,pi-block-avx2-mp default,pi-block-avx2-mp fold,exploratory,4,4,1.037275,1.061263,1.049287,1.042033,1.047128,1.052655,1.046793,1.050206,1.052891,1.050614
+kernel,pi-block-avx2-mp stock,pi-block-avx2-mp fold,exploratory,4,4,1.053926,1.061115,1.057526,1.053433,1.056846,1.059429,1.056118,1.058045,1.076577,1.064632
+counting,pi-block-guide-avx2-mp default,pi-block-guide-avx2-mp stock,exploratory,4,3,1.002385,1.001505,1.001944,0.998719,1.001942,1.002528,1.001511,1.002324,0.99913,1.000836
+vs-default,pi-block-guide-avx2-mp default,pi-block-guide-avx2-mp mix,exploratory,4,4,1.136062,1.134316,1.135187,1.119122,1.149177,1.162444,1.132112,1.147411,1.088799,1.116459
+kernel,pi-block-guide-avx2-mp stock,pi-block-guide-avx2-mp mix,exploratory,4,4,1.13336,1.132611,1.132984,1.1163,1.148615,1.160598,1.129869,1.14568,1.089746,1.115526
+vs-default,pi-block-guide-avx2-mp default,pi-block-guide-avx2-mp fold,exploratory,4,4,1.134302,1.134219,1.13426,1.119493,1.146866,1.162087,1.131123,1.145474,1.080143,1.112317
+kernel,pi-block-guide-avx2-mp stock,pi-block-guide-avx2-mp fold,exploratory,4,4,1.131603,1.132514,1.132059,1.11667,1.146305,1.160241,1.128882,1.143745,1.081083,1.111388
+guide,pi-block-avx2-mp default,pi-block-guide-avx2-mp default,exploratory,4,4,1.041626,1.066287,1.053972,1.031971,1.055214,1.122124,1.04598,1.066631,0.972533,1.021913
+guide,pi-block-avx2-mp stock,pi-block-guide-avx2-mp stock,exploratory,4,4,1.060871,1.067744,1.064313,1.042309,1.066529,1.132947,1.056236,1.076967,0.993546,1.036414
+guide,pi-block-avx2-mp mix,pi-block-guide-avx2-mp mix,exploratory,4,4,1.138292,1.140593,1.139444,1.120528,1.148019,1.247117,1.127097,1.153103,0.99828,1.082469
+guide,pi-block-avx2-mp fold,pi-block-guide-avx2-mp fold,exploratory,4,4,1.13906,1.139589,1.139325,1.11985,1.147461,1.244641,1.127231,1.151756,0.997705,1.08193

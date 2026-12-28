@@ -1,0 +1,14 @@
+VM vs archived x86 44 input IDs, 16 predictions per run, exact top two IDs, FP32 bits, bytes and EOS
+answers 6 predictions 96 bit-exact across all paths and both orders
+round=1 A predictions=16 decode_s=35.952714 pps=0.417215 median_first_s=50.2563 median_total_s=86.2093 wall_s=86.2093 overlap=0/1883 rows=15089792 bsp_rows=0 slices=0 avx=5649
+round=1 B predictions=16 decode_s=24.037348 pps=0.624029 median_first_s=49.8233 median_total_s=73.8610 wall_s=73.8610 overlap=1883/1883 rows=15089792 bsp_rows=0 slices=0 avx=5649
+round=1 C predictions=16 decode_s=19.659417 pps=0.762993 median_first_s=39.3903 median_total_s=59.0500 wall_s=59.0500 overlap=1883/1883 rows=15089792 bsp_rows=3742400 slices=15100 avx=20749
+rate change C/B=+22.269% B/A=+49.570% C/A=+82.878%
+round=2 A predictions=16 decode_s=42.460184 pps=0.353272 median_first_s=66.1193 median_total_s=108.5798 wall_s=108.5798 overlap=0/1883 rows=15089792 bsp_rows=0 slices=0 avx=5649
+round=2 B predictions=16 decode_s=30.449404 pps=0.492620 median_first_s=58.0247 median_total_s=88.4744 wall_s=88.4744 overlap=1882/1883 rows=15089792 bsp_rows=0 slices=0 avx=5649
+round=2 C predictions=16 decode_s=23.482156 pps=0.638783 median_first_s=42.6566 median_total_s=66.1391 wall_s=66.1391 overlap=1881/1883 rows=15089792 bsp_rows=3724992 slices=15093 avx=20742
+rate change C/B=+29.670% B/A=+39.445% C/A=+80.819%
+round=all A predictions=32 decode_s=78.412898 pps=0.382590 median_first_s=58.1878 median_total_s=97.3946 wall_s=194.7891 overlap=0/3766 rows=30179584 bsp_rows=0 slices=0 avx=11298
+round=all B predictions=32 decode_s=54.486752 pps=0.550593 median_first_s=53.9240 median_total_s=81.1677 wall_s=162.3354 overlap=3765/3766 rows=30179584 bsp_rows=0 slices=0 avx=11298
+round=all C predictions=32 decode_s=43.141573 pps=0.695385 median_first_s=41.0235 median_total_s=62.5945 wall_s=125.1891 overlap=3764/3766 rows=30179584 bsp_rows=7467392 slices=30193 avx=41491
+rate change C/B=+26.298% B/A=+43.912% C/A=+81.757%

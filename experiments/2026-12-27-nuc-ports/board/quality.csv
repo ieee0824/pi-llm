@@ -1,0 +1,9 @@
+task,function,answers,predictions,stop,grade,detail,digest
+1,"syncpulse_719(n, p, d)",14,49,eos,unsupported,For,40f100fc4d2c6ee010d798da02bdcc20b78b55061674a0dddddc2d751235be35
+2,"paircost_824(a, b)",14,41,eos,wrong,"args=(0, 1) expected=11 got=6",eb4769757e55ad7f6d793b1307018da83a35e76860b54e49a99929ad5bd4f806
+3,voltage_936(raw),14,32,eos,wrong,"args=(3,) expected=10 got=9",e46c5fd78394ec3de1705055faff849372465340899728f41f4fad17f8457599
+4,"weekdays_618(start, n)",14,26,eos,wrong,"args=(0, 6) expected=5 got=6",86a3f0d004e55992940d2bf691c822aeed1465d19cbc5a69c9a0c95e76259bab
+5,"sumgrid_427(w, h)",14,30,eos,wrong,"args=(1, 1) expected=4 got=0",684084d7a8e1956fec48ad34a5bf1df3dcd0486f5f2d899f3f58ec4ff6e6e520
+6,"diffclock_572(h, m, t)",14,38,eos,pass,cases=1440,1d5707d364021f9bfdc1bef04c615b4e956cb87c71db26e1149a5b5f3bfab03e
+7,"streampos_863(i, k)",14,189,eos,wrong,"args=(0, 1) expected=5 got=2",481f4c93461fdf61244ad8808e2267400aacb179527657dc2e33de2567776605
+8,"bandcheck_379(x, a, b)",14,56,eos,pass,cases=4913,83c7d0122ba4d0a142e7200cb773f31df21edc449f8d29b5da3ebf8cae6bf3dd

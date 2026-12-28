@@ -1,0 +1,67 @@
+=== RUN   TestNucPoolProbeVM
+=== RUN   TestNucPoolProbeVM/cpus4_legacyfalse
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+POOL OK
+PONG
+POOL OK
+PONG
+POOL OK
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+=== RUN   TestNucPoolProbeVM/cpus3_legacyfalse
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=3 enabled=3
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+ERROR pool cpus
+PONG
+ERROR pool cpus
+PONG
+ERROR pool cpus
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+=== RUN   TestNucPoolProbeVM/cpus4_legacytrue
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=0 avx512f_hw=0 xcr0=0x0 signature=000106a3
+NUC MEMORY conventional_mib=1481
+NUC PROTO snp=1 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+ERROR pool vector
+PONG
+ERROR pool vector
+PONG
+ERROR pool vector
+PONG
+POOL 0 0 0 0 0 0 0
+KERNEL pi-block-guide-avx2-mp
+BYE
+NUC PASS
+--- PASS: TestNucPoolProbeVM (11.37s)
+    --- PASS: TestNucPoolProbeVM/cpus4_legacyfalse (4.07s)
+    --- PASS: TestNucPoolProbeVM/cpus3_legacyfalse (3.94s)
+    --- PASS: TestNucPoolProbeVM/cpus4_legacytrue (3.36s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	11.788s

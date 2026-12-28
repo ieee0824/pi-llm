@@ -1,0 +1,948 @@
+=== RUN   TestNucPortMicroVM
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1479
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+RAM 1
+ERROR port
+ERROR port
+ERROR micro
+ERROR micro
+ERROR micro
+MICROCHECK 80 27440 90
+NUC MICROCHECK 80 27440 90
+ROUND 1
+MICRO stock 1 hot 1109000 2048 33
+NUC micro stock 1 hot ticks=1109000 panels=2048 restores=33
+MICRO gpr 1 hot 1033000 2048 33
+NUC micro gpr 1 hot ticks=1033000 panels=2048 restores=33
+MICRO direct 1 hot 1108000 2048 33
+NUC micro direct 1 hot ticks=1108000 panels=2048 restores=33
+MICRO pipe 1 hot 970000 2048 33
+NUC micro pipe 1 hot ticks=970000 panels=2048 restores=33
+MICRO shuffle 1 hot 1519000 2048 33
+NUC micro shuffle 1 hot ticks=1519000 panels=2048 restores=33
+MICRO fold 1 hot 973000 2048 33
+NUC micro fold 1 hot ticks=973000 panels=2048 restores=33
+MICRO split 1 hot 1401000 2048 33
+NUC micro split 1 hot ticks=1401000 panels=2048 restores=33
+MICRO mix 1 hot 1147000 2048 33
+NUC micro mix 1 hot ticks=1147000 panels=2048 restores=33
+MICRO split1 1 hot 1885000 2048 33
+NUC micro split1 1 hot ticks=1885000 panels=2048 restores=33
+MICRO expanded 1 hot 1483000 2048 33
+NUC micro expanded 1 hot ticks=1483000 panels=2048 restores=33
+MICRO gpr 2 hot 2236000 2048 33
+NUC micro gpr 2 hot ticks=2236000 panels=2048 restores=33
+MICRO direct 2 hot 1965000 2048 33
+NUC micro direct 2 hot ticks=1965000 panels=2048 restores=33
+MICRO pipe 2 hot 2175000 2048 33
+NUC micro pipe 2 hot ticks=2175000 panels=2048 restores=33
+MICRO shuffle 2 hot 2495000 2048 33
+NUC micro shuffle 2 hot ticks=2495000 panels=2048 restores=33
+MICRO fold 2 hot 1899000 2048 33
+NUC micro fold 2 hot ticks=1899000 panels=2048 restores=33
+MICRO split 2 hot 2814000 2048 33
+NUC micro split 2 hot ticks=2814000 panels=2048 restores=33
+MICRO mix 2 hot 2009000 2048 33
+NUC micro mix 2 hot ticks=2009000 panels=2048 restores=33
+MICRO split1 2 hot 2543000 2048 33
+NUC micro split1 2 hot ticks=2543000 panels=2048 restores=33
+MICRO expanded 2 hot 2873000 2048 33
+NUC micro expanded 2 hot ticks=2873000 panels=2048 restores=33
+MICRO stock 2 hot 2506000 2048 33
+NUC micro stock 2 hot ticks=2506000 panels=2048 restores=33
+MICRO direct 4 hot 4792000 2048 33
+NUC micro direct 4 hot ticks=4792000 panels=2048 restores=33
+MICRO pipe 4 hot 4724000 2048 33
+NUC micro pipe 4 hot ticks=4724000 panels=2048 restores=33
+MICRO shuffle 4 hot 4956000 2048 33
+NUC micro shuffle 4 hot ticks=4956000 panels=2048 restores=33
+MICRO fold 4 hot 4668000 2048 33
+NUC micro fold 4 hot ticks=4668000 panels=2048 restores=33
+MICRO split 4 hot 7224000 2048 33
+NUC micro split 4 hot ticks=7224000 panels=2048 restores=33
+MICRO mix 4 hot 4522000 2048 33
+NUC micro mix 4 hot ticks=4522000 panels=2048 restores=33
+MICRO split1 4 hot 4752000 2048 33
+NUC micro split1 4 hot ticks=4752000 panels=2048 restores=33
+MICRO expanded 4 hot 4847000 2048 33
+NUC micro expanded 4 hot ticks=4847000 panels=2048 restores=33
+MICRO stock 4 hot 5387000 2048 33
+NUC micro stock 4 hot ticks=5387000 panels=2048 restores=33
+MICRO gpr 4 hot 5132000 2048 33
+NUC micro gpr 4 hot ticks=5132000 panels=2048 restores=33
+MICRO gpr 1 mid 5401000 8192 6
+NUC micro gpr 1 mid ticks=5401000 panels=8192 restores=6
+MICRO direct 1 mid 5771000 8192 6
+NUC micro direct 1 mid ticks=5771000 panels=8192 restores=6
+MICRO pipe 1 mid 4936000 8192 6
+NUC micro pipe 1 mid ticks=4936000 panels=8192 restores=6
+MICRO shuffle 1 mid 7545000 8192 6
+NUC micro shuffle 1 mid ticks=7545000 panels=8192 restores=6
+MICRO fold 1 mid 5224000 8192 6
+NUC micro fold 1 mid ticks=5224000 panels=8192 restores=6
+MICRO split 1 mid 7468000 8192 6
+NUC micro split 1 mid ticks=7468000 panels=8192 restores=6
+MICRO mix 1 mid 5354000 8192 6
+NUC micro mix 1 mid ticks=5354000 panels=8192 restores=6
+MICRO split1 1 mid 7669000 8192 6
+NUC micro split1 1 mid ticks=7669000 panels=8192 restores=6
+MICRO expanded 1 mid 7849000 8192 6
+NUC micro expanded 1 mid ticks=7849000 panels=8192 restores=6
+MICRO stock 1 mid 6519000 8192 6
+NUC micro stock 1 mid ticks=6519000 panels=8192 restores=6
+MICRO direct 2 mid 10610000 8192 6
+NUC micro direct 2 mid ticks=10610000 panels=8192 restores=6
+MICRO pipe 2 mid 10360000 8192 6
+NUC micro pipe 2 mid ticks=10360000 panels=8192 restores=6
+MICRO shuffle 2 mid 10894000 8192 6
+NUC micro shuffle 2 mid ticks=10894000 panels=8192 restores=6
+MICRO fold 2 mid 10118000 8192 6
+NUC micro fold 2 mid ticks=10118000 panels=8192 restores=6
+MICRO split 2 mid 15730000 8192 6
+NUC micro split 2 mid ticks=15730000 panels=8192 restores=6
+MICRO mix 2 mid 10107000 8192 6
+NUC micro mix 2 mid ticks=10107000 panels=8192 restores=6
+MICRO split1 2 mid 9468000 8192 6
+NUC micro split1 2 mid ticks=9468000 panels=8192 restores=6
+MICRO expanded 2 mid 13392000 8192 6
+NUC micro expanded 2 mid ticks=13392000 panels=8192 restores=6
+MICRO stock 2 mid 11044000 8192 6
+NUC micro stock 2 mid ticks=11044000 panels=8192 restores=6
+MICRO gpr 2 mid 9961000 8192 6
+NUC micro gpr 2 mid ticks=9961000 panels=8192 restores=6
+MICRO pipe 4 mid 19012000 8192 6
+NUC micro pipe 4 mid ticks=19012000 panels=8192 restores=6
+MICRO shuffle 4 mid 20329000 8192 6
+NUC micro shuffle 4 mid ticks=20329000 panels=8192 restores=6
+MICRO fold 4 mid 18731000 8192 6
+NUC micro fold 4 mid ticks=18731000 panels=8192 restores=6
+MICRO split 4 mid 27670000 8192 6
+NUC micro split 4 mid ticks=27670000 panels=8192 restores=6
+MICRO mix 4 mid 19527000 8192 6
+NUC micro mix 4 mid ticks=19527000 panels=8192 restores=6
+MICRO split1 4 mid 16807000 8192 6
+NUC micro split1 4 mid ticks=16807000 panels=8192 restores=6
+MICRO expanded 4 mid 17736000 8192 6
+NUC micro expanded 4 mid ticks=17736000 panels=8192 restores=6
+MICRO stock 4 mid 17493000 8192 6
+NUC micro stock 4 mid ticks=17493000 panels=8192 restores=6
+MICRO gpr 4 mid 17213000 8192 6
+NUC micro gpr 4 mid ticks=17213000 panels=8192 restores=6
+MICRO direct 4 mid 16571000 8192 6
+NUC micro direct 4 mid ticks=16571000 panels=8192 restores=6
+MICRO direct 1 stream 73205000 131072 128
+NUC micro direct 1 stream ticks=73205000 panels=131072 restores=128
+MICRO pipe 1 stream 70152000 131072 128
+NUC micro pipe 1 stream ticks=70152000 panels=131072 restores=128
+MICRO shuffle 1 stream 102134000 131072 128
+NUC micro shuffle 1 stream ticks=102134000 panels=131072 restores=128
+MICRO fold 1 stream 67724000 131072 128
+NUC micro fold 1 stream ticks=67724000 panels=131072 restores=128
+MICRO split 1 stream 97636000 131072 128
+NUC micro split 1 stream ticks=97636000 panels=131072 restores=128
+MICRO mix 1 stream 68622000 131072 128
+NUC micro mix 1 stream ticks=68622000 panels=131072 restores=128
+MICRO split1 1 stream 100929000 131072 128
+NUC micro split1 1 stream ticks=100929000 panels=131072 restores=128
+MICRO expanded 1 stream 111321000 131072 128
+NUC micro expanded 1 stream ticks=111321000 panels=131072 restores=128
+MICRO stock 1 stream 75846000 131072 128
+NUC micro stock 1 stream ticks=75846000 panels=131072 restores=128
+MICRO gpr 1 stream 74759000 131072 128
+NUC micro gpr 1 stream ticks=74759000 panels=131072 restores=128
+MICRO pipe 2 stream 148396000 131072 128
+NUC micro pipe 2 stream ticks=148396000 panels=131072 restores=128
+MICRO shuffle 2 stream 147880000 131072 128
+NUC micro shuffle 2 stream ticks=147880000 panels=131072 restores=128
+MICRO fold 2 stream 136193000 131072 128
+NUC micro fold 2 stream ticks=136193000 panels=131072 restores=128
+MICRO split 2 stream 186876000 131072 128
+NUC micro split 2 stream ticks=186876000 panels=131072 restores=128
+MICRO mix 2 stream 131198000 131072 128
+NUC micro mix 2 stream ticks=131198000 panels=131072 restores=128
+MICRO split1 2 stream 129908000 131072 128
+NUC micro split1 2 stream ticks=129908000 panels=131072 restores=128
+MICRO expanded 2 stream 152823000 131072 128
+NUC micro expanded 2 stream ticks=152823000 panels=131072 restores=128
+MICRO stock 2 stream 135883000 131072 128
+NUC micro stock 2 stream ticks=135883000 panels=131072 restores=128
+MICRO gpr 2 stream 114680000 131072 128
+NUC micro gpr 2 stream ticks=114680000 panels=131072 restores=128
+MICRO direct 2 stream 136553000 131072 128
+NUC micro direct 2 stream ticks=136553000 panels=131072 restores=128
+MICRO shuffle 4 stream 270875000 131072 128
+NUC micro shuffle 4 stream ticks=270875000 panels=131072 restores=128
+MICRO fold 4 stream 256687000 131072 128
+NUC micro fold 4 stream ticks=256687000 panels=131072 restores=128
+MICRO split 4 stream 372535000 131072 128
+NUC micro split 4 stream ticks=372535000 panels=131072 restores=128
+MICRO mix 4 stream 230396000 131072 128
+NUC micro mix 4 stream ticks=230396000 panels=131072 restores=128
+MICRO split1 4 stream 272084000 131072 128
+NUC micro split1 4 stream ticks=272084000 panels=131072 restores=128
+MICRO expanded 4 stream 280916000 131072 128
+NUC micro expanded 4 stream ticks=280916000 panels=131072 restores=128
+MICRO stock 4 stream 282815000 131072 128
+NUC micro stock 4 stream ticks=282815000 panels=131072 restores=128
+MICRO gpr 4 stream 281104000 131072 128
+NUC micro gpr 4 stream ticks=281104000 panels=131072 restores=128
+MICRO direct 4 stream 223492000 131072 128
+NUC micro direct 4 stream ticks=223492000 panels=131072 restores=128
+MICRO pipe 4 stream 239818000 131072 128
+NUC micro pipe 4 stream ticks=239818000 panels=131072 restores=128
+ROUND 2
+MICRO pipe 1 hot 856000 2048 33
+NUC micro pipe 1 hot ticks=856000 panels=2048 restores=33
+MICRO shuffle 1 hot 1273000 2048 33
+NUC micro shuffle 1 hot ticks=1273000 panels=2048 restores=33
+MICRO fold 1 hot 844000 2048 33
+NUC micro fold 1 hot ticks=844000 panels=2048 restores=33
+MICRO split 1 hot 1210000 2048 33
+NUC micro split 1 hot ticks=1210000 panels=2048 restores=33
+MICRO mix 1 hot 944000 2048 33
+NUC micro mix 1 hot ticks=944000 panels=2048 restores=33
+MICRO split1 1 hot 1778000 2048 33
+NUC micro split1 1 hot ticks=1778000 panels=2048 restores=33
+MICRO expanded 1 hot 1087000 2048 33
+NUC micro expanded 1 hot ticks=1087000 panels=2048 restores=33
+MICRO stock 1 hot 1238000 2048 33
+NUC micro stock 1 hot ticks=1238000 panels=2048 restores=33
+MICRO gpr 1 hot 1043000 2048 33
+NUC micro gpr 1 hot ticks=1043000 panels=2048 restores=33
+MICRO direct 1 hot 1039000 2048 33
+NUC micro direct 1 hot ticks=1039000 panels=2048 restores=33
+MICRO shuffle 2 hot 2289000 2048 33
+NUC micro shuffle 2 hot ticks=2289000 panels=2048 restores=33
+MICRO fold 2 hot 1662000 2048 33
+NUC micro fold 2 hot ticks=1662000 panels=2048 restores=33
+MICRO split 2 hot 2385000 2048 33
+NUC micro split 2 hot ticks=2385000 panels=2048 restores=33
+MICRO mix 2 hot 1654000 2048 33
+NUC micro mix 2 hot ticks=1654000 panels=2048 restores=33
+MICRO split1 2 hot 1687000 2048 33
+NUC micro split1 2 hot ticks=1687000 panels=2048 restores=33
+MICRO expanded 2 hot 2070000 2048 33
+NUC micro expanded 2 hot ticks=2070000 panels=2048 restores=33
+MICRO stock 2 hot 1947000 2048 33
+NUC micro stock 2 hot ticks=1947000 panels=2048 restores=33
+MICRO gpr 2 hot 1703000 2048 33
+NUC micro gpr 2 hot ticks=1703000 panels=2048 restores=33
+MICRO direct 2 hot 1885000 2048 33
+NUC micro direct 2 hot ticks=1885000 panels=2048 restores=33
+MICRO pipe 2 hot 2118000 2048 33
+NUC micro pipe 2 hot ticks=2118000 panels=2048 restores=33
+MICRO fold 4 hot 3862000 2048 33
+NUC micro fold 4 hot ticks=3862000 panels=2048 restores=33
+MICRO split 4 hot 5320000 2048 33
+NUC micro split 4 hot ticks=5320000 panels=2048 restores=33
+MICRO mix 4 hot 3463000 2048 33
+NUC micro mix 4 hot ticks=3463000 panels=2048 restores=33
+MICRO split1 4 hot 4285000 2048 33
+NUC micro split1 4 hot ticks=4285000 panels=2048 restores=33
+MICRO expanded 4 hot 4117000 2048 33
+NUC micro expanded 4 hot ticks=4117000 panels=2048 restores=33
+MICRO stock 4 hot 3826000 2048 33
+NUC micro stock 4 hot ticks=3826000 panels=2048 restores=33
+MICRO gpr 4 hot 3752000 2048 33
+NUC micro gpr 4 hot ticks=3752000 panels=2048 restores=33
+MICRO direct 4 hot 4098000 2048 33
+NUC micro direct 4 hot ticks=4098000 panels=2048 restores=33
+MICRO pipe 4 hot 4058000 2048 33
+NUC micro pipe 4 hot ticks=4058000 panels=2048 restores=33
+MICRO shuffle 4 hot 3485000 2048 33
+NUC micro shuffle 4 hot ticks=3485000 panels=2048 restores=33
+MICRO shuffle 1 mid 6393000 8192 6
+NUC micro shuffle 1 mid ticks=6393000 panels=8192 restores=6
+MICRO fold 1 mid 4090000 8192 6
+NUC micro fold 1 mid ticks=4090000 panels=8192 restores=6
+MICRO split 1 mid 5548000 8192 6
+NUC micro split 1 mid ticks=5548000 panels=8192 restores=6
+MICRO mix 1 mid 4278000 8192 6
+NUC micro mix 1 mid ticks=4278000 panels=8192 restores=6
+MICRO split1 1 mid 5889000 8192 6
+NUC micro split1 1 mid ticks=5889000 panels=8192 restores=6
+MICRO expanded 1 mid 5382000 8192 6
+NUC micro expanded 1 mid ticks=5382000 panels=8192 restores=6
+MICRO stock 1 mid 4060000 8192 6
+NUC micro stock 1 mid ticks=4060000 panels=8192 restores=6
+MICRO gpr 1 mid 4344000 8192 6
+NUC micro gpr 1 mid ticks=4344000 panels=8192 restores=6
+MICRO direct 1 mid 4414000 8192 6
+NUC micro direct 1 mid ticks=4414000 panels=8192 restores=6
+MICRO pipe 1 mid 4294000 8192 6
+NUC micro pipe 1 mid ticks=4294000 panels=8192 restores=6
+MICRO fold 2 mid 6779000 8192 6
+NUC micro fold 2 mid ticks=6779000 panels=8192 restores=6
+MICRO split 2 mid 11435000 8192 6
+NUC micro split 2 mid ticks=11435000 panels=8192 restores=6
+MICRO mix 2 mid 8164000 8192 6
+NUC micro mix 2 mid ticks=8164000 panels=8192 restores=6
+MICRO split1 2 mid 7874000 8192 6
+NUC micro split1 2 mid ticks=7874000 panels=8192 restores=6
+MICRO expanded 2 mid 9726000 8192 6
+NUC micro expanded 2 mid ticks=9726000 panels=8192 restores=6
+MICRO stock 2 mid 9569000 8192 6
+NUC micro stock 2 mid ticks=9569000 panels=8192 restores=6
+MICRO gpr 2 mid 8090000 8192 6
+NUC micro gpr 2 mid ticks=8090000 panels=8192 restores=6
+MICRO direct 2 mid 8184000 8192 6
+NUC micro direct 2 mid ticks=8184000 panels=8192 restores=6
+MICRO pipe 2 mid 8853000 8192 6
+NUC micro pipe 2 mid ticks=8853000 panels=8192 restores=6
+MICRO shuffle 2 mid 8853000 8192 6
+NUC micro shuffle 2 mid ticks=8853000 panels=8192 restores=6
+MICRO split 4 mid 24604000 8192 6
+NUC micro split 4 mid ticks=24604000 panels=8192 restores=6
+MICRO mix 4 mid 16731000 8192 6
+NUC micro mix 4 mid ticks=16731000 panels=8192 restores=6
+MICRO split1 4 mid 16513000 8192 6
+NUC micro split1 4 mid ticks=16513000 panels=8192 restores=6
+MICRO expanded 4 mid 17694000 8192 6
+NUC micro expanded 4 mid ticks=17694000 panels=8192 restores=6
+MICRO stock 4 mid 16565000 8192 6
+NUC micro stock 4 mid ticks=16565000 panels=8192 restores=6
+MICRO gpr 4 mid 17256000 8192 6
+NUC micro gpr 4 mid ticks=17256000 panels=8192 restores=6
+MICRO direct 4 mid 16985000 8192 6
+NUC micro direct 4 mid ticks=16985000 panels=8192 restores=6
+MICRO pipe 4 mid 17199000 8192 6
+NUC micro pipe 4 mid ticks=17199000 panels=8192 restores=6
+MICRO shuffle 4 mid 17192000 8192 6
+NUC micro shuffle 4 mid ticks=17192000 panels=8192 restores=6
+MICRO fold 4 mid 18103000 8192 6
+NUC micro fold 4 mid ticks=18103000 panels=8192 restores=6
+MICRO fold 1 stream 68663000 131072 128
+NUC micro fold 1 stream ticks=68663000 panels=131072 restores=128
+MICRO split 1 stream 96059000 131072 128
+NUC micro split 1 stream ticks=96059000 panels=131072 restores=128
+MICRO mix 1 stream 66503000 131072 128
+NUC micro mix 1 stream ticks=66503000 panels=131072 restores=128
+MICRO split1 1 stream 96635000 131072 128
+NUC micro split1 1 stream ticks=96635000 panels=131072 restores=128
+MICRO expanded 1 stream 88782000 131072 128
+NUC micro expanded 1 stream ticks=88782000 panels=131072 restores=128
+MICRO stock 1 stream 75097000 131072 128
+NUC micro stock 1 stream ticks=75097000 panels=131072 restores=128
+MICRO gpr 1 stream 75660000 131072 128
+NUC micro gpr 1 stream ticks=75660000 panels=131072 restores=128
+MICRO direct 1 stream 73578000 131072 128
+NUC micro direct 1 stream ticks=73578000 panels=131072 restores=128
+MICRO pipe 1 stream 70405000 131072 128
+NUC micro pipe 1 stream ticks=70405000 panels=131072 restores=128
+MICRO shuffle 1 stream 101494000 131072 128
+NUC micro shuffle 1 stream ticks=101494000 panels=131072 restores=128
+MICRO split 2 stream 186082000 131072 128
+NUC micro split 2 stream ticks=186082000 panels=131072 restores=128
+MICRO mix 2 stream 131688000 131072 128
+NUC micro mix 2 stream ticks=131688000 panels=131072 restores=128
+MICRO split1 2 stream 126208000 131072 128
+NUC micro split1 2 stream ticks=126208000 panels=131072 restores=128
+MICRO expanded 2 stream 159756000 131072 128
+NUC micro expanded 2 stream ticks=159756000 panels=131072 restores=128
+MICRO stock 2 stream 174674000 131072 128
+NUC micro stock 2 stream ticks=174674000 panels=131072 restores=128
+MICRO gpr 2 stream 136871000 131072 128
+NUC micro gpr 2 stream ticks=136871000 panels=131072 restores=128
+MICRO direct 2 stream 133888000 131072 128
+NUC micro direct 2 stream ticks=133888000 panels=131072 restores=128
+MICRO pipe 2 stream 154961000 131072 128
+NUC micro pipe 2 stream ticks=154961000 panels=131072 restores=128
+MICRO shuffle 2 stream 162693000 131072 128
+NUC micro shuffle 2 stream ticks=162693000 panels=131072 restores=128
+MICRO fold 2 stream 132443000 131072 128
+NUC micro fold 2 stream ticks=132443000 panels=131072 restores=128
+MICRO mix 4 stream 284392000 131072 128
+NUC micro mix 4 stream ticks=284392000 panels=131072 restores=128
+MICRO split1 4 stream 378282000 131072 128
+NUC micro split1 4 stream ticks=378282000 panels=131072 restores=128
+MICRO expanded 4 stream 353423000 131072 128
+NUC micro expanded 4 stream ticks=353423000 panels=131072 restores=128
+MICRO stock 4 stream 294474000 131072 128
+NUC micro stock 4 stream ticks=294474000 panels=131072 restores=128
+MICRO gpr 4 stream 292117000 131072 128
+NUC micro gpr 4 stream ticks=292117000 panels=131072 restores=128
+MICRO direct 4 stream 281458000 131072 128
+NUC micro direct 4 stream ticks=281458000 panels=131072 restores=128
+MICRO pipe 4 stream 258870000 131072 128
+NUC micro pipe 4 stream ticks=258870000 panels=131072 restores=128
+MICRO shuffle 4 stream 273811000 131072 128
+NUC micro shuffle 4 stream ticks=273811000 panels=131072 restores=128
+MICRO fold 4 stream 228785000 131072 128
+NUC micro fold 4 stream ticks=228785000 panels=131072 restores=128
+MICRO split 4 stream 358949000 131072 128
+NUC micro split 4 stream ticks=358949000 panels=131072 restores=128
+ROUND 3
+MICRO split 1 hot 1536000 2048 33
+NUC micro split 1 hot ticks=1536000 panels=2048 restores=33
+MICRO mix 1 hot 1384000 2048 33
+NUC micro mix 1 hot ticks=1384000 panels=2048 restores=33
+MICRO split1 1 hot 1732000 2048 33
+NUC micro split1 1 hot ticks=1732000 panels=2048 restores=33
+MICRO expanded 1 hot 1703000 2048 33
+NUC micro expanded 1 hot ticks=1703000 panels=2048 restores=33
+MICRO stock 1 hot 1411000 2048 33
+NUC micro stock 1 hot ticks=1411000 panels=2048 restores=33
+MICRO gpr 1 hot 1587000 2048 33
+NUC micro gpr 1 hot ticks=1587000 panels=2048 restores=33
+MICRO direct 1 hot 1290000 2048 33
+NUC micro direct 1 hot ticks=1290000 panels=2048 restores=33
+MICRO pipe 1 hot 1343000 2048 33
+NUC micro pipe 1 hot ticks=1343000 panels=2048 restores=33
+MICRO shuffle 1 hot 1998000 2048 33
+NUC micro shuffle 1 hot ticks=1998000 panels=2048 restores=33
+MICRO fold 1 hot 970000 2048 33
+NUC micro fold 1 hot ticks=970000 panels=2048 restores=33
+MICRO mix 2 hot 2421000 2048 33
+NUC micro mix 2 hot ticks=2421000 panels=2048 restores=33
+MICRO split1 2 hot 2640000 2048 33
+NUC micro split1 2 hot ticks=2640000 panels=2048 restores=33
+MICRO expanded 2 hot 2513000 2048 33
+NUC micro expanded 2 hot ticks=2513000 panels=2048 restores=33
+MICRO stock 2 hot 2434000 2048 33
+NUC micro stock 2 hot ticks=2434000 panels=2048 restores=33
+MICRO gpr 2 hot 2774000 2048 33
+NUC micro gpr 2 hot ticks=2774000 panels=2048 restores=33
+MICRO direct 2 hot 1997000 2048 33
+NUC micro direct 2 hot ticks=1997000 panels=2048 restores=33
+MICRO pipe 2 hot 2332000 2048 33
+NUC micro pipe 2 hot ticks=2332000 panels=2048 restores=33
+MICRO shuffle 2 hot 2164000 2048 33
+NUC micro shuffle 2 hot ticks=2164000 panels=2048 restores=33
+MICRO fold 2 hot 2026000 2048 33
+NUC micro fold 2 hot ticks=2026000 panels=2048 restores=33
+MICRO split 2 hot 2946000 2048 33
+NUC micro split 2 hot ticks=2946000 panels=2048 restores=33
+MICRO split1 4 hot 4698000 2048 33
+NUC micro split1 4 hot ticks=4698000 panels=2048 restores=33
+MICRO expanded 4 hot 4323000 2048 33
+NUC micro expanded 4 hot ticks=4323000 panels=2048 restores=33
+MICRO stock 4 hot 4238000 2048 33
+NUC micro stock 4 hot ticks=4238000 panels=2048 restores=33
+MICRO gpr 4 hot 5021000 2048 33
+NUC micro gpr 4 hot ticks=5021000 panels=2048 restores=33
+MICRO direct 4 hot 4035000 2048 33
+NUC micro direct 4 hot ticks=4035000 panels=2048 restores=33
+MICRO pipe 4 hot 3939000 2048 33
+NUC micro pipe 4 hot ticks=3939000 panels=2048 restores=33
+MICRO shuffle 4 hot 4235000 2048 33
+NUC micro shuffle 4 hot ticks=4235000 panels=2048 restores=33
+MICRO fold 4 hot 4243000 2048 33
+NUC micro fold 4 hot ticks=4243000 panels=2048 restores=33
+MICRO split 4 hot 5795000 2048 33
+NUC micro split 4 hot ticks=5795000 panels=2048 restores=33
+MICRO mix 4 hot 4259000 2048 33
+NUC micro mix 4 hot ticks=4259000 panels=2048 restores=33
+MICRO mix 1 mid 4989000 8192 6
+NUC micro mix 1 mid ticks=4989000 panels=8192 restores=6
+MICRO split1 1 mid 5989000 8192 6
+NUC micro split1 1 mid ticks=5989000 panels=8192 restores=6
+MICRO expanded 1 mid 5758000 8192 6
+NUC micro expanded 1 mid ticks=5758000 panels=8192 restores=6
+MICRO stock 1 mid 4761000 8192 6
+NUC micro stock 1 mid ticks=4761000 panels=8192 restores=6
+MICRO gpr 1 mid 5333000 8192 6
+NUC micro gpr 1 mid ticks=5333000 panels=8192 restores=6
+MICRO direct 1 mid 4382000 8192 6
+NUC micro direct 1 mid ticks=4382000 panels=8192 restores=6
+MICRO pipe 1 mid 3590000 8192 6
+NUC micro pipe 1 mid ticks=3590000 panels=8192 restores=6
+MICRO shuffle 1 mid 6513000 8192 6
+NUC micro shuffle 1 mid ticks=6513000 panels=8192 restores=6
+MICRO fold 1 mid 5073000 8192 6
+NUC micro fold 1 mid ticks=5073000 panels=8192 restores=6
+MICRO split 1 mid 6275000 8192 6
+NUC micro split 1 mid ticks=6275000 panels=8192 restores=6
+MICRO split1 2 mid 8370000 8192 6
+NUC micro split1 2 mid ticks=8370000 panels=8192 restores=6
+MICRO expanded 2 mid 9135000 8192 6
+NUC micro expanded 2 mid ticks=9135000 panels=8192 restores=6
+MICRO stock 2 mid 9642000 8192 6
+NUC micro stock 2 mid ticks=9642000 panels=8192 restores=6
+MICRO gpr 2 mid 8368000 8192 6
+NUC micro gpr 2 mid ticks=8368000 panels=8192 restores=6
+MICRO direct 2 mid 8375000 8192 6
+NUC micro direct 2 mid ticks=8375000 panels=8192 restores=6
+MICRO pipe 2 mid 8192000 8192 6
+NUC micro pipe 2 mid ticks=8192000 panels=8192 restores=6
+MICRO shuffle 2 mid 9149000 8192 6
+NUC micro shuffle 2 mid ticks=9149000 panels=8192 restores=6
+MICRO fold 2 mid 7836000 8192 6
+NUC micro fold 2 mid ticks=7836000 panels=8192 restores=6
+MICRO split 2 mid 12263000 8192 6
+NUC micro split 2 mid ticks=12263000 panels=8192 restores=6
+MICRO mix 2 mid 8190000 8192 6
+NUC micro mix 2 mid ticks=8190000 panels=8192 restores=6
+MICRO expanded 4 mid 16816000 8192 6
+NUC micro expanded 4 mid ticks=16816000 panels=8192 restores=6
+MICRO stock 4 mid 17502000 8192 6
+NUC micro stock 4 mid ticks=17502000 panels=8192 restores=6
+MICRO gpr 4 mid 16056000 8192 6
+NUC micro gpr 4 mid ticks=16056000 panels=8192 restores=6
+MICRO direct 4 mid 15838000 8192 6
+NUC micro direct 4 mid ticks=15838000 panels=8192 restores=6
+MICRO pipe 4 mid 13931000 8192 6
+NUC micro pipe 4 mid ticks=13931000 panels=8192 restores=6
+MICRO shuffle 4 mid 19473000 8192 6
+NUC micro shuffle 4 mid ticks=19473000 panels=8192 restores=6
+MICRO fold 4 mid 16103000 8192 6
+NUC micro fold 4 mid ticks=16103000 panels=8192 restores=6
+MICRO split 4 mid 23914000 8192 6
+NUC micro split 4 mid ticks=23914000 panels=8192 restores=6
+MICRO mix 4 mid 17436000 8192 6
+NUC micro mix 4 mid ticks=17436000 panels=8192 restores=6
+MICRO split1 4 mid 18101000 8192 6
+NUC micro split1 4 mid ticks=18101000 panels=8192 restores=6
+MICRO split1 1 stream 114084000 131072 128
+NUC micro split1 1 stream ticks=114084000 panels=131072 restores=128
+MICRO expanded 1 stream 91908000 131072 128
+NUC micro expanded 1 stream ticks=91908000 panels=131072 restores=128
+MICRO stock 1 stream 79024000 131072 128
+NUC micro stock 1 stream ticks=79024000 panels=131072 restores=128
+MICRO gpr 1 stream 73113000 131072 128
+NUC micro gpr 1 stream ticks=73113000 panels=131072 restores=128
+MICRO direct 1 stream 75570000 131072 128
+NUC micro direct 1 stream ticks=75570000 panels=131072 restores=128
+MICRO pipe 1 stream 68279000 131072 128
+NUC micro pipe 1 stream ticks=68279000 panels=131072 restores=128
+MICRO shuffle 1 stream 101174000 131072 128
+NUC micro shuffle 1 stream ticks=101174000 panels=131072 restores=128
+MICRO fold 1 stream 68378000 131072 128
+NUC micro fold 1 stream ticks=68378000 panels=131072 restores=128
+MICRO split 1 stream 87557000 131072 128
+NUC micro split 1 stream ticks=87557000 panels=131072 restores=128
+MICRO mix 1 stream 67555000 131072 128
+NUC micro mix 1 stream ticks=67555000 panels=131072 restores=128
+MICRO expanded 2 stream 160253000 131072 128
+NUC micro expanded 2 stream ticks=160253000 panels=131072 restores=128
+MICRO stock 2 stream 143355000 131072 128
+NUC micro stock 2 stream ticks=143355000 panels=131072 restores=128
+MICRO gpr 2 stream 142851000 131072 128
+NUC micro gpr 2 stream ticks=142851000 panels=131072 restores=128
+MICRO direct 2 stream 143189000 131072 128
+NUC micro direct 2 stream ticks=143189000 panels=131072 restores=128
+MICRO pipe 2 stream 151535000 131072 128
+NUC micro pipe 2 stream ticks=151535000 panels=131072 restores=128
+MICRO shuffle 2 stream 154073000 131072 128
+NUC micro shuffle 2 stream ticks=154073000 panels=131072 restores=128
+MICRO fold 2 stream 147547000 131072 128
+NUC micro fold 2 stream ticks=147547000 panels=131072 restores=128
+MICRO split 2 stream 261893000 131072 128
+NUC micro split 2 stream ticks=261893000 panels=131072 restores=128
+MICRO mix 2 stream 144875000 131072 128
+NUC micro mix 2 stream ticks=144875000 panels=131072 restores=128
+MICRO split1 2 stream 147503000 131072 128
+NUC micro split1 2 stream ticks=147503000 panels=131072 restores=128
+MICRO stock 4 stream 312340000 131072 128
+NUC micro stock 4 stream ticks=312340000 panels=131072 restores=128
+MICRO gpr 4 stream 313601000 131072 128
+NUC micro gpr 4 stream ticks=313601000 panels=131072 restores=128
+MICRO direct 4 stream 301853000 131072 128
+NUC micro direct 4 stream ticks=301853000 panels=131072 restores=128
+MICRO pipe 4 stream 325061000 131072 128
+NUC micro pipe 4 stream ticks=325061000 panels=131072 restores=128
+MICRO shuffle 4 stream 324451000 131072 128
+NUC micro shuffle 4 stream ticks=324451000 panels=131072 restores=128
+MICRO fold 4 stream 259917000 131072 128
+NUC micro fold 4 stream ticks=259917000 panels=131072 restores=128
+MICRO split 4 stream 382146000 131072 128
+NUC micro split 4 stream ticks=382146000 panels=131072 restores=128
+MICRO mix 4 stream 240202000 131072 128
+NUC micro mix 4 stream ticks=240202000 panels=131072 restores=128
+MICRO split1 4 stream 273908000 131072 128
+NUC micro split1 4 stream ticks=273908000 panels=131072 restores=128
+MICRO expanded 4 stream 252719000 131072 128
+NUC micro expanded 4 stream ticks=252719000 panels=131072 restores=128
+ROUND 4
+MICRO expanded 1 hot 989000 2048 33
+NUC micro expanded 1 hot ticks=989000 panels=2048 restores=33
+MICRO stock 1 hot 826000 2048 33
+NUC micro stock 1 hot ticks=826000 panels=2048 restores=33
+MICRO gpr 1 hot 803000 2048 33
+NUC micro gpr 1 hot ticks=803000 panels=2048 restores=33
+MICRO direct 1 hot 800000 2048 33
+NUC micro direct 1 hot ticks=800000 panels=2048 restores=33
+MICRO pipe 1 hot 773000 2048 33
+NUC micro pipe 1 hot ticks=773000 panels=2048 restores=33
+MICRO shuffle 1 hot 1218000 2048 33
+NUC micro shuffle 1 hot ticks=1218000 panels=2048 restores=33
+MICRO fold 1 hot 973000 2048 33
+NUC micro fold 1 hot ticks=973000 panels=2048 restores=33
+MICRO split 1 hot 1147000 2048 33
+NUC micro split 1 hot ticks=1147000 panels=2048 restores=33
+MICRO mix 1 hot 832000 2048 33
+NUC micro mix 1 hot ticks=832000 panels=2048 restores=33
+MICRO split1 1 hot 1082000 2048 33
+NUC micro split1 1 hot ticks=1082000 panels=2048 restores=33
+MICRO stock 2 hot 1737000 2048 33
+NUC micro stock 2 hot ticks=1737000 panels=2048 restores=33
+MICRO gpr 2 hot 1530000 2048 33
+NUC micro gpr 2 hot ticks=1530000 panels=2048 restores=33
+MICRO direct 2 hot 1567000 2048 33
+NUC micro direct 2 hot ticks=1567000 panels=2048 restores=33
+MICRO pipe 2 hot 1633000 2048 33
+NUC micro pipe 2 hot ticks=1633000 panels=2048 restores=33
+MICRO shuffle 2 hot 1681000 2048 33
+NUC micro shuffle 2 hot ticks=1681000 panels=2048 restores=33
+MICRO fold 2 hot 1479000 2048 33
+NUC micro fold 2 hot ticks=1479000 panels=2048 restores=33
+MICRO split 2 hot 2436000 2048 33
+NUC micro split 2 hot ticks=2436000 panels=2048 restores=33
+MICRO mix 2 hot 1760000 2048 33
+NUC micro mix 2 hot ticks=1760000 panels=2048 restores=33
+MICRO split1 2 hot 1688000 2048 33
+NUC micro split1 2 hot ticks=1688000 panels=2048 restores=33
+MICRO expanded 2 hot 1828000 2048 33
+NUC micro expanded 2 hot ticks=1828000 panels=2048 restores=33
+MICRO gpr 4 hot 3261000 2048 33
+NUC micro gpr 4 hot ticks=3261000 panels=2048 restores=33
+MICRO direct 4 hot 3056000 2048 33
+NUC micro direct 4 hot ticks=3056000 panels=2048 restores=33
+MICRO pipe 4 hot 2949000 2048 33
+NUC micro pipe 4 hot ticks=2949000 panels=2048 restores=33
+MICRO shuffle 4 hot 3092000 2048 33
+NUC micro shuffle 4 hot ticks=3092000 panels=2048 restores=33
+MICRO fold 4 hot 2923000 2048 33
+NUC micro fold 4 hot ticks=2923000 panels=2048 restores=33
+MICRO split 4 hot 4548000 2048 33
+NUC micro split 4 hot ticks=4548000 panels=2048 restores=33
+MICRO mix 4 hot 3240000 2048 33
+NUC micro mix 4 hot ticks=3240000 panels=2048 restores=33
+MICRO split1 4 hot 3210000 2048 33
+NUC micro split1 4 hot ticks=3210000 panels=2048 restores=33
+MICRO expanded 4 hot 3462000 2048 33
+NUC micro expanded 4 hot ticks=3462000 panels=2048 restores=33
+MICRO stock 4 hot 3220000 2048 33
+NUC micro stock 4 hot ticks=3220000 panels=2048 restores=33
+MICRO stock 1 mid 3787000 8192 6
+NUC micro stock 1 mid ticks=3787000 panels=8192 restores=6
+MICRO gpr 1 mid 3451000 8192 6
+NUC micro gpr 1 mid ticks=3451000 panels=8192 restores=6
+MICRO direct 1 mid 3632000 8192 6
+NUC micro direct 1 mid ticks=3632000 panels=8192 restores=6
+MICRO pipe 1 mid 3221000 8192 6
+NUC micro pipe 1 mid ticks=3221000 panels=8192 restores=6
+MICRO shuffle 1 mid 4820000 8192 6
+NUC micro shuffle 1 mid ticks=4820000 panels=8192 restores=6
+MICRO fold 1 mid 3303000 8192 6
+NUC micro fold 1 mid ticks=3303000 panels=8192 restores=6
+MICRO split 1 mid 4539000 8192 6
+NUC micro split 1 mid ticks=4539000 panels=8192 restores=6
+MICRO mix 1 mid 3207000 8192 6
+NUC micro mix 1 mid ticks=3207000 panels=8192 restores=6
+MICRO split1 1 mid 4508000 8192 6
+NUC micro split1 1 mid ticks=4508000 panels=8192 restores=6
+MICRO expanded 1 mid 4144000 8192 6
+NUC micro expanded 1 mid ticks=4144000 panels=8192 restores=6
+MICRO gpr 2 mid 6556000 8192 6
+NUC micro gpr 2 mid ticks=6556000 panels=8192 restores=6
+MICRO direct 2 mid 6301000 8192 6
+NUC micro direct 2 mid ticks=6301000 panels=8192 restores=6
+MICRO pipe 2 mid 6851000 8192 6
+NUC micro pipe 2 mid ticks=6851000 panels=8192 restores=6
+MICRO shuffle 2 mid 6835000 8192 6
+NUC micro shuffle 2 mid ticks=6835000 panels=8192 restores=6
+MICRO fold 2 mid 6132000 8192 6
+NUC micro fold 2 mid ticks=6132000 panels=8192 restores=6
+MICRO split 2 mid 8723000 8192 6
+NUC micro split 2 mid ticks=8723000 panels=8192 restores=6
+MICRO mix 2 mid 6126000 8192 6
+NUC micro mix 2 mid ticks=6126000 panels=8192 restores=6
+MICRO split1 2 mid 5699000 8192 6
+NUC micro split1 2 mid ticks=5699000 panels=8192 restores=6
+MICRO expanded 2 mid 6858000 8192 6
+NUC micro expanded 2 mid ticks=6858000 panels=8192 restores=6
+MICRO stock 2 mid 6691000 8192 6
+NUC micro stock 2 mid ticks=6691000 panels=8192 restores=6
+MICRO direct 4 mid 11318000 8192 6
+NUC micro direct 4 mid ticks=11318000 panels=8192 restores=6
+MICRO pipe 4 mid 11017000 8192 6
+NUC micro pipe 4 mid ticks=11017000 panels=8192 restores=6
+MICRO shuffle 4 mid 11682000 8192 6
+NUC micro shuffle 4 mid ticks=11682000 panels=8192 restores=6
+MICRO fold 4 mid 10917000 8192 6
+NUC micro fold 4 mid ticks=10917000 panels=8192 restores=6
+MICRO split 4 mid 16745000 8192 6
+NUC micro split 4 mid ticks=16745000 panels=8192 restores=6
+MICRO mix 4 mid 11987000 8192 6
+NUC micro mix 4 mid ticks=11987000 panels=8192 restores=6
+MICRO split1 4 mid 12027000 8192 6
+NUC micro split1 4 mid ticks=12027000 panels=8192 restores=6
+MICRO expanded 4 mid 12744000 8192 6
+NUC micro expanded 4 mid ticks=12744000 panels=8192 restores=6
+MICRO stock 4 mid 13466000 8192 6
+NUC micro stock 4 mid ticks=13466000 panels=8192 restores=6
+MICRO gpr 4 mid 12910000 8192 6
+NUC micro gpr 4 mid ticks=12910000 panels=8192 restores=6
+MICRO gpr 1 stream 58594000 131072 128
+NUC micro gpr 1 stream ticks=58594000 panels=131072 restores=128
+MICRO direct 1 stream 56280000 131072 128
+NUC micro direct 1 stream ticks=56280000 panels=131072 restores=128
+MICRO pipe 1 stream 59075000 131072 128
+NUC micro pipe 1 stream ticks=59075000 panels=131072 restores=128
+MICRO shuffle 1 stream 90239000 131072 128
+NUC micro shuffle 1 stream ticks=90239000 panels=131072 restores=128
+MICRO fold 1 stream 71407000 131072 128
+NUC micro fold 1 stream ticks=71407000 panels=131072 restores=128
+MICRO split 1 stream 88367000 131072 128
+NUC micro split 1 stream ticks=88367000 panels=131072 restores=128
+MICRO mix 1 stream 62128000 131072 128
+NUC micro mix 1 stream ticks=62128000 panels=131072 restores=128
+MICRO split1 1 stream 86136000 131072 128
+NUC micro split1 1 stream ticks=86136000 panels=131072 restores=128
+MICRO expanded 1 stream 79985000 131072 128
+NUC micro expanded 1 stream ticks=79985000 panels=131072 restores=128
+MICRO stock 1 stream 90552000 131072 128
+NUC micro stock 1 stream ticks=90552000 panels=131072 restores=128
+MICRO direct 2 stream 136697000 131072 128
+NUC micro direct 2 stream ticks=136697000 panels=131072 restores=128
+MICRO pipe 2 stream 110762000 131072 128
+NUC micro pipe 2 stream ticks=110762000 panels=131072 restores=128
+MICRO shuffle 2 stream 119859000 131072 128
+NUC micro shuffle 2 stream ticks=119859000 panels=131072 restores=128
+MICRO fold 2 stream 105063000 131072 128
+NUC micro fold 2 stream ticks=105063000 panels=131072 restores=128
+MICRO split 2 stream 149289000 131072 128
+NUC micro split 2 stream ticks=149289000 panels=131072 restores=128
+MICRO mix 2 stream 107305000 131072 128
+NUC micro mix 2 stream ticks=107305000 panels=131072 restores=128
+MICRO split1 2 stream 100969000 131072 128
+NUC micro split1 2 stream ticks=100969000 panels=131072 restores=128
+MICRO expanded 2 stream 130387000 131072 128
+NUC micro expanded 2 stream ticks=130387000 panels=131072 restores=128
+MICRO stock 2 stream 166642000 131072 128
+NUC micro stock 2 stream ticks=166642000 panels=131072 restores=128
+MICRO gpr 2 stream 114230000 131072 128
+NUC micro gpr 2 stream ticks=114230000 panels=131072 restores=128
+MICRO pipe 4 stream 197285000 131072 128
+NUC micro pipe 4 stream ticks=197285000 panels=131072 restores=128
+MICRO shuffle 4 stream 210280000 131072 128
+NUC micro shuffle 4 stream ticks=210280000 panels=131072 restores=128
+MICRO fold 4 stream 195268000 131072 128
+NUC micro fold 4 stream ticks=195268000 panels=131072 restores=128
+MICRO split 4 stream 323241000 131072 128
+NUC micro split 4 stream ticks=323241000 panels=131072 restores=128
+MICRO mix 4 stream 208278000 131072 128
+NUC micro mix 4 stream ticks=208278000 panels=131072 restores=128
+MICRO split1 4 stream 207893000 131072 128
+NUC micro split1 4 stream ticks=207893000 panels=131072 restores=128
+MICRO expanded 4 stream 215018000 131072 128
+NUC micro expanded 4 stream ticks=215018000 panels=131072 restores=128
+MICRO stock 4 stream 213355000 131072 128
+NUC micro stock 4 stream ticks=213355000 panels=131072 restores=128
+MICRO gpr 4 stream 241787000 131072 128
+NUC micro gpr 4 stream ticks=241787000 panels=131072 restores=128
+MICRO direct 4 stream 220865000 131072 128
+NUC micro direct 4 stream ticks=220865000 panels=131072 restores=128
+ROUND 5
+MICRO direct 1 hot 801000 2048 33
+NUC micro direct 1 hot ticks=801000 panels=2048 restores=33
+MICRO pipe 1 hot 765000 2048 33
+NUC micro pipe 1 hot ticks=765000 panels=2048 restores=33
+MICRO shuffle 1 hot 1138000 2048 33
+NUC micro shuffle 1 hot ticks=1138000 panels=2048 restores=33
+MICRO fold 1 hot 755000 2048 33
+NUC micro fold 1 hot ticks=755000 panels=2048 restores=33
+MICRO split 1 hot 1267000 2048 33
+NUC micro split 1 hot ticks=1267000 panels=2048 restores=33
+MICRO mix 1 hot 754000 2048 33
+NUC micro mix 1 hot ticks=754000 panels=2048 restores=33
+MICRO split1 1 hot 1086000 2048 33
+NUC micro split1 1 hot ticks=1086000 panels=2048 restores=33
+MICRO expanded 1 hot 973000 2048 33
+NUC micro expanded 1 hot ticks=973000 panels=2048 restores=33
+MICRO stock 1 hot 827000 2048 33
+NUC micro stock 1 hot ticks=827000 panels=2048 restores=33
+MICRO gpr 1 hot 799000 2048 33
+NUC micro gpr 1 hot ticks=799000 panels=2048 restores=33
+MICRO pipe 2 hot 1759000 2048 33
+NUC micro pipe 2 hot ticks=1759000 panels=2048 restores=33
+MICRO shuffle 2 hot 1861000 2048 33
+NUC micro shuffle 2 hot ticks=1861000 panels=2048 restores=33
+MICRO fold 2 hot 1667000 2048 33
+NUC micro fold 2 hot ticks=1667000 panels=2048 restores=33
+MICRO split 2 hot 2414000 2048 33
+NUC micro split 2 hot ticks=2414000 panels=2048 restores=33
+MICRO mix 2 hot 1650000 2048 33
+NUC micro mix 2 hot ticks=1650000 panels=2048 restores=33
+MICRO split1 2 hot 1509000 2048 33
+NUC micro split1 2 hot ticks=1509000 panels=2048 restores=33
+MICRO expanded 2 hot 1895000 2048 33
+NUC micro expanded 2 hot ticks=1895000 panels=2048 restores=33
+MICRO stock 2 hot 1895000 2048 33
+NUC micro stock 2 hot ticks=1895000 panels=2048 restores=33
+MICRO gpr 2 hot 1540000 2048 33
+NUC micro gpr 2 hot ticks=1540000 panels=2048 restores=33
+MICRO direct 2 hot 1542000 2048 33
+NUC micro direct 2 hot ticks=1542000 panels=2048 restores=33
+MICRO shuffle 4 hot 3490000 2048 33
+NUC micro shuffle 4 hot ticks=3490000 panels=2048 restores=33
+MICRO fold 4 hot 3371000 2048 33
+NUC micro fold 4 hot ticks=3371000 panels=2048 restores=33
+MICRO split 4 hot 5171000 2048 33
+NUC micro split 4 hot ticks=5171000 panels=2048 restores=33
+MICRO mix 4 hot 3476000 2048 33
+NUC micro mix 4 hot ticks=3476000 panels=2048 restores=33
+MICRO split1 4 hot 3226000 2048 33
+NUC micro split1 4 hot ticks=3226000 panels=2048 restores=33
+MICRO expanded 4 hot 3165000 2048 33
+NUC micro expanded 4 hot ticks=3165000 panels=2048 restores=33
+MICRO stock 4 hot 3495000 2048 33
+NUC micro stock 4 hot ticks=3495000 panels=2048 restores=33
+MICRO gpr 4 hot 3746000 2048 33
+NUC micro gpr 4 hot ticks=3746000 panels=2048 restores=33
+MICRO direct 4 hot 3278000 2048 33
+NUC micro direct 4 hot ticks=3278000 panels=2048 restores=33
+MICRO pipe 4 hot 2962000 2048 33
+NUC micro pipe 4 hot ticks=2962000 panels=2048 restores=33
+MICRO pipe 1 mid 4041000 8192 6
+NUC micro pipe 1 mid ticks=4041000 panels=8192 restores=6
+MICRO shuffle 1 mid 4836000 8192 6
+NUC micro shuffle 1 mid ticks=4836000 panels=8192 restores=6
+MICRO fold 1 mid 3145000 8192 6
+NUC micro fold 1 mid ticks=3145000 panels=8192 restores=6
+MICRO split 1 mid 4483000 8192 6
+NUC micro split 1 mid ticks=4483000 panels=8192 restores=6
+MICRO mix 1 mid 3159000 8192 6
+NUC micro mix 1 mid ticks=3159000 panels=8192 restores=6
+MICRO split1 1 mid 4574000 8192 6
+NUC micro split1 1 mid ticks=4574000 panels=8192 restores=6
+MICRO expanded 1 mid 4604000 8192 6
+NUC micro expanded 1 mid ticks=4604000 panels=8192 restores=6
+MICRO stock 1 mid 3758000 8192 6
+NUC micro stock 1 mid ticks=3758000 panels=8192 restores=6
+MICRO gpr 1 mid 3393000 8192 6
+NUC micro gpr 1 mid ticks=3393000 panels=8192 restores=6
+MICRO direct 1 mid 3947000 8192 6
+NUC micro direct 1 mid ticks=3947000 panels=8192 restores=6
+MICRO shuffle 2 mid 8163000 8192 6
+NUC micro shuffle 2 mid ticks=8163000 panels=8192 restores=6
+MICRO fold 2 mid 7257000 8192 6
+NUC micro fold 2 mid ticks=7257000 panels=8192 restores=6
+MICRO split 2 mid 9935000 8192 6
+NUC micro split 2 mid ticks=9935000 panels=8192 restores=6
+MICRO mix 2 mid 6893000 8192 6
+NUC micro mix 2 mid ticks=6893000 panels=8192 restores=6
+MICRO split1 2 mid 7081000 8192 6
+NUC micro split1 2 mid ticks=7081000 panels=8192 restores=6
+MICRO expanded 2 mid 8518000 8192 6
+NUC micro expanded 2 mid ticks=8518000 panels=8192 restores=6
+MICRO stock 2 mid 8160000 8192 6
+NUC micro stock 2 mid ticks=8160000 panels=8192 restores=6
+MICRO gpr 2 mid 6375000 8192 6
+NUC micro gpr 2 mid ticks=6375000 panels=8192 restores=6
+MICRO direct 2 mid 6375000 8192 6
+NUC micro direct 2 mid ticks=6375000 panels=8192 restores=6
+MICRO pipe 2 mid 7886000 8192 6
+NUC micro pipe 2 mid ticks=7886000 panels=8192 restores=6
+MICRO fold 4 mid 12155000 8192 6
+NUC micro fold 4 mid ticks=12155000 panels=8192 restores=6
+MICRO split 4 mid 18974000 8192 6
+NUC micro split 4 mid ticks=18974000 panels=8192 restores=6
+MICRO mix 4 mid 14466000 8192 6
+NUC micro mix 4 mid ticks=14466000 panels=8192 restores=6
+MICRO split1 4 mid 14487000 8192 6
+NUC micro split1 4 mid ticks=14487000 panels=8192 restores=6
+MICRO expanded 4 mid 13718000 8192 6
+NUC micro expanded 4 mid ticks=13718000 panels=8192 restores=6
+MICRO stock 4 mid 15008000 8192 6
+NUC micro stock 4 mid ticks=15008000 panels=8192 restores=6
+MICRO gpr 4 mid 14961000 8192 6
+NUC micro gpr 4 mid ticks=14961000 panels=8192 restores=6
+MICRO direct 4 mid 13078000 8192 6
+NUC micro direct 4 mid ticks=13078000 panels=8192 restores=6
+MICRO pipe 4 mid 12808000 8192 6
+NUC micro pipe 4 mid ticks=12808000 panels=8192 restores=6
+MICRO shuffle 4 mid 13978000 8192 6
+NUC micro shuffle 4 mid ticks=13978000 panels=8192 restores=6
+MICRO shuffle 1 stream 78290000 131072 128
+NUC micro shuffle 1 stream ticks=78290000 panels=131072 restores=128
+MICRO fold 1 stream 52985000 131072 128
+NUC micro fold 1 stream ticks=52985000 panels=131072 restores=128
+MICRO split 1 stream 82382000 131072 128
+NUC micro split 1 stream ticks=82382000 panels=131072 restores=128
+MICRO mix 1 stream 62733000 131072 128
+NUC micro mix 1 stream ticks=62733000 panels=131072 restores=128
+MICRO split1 1 stream 84779000 131072 128
+NUC micro split1 1 stream ticks=84779000 panels=131072 restores=128
+MICRO expanded 1 stream 77279000 131072 128
+NUC micro expanded 1 stream ticks=77279000 panels=131072 restores=128
+MICRO stock 1 stream 69343000 131072 128
+NUC micro stock 1 stream ticks=69343000 panels=131072 restores=128
+MICRO gpr 1 stream 64553000 131072 128
+NUC micro gpr 1 stream ticks=64553000 panels=131072 restores=128
+MICRO direct 1 stream 62138000 131072 128
+NUC micro direct 1 stream ticks=62138000 panels=131072 restores=128
+MICRO pipe 1 stream 60709000 131072 128
+NUC micro pipe 1 stream ticks=60709000 panels=131072 restores=128
+MICRO fold 2 stream 102985000 131072 128
+NUC micro fold 2 stream ticks=102985000 panels=131072 restores=128
+MICRO split 2 stream 148655000 131072 128
+NUC micro split 2 stream ticks=148655000 panels=131072 restores=128
+MICRO mix 2 stream 111287000 131072 128
+NUC micro mix 2 stream ticks=111287000 panels=131072 restores=128
+MICRO split1 2 stream 115347000 131072 128
+NUC micro split1 2 stream ticks=115347000 panels=131072 restores=128
+MICRO expanded 2 stream 145627000 131072 128
+NUC micro expanded 2 stream ticks=145627000 panels=131072 restores=128
+MICRO stock 2 stream 332755000 131072 128
+NUC micro stock 2 stream ticks=332755000 panels=131072 restores=128
+MICRO gpr 2 stream 102962000 131072 128
+NUC micro gpr 2 stream ticks=102962000 panels=131072 restores=128
+MICRO direct 2 stream 103417000 131072 128
+NUC micro direct 2 stream ticks=103417000 panels=131072 restores=128
+MICRO pipe 2 stream 129588000 131072 128
+NUC micro pipe 2 stream ticks=129588000 panels=131072 restores=128
+MICRO shuffle 2 stream 120171000 131072 128
+NUC micro shuffle 2 stream ticks=120171000 panels=131072 restores=128
+MICRO split 4 stream 300001000 131072 128
+NUC micro split 4 stream ticks=300001000 panels=131072 restores=128
+MICRO mix 4 stream 211806000 131072 128
+NUC micro mix 4 stream ticks=211806000 panels=131072 restores=128
+MICRO split1 4 stream 227234000 131072 128
+NUC micro split1 4 stream ticks=227234000 panels=131072 restores=128
+MICRO expanded 4 stream 248426000 131072 128
+NUC micro expanded 4 stream ticks=248426000 panels=131072 restores=128
+MICRO stock 4 stream 252777000 131072 128
+NUC micro stock 4 stream ticks=252777000 panels=131072 restores=128
+MICRO gpr 4 stream 207634000 131072 128
+NUC micro gpr 4 stream ticks=207634000 panels=131072 restores=128
+MICRO direct 4 stream 197705000 131072 128
+NUC micro direct 4 stream ticks=197705000 panels=131072 restores=128
+MICRO pipe 4 stream 209627000 131072 128
+NUC micro pipe 4 stream ticks=209627000 panels=131072 restores=128
+MICRO shuffle 4 stream 230439000 131072 128
+NUC micro shuffle 4 stream ticks=230439000 panels=131072 restores=128
+MICRO fold 4 stream 222427000 131072 128
+NUC micro fold 4 stream ticks=222427000 panels=131072 restores=128
+BYE
+NUC PASS
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=0 avx512f_hw=0 xcr0=0x0 signature=000106a3
+NUC MEMORY conventional_mib=1481
+NUC PROTO snp=1 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+RAM 1
+ERROR port
+ERROR port
+ERROR micro
+ERROR micro
+ERROR micro
+ERROR micro vector
+ERROR micro vector
+PONG
+BYE
+NUC PASS
+--- PASS: TestNucPortMicroVM (158.40s)
+PASS
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	158.877s
