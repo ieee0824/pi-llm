@@ -51,7 +51,7 @@ def rate_ok(steps, seconds, rate):
     return low - 1e-12 <= rate <= high + 1e-12
 
 
-def read_answer(it, mode, question, ids, previous, limit, *, fused=True):
+def read_answer(it, mode, question, ids, previous, limit, *, fused=True, max_draft=1):
     raw = next(it)
     assert raw == "INPUT " + " ".join(map(str, ids)), (mode, question, raw)
     reuse = preflight.audit.common(previous, ids)
@@ -81,7 +81,10 @@ def read_answer(it, mode, question, ids, previous, limit, *, fused=True):
     assert total+0.000002 >= first+decode
     assert rate_ok(n-1, decode, float(t["predictions_per_s"]))
     proposed, hits, jobs, failed = counters(it, "STATS", 4)
-    assert failed == 0 and hits <= proposed <= n-1 and hits < n-1
+    # The original comparison capped the draft at a single position.
+    # A longer chain can submit more candidates than there are output tokens.
+    assert 1 <= max_draft <= 7
+    assert failed == 0 and 0 <= hits <= proposed <= max_draft*(n-1) and hits < n-1
     heads = n - hits
     batches = (len(ids)-reuse+15)//16+heads-1
     assert jobs == (4 if fused else 5)*36*batches+heads

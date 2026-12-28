@@ -1,0 +1,24 @@
+[package]
+name = "pillm-lanboot"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "pillm-lanboot"
+test = false
+bench = false
+
+[dependencies]
+ed25519-dalek = { version = "=2.2.0", default-features = false }
+sha2 = { version = "=0.10.9", default-features = false, features = ["force-soft"] }
+
+[target.'cfg(target_os = "uefi")'.dependencies]
+smoltcp = { version = "=0.13.1", default-features = false, features = ["medium-ethernet", "proto-ipv4", "socket-tcp"] }
+uefi = { version = "=0.37.0", features = ["alloc", "global_allocator", "panic_handler"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = "thin"
+opt-level = "s"

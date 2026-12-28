@@ -2,10 +2,19 @@
 // proposal weights are generated locally, independently of the Pi assets.
 use std::{env, fs, path::PathBuf};
 mod build_ports;
+mod build_vnni;
 
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(pillm_nuc)");
     println!("cargo:rustc-cfg=pillm_nuc");
+    // Keep the Linux worker/driver adapter out of both the EFI and regular builds.
+    println!("cargo:rustc-check-cfg=cfg(nuc_gpu_lab)");
+    if env::var_os("CARGO_FEATURE_HOST_GPU").is_some()
+        && env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+        && env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+    {
+        println!("cargo:rustc-cfg=nuc_gpu_lab");
+    }
     println!("cargo:rerun-if-changed=build.rs");
     const HEAD: usize = 128;
     const CTX: usize = 4096;
@@ -22,6 +31,8 @@ fn main() {
     fs::write(out.join("rope-128.bin"), rope).unwrap();
     println!("cargo:rerun-if-changed=build_ports.rs");
     fs::write(out.join("avx2_ports.rs"), build_ports::generate()).unwrap();
+    println!("cargo:rerun-if-changed=build_vnni.rs");
+    fs::write(out.join("vnni.rs"), build_vnni::generate()).unwrap();
 
     println!("cargo:rerun-if-env-changed=NUC_GUIDE3");
     let mut guide = Vec::new();
@@ -30,29 +41,57 @@ fn main() {
         assert!(path.is_absolute(), "NUC_GUIDE3 must be an absolute path");
         println!("cargo:rerun-if-changed={}", path.display());
         guide = fs::read(path).expect("read NUC_GUIDE3");
-        let mut pos = 0;
-        for weights in [4096 * 256, 256 * 1024] {
-            pos += weights / 2;
-            let end = pos + weights / 8;
-            let scales = guide.get(pos..end).expect("truncated 3B guide");
+        validate_head(&guide, 4096);
+    }
+    fs::write(out.join("guide-3b.bin"), &guide).unwrap();
+
+    // A separate, opt-in local directory. No model or executable provided
+    // by the network peer can enable the extra heads.
+    println!("cargo:rerun-if-env-changed=NUC_STEP_HEADS");
+    let folder = env::var_os("NUC_STEP_HEADS").map(PathBuf::from);
+    for (name, cols) in [
+        ("ind2", 4096),
+        ("ind3", 4096),
+        ("dep2", 6144),
+        ("dep3", 8192),
+    ] {
+        let mut bytes = Vec::new();
+        if let Some(dir) = &folder {
             assert!(
-                scales
-                    .chunks_exact(4)
-                    .all(|b| f32::from_le_bytes(b.try_into().unwrap()).is_finite()),
-                "non-finite 3B guide scale"
+                dir.is_absolute() && !guide.is_empty(),
+                "NUC_STEP_HEADS requires an absolute path and NUC_GUIDE3"
             );
-            pos = end;
+            let path = dir.join(format!("{name}.bin"));
+            println!("cargo:rerun-if-changed={}", path.display());
+            bytes = fs::read(path).expect("read NUC_STEP_HEADS head");
+            validate_head(&bytes, cols);
         }
-        assert_eq!(guide.len(), pos + 1024 * 4, "wrong 3B guide length");
-        let mut seen = std::collections::BTreeSet::new();
-        for (i, bytes) in guide[pos..].chunks_exact(4).enumerate() {
-            let id = u32::from_le_bytes(bytes.try_into().unwrap());
-            if i == 1023 {
-                assert_eq!(id, u32::MAX, "missing abstention");
-            } else {
-                assert!(id < 151665 && seen.insert(id), "invalid 3B guide class");
-            }
+        fs::write(out.join(format!("{name}.bin")), bytes).unwrap();
+    }
+}
+
+fn validate_head(guide: &[u8], cols: usize) {
+    let mut pos = 0;
+    for weights in [cols * 256, 256 * 1024] {
+        pos += weights / 2;
+        let end = pos + weights / 8;
+        let scales = guide.get(pos..end).expect("truncated 3B guide");
+        assert!(
+            scales
+                .chunks_exact(4)
+                .all(|b| f32::from_le_bytes(b.try_into().unwrap()).is_finite()),
+            "non-finite 3B guide scale"
+        );
+        pos = end;
+    }
+    assert_eq!(guide.len(), pos + 1024 * 4, "wrong 3B guide length");
+    let mut seen = std::collections::BTreeSet::new();
+    for (i, bytes) in guide[pos..].chunks_exact(4).enumerate() {
+        let id = u32::from_le_bytes(bytes.try_into().unwrap());
+        if i == 1023 {
+            assert_eq!(id, u32::MAX, "missing abstention");
+        } else {
+            assert!(id < 151665 && seen.insert(id), "invalid 3B guide class");
         }
     }
-    fs::write(out.join("guide-3b.bin"), guide).unwrap();
 }

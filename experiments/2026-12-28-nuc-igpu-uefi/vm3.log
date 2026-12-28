@@ -1,0 +1,30 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU ALU
+IGPU STOP probe-first
+DONE igpu
+> IGPU MAP
+IGPU STOP probe-first
+DONE igpu
+> IGPU WAKE
+IGPU STOP probe-first
+DONE igpu
+> IGPU PROBE
+IGPU STOP not-tgl
+DONE igpu
+> IGPU WAKE
+IGPU STOP probe-first
+DONE igpu
+> IGPU MAP
+IGPU STOP probe-first
+DONE igpu
+> IGPU ALU
+IGPU STOP probe-first
+DONE igpu
+> PING
+PONG
+> QUIT
+BYE

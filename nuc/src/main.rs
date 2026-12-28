@@ -9,6 +9,7 @@ mod inventory;
 mod io;
 mod memory;
 mod transfer;
+mod transport;
 
 use memory::Pages;
 use pillm_nuc::layout::Rule;
@@ -69,11 +70,16 @@ fn run() -> Check<()> {
         boot::set_watchdog_timer(0, 0x10000, None).map_err(|_| "watchdog")?;
         return connect(transport, io::Task::Info(&info), None);
     }
+    if mode == "ram serial" {
+        inventory::detail(&mut info);
+        boot::set_watchdog_timer(0, 0x10000, None).map_err(|_| "watchdog")?;
+        return connect("serial", io::Task::Ram(&info, Default::default()), None);
+    }
     if let Some(config) = mode.strip_prefix("ram tcp ") {
         inventory::detail(&mut info);
         boot::set_watchdog_timer(0, 0x10000, None).map_err(|_| "watchdog")?;
         println!("NUC RAM waiting for model");
-        return ethernet::run(config, io::Task::Ram(&info, Default::default()), &mut None);
+        return io::network(config, io::Task::Ram(&info, Default::default()), &mut None);
     }
     let mut file = open(&mut root, cstr16!("model.sfm")).map_err(|_| "model open")?;
     if file
@@ -128,7 +134,7 @@ fn connect(mode: &str, mut task: io::Task<'_>, rule: Option<Rule>) -> Check<()> 
             Ok(())
         }),
         s if s.starts_with("tcp ") => {
-            ethernet::run(&s[4..], task, &mut verifier)?;
+            io::network(&s[4..], task, &mut verifier)?;
             if let Some(v) = verifier.as_ref() {
                 println!("{}", v.report());
             }
@@ -159,7 +165,19 @@ fn serial(run: impl FnOnce(&mut Serial) -> Check<()>) -> Check<()> {
 fn main() -> Status {
     uefi::helpers::init().unwrap();
     println!("NUC START x64-uefi");
-    match run() {
+    let result = run();
+    #[cfg(feature = "native-ring")]
+    if pillm_nuc::igpu::power_off_only() {
+        // No chain load with residual engine state or uncertain DMA. The
+        // watchdog was disabled by RAM mode before accepting requests.
+        // Do not let firmware console output alias a submitted command page.
+        #[cfg(not(feature = "native-surface"))]
+        println!("NUC GPU test stopped. Power off this NUC.");
+        loop {
+            boot::stall(core::time::Duration::from_millis(100));
+        }
+    }
+    match result {
         Ok(()) => {
             println!("NUC PASS");
             Status::SUCCESS

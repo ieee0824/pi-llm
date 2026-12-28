@@ -42,6 +42,7 @@ pub(super) unsafe fn compute<const N: usize>(
         Port::Mix => [fold1, fold2, shuffle4],
         Port::SplitOne => [split1, fold2, shuffle4],
         Port::Expanded => [expanded1, expanded2, expanded4],
+        _ => unreachable!("VNNI has its own dispatch and CPU guard"),
     };
     let index = match N {
         1 => 0,

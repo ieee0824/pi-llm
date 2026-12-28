@@ -1,0 +1,7 @@
+scope,metric,runs,study,stage,workers,port,draft,attention,swiglu,task,trial,answers,continued,visible,seconds,predictions_per_s,tokens_per_s,full_tokens_per_s
+one,predictions_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,10,2,1,29,28,0.874805,33.150245,32.007133,11.229077
+one,tokens_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,10,2,1,29,28,0.874805,33.150245,32.007133,11.229077
+paired,predictions_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,10,both,2,58,56,1.752660,33.092556,31.951434,11.175072
+paired,tokens_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,10,both,2,58,56,1.752660,33.092556,31.951434,11.175072
+history,predictions_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,all,both,24,948,924,32.880673,28.831527,28.101615,10.627746
+history,tokens_per_s,1356,swiglu,history,4,zswap,3:40:dep-80-70-70,soft,wide,all,both,24,948,924,32.880673,28.831527,28.101615,10.627746

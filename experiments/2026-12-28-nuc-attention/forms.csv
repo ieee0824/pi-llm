@@ -1,0 +1,12 @@
+form,uops,ports,latency,loop_cpi,unrolled_cpi,url
+"VADDPS (ZMM, ZMM, ZMM)",1,1*p0,4,1.00,1.00,https://uops.info/html-instr/VADDPS_ZMM_ZMM_ZMM.html
+"VBROADCASTSS (ZMM, M32)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VBROADCASTSS_ZMM_M32.html
+"VDIVPS (ZMM, ZMM, ZMM)",3,2*p0+1*p05,,10.00,10.00,https://uops.info/html-instr/VDIVPS_ZMM_ZMM_ZMM.html
+"VMOVDQU64 (ZMM, M512)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVDQU64_ZMM_M512.html
+"VMOVQ (XMM, M64)",1,1*p23,addr<=7/mem<=4,0.50,0.50,https://uops.info/html-instr/VMOVQ_XMM_M64.html
+"VMOVUPS (ZMM, M512)",1,1*p23,addr<=8/mem<=5,0.50,0.50,https://uops.info/html-instr/VMOVUPS_ZMM_M512.html
+"VMULPS (ZMM, ZMM, ZMM)",1,1*p0,4,1.00,1.00,https://uops.info/html-instr/VMULPS_ZMM_ZMM_ZMM.html
+"VPANDQ (ZMM, ZMM, ZMM)",1,1*p05,1,0.50,0.50,https://uops.info/html-instr/VPANDQ_ZMM_ZMM_ZMM.html
+"VPSLLD (ZMM, ZMM, I8)",1,1*p0,1,1.00,1.00,https://uops.info/html-instr/VPSLLD_ZMM_ZMM_I8.html
+"VPUNPCKLWD (XMM, XMM, XMM)",1,1*p15,1,0.50,0.50,https://uops.info/html-instr/VPUNPCKLWD_XMM_XMM_XMM.html
+"VSHUFF64X2 (ZMM, ZMM, ZMM, I8)",1,1*p5,3,1.00,1.00,https://uops.info/html-instr/VSHUFF64X2_ZMM_ZMM_ZMM_I8.html

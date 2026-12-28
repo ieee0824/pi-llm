@@ -1,0 +1,46 @@
+CPU corei7_skylake_x EFI 034fefac788be38c09c65710205faa9d2c0ae83681a52890febf079976e6e6a5
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=00050654
+NUC MEMORY conventional_mib=712
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> ERROR vnni unavailable
+ATTNSTATS -> ATTNSTATS ref 0 0 0 0 0
+ATTENTION ref -> ERROR attention
+ATTENTION sse -> ERROR attention
+ATTENTION zmm -> ERROR attention
+ATTENTION soft -> ERROR attention
+ATTENTION check-soft -> ERROR attention
+ATTNMICRO sse 00 -> ERROR attention micro
+ATTNMICRO ref 4097 -> ERROR attention micro
+ATTNMICRO check-soft 192 -> ERROR attention micro
+ATTNMICRO soft 128 1 -> ERROR attention micro
+ATTNMICRO bad 1 -> ERROR attention micro
+ATTNMICRO ref 17 -> ATTNMICRO ref 17 482 36637420 2320 0
+ATTNMICRO sse 17 -> ATTNMICRO sse 17 482 25679159 2320 0
+ATTNMICRO zmm 17 -> ERROR attention micro
+ATTNMICRO soft 17 -> ERROR attention micro
+ATTNSTATS -> ATTNSTATS ref 0 0 0 0 0
+GLUSTATS -> GLUSTATS ref 0 0 0 0
+SWIGLU ref -> ERROR swiglu
+SWIGLU sse -> ERROR swiglu
+SWIGLU wide -> ERROR swiglu
+SWIGLU check-wide -> ERROR swiglu
+SWIGLU bad -> ERROR swiglu
+GLUMICRO check-wide -> ERROR glu micro
+GLUMICRO sse 1 -> ERROR glu micro
+GLUMICRO bad -> ERROR glu micro
+GLUMICRO ref -> GLUMICRO ref 36 9940865 407296 0
+GLUMICRO sse -> GLUMICRO sse 36 4787492 407296 0
+GLUMICRO wide -> ERROR glu micro
+GLUSTATS -> GLUSTATS ref 0 0 0 0
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO zword 1 hot -> ERROR micro vector
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS

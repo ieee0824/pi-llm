@@ -9,12 +9,31 @@ import (
 	"strings"
 )
 
-const nucPorts = "stock|gpr|direct|pipe|shuffle|fold|split|mix|split1"
+const nucAVX2Ports = "stock|gpr|direct|pipe|shuffle|fold|split|mix|split1"
+const nucVNNIPorts = "yword|ybyte|zword|zbyte|zwordpf|zbytepf|zword3|zswap"
+const nucPorts = nucAVX2Ports + "|" + nucVNNIPorts
+const nucVNNILegacy = "VNNICHECK 54 46368"
+const nucVNNITriple = "VNNICHECK 63 54096"
+const nucVNNIOK = "VNNICHECK 72 61824"
+
+func nucTriples(port string) bool { return port == "zword3" || port == "zswap" }
+
 const nucMicroOK = "MICROCHECK 80 27440 90"
 
 func nucValidPort(name string) bool { return slices.Contains(strings.Split(nucPorts, "|"), name) }
 
 func (r nucRAM) checkPort() error {
+	if crc := r.residentCRC; crc != "" {
+		if r.sim || r.model != "" || r.port == "" || len(crc) != 8 || strings.Trim(crc, "0123456789abcdef") != "" {
+			return errors.New("--resident-crc requires 8 lowercase hex digits, --port, --kernel and no --model")
+		}
+	}
+	if r.swiglu != "" && (r.port == "" || !nucValidGate(r.swiglu)) {
+		return errors.New("--swiglu requires --port and one of " + nucGates)
+	}
+	if r.attention != "" && (r.port == "" || !nucValidAttention(r.attention)) {
+		return errors.New("--attention requires --port and one of " + nucAttentionModes)
+	}
 	if r.port == "" {
 		return nil
 	}
@@ -97,8 +116,8 @@ func (l *nucLink) vectorState(status io.Writer) ([8]uint64, error) {
 	return v, nil
 }
 
-func (l *nucLink) portStats() (string, [3]uint64, error) {
-	var counts [3]uint64
+func (l *nucLink) portStats() (string, [4]uint64, error) {
+	var counts [4]uint64
 	if err := l.send("PORTSTATS\n"); err != nil {
 		return "", counts, err
 	}
@@ -107,8 +126,21 @@ func (l *nucLink) portStats() (string, [3]uint64, error) {
 		return "", counts, err
 	}
 	fields := strings.Split(msg, " ")
-	if len(fields) != 5 || fields[0] != "PORTS" || !nucValidPort(fields[1]) || nucNumbers(fields[2:], counts[:]) != nil {
-		return "", counts, fmt.Errorf("%w: invalid PORTS reply %.100q", errNucRAM, saraTerminal(msg))
+	invalid := fmt.Errorf("%w: invalid PORTS reply %.100q", errNucRAM, saraTerminal(msg))
+	if len(fields) < 2 || fields[0] != "PORTS" || !nucValidPort(fields[1]) {
+		return "", counts, invalid
+	}
+	if nucTriples(fields[1]) {
+		if nucNumbers(fields[2:], counts[:]) != nil {
+			return "", counts, invalid
+		}
+	} else {
+		// Original kernels count three positions as a double plus a single.
+		var old [3]uint64
+		if nucNumbers(fields[2:], old[:]) != nil {
+			return "", counts, invalid
+		}
+		counts = [4]uint64{old[0], old[1], 0, old[2]}
 	}
 	return fields[1], counts, nil
 }
@@ -116,9 +148,9 @@ func (l *nucLink) portStats() (string, [3]uint64, error) {
 func (l *nucLink) micro(arg string, status io.Writer) error {
 	f := strings.Split(arg, " ")
 	if len(f) != 3 || (!nucValidPort(f[0]) && f[0] != "expanded") ||
-		(f[1] != "1" && f[1] != "2" && f[1] != "4") ||
+		(f[1] != "1" && f[1] != "2" && f[1] != "4" && !(f[1] == "3" && (nucTriples(f[0]) || f[0] == "zwordpf"))) ||
 		(f[2] != "hot" && f[2] != "mid" && f[2] != "stream") {
-		return fmt.Errorf("%w: /micro %s|expanded 1|2|4 hot|mid|stream", errNucRAM, nucPorts)
+		return fmt.Errorf("%w: /micro %s|expanded 1|2|4 hot|mid|stream (also 3 for zwordpf, zword3 and zswap)", errNucRAM, nucPorts)
 	}
 	request := "MICRO " + arg
 	if err := l.send(request + "\n"); err != nil {
@@ -131,6 +163,9 @@ func (l *nucLink) micro(arg string, status io.Writer) error {
 	suffix, ok := strings.CutPrefix(reply, request+" ")
 	var result [3]uint64
 	panels := map[string]uint64{"hot": 2048, "mid": 8192, "stream": 131072}[f[2]]
+	if f[2] == "hot" && strings.HasPrefix(f[0], "z") {
+		panels *= 2
+	}
 	guards := map[string]uint64{"hot": 33, "mid": 6, "stream": 128}[f[2]]
 	if !ok || nucNumbers(strings.Split(suffix, " "), result[:]) != nil || result[0] == 0 || result[1] != panels || result[2] != guards {
 		return fmt.Errorf("%w: invalid MICRO reply %.100q", errNucRAM, saraTerminal(reply))
@@ -177,8 +212,8 @@ func (l *nucLink) topology(status io.Writer) ([4]uint64, error) {
 func (l *nucLink) contend(arg string, status io.Writer) error {
 	f := strings.Split(arg, " ")
 	choices := map[string][]int{"solo": {1}, "same": {1, 2}, "apart": {1, 3}, "all": {1, 2, 3}}
-	if len(f) != 3 || (!nucValidPort(f[0]) && f[0] != "read") || (f[1] != "hot" && f[1] != "stream") || choices[f[2]] == nil {
-		return fmt.Errorf("%w: /contend %s|read hot|stream solo|same|apart|all", errNucRAM, nucPorts)
+	if len(f) != 3 || (!slices.Contains(strings.Split(nucAVX2Ports, "|"), f[0]) && f[0] != "read") || (f[1] != "hot" && f[1] != "stream") || choices[f[2]] == nil {
+		return fmt.Errorf("%w: /contend %s|read hot|stream solo|same|apart|all", errNucRAM, nucAVX2Ports)
 	}
 	ids, err := l.topology(io.Discard)
 	if err != nil {

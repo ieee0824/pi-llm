@@ -18,7 +18,7 @@ import (
 
 const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
 pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
-pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--port ` + nucPorts + `] [--draft MAX:PERCENT] [--reuse] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
+pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--port ` + nucPorts + `] [--attention ` + nucAttentionModes + `] [--swiglu ` + nucGates + `] [--draft MAX:PERCENT[:MODE]] [--reuse] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
 pillm nuc pack --out NEW.sfm [QW41.sfm]`
 
 // Keep code generation opt-in, with the same chat template and greedy
@@ -76,7 +76,7 @@ func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer,
 		} else if !ping {
 			fmt.Fprintln(status, "1行ごとに独立した質問を送信します。/quit で終了します。")
 			if ram.enabled {
-				fmt.Fprintln(status, "/load PATH   /status   /swap   /kernel "+nucKernels+"   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON")
+				fmt.Fprintln(status, "/load PATH   /status   /swap   /kernel "+nucKernels+"   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /attention NAME   /attnstats   /attnmicro NAME KEYS   /swiglu NAME   /glustats   /glumicro NAME   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON")
 				if !ram.sim {
 					fmt.Fprintln(status, "/detach でモデルを保持したまま切断します。")
 				}
@@ -162,11 +162,16 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	set.BoolVar(&ram.reuse, "reuse", false, "reuse the previous input's matching KV prefix in this RAM session")
 	set.BoolVar(&ram.code, "code", false, "request concise code and check units, boundaries and return type (default --length 128)")
 	set.StringVar(&ram.instructions, "instructions", "", "prepend common user instructions to each prompt (combine with --reuse to share input computation)")
-	set.BoolVar(&ram.timing, "timing", false, "report first prediction latency and subsequent predictions per second on stderr")
+	set.BoolVar(&ram.timing, "timing", false, "report latency and predictions/s on stderr, also output tokens/s excluding EOS without --trace")
 	set.StringVar(&ram.model, "model", "", "send QW41/QW4B model over Ethernet (implies --ram)")
 	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
-	set.StringVar(&ram.port, "port", "", "3B QW41 AVX2 comparison: "+nucPorts)
-	set.StringVar(&ram.draft, "draft", "", "1.5B or 3B with matching guide: maximum guessed tokens and minimum classifier probability in percent (default 3:55)")
+	if !sim {
+		set.StringVar(&ram.residentCRC, "resident-crc", "", "require this resident 3B QW41 CRC32 and --kernel, preserve prepared panels with --port")
+	}
+	set.StringVar(&ram.swiglu, "swiglu", "", "3B QW41 SwiGLU with --port: "+nucGates)
+	set.StringVar(&ram.attention, "attention", "", "3B QW41 grouped attention with --port: "+nucAttentionModes)
+	set.StringVar(&ram.port, "port", "", "3B QW41 AVX2 or VNNI comparison: "+nucPorts)
+	set.StringVar(&ram.draft, "draft", "", "1.5B or 3B with matching guide: maximum guessed tokens and minimum classifier probability in percent (default 3:55), or 1:PERCENT:head|prefer|blend, 1:100:single; 3B with extra heads: 2:P:dep-A-B / 3:P:dep-A-B-C (also ind)")
 	var vm nucVM
 	var probe, layout, serial, audit bool
 	if sim {

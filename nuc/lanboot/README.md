@@ -1,0 +1,56 @@
+# PILLMを挿したままEFIをLAN起動する
+
+NUC11PAHi3とMacを専用のLANケーブルで直結する。USBに置くのは固定の起動用EFIと従来の `nuc.cfg`。推論・検査用のEFIとモデルはMacからRAMへ転送する。内蔵SSD、ファームウェアの起動順序や鍵は変更しない。
+
+## このMacで3Bを使う
+
+1. 電源を入れ直したときだけ、NUCのF10でPILLMを選ぶ。USBは挿したままにする。
+2. 外付けSSDのCacheを接続し、Macで [NUC-LAN.command](../NUC-LAN.command) を開く。Macを先に待ち受けさせることもできる。初回はモデルを確認してLANで送る。
+3. ターミナルで質問する。入力は1行ずつ独立。コード用の指示で起動するなら `./nuc/NUC-LAN.command --code`。Mac側の鍵・実行ファイル・モデルだけの検査は `./nuc/NUC-LAN.command --check`。
+
+|操作|次の動き|
+|---|---|
+|`/detach`|モデルと推論用EFIをRAMに保持したまま接続を切る。再び同じファイルを開くと再接続する。推論アプリは未接続で約30分後に待機を終える。|
+|`/quit`|通常の推論アプリを終了してモデルを解放し、次の署名付きEFIの受信待ちに戻る。次回はモデルを再送する。|
+|GPUに実際にコマンドを投入した診断の後|復元と終了の応答を確認し、電源を切る。次回もUSBを挿したままF10でPILLMを選ぶ。GPU用メモリの保護のため、診断の停止状態から別の処理は開始しない。|
+|起動待ちでMacを切断|起動用EFIは受信を再試行する。Mac側がタイムアウトしたら再びファイルを開く。|
+
+[再接続の実機測定](../../experiments/2026-12-28-nuc-lan-reconnect.md)では、同じモデル・同じカーネルのときに重みの並べ替えを省き、設定時間が中央値で約9.45秒短くなった。Mac側は起動済みの推論アプリから現在の状態を取得し、対話を始める接続でも形式、サイズ、CRC32とカーネルを再照合する。新しいクライアントがない場合は `make cli` で更新できる。
+
+推論は[3BのCPU設定](../NUC-3B-Fast.command)を使う。Macに保管した[実測済みのCPU専用EFI](../../experiments/2026-12-28-nuc-swiglu.md)のSHA-256を起動時に照合する。保存場所は `~/Library/Application Support/pi-llm/firmware/<SHA-256>.efi`。存在しないときは同じハッシュの `build/nuc/swiglu/guest/EFI/BOOT/BOOTX64.EFI` が必要。既に動いているアプリを差し替えるには先に `/quit` を使う。接続中の別のクライアントがあると同じMacのポートを開けない。
+
+## 研究用EFIを切り替える
+
+実行したいpi-llmのRAM版EFIを選び、検査済み成果物のSHA-256を指定する。ホスト側は1回の転送後に終了する。以下は[全語彙の検査版](../../experiments/2026-12-28-nuc-igpu-uefi-head.md)を保持している場合の例。入力データやGPUの計算要求は別手順。
+
+```sh
+python3 -I -B nuc/lanboot/serve.py serve build/nuc/igpu-uefi/esp7/EFI/BOOT/BOOTX64.EFI \
+  --sha256 3b2b5623f3006f5680b205cbf1fbf19e0252f54a314a481483cd50f69634d089
+./build/pillm nuc listen --ram --addr 10.0.2.100:24041 --peer 10.0.2.15 --ping
+```
+
+`Verified in NUC RAM` は署名と受信内容の照合が通った時点。子の実行成功は別途 `READY pillm-nuc/1` と `PONG` で確認する。上の `--ping` はアプリを残して一時切断する。通常の推論は既存の `nuc listen --ram` をそのまま使える。アプリが起動済みのとき、研究用の `serve` は次の起動待ちを待つ。日常用の `--resume` だけが起動済みアプリにも応答する。
+
+## 初回のみの準備と復旧
+
+- 必要なものはPython 3.10以降と `cryptography>=40`、Rust nightly-2026-02-12 とrust-src、Make、Macのクライアント（`make cli`）。このMacではHomebrewのPythonを使った。環境ごとに鍵が異なるため別のMacにUSBの内容だけをコピーしても署名できない。
+- 下記は新規作成時の例。既存の鍵を上書きしない。鍵が作成済みの場合は `pair` を省く。秘密鍵をGit、USB、公開ログに入れない。署名用の秘密鍵の紛失・漏えいや固定起動用EFI自体の更新時には、USBをMacに移して再設定する。
+
+```sh
+python3 -I -B nuc/lanboot/serve.py pair
+make -j1 nuc-lanboot
+```
+
+鍵の既定位置はMacの `~/Library/Application Support/pi-llm/lanboot`。ビルドに使うのは32バイトの `public` だけ。`private` は所有者専用、ディレクトリは0700。別のテスト用公開鍵を使うときは `NUC_LANBOOT_PUBLIC` に絶対パスを指定する。専用起動用EFIのステージング先は `build/nuc/lanboot/stage/`。MakefileはMac側だけにファイルを作る。
+
+[仮想機の検査](../../experiments/2026-12-28-nuc-efi-lan.md)を済ませ、FAT32のPILLMの旧 `EFI/BOOT/BOOTX64.EFI` を退避してから、同じ相対位置に起動用EFIを置く。既存の `nuc.cfg` が `ram tcp 10.0.2.15 10.0.2.100 24041` ならそのまま使う。旧方式に戻す場合は退避したEFIを同じ場所へ戻す。今回の退避先は `build/nuc/lanboot/backup-3b2b5623f3006f5680b205cbf1fbf19e0252f54a314a481483cd50f69634d089.efi`。
+
+## 接続と保護の範囲
+
+NUCからMacへ接続する。ファームウェアのSNPとsmoltcpを使い、DHCP・PXEやOSは使わない。
+
+- `10.0.2.100:24042` は起動専用。Macは直結の `10.0.2.15` に対してだけ、利用者が指定してハッシュ照合した1本を送る。NUCは毎回32バイトの乱数を作る。Macがプロトコル識別子・乱数・長さ・SHA-256にEd25519で署名し、NUCは固定公開鍵で検証してから64 KiB〜32 MiBの受信領域を確保する。受信後は内容のSHA-256、x64のUEFIアプリ形式とpi-llm用の目印を検査する。
+- ファームウェアの `LoadImage` と `StartImage` を使う。ファームウェアの実行ポリシーはそのまま。署名はMacが選んだバイト列を保証する。形式の検査は実行内容の安全性を証明しない。信頼できるローカルビルドだけを選ぶ。
+- `10.0.2.100:24041` は従来の推論・検査用。EFIの受信機能はない。通信の暗号化やMac側での接続元の暗号学的な本人確認、モデル用コマンドの認証は行っていない。共有ネットワークに公開しない。
+
+[運用検査と実機のログ](../../experiments/2026-12-28-nuc-efi-lan.md)

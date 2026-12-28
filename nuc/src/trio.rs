@@ -13,6 +13,10 @@ mod proposal;
 #[path = "../../ja/sarashina/src/qwen/route.rs"]
 mod route;
 
+pub(crate) mod extend;
+mod policy;
+pub(super) use policy::Policy;
+
 const ROUTE_COEFS: &[u8; 88] =
     include_bytes!("../../experiments/2026-12-25-qwen-10tps/assets/route.bin");
 const HIDDEN: usize = 512;
@@ -172,14 +176,15 @@ impl Guide {
         &mut self,
         last: &[f32],
         embed: Matrix<'_>,
-        id: usize,
+        prefix: &[usize],
         threshold: f32,
-    ) -> Option<usize> {
+        policy: Policy,
+    ) -> Option<(usize, f32)> {
         let mut scores = [0.; CLASSES];
         let ids = proposal::classify_into::<LARGE_H>(
             last,
             embed,
-            id,
+            *prefix.last()?,
             &mut scores,
             &self.weights,
             |bytes, rows, cols| {
@@ -196,19 +201,7 @@ impl Guide {
             &mut self.input[..2 * self.width],
         )?;
         proposal::softmax(&mut scores)?;
-        // Include abstention when selecting the maximum. Never pass an
-        // EOS or a table sentinel to an embedding read.
-        let mut k = 0;
-        for i in 1..CLASSES {
-            if scores[i] > scores[k] {
-                k = i;
-            }
-        }
-        if k == CLASSES - 1 || scores[k] < threshold {
-            return None;
-        }
-        let candidate = crate::sfm::u32at(ids, 4 * k) as usize;
-        (candidate < 151643).then_some(candidate)
+        policy::select(ids, &scores, prefix, threshold, policy)
     }
 }
 

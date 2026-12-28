@@ -90,6 +90,13 @@ def validate(dataset, refs, path, *, exclude_first=False, other_sets=()):
         assert passed[0]=="pass",(sig,passed)
         assert verify(i,f"def {sig}: return 0",True,dataset)[0]=="wrong"
         print(sig,passed[1])
+    validate_inputs(dataset,path,exclude_first=exclude_first,other_sets=other_sets)
+
+
+def validate_inputs(dataset, path, *, exclude_first=False, other_sets=()):
+    """Check identities and tokenizer output, independently of the numeric grader."""
+    if not __debug__:
+        raise RuntimeError("assertions must be enabled")
     train=ROOT/"build/nuc/coder3b/train"
     raw=(train/"questions.json").read_bytes()
     assert hashlib.sha256(raw).hexdigest()=="c57e0a285e6c1d79b108df6a01db1dd9810204a3e50df8c4cf9b6546ed39ad85"

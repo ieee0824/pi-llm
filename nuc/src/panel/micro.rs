@@ -114,6 +114,7 @@ fn expand(packed: &[u8]) -> Check<Vec<u8>> {
 struct Case {
     x: Vec<Input>,
     split: Vec<Input>,
+    planes: Vec<Input>,
     w: Vec<u8>,
     reference: Vec<u32>,
     output: Vec<AtomicU32>,
@@ -130,9 +131,12 @@ impl Case {
         let x = inputs(n, groups)?;
         let mut split = reserve(x.len())?;
         split.extend(x.iter().map(super::bytes::separate));
+        let mut planes = reserve(x.len())?;
+        planes.extend(x.iter().map(super::bytes::planes));
         let mut case = Self {
             x,
             split,
+            planes,
             w: weights((1 + pair as usize) * rows / 8 * groups)?,
             reference: reserve(length)?,
             output,
@@ -174,7 +178,11 @@ impl Case {
             }),
             block: true,
             inputs: &self.x,
-            split: &self.split,
+            split: if trial.is_some_and(|t| t.port.byte_dot()) {
+                &self.planes
+            } else {
+                &self.split
+            },
             wide: &[],
             bytesplit: false,
             size: if trial.is_some_and(|t| t.port == Port::Expanded) {
@@ -189,10 +197,30 @@ impl Case {
         }
     }
 
+    // Join pairs of complete 8-row panels, including the fifth stripe
+    // with the scales. The SSE2 oracle always reads the original 8 rows.
+    fn join(&self) -> Check<Vec<u8>> {
+        if self.rows % 16 != 0 {
+            return Err("ERROR vnni rows");
+        }
+        let mut joined = reserve(self.w.len())?;
+        let half = self.groups * 160;
+        for both in self.w.chunks_exact(2 * half) {
+            for i in (0..half).step_by(32) {
+                joined.extend_from_slice(&both[i..i + 32]);
+                joined.extend_from_slice(&both[half + i..half + i + 32]);
+            }
+        }
+        Ok(joined)
+    }
+
     fn run(&self, variant: Port, reps: usize) -> Check<(u64, usize, usize)> {
         let expanded;
         let w = if variant == Port::Expanded {
             expanded = expand(&self.w)?;
+            &expanded
+        } else if variant.zmm() {
+            expanded = self.join()?;
             &expanded
         } else {
             &self.w
@@ -301,7 +329,11 @@ impl Case {
         let v = vectors.snapshot();
         let panels = (rows / 8) * self.groups;
         let n = self.x.len() / self.groups;
-        let expected = [n % 2, (n / 2) % 2, n / 4].map(|k| k * panels * (reps + 1));
+        let widths = match (variant, n % 4) {
+            (p, 3) if p.triples() => [0, 0, 1, n / 4],
+            _ => [n % 2, n / 2 % 2, 0, n / 4],
+        };
+        let expected = widths.map(|k| k * panels * (reps + 1));
         if v.entered != count
             || v.restored != count
             || v.skipped != 0
@@ -339,7 +371,7 @@ pub fn check() -> Check<String> {
         (16, 8, 344, true),
     ] {
         let case = Case::new(n, rows, groups, pair)?;
-        for variant in Port::ALL {
+        for variant in Port::AVX2 {
             restores += case.run(variant, 0)?.2;
             tests += 1;
             values += case.output.len();
@@ -348,16 +380,90 @@ pub fn check() -> Check<String> {
     Ok(format!("MICROCHECK {tests} {values} {restores}"))
 }
 
+pub fn vnni_check() -> Check<String> {
+    if !avx::vnni_supported() {
+        return Err("ERROR vnni unavailable");
+    }
+    let original = avx::status()?;
+    let mut tests = 0;
+    let mut values = 0;
+    for (n, rows, groups, pair) in [
+        (1, 16, 1, false),
+        (1, 80, 64, true),
+        (2, 32, 2, true),
+        (2, 64, 344, false),
+        (3, 16, 7, true),
+        (4, 272, 64, false),
+        (7, 80, 3, true),
+        (16, 16, 344, true),
+    ] {
+        let case = Case::new(n, rows, groups, pair)?;
+        for port in Port::VNNI {
+            case.run(port, 0)?;
+            tests += 1;
+            values += case.output.len();
+        }
+    }
+    // Every lane gets a distinct block before competing for work. This
+    // also checks AP capability and state handling before model upload.
+    {
+        use super::{boot, pool::Pool, MpServices};
+        let case = Case::new(7, 320, 64, true)?;
+        let joined = case.join()?;
+        let h = boot::get_handle_for_protocol::<MpServices>().map_err(|_| "ERROR mp")?;
+        let mp = boot::open_protocol_exclusive::<MpServices>(h).map_err(|_| "ERROR mp")?;
+        let pool = Pool::start(&mp, 4)?;
+        for port in Port::VNNI {
+            let mut trial = Trial::new(port, false);
+            trial.shadow = true;
+            let job = case.job(if port.zmm() { &joined } else { &case.w }, Some(&trial));
+            if !pool.run(&job) {
+                return Err("ERROR vnni pool");
+            }
+            case.verify()?;
+            if trial.checked.load(Ordering::Relaxed) != case.output.len()
+                || trial.mismatches.load(Ordering::Relaxed) != 0
+            {
+                return Err("ERROR vnni shadow");
+            }
+            let counts = if port.triples() {
+                [0, 0, 1, 1]
+            } else {
+                [1, 1, 0, 1]
+            };
+            if trial.snapshot() != counts.map(|n| n * 2 * 320 / 8 * 64) {
+                return Err("ERROR vnni count");
+            }
+            tests += 1;
+            values += case.output.len();
+        }
+        let v = pool.vectors();
+        if v.restored != v.entered
+            || v.skipped != 0
+            || v.rows != 2 * 320 * Port::VNNI.len()
+            || pool.stats().rows.iter().any(|&r| r < 64 * Port::VNNI.len())
+        {
+            return Err("ERROR vnni state");
+        }
+    }
+    if avx::status()? != original {
+        return Err("ERROR vnni state");
+    }
+    Ok(format!("VNNICHECK {tests} {values}"))
+}
+
 pub fn bench(args: &str) -> Check<String> {
     let mut fields = args.split(' ');
     let variant = fields.next().and_then(Port::parse).ok_or("ERROR micro")?;
     let n = match fields.next() {
         Some("1") => 1,
         Some("2") => 2,
+        Some("3") if variant.triples() || variant == Port::ZwordPf => 3,
         Some("4") => 4,
         _ => return Err("ERROR micro"),
     };
     let (rows, reps) = match fields.next() {
+        Some("hot") if variant.zmm() => (16, 32),
         Some("hot") => (8, 32),
         Some("mid") => (512, 2),
         Some("stream") => (16384, 1),

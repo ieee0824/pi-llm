@@ -19,9 +19,10 @@ const nucChunk = 4 << 20
 var errNucRAM = errors.New("NUC RAM")
 
 type nucRAM struct {
-	enabled, sim, reuse, timing, code        bool
-	model, kernel, instructions, draft, port string
-	peer                                     net.IP
+	enabled, sim, reuse, timing, code                           bool
+	model, kernel, instructions, draft, port, attention, swiglu string
+	residentCRC                                                 string
+	peer                                                        net.IP
 }
 
 const nucKernels = "scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp" +
@@ -38,12 +39,40 @@ func (r nucRAM) draftCommand() (string, error) {
 		return "", errors.New("--draft requires an explicit guide kernel")
 	}
 	a, b, ok := strings.Cut(r.draft, ":")
+	b, mode, custom := strings.Cut(b, ":")
 	n, e1 := strconv.Atoi(a)
 	p, e2 := strconv.Atoi(b)
 	if !ok || e1 != nil || e2 != nil || n < 1 || n > 7 || p < 1 || p > 100 || strconv.Itoa(n) != a || strconv.Itoa(p) != b {
 		return "", errors.New("--draft requires MAX:PERCENT (1..7:1..100)")
 	}
-	return fmt.Sprintf("DRAFT %d %d", n, p), nil
+	cmd := fmt.Sprintf("DRAFT %d %d", n, p)
+	if custom {
+		short := n == 1 && (mode == "head" || mode == "prefer" || mode == "blend" || mode == "single" && p == 100)
+		if !short && !nucStepMode(n, mode) {
+			return "", errors.New("use 1:PERCENT:head|prefer|blend, 1:100:single, or 2:P:dep-A-B / 3:P:dep-A-B-C (also ind)")
+		}
+		cmd += " " + mode
+	}
+	return cmd, nil
+}
+
+// The first percentage gates the extension. Subsequent percentages
+// gate the actual second and third proposals. Reject trailing fields.
+func nucStepMode(n int, mode string) bool {
+	if n != 2 && n != 3 {
+		return false
+	}
+	fields := strings.Split(mode, "-")
+	if len(fields) != n+1 || fields[0] != "dep" && fields[0] != "ind" {
+		return false
+	}
+	for i, s := range fields[1:] {
+		value, err := strconv.Atoi(s)
+		if err != nil || strconv.Itoa(value) != s || value < 0 || value > 100 || i > 0 && value == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func nucKernel(s string) bool {
@@ -60,6 +89,9 @@ func nucCompatible(size int64, kernel string) bool {
 func (r nucRAM) checkInitialModel(size int64) error {
 	if r.port != "" && size != int64(qwen.Coder3.Size()) {
 		return errors.New("--port requires QW41 Coder 3B")
+	}
+	if (strings.Contains(r.draft, ":dep-") || strings.Contains(r.draft, ":ind-")) && size != int64(qwen.Coder3.Size()) {
+		return errors.New("multi-step --draft requires QW41 Coder 3B")
 	}
 	if !nucCompatible(size, r.kernel) {
 		return errors.New("pi-route と pi-trio 系は0.5B専用です。1.5Bと3Bでは --kernel pi-avx2-mp または tile を指定してください")
@@ -98,7 +130,16 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 			return err
 		}
 	}
-	if r.kernel != "" {
+	if r.residentCRC != "" {
+		// KERNEL would unconditionally prepare the 8-row layout before
+		// PORT selects 16 rows again. Check the live slot on this socket,
+		// then still send PORT: each new Engine starts with default settings.
+		want := fmt.Sprintf("MODEL QW41 %d %s %s", qwen.Coder3.Size(), r.residentCRC, r.kernel)
+		if err := l.exchange("STATUS", want); err != nil {
+			return fmt.Errorf("resident model or kernel changed: %w", err)
+		}
+		fmt.Fprintln(status, "NUC resident kernel", r.kernel)
+	} else if r.kernel != "" {
 		if err := l.setKernel(r.kernel); err != nil {
 			return err
 		}
@@ -108,6 +149,18 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 			return err
 		}
 		fmt.Fprintln(status, "NUC port", r.port)
+	}
+	if r.attention != "" {
+		if err := l.setAttention(r.attention); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC attention", r.attention)
+	}
+	if r.swiglu != "" {
+		if err := l.setGate(r.swiglu); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC swiglu", r.swiglu)
 	}
 	if draft != "" {
 		if err := l.exchange(draft, draft); err != nil {
@@ -271,7 +324,76 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(status, "NUC panels %s n1=%d n2=%d n4=%d\n", mode, c[0], c[1], c[2])
+		if nucTriples(mode) {
+			fmt.Fprintf(status, "NUC panels %s n1=%d n2=%d n3=%d n4=%d\n", mode, c[0], c[1], c[2], c[3])
+		} else {
+			fmt.Fprintf(status, "NUC panels %s n1=%d n2=%d n4=%d\n", mode, c[0], c[1], c[3])
+		}
+		return nil
+	case "/swiglu":
+		if err := l.setGate(arg); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC swiglu", arg)
+		return nil
+	case "/glustats":
+		if line != cmd {
+			break
+		}
+		mode, n, err := l.gateStats()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC GLUSTATS %s %d %d %d %d\n", mode, n[0], n[1], n[2], n[3])
+		return nil
+	case "/glumicro":
+		return l.gateMicro(arg, status)
+	case "/attention":
+		if err := l.setAttention(arg); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC attention", arg)
+		return nil
+	case "/attnstats":
+		if line != cmd {
+			break
+		}
+		mode, n, err := l.attentionStats()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(status, "NUC ATTNSTATS %s %d %d %d %d %d\n", mode, n[0], n[1], n[2], n[3], n[4])
+		return nil
+	case "/attnmicro":
+		return l.attentionMicro(arg, status)
+	case "/shadow":
+		if arg != "on" && arg != "off" {
+			break
+		}
+		wire := "SHADOW " + arg
+		if err := l.exchange(wire, wire); err != nil {
+			return err
+		}
+		fmt.Fprintln(status, "NUC", wire)
+		l.previous = nil
+		return nil
+	case "/shadowstats":
+		if cmd != line {
+			break
+		}
+		if err := l.send("SHADOWSTATS\n"); err != nil {
+			return err
+		}
+		s, err := l.read()
+		if err != nil {
+			return err
+		}
+		f := strings.Split(s, " ")
+		var count [1]uint64
+		if len(f) != 2 || f[0] != "CHECKED" || nucNumbers(f[1:], count[:]) != nil {
+			return fmt.Errorf("%w: invalid SHADOWSTATS reply %.150q", errNucRAM, saraTerminal(s))
+		}
+		fmt.Fprintln(status, "NUC", s)
 		return nil
 	case "/vstate":
 		if line != cmd {
@@ -305,6 +427,22 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 		return err
 	case "/contend":
 		return l.contend(arg, status)
+	case "/vnnicheck":
+		if line != cmd {
+			break
+		}
+		if err := l.send("VNNICHECK\n"); err != nil {
+			return err
+		}
+		reply, err := l.read()
+		if err != nil {
+			return err
+		}
+		if reply != nucVNNIOK && reply != nucVNNITriple && reply != nucVNNILegacy {
+			return fmt.Errorf("%w: invalid VNNICHECK reply %.100q", errNucRAM, saraTerminal(reply))
+		}
+		fmt.Fprintln(status, "NUC", reply)
+		return nil
 	case "/microcheck":
 		if line != cmd {
 			break
@@ -392,7 +530,7 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 			return l.inventory(out)
 		}
 	}
-	return fmt.Errorf("%w: /load PATH, /status, /swap, /kernel %s, /stats, /avx, /poolcheck, /pool, /port NAME, /ports, /microcheck, /micro NAME N SIZE, /topo, /clock, /vstate, /contend NAME SIZE GROUP, /ask JSON, /info, /detach, /quit", errNucRAM, nucKernels)
+	return fmt.Errorf("%w: /load PATH, /status, /swap, /kernel %s, /stats, /avx, /poolcheck, /pool, /port NAME, /ports, /attention NAME, /attnstats, /attnmicro NAME KEYS, /swiglu NAME, /glustats, /glumicro NAME, /shadow on|off, /shadowstats, /microcheck, /vnnicheck, /micro NAME N SIZE, /topo, /clock, /vstate, /contend NAME SIZE GROUP, /ask JSON, /info, /detach, /quit", errNucRAM, nucKernels)
 }
 
 // Counts are per AVX2 entry, including bounded BSP slices in pool4.

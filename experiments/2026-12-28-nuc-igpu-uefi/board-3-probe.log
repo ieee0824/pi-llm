@@ -1,0 +1,16 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU PROBE
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU GGC mirror=02c1 ggtt_mib=8 iommu_handles=1
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU STATUS gt=00000000 render=00000000 core=10800303 attempted=0
+IGPU OK probe
+DONE igpu
+> PING
+PONG

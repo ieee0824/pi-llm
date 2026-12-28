@@ -1,0 +1,29 @@
+VM-only EFI fb6d1058e1e6e1cf7a50db672452ecb6f65418b5ffcbade06ed9d1308125119b
+CPU tigerlake EFI fb6d1058e1e6e1cf7a50db672452ecb6f65418b5ffcbade06ed9d1308125119b
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=716
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 231 231 228 2688
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+VSTATE -> VSTATE 1 0 1 0 231 231 228 2688
+MICRO yword 2 hot -> MICRO yword 2 hot 205736 2048 33
+MICRO ybyte 2 hot -> MICRO ybyte 2 hot 211232 2048 33
+MICRO zword 2 hot -> MICRO zword 2 hot 183008 4096 33
+MICRO zbyte 2 hot -> MICRO zbyte 2 hot 211520 4096 33
+MICRO zwordpf 2 hot -> MICRO zwordpf 2 hot 209920 4096 33
+MICRO zbytepf 2 hot -> MICRO zbytepf 2 hot 238408 4096 33
+MICRO zwordpf 3 hot -> MICRO zwordpf 3 hot 343392 4096 33
+MICRO zword3 3 hot -> MICRO zword3 3 hot 276576 4096 33
+MICRO zswap 1 hot -> MICRO zswap 1 hot 172184 4096 33
+MICRO zswap 2 hot -> MICRO zswap 2 hot 213600 4096 33
+MICRO zswap 3 hot -> MICRO zswap 3 hot 279264 4096 33
+MICRO zswap 4 hot -> MICRO zswap 4 hot 368944 4096 33
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 231 231 228 2688
+QUIT -> BYE
+PASS

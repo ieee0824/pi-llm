@@ -16,10 +16,18 @@ pub enum Port {
     Mix,
     SplitOne,
     Expanded,
+    Yword,
+    Ybyte,
+    Zword,
+    Zbyte,
+    ZwordPf,
+    ZbytePf,
+    Zword3,
+    Zswap,
 }
 
 impl Port {
-    pub const ALL: [Self; 10] = [
+    pub const AVX2: [Self; 10] = [
         Self::Stock,
         Self::Gpr,
         Self::Direct,
@@ -31,6 +39,46 @@ impl Port {
         Self::SplitOne,
         Self::Expanded,
     ];
+
+    pub const VNNI: [Self; 8] = [
+        Self::Yword,
+        Self::Ybyte,
+        Self::Zword,
+        Self::Zbyte,
+        Self::ZwordPf,
+        Self::ZbytePf,
+        Self::Zword3,
+        Self::Zswap,
+    ];
+
+    pub fn vnni(self) -> bool {
+        Self::VNNI.contains(&self)
+    }
+
+    pub fn zmm(self) -> bool {
+        matches!(
+            self,
+            Self::Zword | Self::Zbyte | Self::ZwordPf | Self::ZbytePf | Self::Zword3 | Self::Zswap
+        )
+    }
+
+    pub fn triples(self) -> bool {
+        matches!(self, Self::Zword3 | Self::Zswap)
+    }
+
+    pub fn lanes(self, kernel: crate::model::Kernel) -> usize {
+        if self.zmm() && kernel.port_trial() {
+            16
+        } else if kernel.block() {
+            8
+        } else {
+            4
+        }
+    }
+
+    pub(super) fn byte_dot(self) -> bool {
+        matches!(self, Self::Ybyte | Self::Zbyte | Self::ZbytePf)
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -44,11 +92,22 @@ impl Port {
             Self::Mix => "mix",
             Self::SplitOne => "split1",
             Self::Expanded => "expanded",
+            Self::Yword => "yword",
+            Self::Ybyte => "ybyte",
+            Self::Zword => "zword",
+            Self::Zbyte => "zbyte",
+            Self::ZwordPf => "zwordpf",
+            Self::ZbytePf => "zbytepf",
+            Self::Zword3 => "zword3",
+            Self::Zswap => "zswap",
         }
     }
 
     pub fn parse(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|v| v.name() == name)
+        Self::AVX2
+            .into_iter()
+            .chain(Self::VNNI)
+            .find(|v| v.name() == name)
     }
 }
 
@@ -57,8 +116,11 @@ impl Port {
 pub(crate) struct Trial {
     pub port: Port,
     pub timed: bool,
+    pub shadow: bool,
+    pub checked: AtomicUsize,
+    pub mismatches: AtomicUsize,
     pub ticks: AtomicU64,
-    pub blocks: [AtomicUsize; 3],
+    pub blocks: [AtomicUsize; 4],
 }
 
 impl Trial {
@@ -75,21 +137,26 @@ impl Trial {
         if self.timed {
             self.ticks.fetch_add(ticks, Ordering::Relaxed);
         }
-        for (total, count) in self.blocks.iter().zip([n % 2, (n / 2) % 2, n / 4]) {
+        let counts = if self.port.triples() && n % 4 == 3 {
+            [0, 0, 1, n / 4]
+        } else {
+            [n % 2, (n / 2) % 2, 0, n / 4]
+        };
+        for (total, count) in self.blocks.iter().zip(counts) {
             if count != 0 && panels != 0 {
                 total.fetch_add(count * panels, Ordering::Relaxed);
             }
         }
     }
 
-    pub(crate) fn snapshot(&self) -> [usize; 3] {
+    pub(crate) fn snapshot(&self) -> [usize; 4] {
         core::array::from_fn(|i| self.blocks[i].load(Ordering::Relaxed))
     }
 }
 
 #[test]
 fn distinct_protocol_names() {
-    for p in Port::ALL {
+    for p in Port::AVX2.into_iter().chain(Port::VNNI) {
         assert_eq!(Port::parse(p.name()), Some(p));
     }
     for bad in ["", "split ", "split2", "expanded\n", "STOCK"] {
@@ -105,8 +172,18 @@ fn record_is_per_batch_not_per_input() {
     for n in 1..=16 {
         trial.record(n, 64, 123);
     }
-    let [one, two, four] = trial.snapshot();
+    let [one, two, three, four] = trial.snapshot();
+    assert_eq!(three, 0);
     assert_eq!([one, two, four], [8 * 64, 8 * 64, 28 * 64]);
     assert_eq!(one + 2 * two + 4 * four, 64 * 16 * 17 / 2);
     assert_eq!(trial.ticks.load(Ordering::Relaxed), 0);
+    for port in [Port::Zword3, Port::Zswap] {
+        let fused = Trial::new(port, false);
+        for n in 1..=16 {
+            fused.record(n, 64, 123);
+        }
+        let [a, b, c, d] = fused.snapshot();
+        assert_eq!([a, b, c, d], [4 * 64, 4 * 64, 4 * 64, 28 * 64]);
+        assert_eq!(a + 2 * b + 3 * c + 4 * d, 64 * 16 * 17 / 2);
+    }
 }

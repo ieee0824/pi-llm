@@ -1,0 +1,30 @@
+PILLM    G: Intel GPU test (Linux in RAM)   C: original CPU EFI
+Default in 6 seconds: GPU test. No OS installation.
+PILLM selected GPU RAM test
+EFI stub: Loaded initrd from command line option
+PILLM INIT 6.12.117+deb13-amd64 vm=yes
+PILLM MOUNTS
+rootfs / rootfs rw,size=1420056k,nr_inodes=355014,inode64 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1420056k,nr_inodes=355014,mode=755,inode64 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+PILLM LAN
+PILLM DRIVER
+STOP platforms: OpenCL error -1001
+PILLM NO GPU
+PILLM ICD LINKED
+Build succeeded.
+b8f89a5171f889f3513dee6e6ca7fc1cc34a8096603782fdcb9dbaf0b4579f97  /tmp/head
+b52b60758b35794315757e1cd491590ccf690b769b33a8ed27c008ac81d0ed7a  /tmp/head.spv
+PILLM TGL COMPILED
+Build succeeded.
+3964c3c1e66e5bdaed2a17a9ea38a6ffe7fc76093266c5d676c88f5617dcb61b  /tmp/dot
+1775e3aff8863f2ce2c64f6dc9e0f1e934f5518c5b98d15425e718d5bdd76b3d  /tmp/dot.spv
+PILLM ISA head1 dp4a=32
+PILLM ISA head2 dp4a=32
+PILLM ISA head3 dp4a=32
+PILLM ISA head4 dp4a=32
+PILLM TGL DP4A
+PILLM VM received 65680 bytes
+PILLM VM POOL_OK jobs=96
+PILLM HALT VM_OK

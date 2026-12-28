@@ -1,0 +1,7 @@
+name,port,draft,attention,swiglu
+M0,mix,1:100:single,ref,ref
+F0,zswap,1:100:single,soft,wide
+M1,mix,1:80,ref,ref
+F1,zswap,1:80,soft,wide
+MK,mix,3:40:dep-80-70-70,ref,ref
+FK,zswap,3:40:dep-80-70-70,soft,wide

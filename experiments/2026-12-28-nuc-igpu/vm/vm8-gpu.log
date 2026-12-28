@@ -1,0 +1,41 @@
+PILLM    G: Intel GPU test (Linux in RAM)   C: original CPU EFI
+Default in 6 seconds: GPU test. No OS installation.
+PILLM selected GPU RAM test
+EFI stub: Loaded initrd from command line option
+PILLM INIT 6.12.117+deb13-amd64 vm=yes
+PILLM MOUNTS
+rootfs / rootfs rw,size=1420040k,nr_inodes=355010,inode64 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1420040k,nr_inodes=355010,mode=755,inode64 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+PILLM LAN
+PILLM DRIVER
+STOP platforms: OpenCL error -1001
+PILLM NO GPU
+PILLM ICD LINKED
+Build succeeded.
+PILLM ISA head head1 dp4a=0 mad_float=0
+PILLM ISA head head2 dp4a=0 mad_float=0
+PILLM ISA head head3 dp4a=0 mad_float=0
+PILLM ISA head head4 dp4a=0 mad_float=0
+PILLM TGL COMPILED
+Build succeeded.
+PILLM ISA dot head1 dp4a=32 mad_float=0
+        dp4a (16|M0)             r22.0<1>:d    r12.0<8;1>:d      r76.0<8;1>:d      r4.0<0>:ud       {@7,$2.dst}
+        dp4a (16|M16)            r24.0<1>:d    r20.0<8;1>:d      r80.0<8;1>:d      r4.0<0>:ud
+        dp4a (16|M0)             r34.0<1>:d    r22.0<8;1>:d      r74.0<8;1>:d      r4.2<0>:ud
+        dp4a (16|M16)            r36.0<1>:d    r24.0<8;1>:d      r78.0<8;1>:d      r4.2<0>:ud       {@7}
+PILLM ISA dot head2 dp4a=32 mad_float=0
+PILLM ISA dot head3 dp4a=32 mad_float=0
+PILLM ISA dot head4 dp4a=32 mad_float=0
+PILLM TGL DP4A
+Build succeeded.
+PILLM ISA gate gate16 dp4a=128 mad_float=0
+        dp4a (16|M0)             r68.0<1>:d    0:w                r30.0<8;1>:d      r48.0<1>:d       {@2,$1.dst}
+        dp4a (16|M0)             r48.0<1>:d    0:w                r30.0<8;1>:d      r40.0<1>:d       {$2.dst}
+        dp4a (16|M0)             r40.0<1>:d    0:w                r30.0<8;1>:d      r22.0<1>:d       {$3.dst}
+        dp4a (16|M0)             r28.0<1>:d    0:w                r30.0<8;1>:d      r14.0<1>:d       {$4.dst}
+PILLM TGL PREFILL
+PILLM VM received 65680 bytes
+PILLM VM POOL_OK jobs=96
+PILLM HALT VM_OK

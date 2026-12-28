@@ -1,0 +1,47 @@
+NUC listening on 10.0.2.100:24041
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+REUSE 1
+KERNEL pi-block-guide-avx2-pool4
+PORT zbytepf
+NUC port zbytepf
+DRAFT 1 80
+MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON
+/detach でモデルを保持したまま切断します。
+> MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+NUC MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> SHADOW on
+NUC SHADOW on
+> INPUT 151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 7985 13027 729 3625 2075 8 429 4675 856 10 16 13 6119 1172 13 151645 198 151644 77091 198
+PREFIX 0
+TOKEN 73594 95456 41a5179a 41a4b616 606060
+TOKEN 12669 30280 41bafca9 4167343b 707974686f6e
+TOKEN 198 271 41c2120f 4164a4a3 0a
+TOKEN 750 2 41b5a253 4185294f 646566
+TOKEN 3625 16252 41da01de 4195acfa 20696e63
+TOKEN 2075 1445 41c9a581 41730c7e 2878
+DONE limit
+NUC timing inputs=44 reused=0 predictions=6 first_s=7.898671 decode_s=1.059760 predictions_per_s=4.7180
+NUC request first_s=7.903492 total_s=8.963513
+> STATS 2 2 868 0
+NUC proposed=2 accepted=2 dispatches=868 fallbacks=0
+> AVX2 9294 9294 9294 0 6800896
+NUC AVX2 entered=9294 changed=9294 restored=9294 skipped=0 rows=6800896
+> POOL 4 1724224 1708544 1708736 1659392 6690 868
+NUC pool workers=4 ap_rows=1724224,1708544,1708736 bsp_rows=1659392 bsp_calls=6690 overlap_jobs=868
+> PORTS zbytepf 13268992 24107008 119218176
+NUC panels zbytepf n1=13268992 n2=24107008 n4=119218176
+> CHECKED 51489024
+NUC CHECKED 51489024
+> SHADOW off
+NUC SHADOW off
+> VSTATE 1 0 1 0 231 743 228 2688
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0xe7 supported=0x2e7 mask=0xe4 bytes=2688
+> DETACHED

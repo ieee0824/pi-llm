@@ -225,7 +225,7 @@ pub fn contend(args: &str) -> Check<String> {
         Some("read") => None,
         Some(name) => Some(
             Port::parse(name)
-                .filter(|p| *p != Port::Expanded)
+                .filter(|p| *p != Port::Expanded && !p.vnni())
                 .ok_or(FAIL)?,
         ),
         None => return Err(FAIL),

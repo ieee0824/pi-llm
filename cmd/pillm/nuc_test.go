@@ -9,6 +9,28 @@ import (
 	"testing"
 )
 
+func TestNucContinuation(t *testing.T) {
+	for _, c := range []struct {
+		n     int
+		eos   bool
+		span  float64
+		count int
+		rate  string
+	}{
+		{41, true, 1.332968, 39, "29.26"},
+		{41, false, 1.332968, 40, "30.01"},
+		{1, false, 0, 0, "NA"},
+		{1, true, 0, 0, "NA"},
+		{2, true, .01, 0, "NA"},
+		{2, false, 0, 1, "NA"},
+	} {
+		a := nucAnswer{Tokens: make([]nucPrediction, c.n), EOS: c.eos}
+		if n, rate := a.continuation(c.span); n != c.count || rate != c.rate {
+			t.Errorf("n=%d eos=%t span=%v got %d %q", c.n, c.eos, c.span, n, rate)
+		}
+	}
+}
+
 func TestNucWire(t *testing.T) {
 	const ids = "151644 8948 198 2610 525 1207 16948 11 3465 553 54364 14817 13 1446 525 264 10950 17847 13 151645 198 151644 872 198 16 151645 198 151644 77091 198"
 	batch := func(n int) string {
@@ -32,6 +54,16 @@ func TestNucWire(t *testing.T) {
 		!strings.Contains(timing.String(), "\nNUC request first_s=") || !strings.Contains(timing.String(), " total_s=") {
 		t.Fatal(timing.String())
 	}
+	if strings.Contains(timing.String(), "継続出力") {
+		t.Fatal("human-readable timing on wire log")
+	}
+	var progress strings.Builder
+	l.in = bufio.NewReader(strings.NewReader(reply))
+	l.progress = &progress
+	if _, err := l.ask("1", 4, io.Discard); err != nil || !strings.Contains(progress.String(), "継続出力 1トークン、") {
+		t.Fatalf("progress %q: %v", progress.String(), err)
+	}
+	l.progress = nil
 	timing.Reset()
 	for _, bad := range [][2]string{
 		{"INPUT", "ERROR"}, {"151644", "151643"}, {" 872 ", " 999999 "}, {"16 6", "16 12"},

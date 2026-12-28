@@ -2,6 +2,7 @@
 //! All instructions needing YMM are confined to the target-feature functions.
 use super::{Input, Job, MatrixJob, Port, Vectors};
 mod ports;
+mod vnni;
 use core::arch::x86_64::*;
 use core::sync::atomic::Ordering;
 
@@ -12,29 +13,65 @@ mod xstate;
 
 #[cfg(target_os = "uefi")]
 pub(super) fn status() -> Result<[u64; 8], &'static str> {
-    state::status(hardware())
+    state::status(hardware(false))
 }
 
-fn hardware() -> u32 {
+fn hardware(extended: bool) -> u32 {
     const REQUIRED: u32 = (1 << 26) | (1 << 28); // XSAVE, AVX
-    if __cpuid(0).eax < 0xd
-        || __cpuid(1).ecx & REQUIRED != REQUIRED
-        || __cpuid_count(7, 0).ebx & (1 << 5) == 0
-    {
+    if __cpuid(0).eax < 0xd || __cpuid(1).ecx & REQUIRED != REQUIRED {
+        return 0;
+    }
+    let f = __cpuid_count(7, 0);
+    if f.ebx & (1 << 5) == 0 || (extended && !vnni::features(f.ebx, f.ecx)) {
         return 0;
     }
     let supported = __cpuid_count(0xd, 0).eax;
-    if supported & 7 == 7 {
+    let required = if extended { 0xe7 } else { 7 };
+    if supported & required == required {
         supported
     } else {
         0
     }
 }
 
+// EVEX.256 uses the AVX-512 register file as well. Do not substitute the
+// later VEX AVX-VNNI extension, which Tiger Lake does not require here.
+pub(super) fn vnni_supported() -> bool {
+    hardware(true) != 0
+}
+
 #[cfg(not(target_os = "uefi"))]
 pub(super) fn available() -> bool {
     // SAFETY: the host OS must already have enabled XSAVE and YMM state.
-    hardware() != 0 && __cpuid(1).ecx & (1 << 27) != 0 && unsafe { _xgetbv(0) & 7 == 7 }
+    hardware(false) != 0 && __cpuid(1).ecx & (1 << 27) != 0 && unsafe { _xgetbv(0) & 7 == 7 }
+}
+
+pub(crate) fn wide_available() -> bool {
+    #[cfg(target_os = "uefi")]
+    {
+        vnni_supported()
+    }
+    #[cfg(not(target_os = "uefi"))]
+    {
+        // SAFETY: available checks OSXSAVE before XGETBV.
+        available() && vnni_supported() && unsafe { _xgetbv(0) } & 0xe7 == 0xe7
+    }
+}
+
+/// Only run bounded arithmetic with the full, verified register file.
+pub(crate) fn with_wide_state(run: impl FnOnce()) -> bool {
+    #[cfg(target_os = "uefi")]
+    {
+        state::wide_guard(run)
+    }
+    #[cfg(not(target_os = "uefi"))]
+    {
+        if !wide_available() {
+            return false;
+        }
+        run();
+        true
+    }
 }
 
 pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
@@ -47,9 +84,13 @@ pub(super) fn part(job: &Job<'_>, counts: &Vectors, first: Option<usize>, limit:
     if job.rows % 8 != 0 || job.bytesplit {
         return false;
     }
+    let extended = job.trial.is_some_and(|t| t.port.vnni());
+    if extended && (!job.block || job.size != 80 || job.rows % job.lanes() != 0) {
+        return false;
+    }
     #[cfg(target_os = "uefi")]
     {
-        let supported = hardware();
+        let supported = hardware(extended);
         if supported == 0 {
             return false;
         }
@@ -59,7 +100,8 @@ pub(super) fn part(job: &Job<'_>, counts: &Vectors, first: Option<usize>, limit:
     }
     #[cfg(not(target_os = "uefi"))]
     {
-        if !available() {
+        if !available() || (extended && (!vnni_supported() || unsafe { _xgetbv(0) } & 0xe7 != 0xe7))
+        {
             return false;
         }
         // SAFETY: the OS manages vector state on this host.
@@ -197,7 +239,14 @@ unsafe fn worker(job: &Job<'_>, first: Option<usize>, limit: usize) -> usize {
     let timed = job.trial.is_some_and(|t| t.timed);
     let start = if timed { unsafe { timestamp() } } else { 0 };
     let written = unsafe {
-        if job.block {
+        if let Some(t) = job.trial.filter(|t| t.port.vnni()) {
+            // SAFETY: part verified support and entered the full XCR0 guard.
+            if t.port.zmm() {
+                vnni::rows::<16>(job, t.port, first, limit)
+            } else {
+                vnni::rows::<8>(job, t.port, first, limit)
+            }
+        } else if job.block {
             rows::<true>(job, first, limit)
         } else {
             rows::<false>(job, first, limit)
@@ -222,7 +271,7 @@ unsafe fn worker(job: &Job<'_>, first: Option<usize>, limit: usize) -> usize {
 // Timed only in diagnostics. Each interval stays on one CPU. LFENCE orders execution on
 // either side of the TSC sample. Counts TSC ticks, not unhalted core cycles.
 #[inline(always)]
-pub(super) unsafe fn timestamp() -> u64 {
+pub(crate) unsafe fn timestamp() -> u64 {
     unsafe { _mm_lfence() };
     let t = unsafe { _rdtsc() };
     unsafe { _mm_lfence() };

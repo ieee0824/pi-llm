@@ -81,7 +81,7 @@ def port_usage(folder):
         yield (k, issued, executed, *usage)
 
 
-def run_sim(tool, folder):
+def run_sim(tool, folder, *, expected_names=None):
     assert digest((tool.parent/"ref/instructions.xml").read_bytes()) == SOURCE
     assert subprocess.check_output(["git", "-C", str(tool), "rev-parse", "HEAD"], text=True).strip() == REVISION
     sys.path.insert(0, str(tool.resolve()))
@@ -105,11 +105,14 @@ def run_sim(tool, folder):
            "at32", "at48", "bottleneck", "dsb", "issue", "port_limit", "dependency_limit")
     folder.mkdir(parents=True, exist_ok=True)
     rows = read(DATA/"linked.csv")
-    assert len(rows) == 23
+    if expected_names is None:
+        assert len(rows) == 23
+        assert all(re.fullmatch("[a-z]+[124]", r["name"]) for r in rows)
+    else:
+        assert len(rows) == len(expected_names) and {r["name"] for r in rows} == expected_names
     for row in rows:
         k = row["name"]
         offset = int(row["offset"])
-        assert re.fullmatch("[a-z]+[124]", k)
         raw = bytes.fromhex(row["encoding_hex"])
         assert digest(raw) == row["sha256"] and len(raw) == int(row["bytes"])
         code = xed.disasHex(row["encoding_hex"], chip=cfg.XEDName)

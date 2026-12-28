@@ -117,6 +117,19 @@ func nucToken(s string) (nucPrediction, []byte, error) {
 	return p, b, nil
 }
 
+// Only count visible tokens after the first prediction. Keep the time spent
+// producing EOS in the interval, matching the NUC single-stream measurements.
+func (a nucAnswer) continuation(span float64) (int, string) {
+	n := len(a.Tokens) - 1
+	if a.EOS {
+		n--
+	}
+	if n <= 0 || span <= 0 {
+		return max(n, 0), "NA"
+	}
+	return n, fmt.Sprintf("%.2f", float64(n)/span)
+}
+
 // Enforce the ordering as well as the bounds. Each batch has four progress
 // reports. A missing batch, duplicated token or premature DONE is an error.
 func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, error) {
@@ -237,6 +250,14 @@ func (l *nucLink) ask(prompt string, limit int, stream io.Writer) (nucAnswer, er
 			len(a.InputIDs), a.Reused, len(a.Tokens), first.Sub(started).Seconds(), span, rate)
 		// Include tokenization and worker startup, outside the legacy timer.
 		fmt.Fprintf(l.timing, "NUC request first_s=%.6f total_s=%.6f\n", first.Sub(sent).Seconds(), total.Seconds())
+		if l.progress != nil {
+			n, visible := a.continuation(span)
+			if visible == "NA" {
+				fmt.Fprintf(l.progress, "継続出力 %dトークン、速度は計算できません。\n", n)
+			} else {
+				fmt.Fprintf(l.progress, "継続出力 %dトークン、%sトークン/秒（先頭と終了記号を除く）\n", n, visible)
+			}
+		}
 	}
 	if l.session != "" {
 		l.previous = slices.Clone(a.InputIDs)

@@ -15,9 +15,15 @@ import (
 )
 
 func TestNucDraftConfig(t *testing.T) {
-	for _, s := range []string{"0:50", "8:60", "3:0", "1:101", "3:05", "3", "3:50\nQUIT", "+7:55", "3:55 ", "3:55:0"} {
+	for _, s := range []string{"0:50", "8:60", "3:0", "1:101", "3:05", "3", "3:50\nQUIT", "+7:55", "3:55 ", "3:55:0", "2:35:head", "1:80:", "1:80:single", "1:35:prefer\nQUIT", "1:35:blend:x", "3:50:dep-0-1", "2:50:dep-70-10-1", "2:50:dep-70-0", "2:50:dep-70-+1", "3:50:ind-70-10-101", "3:50:dep-70-10-1\nQUIT", "2:50:ind-00-1"} {
 		if _, err := (nucRAM{kernel: "pi-guide-avx2-mp", draft: s}).draftCommand(); err == nil {
 			t.Errorf("accepted %q", s)
+		}
+	}
+	for _, v := range []string{"1:35:head", "1:100:single", "1:50:prefer", "1:25:blend", "2:50:dep-0-70", "3:50:ind-90-60-30"} {
+		s, err := (nucRAM{kernel: "pi-block-guide-avx2-pool4", draft: v}).draftCommand()
+		if err != nil || s != "DRAFT "+strings.ReplaceAll(v, ":", " ") {
+			t.Fatalf("draft %q -> %q, %v", v, s, err)
 		}
 	}
 	if _, err := (nucRAM{kernel: "pi-avx2-mp", draft: "3:55"}).draftCommand(); err == nil {
