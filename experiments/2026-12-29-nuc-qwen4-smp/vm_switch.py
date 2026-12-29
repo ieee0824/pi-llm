@@ -1,0 +1,84 @@
+"""Signed one-boot change from the #46 or first SMP image to its successor."""
+import argparse
+import hashlib
+from pathlib import Path
+import sys
+
+HERE=Path(__file__).resolve().parent
+sys.path[:0]=[str(HERE),str(HERE.parent/"2026-12-29-nuc-qwen-moe")]
+import switch
+from verify_boot import lab,connect,require
+
+
+def run(a):
+    key,blob=switch.prepare(a.new,a.sha)
+    previous=lab.serve.application(a.old,a.old_sha)
+    loader=a.stage/"EFI/BOOT/BOOTX64.EFI"
+    before=hashlib.sha256(loader.read_bytes()).hexdigest()
+    with a.log.open("x") as log,lab.listen() as launch,lab.listen() as app:
+        with lab.vm(a.stage,launch,app,a.console,smt=True):
+            with lab.accepted(launch) as conn:
+                lab.serve.transfer(conn,key,previous)
+            print("Origin",a.old_sha,"loader",before,file=log,flush=True)
+            switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
+                          from_prefix=a.from_prefix)
+            with connect(app,log) as q:
+                n,state,wide=q.hello(vm=True)
+                require(n==0,"unexpected pages")
+                q.ask("Q4 MODE","Q4 MODE base 1 0")
+                q.ask("Q4 PACKED","Q4 PACKED 0 0")
+                q.ask("Q4 PACK","ERROR Q4 incomplete")
+                q.ask("Q4 MODE pall 4 1","ERROR Q4 pack required")
+                if a.from_prefix:
+                    q.ask("Q4 PREFILL","Q4 PREFILL off 0 0")
+                    q.ask("Q4 PREFILL off","Q4 PREFILL off 0 0")
+                    q.ask("Q4 PREFILL pair4","ERROR Q4 prefill")
+                    q.ask("Q4 PREFILL pair8","ERROR Q4 prefill")
+                    q.ask("Q4 TEST pfast 4 prefill","ERROR Q4 config")
+                if a.from_smp2 or a.from_prefix:
+                    q.ask("Q4 PREFIX", "Q4 PREFIX 0 0 0 0")
+                    q.ask("Q4 PREFIX ON", "Q4 PREFIX 1 0 0 0")
+                    q.ask("Q4 PREFIX on", "ERROR Q4 prefix")
+                    q.ask("Q4 PREFIX OFF", "Q4 PREFIX 0 0 0 0")
+                    q.ask("Q4 PREFIX TEST", "Q4 PREFIX TEST 66813952")
+                    q.ask("Q4 PREFIX CLEAR", "Q4 PREFIX 0 0 0 0")
+                    q.ask("Q4 MODE sfast 4 0","ERROR Q4 pack required")
+                    q.state(state)
+                for threads in (2,4):
+                    command=f"Q4 TEST experts {threads} rows"
+                    result=q.ask(command)
+                    require(result.startswith(command+" 296 "),"row probe")
+                    q.state(state)
+                line=q.ask("Q4 TEST experts 4 pages")
+                require(line.startswith("Q4 TEST experts 4 pages 2568 ") and
+                        "jobs=5 work=[134,132,132,130]" in line, "pages and routes")
+                q.state(state)
+                q.ask("Q4 MODE experts 4 0","Q4 MODE experts 4 0")
+                q.ask("Q4 ASK 1 0 123","ERROR Q4 incomplete")
+                q.ask("DETACH","DETACHED")
+            with connect(app,log) as q:
+                require(q.hello(vm=True)==(0,state,wide),"different CPU state")
+                q.ask("Q4 MODE","Q4 MODE experts 4 0")
+                q.ask("QUIT","BYE")
+            with lab.accepted(launch) as c,c.makefile("rb") as stream:
+                lab.serve.challenge(stream,key)
+        require(before==hashlib.sha256(loader.read_bytes()).hexdigest(),"changed launcher")
+        require(a.sha==hashlib.sha256(a.new.read_bytes()).hexdigest(),"changed app")
+        print("Q4_SWITCH_VM_OK",a.sha,file=log)
+        print("Q4_SWITCH_VM_OK",a.sha,flush=True)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("stage",type=Path)
+    p.add_argument("old",type=Path)
+    p.add_argument("new",type=Path)
+    p.add_argument("sha")
+    p.add_argument("console",type=Path)
+    p.add_argument("log",type=Path)
+    p.add_argument("--old-sha",default=switch.OLD_SHA)
+    source=p.add_mutually_exclusive_group()
+    source.add_argument("--from-smp1",action="store_true")
+    source.add_argument("--from-smp2",action="store_true")
+    source.add_argument("--from-prefix",action="store_true")
+    run(p.parse_args())

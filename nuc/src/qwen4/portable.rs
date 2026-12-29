@@ -2,11 +2,16 @@
 // Used by scalar gates and recurrence.
 #[inline]
 pub fn exp(x: f32) -> f32 {
+    exp_intermediate(x) as f32
+}
+
+#[inline]
+pub fn exp_intermediate(x: f32) -> f64 {
     if x < -104. {
         return 0.;
     }
     if x > 89. {
-        return f32::INFINITY;
+        return f64::INFINITY;
     }
     let x = x as f64;
     let n = (x * core::f64::consts::LOG2_E + 0.5f64.copysign(x)) as i32;
@@ -17,7 +22,24 @@ pub fn exp(x: f32) -> f32 {
     ] {
         poly = 1. / k + r * poly;
     }
-    (poly * f64::from_bits(((1023 + n) as u64) << 52)) as f32
+    poly * f64::from_bits(((1023 + n) as u64) << 52)
+}
+
+// In this interval exp(x) is normal in both f32 and f64. A normal
+// f64 loses 29 mantissa bits in the conversion to f32. The half-way
+// point is therefore 2^28. This is a property checked against the
+// actual profile at build time, not a bound on arbitrary math libraries.
+#[allow(dead_code)]
+pub const RADIUS: i64 = 1 << 23;
+#[allow(dead_code)]
+pub const LIMIT: f32 = 80.;
+#[allow(dead_code)]
+pub fn may_correct(x: f32) -> bool {
+    if x.abs() > LIMIT {
+        return true;
+    }
+    let bits = exp_intermediate(x).to_bits();
+    (bits & ((1 << 29) - 1)).abs_diff(1 << 28) <= RADIUS as u64
 }
 
 // log1p of the already rounded nonnegative exponential.

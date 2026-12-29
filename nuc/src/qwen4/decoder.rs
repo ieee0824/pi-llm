@@ -1,5 +1,7 @@
-//! Single-sequence, single-token traversal. The only cache surviving a
-//! question is allocated storage. Every new question must call reset().
+//! Single-sequence, single-token traversal. Every new question must call
+//! reset() or restore a complete, matching fixed-header checkpoint.
+pub(super) mod prefill;
+pub(super) mod prefix;
 use super::{
     attention::Attention,
     gdn::Gdn,
@@ -16,6 +18,7 @@ enum AttentionLayer {
 
 pub(super) struct Decoder {
     mixer: Hc,
+    proposal: Vec<f32>,
     layers: Vec<AttentionLayer>,
     moe: Moe,
     residual: Vec<f32>,
@@ -24,6 +27,7 @@ pub(super) struct Decoder {
     logits: Vec<f32>,
     pos: usize,
     valid: bool,
+    is_header: bool,
 }
 
 pub(super) fn best_two(scores: &[f32]) -> Result<[u32; 2]> {
@@ -51,6 +55,7 @@ impl Decoder {
     pub(super) fn new() -> Self {
         Self {
             mixer: Hc::new(),
+            proposal: super::gdn::proposal(),
             layers: (0..LAYERS)
                 .map(|i| {
                     if i % 4 == 3 {
@@ -67,11 +72,13 @@ impl Decoder {
             logits: vec![0.; VOCAB],
             pos: 0,
             valid: true,
+            is_header: true,
         }
     }
 
     pub(super) fn reset(&mut self) {
         self.pos = 0;
+        self.is_header = true;
         self.valid = true;
         self.mixer.reset();
         for a in &mut self.layers {
@@ -112,7 +119,9 @@ impl Decoder {
                 .mixer
                 .mix(w, l, false, &self.residual, &mut self.input)?;
             match a {
-                AttentionLayer::Linear(g) => g.step(w, l, &self.input, &mut self.output)?,
+                AttentionLayer::Linear(g) => {
+                    g.step_with(w, l, &self.input, &mut self.output, &mut self.proposal)?
+                }
                 AttentionLayer::Full(g) => g.step(w, l, self.pos, &self.input, &mut self.output)?,
             }
             hc::combine(&mut self.residual, &self.output, gates);
@@ -135,6 +144,9 @@ impl Decoder {
             if self.logits.iter().any(|v| !v.is_finite()) {
                 return Err("nonfinite logits");
             }
+        }
+        if let Some(&id) = prefix::IDS.get(self.pos) {
+            self.is_header &= id == token;
         }
         self.pos += 1;
         self.valid = true;

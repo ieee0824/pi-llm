@@ -1,0 +1,526 @@
+//! Jobs borrow disjoint outputs and immutable inputs. A request owns
+//! the AP pool. All three APs acknowledge even a two-lane comparison.
+use super::Result;
+use core::{
+    cell::Cell,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Plan {
+    Base,
+    Rows,
+    Cached,
+    Dense,
+    Swap,
+    Gdn,
+    Kv,
+    Quant,
+    Experts,
+    NoKv,
+    NoGdn,
+    Packed8,
+    Packed16,
+    Packed,
+    PackedRows,
+    Hc,
+    Silu,
+    Gates,
+    Fast,
+    PackedGates,
+    PackedFast,
+    Fast8,
+    Fast16,
+    FastRows,
+    SeedFast,
+    Seed8,
+    SeedRows,
+}
+
+impl Plan {
+    fn panel8(self) -> bool {
+        matches!(
+            self,
+            Self::SeedFast
+                | Self::Seed8
+                | Self::SeedRows
+                | Self::Packed8
+                | Self::Packed
+                | Self::PackedRows
+                | Self::PackedGates
+                | Self::PackedFast
+                | Self::Fast8
+                | Self::FastRows
+        )
+    }
+    fn panel16(self) -> bool {
+        matches!(
+            self,
+            Self::SeedFast
+                | Self::SeedRows
+                | Self::Packed16
+                | Self::Packed
+                | Self::PackedRows
+                | Self::PackedGates
+                | Self::PackedFast
+                | Self::Fast16
+                | Self::FastRows
+        )
+    }
+    fn parse(name: &str) -> Result<Self> {
+        Ok(match name {
+            "base" => Self::Base,
+            "rows" => Self::Rows,
+            "cached" => Self::Cached,
+            "dense" => Self::Dense,
+            "swap" => Self::Swap,
+            "gdn" => Self::Gdn,
+            "kv" => Self::Kv,
+            "quant" => Self::Quant,
+            "experts" => Self::Experts,
+            "no-kv" => Self::NoKv,
+            "no-gdn" => Self::NoGdn,
+            "p8" => Self::Packed8,
+            "p16" => Self::Packed16,
+            "pall" => Self::Packed,
+            "prows" => Self::PackedRows,
+            "hc" => Self::Hc,
+            "silu" => Self::Silu,
+            "gates" => Self::Gates,
+            "fast" => Self::Fast,
+            "pgates" => Self::PackedGates,
+            "pfast" => Self::PackedFast,
+            "p8fast" => Self::Fast8,
+            "p16fast" => Self::Fast16,
+            "rfast" => Self::FastRows,
+            "sfast" => Self::SeedFast,
+            "s8fast" => Self::Seed8,
+            "srfast" => Self::SeedRows,
+            _ => return Err("Q4 plan"),
+        })
+    }
+}
+
+#[inline]
+pub(super) fn ticks() -> u64 {
+    #[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+    // SAFETY: the UEFI x86_64 guest runs at CPL0 with SSE2.
+    unsafe {
+        crate::panel::timestamp()
+    }
+    #[cfg(not(all(target_arch = "x86_64", target_os = "uefi")))]
+    {
+        0
+    }
+}
+
+#[repr(align(64))]
+#[derive(Default)]
+pub(super) struct Lane {
+    wide: bool,
+    #[cfg(target_os = "uefi")]
+    cpu: Option<crate::panel::Q4Cpu>,
+    #[cfg(target_os = "uefi")]
+    cached: bool,
+    work: AtomicUsize,
+    entered: AtomicUsize,
+    restored: AtomicUsize,
+}
+
+impl Lane {
+    pub(super) fn wide(&self) -> bool {
+        self.wide
+    }
+    pub(super) fn guard(&self, run: impl FnOnce()) -> Result<()> {
+        if !self.wide {
+            return Err("Q4 unavailable wide state");
+        }
+        self.entered.fetch_add(1, Relaxed);
+        #[cfg(target_arch = "x86_64")]
+        let ok = {
+            #[cfg(target_os = "uefi")]
+            if self.cached {
+                let cpu = self.cpu.as_ref().ok_or("Q4 missing local state")?;
+                // SAFETY: the pool pins each lane to the CPU that supplied
+                // its capabilities. Guarded closures only do arithmetic.
+                unsafe { cpu.guard(run) }
+            } else {
+                crate::panel::with_wide_state(run)
+            }
+            #[cfg(not(target_os = "uefi"))]
+            {
+                crate::panel::with_wide_state(run)
+            }
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let ok = {
+            let _ = run;
+            false
+        };
+        if !ok {
+            return Err("Q4 worker state");
+        }
+        self.restored.fetch_add(1, Relaxed);
+        Ok(())
+    }
+}
+
+pub struct Run {
+    plan: Plan,
+    width: usize,
+    lanes: [Lane; 4],
+    #[cfg(target_os = "uefi")]
+    pool: Option<crate::panel::Q4Pool>,
+    dispatched: Cell<usize>,
+    profile: [Cell<u64>; 7],
+    total: Cell<u64>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Stats {
+    pub jobs: usize,
+    pub work: [usize; 4],
+    pub entered: [usize; 4],
+    pub restored: [usize; 4],
+    /// Q4, Q8, BF16, F32, grouped experts, GDN, full attention.
+    pub ticks: [u64; 7],
+    pub total: u64,
+}
+
+impl Run {
+    pub fn valid(name: &str, width: usize) -> bool {
+        matches!(width, 1 | 2 | 4) && Plan::parse(name).is_ok() && (name != "base" || width == 1)
+    }
+
+    pub fn new(name: &str, width: usize, wide: bool) -> Result<Self> {
+        if !Self::valid(name, width) || (wide && !super::wide_available()) {
+            return Err("Q4 worker configuration");
+        }
+        let plan = Plan::parse(name)?;
+        #[cfg(target_os = "uefi")]
+        let pool = if width > 1 {
+            Some(crate::panel::Q4Pool::start(width)?)
+        } else {
+            None
+        };
+        let mut lanes: [Lane; 4] = core::array::from_fn(|_| Lane::default());
+        for l in &mut lanes[..width] {
+            l.wide = wide;
+        }
+        #[cfg(target_os = "uefi")]
+        {
+            let init = |l: &mut Lane| {
+                l.cpu = crate::panel::Q4Cpu::capture(l.wide);
+                l.cached = !matches!(plan, Plan::Base | Plan::Rows);
+            };
+            if let Some(team) = &pool {
+                if !team.run(lanes.each_mut().map(|l| move || init(l))) {
+                    return Err("Q4 worker start");
+                }
+            } else {
+                init(&mut lanes[0]);
+            }
+            // Even parked siblings must restore their entry state.
+            let initialized = if pool.is_some() { lanes.len() } else { 1 };
+            if lanes[..initialized].iter().any(|l| l.cpu.is_none()) {
+                return Err("Q4 worker features");
+            }
+        }
+        Ok(Self {
+            plan,
+            width,
+            lanes,
+            #[cfg(target_os = "uefi")]
+            pool,
+            dispatched: Cell::new(0),
+            profile: Default::default(),
+            total: Cell::new(0),
+        })
+    }
+    pub fn ids(&self) -> [u32; 4] {
+        #[cfg(target_os = "uefi")]
+        if let Some(t) = &self.pool {
+            return t.ids();
+        }
+        [u32::MAX; 4]
+    }
+    pub(super) fn supports_prefill(&self) -> bool {
+        self.width == 4
+            && self.lanes[0].wide
+            && matches!(self.plan, Plan::PackedFast | Plan::SeedFast)
+    }
+    pub(super) fn base(&self) -> bool {
+        self.plan == Plan::Base
+    }
+    pub(super) fn simd(&self) -> bool {
+        self.lanes[0].wide && self.plan != Plan::Swap
+    }
+    pub(super) fn fast_dense(&self) -> bool {
+        self.lanes[0].wide && !matches!(self.plan, Plan::Base | Plan::Rows | Plan::Cached)
+    }
+    pub(super) fn local(&self) -> &Lane {
+        &self.lanes[0]
+    }
+    pub(super) fn seeded(&self) -> bool {
+        matches!(self.plan, Plan::SeedFast | Plan::Seed8 | Plan::SeedRows)
+    }
+    pub(super) fn vector_gate(&self) -> bool {
+        self.seeded()
+            || matches!(
+                self.plan,
+                Plan::Fast | Plan::PackedFast | Plan::Fast8 | Plan::Fast16 | Plan::FastRows
+            )
+    }
+    pub(super) fn silu(&self) -> bool {
+        self.vector_gate() || matches!(self.plan, Plan::Silu | Plan::Gates | Plan::PackedGates)
+    }
+    pub(super) fn gates(&self) -> bool {
+        self.vector_gate() || matches!(self.plan, Plan::Hc | Plan::Gates | Plan::PackedGates)
+    }
+    pub(super) fn panel8(&self) -> bool {
+        self.plan.panel8()
+    }
+    pub(super) fn panel16(&self) -> bool {
+        self.plan.panel16()
+    }
+    pub fn packed_name(name: &str) -> bool {
+        Plan::parse(name).is_ok_and(|p| p.panel8() || p.panel16())
+    }
+    pub(super) fn gdn(&self) -> bool {
+        self.silu()
+            || self.gates()
+            || self.panel8()
+            || self.panel16()
+            || matches!(
+                self.plan,
+                Plan::Swap | Plan::Gdn | Plan::Kv | Plan::Quant | Plan::Experts | Plan::NoKv
+            )
+    }
+    pub(super) fn kv(&self) -> bool {
+        self.silu()
+            || self.gates()
+            || self.panel8()
+            || self.panel16()
+            || matches!(
+                self.plan,
+                Plan::Kv | Plan::Quant | Plan::Experts | Plan::NoGdn
+            )
+    }
+    pub(super) fn fast_quant(&self) -> bool {
+        self.silu()
+            || self.gates()
+            || self.panel8()
+            || self.panel16()
+            || matches!(
+                self.plan,
+                Plan::Quant | Plan::Experts | Plan::NoKv | Plan::NoGdn
+            )
+    }
+    pub(super) fn experts(&self) -> bool {
+        self.fast_quant()
+            && !matches!(
+                self.plan,
+                Plan::Quant | Plan::PackedRows | Plan::FastRows | Plan::SeedRows
+            )
+    }
+    pub(super) fn record_gdn(&self, start: u64) {
+        self.record(5, start)
+    }
+    pub(super) fn record_kv(&self, start: u64) {
+        self.record(6, start)
+    }
+    pub(super) fn record(&self, i: usize, start: u64) {
+        let t = &self.profile[i];
+        t.set(t.get().wrapping_add(ticks().wrapping_sub(start)));
+    }
+    pub(super) fn record_total(&self, start: u64) {
+        self.total
+            .set(self.total.get().wrapping_add(ticks().wrapping_sub(start)));
+    }
+    pub fn stats(&self) -> Stats {
+        Stats {
+            jobs: self.dispatched.get(),
+            work: self.lanes.each_ref().map(|l| l.work.load(Relaxed)),
+            entered: self.lanes.each_ref().map(|l| l.entered.load(Relaxed)),
+            restored: self.lanes.each_ref().map(|l| l.restored.load(Relaxed)),
+            ticks: self.profile.each_ref().map(|t| t.get()),
+            total: self.total.get(),
+        }
+    }
+    #[cfg(target_os = "uefi")]
+    fn finish_cpus(&self) -> Result<()> {
+        let mut ok = [false; 4];
+        if let Some(pool) = &self.pool {
+            let mut results = ok.iter_mut();
+            let jobs = self.lanes.each_ref().map(|l| {
+                let slot = results.next().unwrap();
+                move || *slot = l.cpu.as_ref().is_some_and(|cpu| cpu.finish())
+            });
+            if !pool.run(jobs) || !ok.iter().all(|&v| v) {
+                return Err("Q4 processor restore");
+            }
+        } else if !self.lanes[0].cpu.as_ref().is_some_and(|cpu| cpu.finish()) {
+            return Err("Q4 BSP restore");
+        }
+        Ok(())
+    }
+    pub fn validate(&self) -> Result<()> {
+        #[cfg(target_os = "uefi")]
+        self.finish_cpus()?;
+        let s = self.stats();
+        if s.entered != s.restored
+            || s.work[self.width..].iter().any(|&n| n != 0)
+            || s.entered[self.width..].iter().any(|&n| n != 0)
+        {
+            return Err("Q4 lane accounting");
+        }
+        Ok(())
+    }
+
+    pub(super) fn split<T: Send>(
+        &self,
+        a: &mut [T],
+        stride: usize,
+        f: impl Fn(&Lane, usize, &mut [T]) -> Result<()> + Sync,
+    ) -> Result<()> {
+        self.split2(a, stride, &mut [] as &mut [u8], 0, |l, start, x, _| {
+            f(l, start, x)
+        })
+    }
+
+    pub(super) fn split2<T: Send, U: Send>(
+        &self,
+        a: &mut [T],
+        sa: usize,
+        b: &mut [U],
+        sb: usize,
+        f: impl Fn(&Lane, usize, &mut [T], &mut [U]) -> Result<()> + Sync,
+    ) -> Result<()> {
+        if sa == 0 || a.is_empty() || a.len() % sa != 0 {
+            return Err("Q4 job bounds");
+        }
+        let n = a.len() / sa;
+        if n.checked_mul(sb) != Some(b.len()) {
+            return Err("Q4 job shape");
+        }
+        let width = if n < self.width { 1 } else { self.width };
+        if width == 1 {
+            f(&self.lanes[0], 0, a, b)?;
+            self.lanes[0].work.fetch_add(n, Relaxed);
+            return Ok(());
+        }
+        // Count units (rows, heads, experts). Split both slices before
+        // publishing. An AP never has access to any other lane's output.
+        let mut first = 0;
+        let mut a = a;
+        let mut b = b;
+        let mut result = [Err("Q4 unclaimed task"); 4];
+        let mut slots = result.iter_mut();
+        let f = &f;
+        let jobs = core::array::from_fn::<_, 4, _>(|i| {
+            let count = if i < width {
+                n / width + usize::from(i < n % width)
+            } else {
+                0
+            };
+            let start = first;
+            first += count;
+            let (x, tail) = core::mem::take(&mut a).split_at_mut(count * sa);
+            a = tail;
+            let (y, tail) = core::mem::take(&mut b).split_at_mut(count * sb);
+            b = tail;
+            let lane = &self.lanes[i];
+            let slot = slots.next().unwrap();
+            move || {
+                *slot = if count == 0 {
+                    Ok(())
+                } else {
+                    let r = f(lane, start, x, y);
+                    if r.is_ok() {
+                        lane.work.fetch_add(count, Relaxed);
+                    }
+                    r
+                };
+            }
+        });
+        self.dispatched.set(self.dispatched.get() + 1);
+        #[cfg(target_os = "uefi")]
+        if !self.pool.as_ref().ok_or("Q4 no pool")?.run(jobs) {
+            return Err("Q4 job join");
+        }
+        #[cfg(not(target_os = "uefi"))]
+        for mut execute in jobs {
+            execute();
+        }
+        for item in result {
+            item?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "uefi")]
+impl Drop for Run {
+    fn drop(&mut self) {
+        // The owner also validates explicitly before publishing success.
+        // Errors or a cable disconnect can skip that point. The pool is
+        // still alive here and its final STOP joins every AP afterwards.
+        let _ = self.finish_cpus();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn whole_units_bounds_and_join_on_failure() {
+        for count in [1, 2, 4] {
+            let run = Run::new("rows", count, false).unwrap();
+            for n in 1..=65 {
+                let mut a = alloc::vec![0usize;n*3];
+                let mut b = alloc::vec![0i32;n*8];
+                run.split2(&mut a, 3, &mut b, 8, |_, start, a, b| {
+                    for (k, x) in a.iter_mut().enumerate() {
+                        *x = start * 3 + k;
+                    }
+                    for (k, x) in b.iter_mut().enumerate() {
+                        *x = (start * 8 + k) as i32;
+                    }
+                    Ok(())
+                })
+                .unwrap();
+                assert!(a.iter().copied().eq(0..n * 3));
+                assert!(b.iter().copied().eq(0..(n * 8) as i32));
+            }
+            assert!(run.split(&mut [0; 2], 0, |_, _, _| Ok(())).is_err());
+            assert!(run.split(&mut [0; 5], 2, |_, _, _| Ok(())).is_err());
+            assert!(run
+                .split2(&mut [0; 2], 1, &mut [0; 3], 1, |_, _, _, _| Ok(()))
+                .is_err());
+            let mut a = [0u32; 12];
+            assert_eq!(
+                run.split(&mut a, 1, |_, start, a| {
+                    a.fill(1);
+                    if start == 0 {
+                        Err("lane")
+                    } else {
+                        Ok(())
+                    }
+                }),
+                Err("lane")
+            );
+            assert_eq!(a, [1; 12]);
+            run.validate().unwrap();
+        }
+        for (m, c) in [
+            ("base", 2),
+            ("base", 4),
+            ("other", 1),
+            ("rows", 3),
+            ("kv", 5),
+            ("experts", 0),
+        ] {
+            assert!(Run::new(m, c, false).is_err());
+        }
+    }
+}

@@ -4,6 +4,10 @@
 use alloc::{vec, vec::Vec};
 mod attention;
 mod decoder;
+pub use decoder::{prefill::Prefill, prefix::Template};
+mod dense;
+mod parallel;
+pub use parallel::{Run, Stats};
 mod gdn;
 mod hc;
 mod math;
@@ -29,6 +33,28 @@ pub fn page_len(i: usize) -> Option<usize> {
 }
 
 trait Weights {
+    fn work(&self) -> Option<&Run> {
+        None
+    }
+    fn qkv_batch(
+        &mut self,
+        _layer: usize,
+        _x: &[f32],
+        _q: &mut [quant::Input],
+        _out: &mut [decoder::prefill::Tile],
+        _pair: bool,
+    ) -> Result<()> {
+        Err("Q4 prefill unsupported")
+    }
+    fn routed(
+        &mut self,
+        _layer: usize,
+        _ids: &[(usize, f32); 8],
+        _x: &[f32],
+        _out: &mut [f32],
+    ) -> Result<bool> {
+        Ok(false)
+    }
     fn mv(
         &mut self,
         layer: usize,
@@ -45,6 +71,7 @@ trait Weights {
 pub struct Runtime {
     decoder: decoder::Decoder,
     scratch: store::Scratch,
+    group: Option<decoder::prefill::Group>,
 }
 
 pub struct Prediction<'a> {
@@ -57,12 +84,25 @@ impl Runtime {
         let scratch = store::Scratch::new(wide)?;
         Ok(Self {
             decoder: decoder::Decoder::new(),
+            group: None,
             scratch,
         })
     }
     pub fn reset(&mut self) {
         self.decoder.reset();
     }
+    /// Prepare only immutable Q8 and BF16 matrix views of the pinned GGUF.
+    /// The EFI never changes its resident model while this runtime exists.
+    pub fn prepare_panels(&mut self, src: &impl Source) -> Result<(usize, usize)> {
+        let info = self.scratch.prepare_panels(src)?;
+        self.group.get_or_insert_with(decoder::prefill::Group::new);
+        Ok(info)
+    }
+
+    pub fn panel_info(&self) -> Option<(usize, usize)> {
+        self.scratch.panel_info()
+    }
+
     pub fn vector_calls(&self) -> usize {
         self.scratch.calls()
     }
@@ -73,9 +113,23 @@ impl Runtime {
         token: u32,
         project: bool,
     ) -> Result<Option<Prediction<'_>>> {
-        let scores = self
-            .decoder
-            .step(&mut self.scratch.bind(src), token, project)?;
+        self.forward_with(src, token, project, None)
+    }
+
+    pub fn forward_with(
+        &mut self,
+        src: &impl Source,
+        piece: u32,
+        project: bool,
+        run: Option<&Run>,
+    ) -> Result<Option<Prediction<'_>>> {
+        let start = parallel::ticks();
+        let mut weights = self.scratch.bind(src);
+        weights.run = run;
+        let scores = self.decoder.step(&mut weights, piece, project)?;
+        if let Some(r) = run {
+            r.record_total(start);
+        }
         if project {
             Ok(Some(Prediction {
                 ids: decoder::best_two(scores)?,
@@ -91,6 +145,8 @@ impl Runtime {
 /// reductions before the host sends a large model. No data is supplied by
 /// the peer. Hardware compares the guarded VNNI path with scalar FP32.
 pub fn check(wide: bool) -> Result<usize> {
+    #[cfg(target_os = "uefi")]
+    let run = Run::new("base", 1, wide)?;
     let mut scratch = store::Scratch::new(wide)?;
     let mut x = vec![0.0f32; 8192];
     let mut data = vec![0u8; 8192 / 32 * 34 * 8];
@@ -120,6 +176,8 @@ pub fn check(wide: bool) -> Result<usize> {
             checked += scratch.compare(k, &x[..width], batch, stride)?;
         }
     }
+    #[cfg(target_os = "uefi")]
+    run.validate()?;
     Ok(checked)
 }
 
@@ -201,4 +259,113 @@ pub fn wide_available() -> bool {
 }
 pub fn end_token(id: u32) -> bool {
     matches!(id, 248044 | 248046 | 248063..=248065)
+}
+
+/// Verify split rows, repeated guard entry, and concurrent routed experts.
+pub fn page_probe(run: &Run) -> Result<u64> {
+    if !run.experts() {
+        return Err("Q4 page probe mode");
+    }
+    let n = store::pages::check(run)?;
+    run.validate()?;
+    Ok(n as u64)
+}
+
+/// Verify the two shared QKVZ projections before accepting model data.
+pub fn prefill_probe(run: &Run) -> Result<u64> {
+    let n = store::pages::prefill(run)?;
+    run.validate()?;
+    Ok(n as u64)
+}
+
+/// Matrix (None), recurrent (0), or causal attention (1..=2048) probe.
+pub fn probe(run: &Run, length: Option<usize>) -> Result<u64> {
+    let value = match length {
+        None => store::probe(run)? as u64,
+        Some(0) => gdn::probe(run)?,
+        Some(n) if n <= MAX_CTX => attention::probe(run, n)?,
+        _ => return Err("Q4 probe length"),
+    };
+    run.validate()?;
+    Ok(value)
+}
+
+/// Compare independent activation inputs on all four workers, including
+/// rare rounding keys, mixed fallback blocks, signed zeros and a short tail.
+pub fn activation_probe(run: &Run) -> Result<u64> {
+    const N: usize = 257;
+    if !run.vector_gate() {
+        return Err("Q4 activation mode");
+    }
+    run.split(&mut [(); 4], 1, |lane, first, part| {
+        for i in first..first + part.len() {
+            let mut seed = (i + 1) as u32;
+            let mut src: [f32; N] = core::array::from_fn(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                seed as i32 as f32 * (8. / 2147483648.)
+            });
+            src[..16].copy_from_slice(&[
+                0.,
+                -0.,
+                -f32::from_bits(0x409b38c5),
+                -f32::from_bits(0xbab1a5c7),
+                80.,
+                -80.,
+                -f32::from_bits(1),
+                f32::from_bits(1),
+                81.,
+                -90.,
+                -104.,
+                105.,
+                -89.,
+                -87.7,
+                12.,
+                -12.,
+            ]);
+            for kind in 0..3 {
+                let mut a = src;
+                let mut b = src;
+                match kind {
+                    0 => {
+                        for v in &mut a {
+                            *v = math::sigmoid(*v);
+                        }
+                        math::sigmoid_batch(lane, &mut b)?;
+                    }
+                    1 => {
+                        for v in &mut a {
+                            *v = math::silu(*v);
+                        }
+                        math::silu_batch(lane, &mut b)?;
+                    }
+                    _ => {
+                        math::softmax(&mut a);
+                        math::softmax_batch(lane, &mut b)?;
+                    }
+                }
+                if !a.iter().zip(&b).all(|(u, v)| u.to_bits() == v.to_bits()) {
+                    return Err(match kind {
+                        0 => "Q4 sigmoid bits",
+                        1 => "Q4 SiLU bits",
+                        _ => "Q4 softmax bits",
+                    });
+                }
+            }
+        }
+        Ok(())
+    })?;
+    run.validate()?;
+    Ok((N * 4 * 3) as u64)
+}
+#[cfg(test)]
+#[test]
+fn compare_activation_lanes() {
+    for name in ["fast", "pfast", "p8fast", "p16fast", "rfast"] {
+        let r = Run::new(name, 4, wide_available()).unwrap();
+        assert_eq!(activation_probe(&r), Ok(3084));
+        assert_eq!(r.stats().work, [1; 4]);
+        assert_eq!(r.experts(), name != "rfast");
+        assert_eq!(r.panel8(), matches!(name, "pfast" | "p8fast" | "rfast"));
+        assert_eq!(r.panel16(), matches!(name, "pfast" | "p16fast" | "rfast"));
+    }
 }

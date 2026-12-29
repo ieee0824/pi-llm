@@ -395,3 +395,77 @@ fn host_feature_detection() {
     assert_eq!(available(), std::is_x86_feature_detected!("avx2"));
     println!("host_avx2={}", available());
 }
+
+/// Static capabilities for a single processor, owned by one Qwen4 request.
+/// No vector context is held across guard boundaries. The scheduler pins
+/// every job to the CPU that supplied this snapshot.
+#[cfg(all(feature = "qwen4", target_os = "uefi"))]
+pub(crate) struct Q4Cpu {
+    local: LocalWide,
+    initial: [u64; 8],
+    mxcsr: u32,
+    id: u32,
+}
+
+#[cfg(all(feature = "qwen4", target_os = "uefi"))]
+impl Q4Cpu {
+    fn mxcsr() -> u32 {
+        let mut value = 0u32;
+        // SAFETY: the x86_64 EFI target has SSE2 and the caller checked
+        // CR0.TS/EM and CR4.OSFXSR.
+        unsafe {
+            core::arch::asm!("stmxcsr [{}]", in(reg) &mut value, options(nostack, preserves_flags))
+        }
+        value
+    }
+
+    pub(crate) fn capture(need_wide: bool) -> Option<Self> {
+        let initial = status().ok()?;
+        let cpu = __cpuid(1);
+        let id = cpu.ebx >> 24;
+        let local = LocalWide::read();
+        let features = (1 << 12) | (1 << 29); // FMA, F16C
+        if initial[1] != 0
+            || initial[2] != 1
+            || (need_wide
+                && (cpu.ecx & features != features
+                    || local.supported == 0
+                    || __cpuid_count(7, 0).ebx & (1 << 31) == 0))
+        {
+            return None;
+        }
+        let mxcsr = Self::mxcsr();
+        if mxcsr & !0x3f != 0x1f80 {
+            return None;
+        }
+        Some(Self {
+            local,
+            initial,
+            mxcsr,
+            id,
+        })
+    }
+
+    // Each vector guard already restores its own MXCSR. Scalar work
+    // between guards, including routing and softmax on APs, can also set
+    // sticky exception flags. Return those to their request-entry values.
+    pub(crate) fn finish(&self) -> bool {
+        if __cpuid(1).ebx >> 24 != self.id || status().ok() != Some(self.initial) {
+            return false;
+        }
+        let current = Self::mxcsr();
+        if current != self.mxcsr {
+            // SAFETY: unmodified value captured on this CPU. LDMXCSR may
+            // change exception flags, so do not claim preserves_flags.
+            unsafe { core::arch::asm!("ldmxcsr [{}]", in(reg) &self.mxcsr, options(nostack)) }
+        }
+        // A changed control bit (e.g. rounding mode) is still a failure.
+        (current ^ self.mxcsr) & !0x3f == 0 && Self::mxcsr() == self.mxcsr
+    }
+
+    /// SAFETY: the caller must stay on the captured CPU, run only bounded
+    /// numerical code and avoid allocation, synchronization and firmware.
+    pub(crate) unsafe fn guard(&self, run: impl FnOnce()) -> bool {
+        state::wide_guard_with(self.local.supported, Some(&self.local.layout), run)
+    }
+}

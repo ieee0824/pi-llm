@@ -1,0 +1,131 @@
+{
+  "transfer": {
+    "verified_chunks": 491,
+    "send_requests": 491,
+    "bytes": 32897838496
+  },
+  "probe_hz": 2995357000,
+  "by_stage": {
+    "check": {
+      "n": 22,
+      "detailed": 22,
+      "predictions": 72,
+      "audited_predictions": 72,
+      "audited_positions": 298
+    },
+    "equiv": {
+      "n": 14,
+      "detailed": 14,
+      "predictions": 238,
+      "audited_predictions": 238,
+      "audited_positions": 784
+    },
+    "speed": {
+      "n": 56,
+      "detailed": 0,
+      "predictions": 952,
+      "audited_predictions": 0,
+      "audited_positions": 0
+    },
+    "long": {
+      "n": 11,
+      "detailed": 3,
+      "predictions": 88,
+      "audited_predictions": 24,
+      "audited_positions": 789
+    },
+    "panels": {
+      "n": 31,
+      "detailed": 7,
+      "predictions": 527,
+      "audited_predictions": 119,
+      "audited_positions": 392
+    },
+    "gates": {
+      "n": 56,
+      "detailed": 12,
+      "predictions": 952,
+      "audited_predictions": 204,
+      "audited_positions": 672
+    },
+    "scale": {
+      "n": 20,
+      "detailed": 4,
+      "predictions": 340,
+      "audited_predictions": 68,
+      "audited_positions": 224
+    },
+    "long-final": {
+      "n": 5,
+      "detailed": 1,
+      "predictions": 40,
+      "audited_predictions": 8,
+      "audited_positions": 263
+    },
+    "confirm": {
+      "n": 4,
+      "detailed": 4,
+      "predictions": 62,
+      "audited_predictions": 62,
+      "audited_positions": 228
+    },
+    "serving": {
+      "n": 16,
+      "detailed": 0,
+      "predictions": 248,
+      "audited_predictions": 0,
+      "audited_positions": 0
+    }
+  },
+  "winner": "pfast",
+  "pack": {
+    "bytes": 2585591808,
+    "matrices": 415,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 35124436992,
+      "largest_bytes": 34044555264
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32536784896,
+      "largest_bytes": 31456894976
+    },
+    "again": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32536784896,
+      "largest_bytes": 31456894976
+    },
+    "delta_bytes": 2587652096,
+    "setup_s": 0.37787037499947473,
+    "repeat_s": 0.00047149998135864735
+  },
+  "totals": {
+    "n": 235,
+    "detailed": 67,
+    "predictions": 3519,
+    "audited_predictions": 795,
+    "audited_positions": 3650
+  },
+  "mac_predictions": 63,
+  "audited_configurations": 57,
+  "prompts": [
+    "capital",
+    "clamp",
+    "long",
+    "math",
+    "next",
+    "single",
+    "spring",
+    "twice"
+  ]
+}

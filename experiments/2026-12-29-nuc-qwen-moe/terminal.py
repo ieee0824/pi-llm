@@ -3,6 +3,7 @@ import argparse
 import codecs
 import io
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -10,6 +11,82 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from measure import vocab, timing
 from channel import client, COUNT, VOCAB, EOG, valid_question
 from layout import require
+
+DEFAULT_PLAN = 'pfast'
+DEFAULT_PREFILL = 'pair4'
+PREFILL = ("off","order2","order4","reuse2","reuse4","pair2","pair4")
+# Older SMP 2 guests do not have the shared Q8 offset or prefix support.
+SEEDED = {"sfast":"pfast", "s8fast":"p8fast", "srfast":"rfast"}
+PACKED = frozenset((*SEEDED, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
+ACTIVATIONS = frozenset(("hc", "silu", "gates", "fast"))
+PLANS = frozenset(("base", "rows", "cached", "dense", "swap", "gdn", "kv", "quant",
+                   "experts", "no-gdn", "no-kv"))
+PANEL_BYTES = 2_585_591_808
+PANEL_COUNT = 415
+PACK_RECEIPT = f"Q4 PACK {PANEL_BYTES} {PANEL_COUNT}"
+
+
+def cpu_mode(q):
+    """Read the resident configuration. Only the pre-SMP image lacks MODE."""
+    version = q.ask("Q4 SMP")
+    if version == "ERROR Q4 command":
+        return 0, ("base", 1, 0)
+    require(version in ("Q4 SMP 1", "Q4 SMP 2"), "Q4 SMP の応答が不正です")
+    level = int(version[-1])
+    match = re.fullmatch(r"Q4 MODE ([a-z][a-z0-9-]*) ([124]) ([01])", q.ask("Q4 MODE"))
+    require(match, "Q4 MODE の応答が不正です")
+    plan, width, audit = match.groups()
+    require((plan in PLANS or (level == 2 and plan in PACKED | ACTIVATIONS))
+            and (plan != "base" or width == "1"), "未対応のCPU設定です")
+    return level, (plan, int(width), int(audit))
+
+
+def header_state(q, command=""):
+    line = q.ask("Q4 PREFIX" + (" " + command if command else ""))
+    if line == "ERROR Q4 command":
+        return None
+    match = re.fullmatch(r"Q4 PREFIX ([01]) ([01]) (0|16) (0|66813952)", line)
+    require(match, "共通部分の状態を確認できません")
+    enabled, ready, skipped, size = map(int, match.groups())
+    require(ready == bool(size) and (not skipped or ready)
+            and (not command or bool(enabled) == (command == "ON")), "共通部分の状態が不正です")
+    return enabled, ready, skipped, size
+
+
+def prompt_groups(q, method=None):
+    if method is not None:
+        require(method in PREFILL, "未対応の入力方式です")
+    line = q.ask("Q4 PREFILL" + (" " + method if method else ""))
+    if line == "ERROR Q4 command":
+        return None
+    m = re.fullmatch(r"Q4 PREFILL ([a-z0-9]+) (0|[1-9][0-9]{0,3}) (0|[1-9][0-9]{0,3})", line)
+    require(m and m[1] in PREFILL, "入力方式の応答が不正です")
+    name, two, four = m[1], int(m[2]), int(m[3])
+    require(2*two+4*four < 2048 and (not four or name.endswith("4"))
+            and (not two or name != "off") and (not name.endswith("4") or two <= 1)
+            and (method is None or (method == name and two == four == 0)), "入力の分担数が不正です")
+    return name, two, four
+
+
+def configure(q, threads=None, baseline=False):
+    """Select a generation mode without disturbing a legacy session by default."""
+    level, current = cpu_mode(q)
+    if level < 2:
+        require(threads in (None, 1), "2・4スレッドの指定には Q4 SMP 2 が必要です")
+        if threads is None and not baseline:
+            return level
+    target = ("base", 1, 0) if baseline or level < 2 else (DEFAULT_PLAN, threads or 4, 0)
+    plan, width, _ = target
+    if plan in SEEDED and header_state(q) is None:
+        plan = SEEDED[plan]
+        target = (plan, width, 0)
+    if plan in PACKED:
+        # The first request builds the workspace. Later ones verify it cheaply.
+        require(q.ask("Q4 PACK") == PACK_RECEIPT, "重みの配置を確認できません")
+    if current != target:
+        cmd = f"Q4 MODE {plan} {width} 0"
+        require(q.ask(cmd) == cmd, "CPU設定の切り替えを確認できません")
+    return level
 
 
 def display(text):
@@ -31,7 +108,7 @@ def vocabulary():
     return pieces
 
 
-def ask(prompt,limit,pieces):
+def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None):
     require(prompt.strip() and len(prompt.encode())<=16384,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
@@ -41,39 +118,115 @@ def ask(prompt,limit,pieces):
     with client() as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
+        level=configure(channel,threads,baseline)
+        header = groups = None
+        if level == 2 and not baseline and threads in (None, 4):
+            header = header_state(channel, "OFF" if no_prefix else "ON")
+            if header is not None:
+                groups = prompt_groups(channel, prefill or DEFAULT_PREFILL)
+        require(groups is not None or prefill in (None, "off"), "入力のまとめ処理に対応したEFIが必要です")
         result,_=channel.decode(ids,limit,False,wide=wide,show=render)
+        if header is not None:
+            header = header_state(channel)
+            require(header is not None and header[0] == int(not no_prefix)
+                    and header[2] < len(ids) and (not no_prefix or not header[2]),
+                    "共通部分の設定が変化しました")
+        if groups is not None:
+            method = groups[0]
+            remaining = len(ids)-1-header[2]
+            fours, rest = divmod(remaining,4) if method.endswith("4") else (0,remaining)
+            twos = rest//2 if method!="off" else 0
+            require(prompt_groups(channel)==(method,twos,fours), "入力の分担数が一致しません")
         channel.state(state)
     print(display(decoder.decode(b"",final=True)),flush=True)
     t=timing(result)
     speed="—" if t["tps"] is None else f'{t["tps"]:.2f}'
-    print(f'初回 {t["first_s"]:.2f} 秒　継続 {speed} tok/s　表示 {t["visible"]} 個',file=sys.stderr)
+    suffix = f"　共通 {header[2]} 個を再利用" if header and header[2] else ""
+    print(f'初回 {t["first_s"]:.2f} 秒　継続 {speed} tok/s　表示 {t["visible"]} 個{suffix}',file=sys.stderr)
+
+
+def clear_prefix():
+    """Discard only the optional fixed-header snapshot, never the resident weights."""
+    with client() as q:
+        pages, state, wide = q.hello()
+        require(pages == COUNT, "Qwen4 upload incomplete")
+        level, _ = cpu_mode(q)
+        require(level == 2 and header_state(q) is not None, "共通部分の保存に対応したEFIが必要です")
+        require(header_state(q, "CLEAR") == (0, 0, 0, 0), "共通部分を消去できません")
+        q.state(state)
+        require(q.status() == (COUNT, wide, 1), "モデルの常駐状態が変わりました")
+    print("共通16トークンの保存領域を解放しました。モデルはRAMに残っています。")
 
 
 def status():
     with client() as q:
         n,_,wide=q.hello()
+        level,(plan,width,audit)=cpu_mode(q)
         mem=q.memory(n)
+        if level == 2:
+            packed = q.ask("Q4 PACKED")
+            ready = packed == f"Q4 PACKED {PANEL_BYTES} {PANEL_COUNT}"
+            require(ready or packed == "Q4 PACKED 0 0", "追加配置のサイズが不正です")
+            require((not ready or n == COUNT) and (plan not in PACKED or ready),
+                    "重みとCPU設定が一致しません")
+            header = header_state(q)
+            require(header is not None or plan not in SEEDED, "方式とEFIが一致しません")
+            groups = prompt_groups(q) if header is not None else None
+            require(not groups or groups[0]=="off" or (width==4 and plan in ("pfast","sfast")),
+                    "入力方式とCPU設定が一致しません")
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
+    version=f"SMP {level}" if level else "従来版"
+    print(f"CPU {width}スレッド  方式 {plan}  {version}  詳細検査 {'あり' if audit else 'なし'}")
     print(f"重み {mem['model_bytes']/(1<<30):.3f} GiB  "
           f"UEFIの空き {mem['free_bytes']/(1<<30):.3f} GiB")
+    if level == 2:
+        if ready:
+            active = "使用中" if plan in PACKED else "待機中"
+            print(f"重みの追加配置 {PANEL_BYTES/(1<<30):.3f} GiB  {PANEL_COUNT}行列  {active}")
+        else:
+            print("重みの追加配置なし")
+        if header is not None:
+            enabled, cached, skipped, size = header
+            print(f"共通部分の再利用 {'有効' if enabled else '無効'}  "
+                  f"{size/(1<<20):.2f} MiB  前回 {skipped} 個")
+        if groups is not None:
+            print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{groups[2]}組")
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--limit",type=int,default=64)
-    p.add_argument("--status",action="store_true",help="RAM上の重みとUEFIの空きを確認して終了")
+    p.add_argument("--limit",type=int,help="最大予測数（既定64、上限128）")
+    inspect=p.add_mutually_exclusive_group()
+    inspect.add_argument("--status",action="store_true",help="現在のCPU設定・RAM上の重み・UEFIの空きを確認して終了")
+    inspect.add_argument("--clear-prefix",action="store_true",help="共通16トークンの保存領域だけを解放して終了")
+    cpu=p.add_mutually_exclusive_group()
+    cpu.add_argument("--threads",type=int,choices=(1,2,4),help="高速版のスレッド数（SMP 2では既定4）")
+    cpu.add_argument("--baseline",action="store_true",help="従来の1スレッド方式を使用")
+    p.add_argument("--no-prefix", action="store_true", help="共通の先頭16トークンも毎回計算する")
+    p.add_argument("--prefill", choices=PREFILL, help="入力をまとめる方式（4スレッド用、off で逐次）")
     p.add_argument("prompt",nargs="?")
     a=p.parse_args()
-    require(1<=a.limit<=128,"limit 1..128")
+    if a.limit is not None:
+        require(1<=a.limit<=128,"limit 1..128")
+    if a.prefill not in (None, "off") and (a.baseline or a.threads in (1,2)):
+        p.error("--prefill のまとめ処理は4スレッドで使えます。")
+    if a.clear_prefix:
+        if (a.prompt is not None or a.threads or a.baseline or a.prefill is not None
+                or a.no_prefix or a.limit is not None):
+            p.error("--clear-prefix は単独で指定してください。")
+        clear_prefix()
+        return
     if a.status:
         if a.prompt is not None:
             p.error("--status と質問は同時に指定できません。")
         status()
         return
+    if a.limit is None:
+        a.limit = 64
     pieces=vocabulary()
     if a.prompt is not None:
-        ask(a.prompt,a.limit,pieces)
+        ask(a.prompt,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill)
         return
     print("Qwen4-35B-A3B　各行が独立した質問です。/detach で終了します。",file=sys.stderr)
     while True:
@@ -85,7 +238,7 @@ def main():
             return
         if text.strip():
             try:
-                ask(text,a.limit,pieces)
+                ask(text,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill)
             except ValueError as e:
                 if str(e) not in ("question length", "question bounds"):
                     raise

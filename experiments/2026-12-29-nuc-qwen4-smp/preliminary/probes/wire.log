@@ -1,0 +1,699 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 CHECK
+Q4 CHECK 80 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 SMP
+Q4 SMP 1
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68186542080 66311823360
+> CLOCK
+CLOCK 59906578 59907336 59907462 59908440 59907044
+> Q4 TEST rows 2 rows
+Q4 TEST rows 2 rows 296 ids=[0,2,3,1] jobs=8 work=[152,144,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST rows 4 rows
+Q4 TEST rows 4 rows 296 ids=[0,2,3,1] jobs=8 work=[80,72,72,72] entered=[4,4,4,4] restored=[4,4,4,4] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST cached 4 rows
+Q4 TEST cached 4 rows 296 ids=[0,2,3,1] jobs=8 work=[80,72,72,72] entered=[4,4,4,4] restored=[4,4,4,4] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST dense 4 rows
+Q4 TEST dense 4 rows 296 ids=[0,2,3,1] jobs=8 work=[80,72,72,72] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST experts 4 rows
+Q4 TEST experts 4 rows 296 ids=[0,2,3,1] jobs=8 work=[80,72,72,72] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 15
+Q4 TEST kv 4 15 516826 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 16
+Q4 TEST kv 4 16 453876 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 17
+Q4 TEST kv 4 17 553610 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 31
+Q4 TEST kv 4 31 442842 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 32
+Q4 TEST kv 4 32 434588 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 33
+Q4 TEST kv 4 33 444576 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 63
+Q4 TEST kv 4 63 452768 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 64
+Q4 TEST kv 4 64 448108 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 65
+Q4 TEST kv 4 65 445856 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[4,4,4,4] restored=[4,4,4,4] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 127
+Q4 TEST kv 4 127 532964 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[4,4,4,4] restored=[4,4,4,4] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 128
+Q4 TEST kv 4 128 656006 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[4,4,4,4] restored=[4,4,4,4] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 129
+Q4 TEST kv 4 129 524500 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[6,6,6,6] restored=[6,6,6,6] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2047
+Q4 TEST kv 4 2047 3553316 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14771150 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4647914 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 607698 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 550314 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 338854 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1284152 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 1035884 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 593244 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 398494 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3121168 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1157402 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 603964 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 400068 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14694146 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1724688 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 999622 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 762684 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48486788 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3560014 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 1978348 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1523300 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 151932992 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9808024 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 6104454 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3535548 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 340114 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 550032 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 595288 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4596780 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14912664 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 536976 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 573044 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 936060 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1021992 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 440722 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 621222 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1072808 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3060570 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 650932 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 1136520 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1811424 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14655224 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1343320 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 2120710 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3597956 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48520072 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3543408 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 6205220 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9841742 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 152174812 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14638518 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4514006 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 597400 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 541582 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 336260 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1395468 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 1209396 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 704970 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 392098 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3120694 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1174910 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 611384 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 420230 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14623680 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1814784 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 975530 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 642490 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48523484 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3784482 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 2116386 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1367214 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 152346610 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9760728 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 6340454 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3493346 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 340070 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 545068 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 602350 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4655266 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14800434 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 541596 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 558928 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 913376 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1018508 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 437328 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 623262 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1075908 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3048776 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 774226 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 998498 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1858300 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14572258 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1381268 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 2057376 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3645418 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48455606 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3450710 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 6247316 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9994034 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 152382114 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14796566 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4621122 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 594214 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 551928 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 336120 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1409688 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 1206648 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 839770 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 387346 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3111842 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1164034 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 610456 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 424334 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14668874 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1715744 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 1009952 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 669278 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48542170 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3507584 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 2223072 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1344642 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 151635042 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9779724 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 5953672 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3472630 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 4 0
+Q4 TEST gdn 4 0 340724 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 2 0
+Q4 TEST gdn 2 0 550780 ids=[0,2,3,1] jobs=1 work=[16,16,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST gdn 1 0
+Q4 TEST gdn 1 0 595932 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[32,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST swap 4 0
+Q4 TEST swap 4 0 4510630 ids=[0,2,3,1] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 0
+Q4 TEST base 1 0 14899056 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 1
+Q4 TEST kv 4 1 519916 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 1
+Q4 TEST kv 2 1 566218 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 1
+Q4 TEST kv 1 1 935266 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 1
+Q4 TEST base 1 1 1155720 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 40
+Q4 TEST kv 4 40 431250 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 40
+Q4 TEST kv 2 40 617052 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[4,4,0,0] restored=[4,4,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 40
+Q4 TEST kv 1 40 1069150 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[8,0,0,0] restored=[8,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 40
+Q4 TEST base 1 40 3079846 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 256
+Q4 TEST kv 4 256 753744 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 256
+Q4 TEST kv 2 256 1130084 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[16,16,0,0] restored=[16,16,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 256
+Q4 TEST kv 1 256 1827086 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[32,0,0,0] restored=[32,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 256
+Q4 TEST base 1 256 14623930 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 768
+Q4 TEST kv 4 768 1355212 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[25,25,25,25] restored=[25,25,25,25] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 768
+Q4 TEST kv 2 768 2057062 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[50,50,0,0] restored=[50,50,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 768
+Q4 TEST kv 1 768 3535502 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[100,0,0,0] restored=[100,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 768
+Q4 TEST base 1 768 48706244 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 4 2048
+Q4 TEST kv 4 2048 3535934 ids=[0,2,3,1] jobs=1 work=[1,1,1,1] entered=[64,64,64,64] restored=[64,64,64,64] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 2 2048
+Q4 TEST kv 2 2048 6254784 ids=[0,2,3,1] jobs=1 work=[2,2,0,0] entered=[128,128,0,0] restored=[128,128,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kv 1 2048
+Q4 TEST kv 1 2048 9979056 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[4,0,0,0] entered=[256,0,0,0] restored=[256,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST base 1 2048
+Q4 TEST base 1 2048 152246034 ids=[4294967295,4294967295,4294967295,4294967295] jobs=0 work=[0,0,0,0] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68186542080 66311823360
+> DETACH
+DETACHED

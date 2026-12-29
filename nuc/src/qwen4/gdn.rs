@@ -1,10 +1,19 @@
 //! One Qwen4-35B-A3B linear attention layer, one sequence, one position.
 //! GGUF layout and recurrence follow llama.cpp e7cf044 (conversion/qwen.py,
 //! src/models/{qwen4exp.cpp,models.h}, ggml-cpu/ops.cpp). The caller handles
-//! the hyper-connection and residual. Reductions here are scalar f32.
+//! the hyper-connection and residual. Both state kernels use the same
+//! 16-lane FMA and horizontal reduction order.
 
-use super::{math, Result, Weights, D};
+use super::{
+    math,
+    parallel::{ticks, Lane, Run},
+    Result, Weights, D,
+};
 use alloc::{vec, vec::Vec};
+
+mod check;
+#[cfg(target_arch = "x86_64")]
+mod wide;
 
 const HEAD: usize = 128;
 const N_KEY: usize = 16;
@@ -12,7 +21,19 @@ const N_VALUE: usize = 32;
 const KEYS: usize = N_KEY * HEAD;
 const VALUES: usize = N_VALUE * HEAD;
 const CHANNELS: usize = 2 * KEYS + VALUES;
+pub(super) const QKVZ: usize = CHANNELS + VALUES;
+const HEAD_STATE: usize = HEAD * HEAD;
+const STATE: usize = N_VALUE * HEAD_STATE;
 const EPS: f32 = 1e-6;
+
+/// A single proposal buffer can serve all 30 sequential layers.
+pub(super) fn proposal() -> Vec<f32> {
+    vec![0.0; STATE]
+}
+
+pub(super) fn probe(run: &Run) -> Result<u64> {
+    check::probe(run)
+}
 
 pub(super) struct Gdn {
     // State is indexed [value head][value lane][key lane].
@@ -20,7 +41,7 @@ pub(super) struct Gdn {
     // Per-channel, oldest first. Only raw Q/K/V projections enter the history.
     history: Vec<[f32; 3]>,
 
-    // Reused scratch. No allocation or full-state snapshot per step.
+    // Reused scratch. No allocation per step.
     qkvz: Vec<f32>,
     kernel: Vec<f32>,
     filtered: Vec<f32>,
@@ -38,6 +59,34 @@ fn normalize_qk(x: &mut [f32], scale: f32) {
             *v = (*v * inv_rms) * scale;
         }
     }
+}
+
+// A lane owns whole heads, so every RMS reduction retains its original
+// order. Z still belongs to the input projection and must stay read-only.
+fn gate_heads(
+    heads: &mut [f32],
+    first: usize,
+    z: &[f32],
+    norm: &[f32],
+    vector: Option<&Lane>,
+) -> Result<()> {
+    let z = &z[first * HEAD..][..heads.len()];
+    for (head, zh) in heads.chunks_exact_mut(HEAD).zip(z.chunks_exact(HEAD)) {
+        math::rms(head, norm);
+        if let Some(lane) = vector {
+            let mut gates = [0.; HEAD];
+            gates.copy_from_slice(zh);
+            math::sigmoid_batch(lane, &mut gates)?;
+            for (dst, &gate) in head.iter_mut().zip(&gates) {
+                *dst *= gate;
+            }
+        } else {
+            for (dst, &gate) in head.iter_mut().zip(zh) {
+                *dst *= math::sigmoid(gate);
+            }
+        }
+    }
+    Ok(())
 }
 
 fn convolve(history: &[[f32; 3]], current: &[f32], kernel: &[f32], out: &mut [f32]) {
@@ -83,10 +132,99 @@ fn propose(row: &[f32], q: &[f32], k: &[f32], v: f32, beta: f32, decay: f32) -> 
     (delta, math::dot(&scaled[..len], q))
 }
 
+struct Input<'a> {
+    q: &'a [f32],
+    k: &'a [f32],
+    v: &'a [f32],
+    beta: &'a [f32],
+    decay: &'a [f32],
+    scale: f32,
+}
+
+impl Input<'_> {
+    // Baseline: retain only the correction until output projection succeeds.
+    fn original(&self, state: &[f32], delta: &mut [f32], heads: &mut [f32]) {
+        for (h, head) in heads.chunks_exact_mut(HEAD).enumerate() {
+            let (q, k) = (paired(self.q, h), paired(self.k, h));
+            for (j, dst) in head.iter_mut().enumerate() {
+                let lane = h * HEAD + j;
+                let row = &state[lane * HEAD..(lane + 1) * HEAD];
+                let (d, y) = propose(row, q, k, self.v[lane], self.beta[h], self.decay[h]);
+                delta[lane] = d;
+                *dst = y * self.scale;
+            }
+        }
+    }
+
+    fn reapply(&self, state: &mut [f32], delta: &[f32]) {
+        for (lane, row) in state.chunks_exact_mut(HEAD).enumerate() {
+            let h = lane / HEAD;
+            for (s, &ki) in row.iter_mut().zip(paired(self.k, h)) {
+                *s = updated(*s, self.decay[h], ki, delta[lane]);
+            }
+        }
+    }
+
+    // Compute each proposed row once. The scratch contents may be from
+    // another layer or a previously interrupted projection.
+    fn scalar_head(&self, h: usize, old: &[f32], next: &mut [f32], head: &mut [f32]) {
+        let (q, k) = (paired(self.q, h), paired(self.k, h));
+        for (j, (row, dst)) in old
+            .chunks_exact(HEAD)
+            .zip(next.chunks_exact_mut(HEAD))
+            .enumerate()
+        {
+            for (x, &s) in dst.iter_mut().zip(row) {
+                *x = s * self.decay[h];
+            }
+            let d = (self.v[h * HEAD + j] - math::dot(dst, k)) * self.beta[h];
+            for (x, &ki) in dst.iter_mut().zip(k) {
+                *x = math::fma(ki, d, *x);
+            }
+            head[j] = math::dot(dst, q) * self.scale;
+        }
+    }
+
+    fn stage(&self, run: &Run, state: &[f32], next: &mut [f32], heads: &mut [f32]) -> Result<()> {
+        if state.len() != STATE || next.len() != STATE || heads.len() != VALUES {
+            return Err("GDN state dimensions");
+        }
+        #[cfg(target_arch = "x86_64")]
+        let simd = run.simd();
+        // Only immutable inputs and two disjoint output ranges reach the APs.
+        // Each guard covers one 64 KiB head. Join outside the guard.
+        run.split2(
+            next,
+            HEAD_STATE,
+            heads,
+            HEAD,
+            |_lane, first, rows, outputs| {
+                for (i, (dst, head)) in rows
+                    .chunks_exact_mut(HEAD_STATE)
+                    .zip(outputs.chunks_exact_mut(HEAD))
+                    .enumerate()
+                {
+                    let h = first + i;
+                    let old = &state[h * HEAD_STATE..(h + 1) * HEAD_STATE];
+                    #[cfg(target_arch = "x86_64")]
+                    if simd {
+                        // SAFETY: Run checks the wide ISA and the guard enables
+                        // and restores the vector state on this logical CPU.
+                        _lane.guard(|| unsafe { wide::update(self, h, old, dst, head) })?;
+                        continue;
+                    }
+                    self.scalar_head(h, old, dst, head);
+                }
+                Ok(())
+            },
+        )
+    }
+}
+
 impl Gdn {
     pub(super) fn new() -> Self {
         Self {
-            state: vec![0.0; VALUES * HEAD],
+            state: proposal(),
             history: vec![[0.0; 3]; CHANNELS],
             qkvz: vec![0.0; CHANNELS + VALUES],
             kernel: vec![0.0; CHANNELS * 4],
@@ -94,6 +232,11 @@ impl Gdn {
             delta: vec![0.0; VALUES],
             heads: vec![0.0; VALUES],
         }
+    }
+
+    pub(super) fn template(&mut self, copy: &mut super::decoder::prefix::History) -> Result<()> {
+        copy.block(&mut self.state)?;
+        copy.block(self.history.as_flattened_mut())
     }
 
     pub(super) fn reset(&mut self) {
@@ -108,12 +251,75 @@ impl Gdn {
         x: &[f32],
         out: &mut [f32],
     ) -> Result<()> {
+        self.compute(w, layer, x, out, None)
+    }
+
+    pub(super) fn step_with(
+        &mut self,
+        w: &mut impl Weights,
+        layer: usize,
+        x: &[f32],
+        out: &mut [f32],
+        proposal: &mut Vec<f32>,
+    ) -> Result<()> {
+        if w.work().is_some_and(|run| run.gdn()) {
+            self.compute(w, layer, x, out, Some(proposal))
+        } else {
+            self.step(w, layer, x, out)
+        }
+    }
+
+    fn compute(
+        &mut self,
+        w: &mut impl Weights,
+        layer: usize,
+        x: &[f32],
+        out: &mut [f32],
+        next: Option<&mut Vec<f32>>,
+    ) -> Result<()> {
         if x.len() != D || out.len() != D {
             return Err("GDN input and output must each have 2048 elements");
         }
 
         // Concatenation is by projection, not by head. Z bypasses convolution.
         w.mv(layer, "attn_qkv_gate.weight", 0, x, &mut self.qkvz)?;
+        self.after_projection(w, layer, x, out, next)
+    }
+
+    /// Projection alone is independent across positions. Keep the complete
+    /// causal path, including commit-on-success, identical to step_with().
+    pub(super) fn projected(
+        &mut self,
+        w: &mut impl Weights,
+        layer: usize,
+        x: &[f32],
+        out: &mut [f32],
+        proposal: &mut Vec<f32>,
+        tiles: &[super::decoder::prefill::Tile],
+        position: usize,
+    ) -> Result<()> {
+        if x.len() != D
+            || out.len() != D
+            || tiles.len() != QKVZ / 8
+            || position >= 4
+            || !w.work().is_some_and(Run::gdn)
+        {
+            return Err("GDN projected input");
+        }
+        for (row, tile) in self.qkvz.chunks_exact_mut(8).zip(tiles) {
+            row.copy_from_slice(&tile[position]);
+        }
+        self.after_projection(w, layer, x, out, Some(proposal))
+    }
+
+    fn after_projection(
+        &mut self,
+        w: &mut impl Weights,
+        layer: usize,
+        x: &[f32],
+        out: &mut [f32],
+        mut next: Option<&mut Vec<f32>>,
+    ) -> Result<()> {
         w.trace(layer, "linear_attn_qkvz", &self.qkvz);
         let (qkv, z) = self.qkvz.split_at(CHANNELS);
         let mut ba = [0.0; 2 * N_VALUE];
@@ -138,8 +344,14 @@ impl Gdn {
 
         convolve(&self.history, qkv, &self.kernel, &mut self.filtered);
         w.trace(layer, "conv_output_raw", &self.filtered);
-        for v in &mut self.filtered {
-            *v = math::silu(*v);
+        if let Some(run) = w.work().filter(|r| r.silu()) {
+            run.split(&mut self.filtered, 16, |lane, _, dst| {
+                math::silu_batch(lane, dst)
+            })?;
+        } else {
+            for v in &mut self.filtered {
+                *v = math::silu(*v);
+            }
         }
         w.trace(layer, "conv_output_silu", &self.filtered);
         let (q, kv) = self.filtered.split_at_mut(KEYS);
@@ -151,36 +363,53 @@ impl Gdn {
         w.trace(layer, "k_conv_predelta", k);
         w.trace(layer, "v_conv_predelta", v);
 
-        for (h, head) in self.heads.chunks_exact_mut(HEAD).enumerate() {
-            let (qh, kh) = (paired(q, h), paired(k, h));
-            let start = h * HEAD;
-            for (j, dst) in head.iter_mut().enumerate() {
-                let lane = start + j;
-                let row = &self.state[lane * HEAD..(lane + 1) * HEAD];
-                let (delta, y) = propose(row, qh, kh, v[lane], beta[h], decay[h]);
-                self.delta[lane] = delta;
-                *dst = y * scale;
-            }
+        let input = Input {
+            q,
+            k,
+            v,
+            beta,
+            decay: &decay,
+            scale,
+        };
+        let run = w.work();
+        let timing = run.map(|r| (r, ticks()));
+        if let Some(dst) = next.as_deref_mut() {
+            input.stage(
+                run.ok_or("GDN run missing")?,
+                &self.state,
+                dst,
+                &mut self.heads,
+            )?;
+        } else {
+            input.original(&self.state, &mut self.delta, &mut self.heads);
+        }
+        if let Some((r, t0)) = timing {
+            r.record_gdn(t0);
         }
         w.trace(layer, "attn_output", &self.heads);
         // Qwen4 uses sigmoid here, independently of the convolution SiLU.
-        for (head, zh) in self.heads.chunks_exact_mut(HEAD).zip(z.chunks_exact(HEAD)) {
-            math::rms(head, &norm);
-            for (dst, &gate) in head.iter_mut().zip(zh) {
-                *dst *= math::sigmoid(gate);
-            }
+        if let Some(run) = w.work().filter(|r| r.gates()) {
+            let vector = run.vector_gate();
+            run.split(&mut self.heads, HEAD, |lane, first, dst| {
+                gate_heads(dst, first, z, &norm, vector.then_some(lane))
+            })?;
+        } else {
+            gate_heads(&mut self.heads, 0, z, &norm, None)?;
         }
         w.trace(layer, "final_output", &self.heads);
         w.mv(layer, "ssm_out.weight", 0, &self.heads, out)?;
         w.trace(layer, "linear_attn_out", out);
 
-        // Reapply the small set of rank-one corrections only after the last
-        // fallible call. An I/O error leaves both recurrent buffers unchanged.
-        for (lane, row) in self.state.chunks_exact_mut(HEAD).enumerate() {
-            let h = lane / HEAD;
-            for (s, &ki) in row.iter_mut().zip(paired(k, h)) {
-                *s = updated(*s, decay[h], ki, self.delta[lane]);
-            }
+        // Commit only after projection. Record the two intervals separately
+        // to exclude RMS, gates, traces and the output matrix.
+        let timing = w.work().map(|r| (r, ticks()));
+        if let Some(dst) = next {
+            core::mem::swap(&mut self.state, dst);
+        } else {
+            input.reapply(&mut self.state, &self.delta);
+        }
+        if let Some((run, t0)) = timing {
+            run.record_gdn(t0);
         }
         remember(&mut self.history, qkv);
         Ok(())
@@ -219,11 +448,16 @@ mod tests {
     const B: usize = 17 * HEAD + 7;
     const LN3: f32 = 1.098_612_3;
 
-    struct Fixture {
+    struct Fixture<'a> {
         fail_output: bool,
+        run: Option<&'a Run>,
     }
 
-    impl Weights for Fixture {
+    impl Weights for Fixture<'_> {
+        fn work(&self) -> Option<&Run> {
+            self.run
+        }
+
         fn mv(
             &mut self,
             layer: usize,
@@ -237,6 +471,14 @@ mod tests {
             match name {
                 "attn_qkv_gate.weight" => {
                     assert_eq!((x.len(), y.len()), (D, 12288));
+                    if x[1] != 0. {
+                        // Vary every Q, K, V and Z head, including the first
+                        // element on either side of each worker boundary.
+                        for (i, v) in y.iter_mut().enumerate() {
+                            *v = ((i * 23 % 257) as f32 - 128.) / 27.;
+                        }
+                        return Ok(());
+                    }
                     y[HEAD + 4] = 0.002;
                     y[HEAD + 11] = 0.002;
                     y[KEYS + HEAD + 4] = 0.002;
@@ -296,14 +538,18 @@ mod tests {
     #[test]
     fn tiled_heads_small_norms_gating_recurrence_and_restart() {
         let mut g = Gdn::new();
-        let mut w = Fixture { fail_output: false };
+        let mut w = Fixture {
+            fail_output: false,
+            run: None,
+        };
         let mut x = vec![0.0; D];
         let mut y = vec![0.0; D];
         assert!(g.step(&mut w, 2, &x[1..], &mut y).is_err());
         assert!(g.step(&mut w, 2, &x, &mut y[1..]).is_err());
 
         x[0] = 0.01;
-        g.step(&mut w, 2, &x, &mut y).unwrap();
+        // A reader without a Run takes the old path even with no scratch.
+        g.step_with(&mut w, 2, &x, &mut y, &mut Vec::new()).unwrap();
         let t = math::silu(0.002);
         let q = t / math::sqrt(2.0 * t * t + 1e-6);
         let k = t / math::sqrt(t * t + 1e-6);
@@ -337,5 +583,118 @@ mod tests {
         x[0] = 0.01;
         g.step(&mut w, 2, &x, &mut y).unwrap();
         assert_eq!(y, first);
+    }
+
+    #[test]
+    fn split_silu_rms_and_gates_preserve_every_head() {
+        let mut x = vec![0.; D];
+        x[1] = 1.;
+        let mut w = Fixture {
+            fail_output: false,
+            run: None,
+        };
+        let mut reference = Gdn::new();
+        let mut expected = vec![0.; D];
+        reference.step(&mut w, 2, &x, &mut expected).unwrap();
+        let mut scratch = proposal();
+        for mode in ["gates", "fast"] {
+            let run = Run::new(mode, 4, super::super::wide_available()).unwrap();
+            let mut w = Fixture {
+                fail_output: false,
+                run: Some(&run),
+            };
+            let mut actual = Gdn::new();
+            let mut out = vec![0.; D];
+            actual
+                .step_with(&mut w, 2, &x, &mut out, &mut scratch)
+                .unwrap();
+            assert!(check::same_bits(&actual.filtered, &reference.filtered));
+            assert!(check::same_bits(&actual.state, &reference.state));
+            assert!(check::same_bits(&actual.heads, &reference.heads));
+            assert!(check::same_bits(&actual.qkvz, &reference.qkvz));
+            assert!(check::same_bits(&out, &expected));
+            // This fixture's matrix projections do not dispatch any jobs.
+            let units = usize::from(run.silu()) * (CHANNELS / 16)
+                + (usize::from(run.gdn()) + usize::from(run.gates())) * N_VALUE;
+            assert_eq!(run.stats().work, [units / 4; 4]);
+            run.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn staged_projection_can_retry_and_swap_across_layers() {
+        let run = Run::new("gdn", 4, false).unwrap();
+        let mut w = Fixture {
+            fail_output: false,
+            run: Some(&run),
+        };
+        let mut reference = [Gdn::new(), Gdn::new()];
+        let mut staged = [Gdn::new(), Gdn::new()];
+        let mut scratch = proposal();
+        let mut x = vec![0.; D];
+        let mut out = vec![0.; D];
+        let mut expected = vec![0.; D];
+        let mut short = vec![0.; STATE - 1];
+        assert_eq!(
+            staged[0].step_with(&mut w, 2, &x, &mut out, &mut short),
+            Err("GDN state dimensions")
+        );
+        for (i, value) in [0.01, -0.28, 0.07, 0.0].into_iter().enumerate() {
+            let a = &mut reference[i % 2];
+            let b = &mut staged[i % 2];
+            let old = b.state.as_ptr();
+            let candidate = scratch.as_ptr();
+            if i == 2 {
+                x[0] = -0.03;
+                w.fail_output = true;
+                assert_eq!(
+                    b.step_with(&mut w, 2, &x, &mut out, &mut scratch),
+                    Err("projection failed")
+                );
+                assert_eq!(b.state.as_ptr(), old);
+                assert_eq!(scratch.as_ptr(), candidate);
+                assert!(check::same_bits(&a.state, &b.state));
+                assert_eq!(b.history, a.history);
+                w.fail_output = false;
+            }
+            x[0] = value;
+            if i == 0 {
+                scratch.fill(f32::NAN);
+            }
+            a.step(&mut w, 2, &x, &mut expected).unwrap();
+            b.step_with(&mut w, 2, &x, &mut out, &mut scratch).unwrap();
+            assert_eq!(b.state.as_ptr(), candidate);
+            assert_eq!(scratch.as_ptr(), old);
+            assert!(check::same_bits(&a.state, &b.state));
+            assert!(check::same_bits(&a.heads, &b.heads));
+            assert!(check::same_bits(&out, &expected));
+            assert_eq!(b.history, a.history);
+        }
+        run.validate().unwrap();
+    }
+
+    #[test]
+    fn probe_checks_cancellation_rounding_and_all_head_partitions() {
+        probe(&Run::new("base", 1, false).unwrap()).unwrap();
+        let available = super::super::wide_available();
+        let swap = Run::new("swap", 4, available).unwrap();
+        probe(&swap).unwrap();
+        swap.validate().unwrap();
+        assert_eq!(swap.stats().work, [8; 4]);
+        assert_eq!(swap.stats().entered, [0; 4]);
+        for width in [1, 2, 4] {
+            let run = Run::new("gdn", width, false).unwrap();
+            probe(&run).unwrap();
+            run.validate().unwrap();
+            let mut counts = [0; 4];
+            counts[..width].fill(N_VALUE / width);
+            assert_eq!(run.stats().work, counts);
+            if available {
+                let wide = Run::new("gdn", width, true).unwrap();
+                probe(&wide).unwrap();
+                wide.validate().unwrap();
+                assert_eq!(wide.stats().entered, counts);
+            }
+        }
     }
 }

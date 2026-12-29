@@ -8,6 +8,8 @@ use core::cell::{Cell, RefCell};
 mod avx;
 #[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
 pub(crate) use avx::timestamp;
+#[cfg(all(feature = "qwen4", target_arch = "x86_64", target_os = "uefi"))]
+pub(crate) use avx::Q4Cpu;
 #[cfg(target_arch = "x86_64")]
 pub(crate) use avx::{wide_available, with_wide_state};
 mod auxiliary;
@@ -39,6 +41,8 @@ use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 pub use pool::check_host_pool;
 #[cfg(target_os = "uefi")]
 pub use pool::probe;
+#[cfg(all(feature = "qwen4", target_arch = "x86_64", target_os = "uefi"))]
+pub(crate) use pool::Q4Pool;
 #[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
 pub fn vnni_supported() -> bool {
     avx::vnni_supported()

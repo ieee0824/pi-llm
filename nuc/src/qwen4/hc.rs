@@ -1,7 +1,7 @@
 //! Single-sequence Qwen4-35B-A3B residual mixer and lexical embedding.
 //! The four streams are consecutive in memory, each with D features.
 
-use super::{math, Result, Weights, D, LAYERS, MAX_CTX, VOCAB};
+use super::{math, parallel::Lane, Result, Weights, D, LAYERS, MAX_CTX, VOCAB};
 use alloc::{vec, vec::Vec};
 
 const C: usize = 4;
@@ -75,11 +75,52 @@ fn ple_gate(s: f32) -> f32 {
     math::sigmoid(math::sqrt(if mag < 1e-6 { 1e-6 } else { mag }).copysign(s))
 }
 
+// Split only the feature dimension. Each output has its original four
+// successive FMAs, even when the sigmoid inputs are processed in batches.
+fn mix_columns(
+    norm: &[f32],
+    proj: &[f32],
+    first: usize,
+    out: &mut [f32],
+    vector: Option<&Lane>,
+) -> Result<()> {
+    const BATCH: usize = 256;
+    let end = first + out.len();
+    out.fill(0.0);
+    for (z, logits) in norm.chunks_exact(D).zip(proj.chunks_exact(D)) {
+        let z = &z[first..end];
+        let logits = &logits[first..end];
+        if let Some(lane) = vector {
+            let mut buf = [0.0; BATCH];
+            for ((dst, values), gates) in out
+                .chunks_mut(BATCH)
+                .zip(z.chunks(BATCH))
+                .zip(logits.chunks(BATCH))
+            {
+                let tmp = &mut buf[..gates.len()];
+                tmp.copy_from_slice(gates);
+                math::sigmoid_batch(lane, tmp)?;
+                for ((v, &x), &g) in dst.iter_mut().zip(values).zip(tmp.iter()) {
+                    *v = math::fma(x, g, *v);
+                }
+            }
+        } else {
+            for ((dst, &v), &g) in out.iter_mut().zip(z).zip(logits) {
+                *dst = math::fma(v, math::sigmoid(g), *dst);
+            }
+        }
+    }
+    for v in out {
+        *v *= SCALE;
+    }
+    Ok(())
+}
+
 pub(super) struct Hc {
     next_pos: usize,
     prev: [u32; 2], // nearest first, padded with EOS
     history: Vec<f32>,
-    // All temporary storage is allocated once. The same two wide vectors hold
+    // Heap scratch is allocated once. The same two wide vectors hold
     // HC inputs/logits, PLE queries/keys, then normalized/raw gated values.
     norm: Vec<f32>,
     proj: Vec<f32>,
@@ -104,6 +145,21 @@ impl Hc {
             value: vec![0.0; D],
             kernel: vec![0.0; TAPS * WIDE],
         }
+    }
+
+    pub(super) fn template(
+        &mut self,
+        copy: &mut super::decoder::prefix::History,
+        prev: [u32; 2],
+    ) -> Result<()> {
+        let end = super::decoder::prefix::LEN;
+        if copy.restoring {
+            self.next_pos = end;
+            self.prev = prev;
+        } else if self.next_pos != end || self.prev != prev {
+            return Err("Q4 template PLE");
+        }
+        copy.block(&mut self.history)
     }
 
     pub(super) fn reset(&mut self) {
@@ -183,6 +239,7 @@ impl Hc {
         // t-3 and t have been consumed. GGUF stores the four taps together.
         let slot = |k: usize| ((pos + k * DILATION) % HISTORY) * WIDE;
         let (a, b, c) = (slot(0), slot(1), slot(2));
+        let batch = w.work().filter(|r| r.silu());
         for (i, k) in self.kernel.chunks_exact(TAPS).enumerate() {
             // GGML's depthwise convolution folds each tap with FMA.
             // In contrast, the GDN convolution rounds each product first.
@@ -190,7 +247,14 @@ impl Hc {
             let sum = math::fma(k[1], self.history[b + i], sum);
             let sum = math::fma(k[2], self.history[c + i], sum);
             let sum = math::fma(k[3], self.norm[i], sum);
-            self.scratch[i] = math::silu(sum);
+            self.scratch[i] = if batch.is_some() {
+                sum
+            } else {
+                math::silu(sum)
+            };
+        }
+        if let Some(run) = batch {
+            math::silu_batch(run.local(), &mut self.scratch)?;
         }
         w.trace(PLE, "ple_conv_out", &self.scratch);
         for (i, v) in x.iter_mut().enumerate() {
@@ -247,8 +311,15 @@ impl Hc {
         let n = if layer == LAYERS { RANK } else { RANK + C };
         w.mv(layer, down, 0, &self.norm, &mut self.low[..n])?;
         let (lo, inject) = self.low[..n].split_at_mut(RANK);
-        for v in lo.iter_mut() {
-            *v = math::silu(*v * SCALE);
+        if let Some(run) = w.work().filter(|r| r.silu()) {
+            for v in lo.iter_mut() {
+                *v *= SCALE;
+            }
+            math::silu_batch(run.local(), lo)?;
+        } else {
+            for v in lo.iter_mut() {
+                *v = math::silu(*v * SCALE);
+            }
         }
         let mut gate = [0.0; C];
         if !inject.is_empty() {
@@ -260,14 +331,14 @@ impl Hc {
         }
         w.mv(layer, up, 0, lo, &mut self.proj)?;
         w.trace(layer, "hc_gate", &self.proj);
-        out.fill(0.0);
-        for (z, logits) in self.norm.chunks_exact(D).zip(self.proj.chunks_exact(D)) {
-            for ((dst, &v), &g) in out.iter_mut().zip(z).zip(logits) {
-                *dst = math::fma(v, math::sigmoid(g), *dst);
-            }
-        }
-        for v in out.iter_mut() {
-            *v *= SCALE;
+        let (norm, proj) = (&self.norm[..], &self.proj[..]);
+        if let Some(run) = w.work().filter(|r| r.gates()) {
+            let vector = run.vector_gate();
+            run.split(out, 16, |lane, start, dst| {
+                mix_columns(norm, proj, 16 * start, dst, vector.then_some(lane))
+            })?;
+        } else {
+            mix_columns(norm, proj, 0, out, None)?;
         }
         w.trace(layer, "hc_mixed", out);
         Ok(gate)
@@ -287,6 +358,7 @@ pub(super) fn combine(x: &mut [f32], y: &[f32], gate: [f32; C]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::qwen4::Run;
 
     // Calculated from the GGUF integers with arbitrary precision. These also
     // cover element offsets larger than a u32, including the last head.
@@ -305,9 +377,15 @@ mod tests {
         fail: Option<&'static str>,
         value: f32,
         conv: bool,
+        varied: bool,
+        run: Option<Run>,
     }
 
     impl Weights for Synthetic {
+        fn work(&self) -> Option<&Run> {
+            self.run.as_ref()
+        }
+
         fn read(&self, layer: usize, name: &str, offset: usize, out: &mut [f32]) -> Result<()> {
             if self.fail == Some(name) {
                 return Err("read failed");
@@ -380,6 +458,11 @@ mod tests {
                     assert_eq!((input.len(), out.len()), (WIDE, n));
                     out.fill(0.0);
                     out[..C].copy_from_slice(&[4.0, -4.0, 0.0, 8.0]);
+                    if self.varied {
+                        for (i, v) in out[..RANK].iter_mut().enumerate() {
+                            *v = input[31 * i] * 3.5;
+                        }
+                    }
                     if layer != LAYERS {
                         out[RANK..].copy_from_slice(&[0.0, 4.0, -8.0, 12.0]);
                     }
@@ -388,8 +471,14 @@ mod tests {
                 | (39, "hc_ffn_up.weight")
                 | (LAYERS, "output_hc_up.weight") => {
                     assert_eq!((input.len(), out.len()), (RANK, WIDE));
-                    for (stream, &logit) in out.chunks_exact_mut(D).zip(input) {
-                        stream.fill(logit);
+                    if self.varied {
+                        for (i, v) in out.iter_mut().enumerate() {
+                            *v = input[i % RANK] + (i * 71 % 509) as f32 / 37.0 - 7.0;
+                        }
+                    } else {
+                        for (stream, &logit) in out.chunks_exact_mut(D).zip(input) {
+                            stream.fill(logit);
+                        }
                     }
                 }
                 _ => panic!("unexpected projection {layer} {name}"),
@@ -404,6 +493,46 @@ mod tests {
 
     fn norm_const(v: f32) -> f32 {
         v / math::sqrt(v * v + 1e-6)
+    }
+
+    #[test]
+    fn split_columns_preserve_ple_low_rank_injection_and_mixed_bits() {
+        fn collect(run: Option<Run>) -> Vec<u32> {
+            let mut w = Synthetic {
+                run,
+                varied: true,
+                conv: true,
+                value: -0.625,
+                ..Synthetic::default()
+            };
+            let mut hc = Hc::new();
+            let mut x: Vec<_> = (0..WIDE)
+                .map(|i| (i * 137 % 313) as f32 / 41.0 - 3.5)
+                .collect();
+            hc.ple(&mut w, 0, 123, &mut x).unwrap();
+            let mut bits: Vec<_> = x.iter().chain(&hc.scratch).map(|v| v.to_bits()).collect();
+            let mut out = vec![f32::NAN; D];
+            for (layer, ffn) in [(0, false), (39, true), (LAYERS, false)] {
+                let factors = hc.mix(&mut w, layer, ffn, &x, &mut out).unwrap();
+                bits.extend(factors.map(f32::to_bits));
+                bits.extend(hc.low[..RANK].iter().chain(&out).map(|v| v.to_bits()));
+            }
+            if let Some(r) = w.work() {
+                r.validate().unwrap();
+                assert_eq!(r.stats().work, [3 * D / 16 / 4; 4]);
+            }
+            bits
+        }
+        let expected = collect(None);
+        let wide = crate::qwen4::wide_available();
+        for mode in ["gates", "fast"] {
+            let run = Run::new(mode, 4, wide).unwrap();
+            let got = collect(Some(run));
+            assert_eq!(got.len(), expected.len());
+            for (i, (&a, &b)) in got.iter().zip(&expected).enumerate() {
+                assert_eq!(a, b, "{mode} at {i}");
+            }
+        }
     }
 
     #[test]

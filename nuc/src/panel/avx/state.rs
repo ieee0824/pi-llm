@@ -57,9 +57,11 @@ unsafe fn save<const N: usize>(a: &mut Area<N>, mask: u32) {
 #[inline(always)]
 unsafe fn restore<const N: usize>(a: &Area<N>, mask: u32) {
     unsafe {
+        // LDMXCSR can change the six FP exception flags. These count
+        // toward Rust's preserves_flags contract as well as EFLAGS.
         asm!("xrstor64 [{area}]", "ldmxcsr [{area} + 24]",
             area = in(reg) a.0.as_ptr(), in("eax") mask, in("edx") 0u32,
-            options(nostack, preserves_flags))
+            options(nostack))
     }
 }
 
@@ -220,7 +222,13 @@ pub(super) unsafe fn execute(
 // firmware call, or synchronization while interrupts are off.
 #[inline(never)]
 pub(super) fn wide_guard(run: impl FnOnce()) -> bool {
-    let supported = super::hardware(true);
+    wide_guard_with(super::hardware(true), None, run)
+}
+
+// Use the cached layout only on the logical CPU that supplied it. CR0,
+// CR4, IF, XCR0, contents and readback are still checked at each entry.
+#[inline(never)]
+pub(super) fn wide_guard_with(supported: u32, layout: Option<&Layout>, run: impl FnOnce()) -> bool {
     if supported == 0 {
         return false;
     }
@@ -235,7 +243,11 @@ pub(super) fn wide_guard(run: impl FnOnce()) -> bool {
     // SAFETY: processor-local hardware, privilege and XSAVE checks above.
     let (same, back) = unsafe {
         with_xsave(cr, |old| {
-            let Some(p) = plan(old, supported, true) else {
+            let checked = match layout {
+                Some(l) => l.plan(old, supported),
+                None => plan(old, supported, true),
+            };
+            let Some(p) = checked else {
                 return false;
             };
             if p.size() != LARGE || p.active & 0xe7 != 0xe7 || p.mask != 0xe4 {
