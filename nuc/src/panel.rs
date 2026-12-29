@@ -10,7 +10,13 @@ mod avx;
 pub(crate) use avx::timestamp;
 #[cfg(target_arch = "x86_64")]
 pub(crate) use avx::{wide_available, with_wide_state};
+mod auxiliary;
 mod bytes;
+mod leading;
+pub(crate) use auxiliary::Small;
+#[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi")))]
+mod quant512;
+use leading::Leading;
 #[cfg(all(feature = "native-head", any(test, target_os = "uefi")))]
 pub(crate) mod eu_head;
 #[cfg(all(feature = "native-eu", any(test, target_os = "uefi")))]
@@ -18,6 +24,10 @@ pub(crate) mod eu_tile;
 #[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
 pub mod micro;
 mod ports;
+#[cfg(any(target_os = "uefi", test))]
+mod profile;
+#[cfg(target_os = "uefi")]
+pub use profile::Profile;
 #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
 pub mod projection;
 pub use ports::Port;
@@ -32,6 +42,11 @@ pub use pool::probe;
 #[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
 pub fn vnni_supported() -> bool {
     avx::vnni_supported()
+}
+
+#[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+pub fn vbmi_supported() -> bool {
+    avx::vbmi_supported()
 }
 #[cfg(target_os = "uefi")]
 use uefi::{boot, proto::pi::mp::MpServices};
@@ -416,6 +431,8 @@ struct Job<'a> {
     inputs: &'a [Input],
     #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
     split: &'a [Input],
+    #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+    leading: &'a [Leading],
     wide: &'a [Wide],
     bytesplit: bool,
     size: usize,
@@ -556,6 +573,10 @@ pub(crate) fn byte_supported() -> bool {
 }
 
 pub(crate) struct Workers {
+    #[cfg(target_os = "uefi")]
+    pub profile: Option<RefCell<Profile>>,
+    #[cfg(target_os = "uefi")]
+    pub(crate) aux: crate::aux::Plan,
     pub trial: Option<Trial>,
     #[cfg(all(feature = "native-generate", target_os = "uefi"))]
     pub(crate) four: Option<crate::igpu::Four>,
@@ -576,6 +597,43 @@ pub(crate) struct Workers {
 }
 
 impl Workers {
+    #[cfg(target_os = "uefi")]
+    #[inline]
+    pub(crate) fn aux_start(&self) -> Option<u64> {
+        if !self.aux.enabled() || self.profile.is_none() {
+            return None;
+        }
+        Some(unsafe { timestamp() })
+    }
+    #[cfg(target_os = "uefi")]
+    #[inline]
+    pub(crate) fn aux_end(&self, k: usize, start: Option<u64>) {
+        if let (Some(start), Some(p)) = (start, &self.profile) {
+            p.borrow_mut()
+                .aux(k, unsafe { timestamp() }.wrapping_sub(start));
+        }
+    }
+    #[cfg(target_os = "uefi")]
+    pub(crate) fn gqa_end(&self, start: Option<u64>) {
+        if let (Some(start), Some(p)) = (start, &self.profile) {
+            let ticks = unsafe { timestamp() }.wrapping_sub(start);
+            let ids = self
+                .pool
+                .as_ref()
+                .and_then(|pool| pool.pair_ids())
+                .unwrap_or_default();
+            p.borrow_mut().gqa(ticks, ids, self.aux.gqa());
+        }
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub(crate) fn fork_gqa(&self, ap: impl FnOnce() + Send, bsp: impl FnOnce()) -> bool {
+        let (Some(pool), Some(sibling)) = (&self.pool, self.aux.gqa()) else {
+            return false;
+        };
+        pool.pair(sibling, ap, bsp)
+    }
+
     pub fn new(kernel: Kernel) -> Option<Self> {
         #[cfg(target_os = "uefi")]
         let mp = if kernel.parallel() {
@@ -597,6 +655,10 @@ impl Workers {
             trial: None,
             #[cfg(all(feature = "native-generate", target_os = "uefi"))]
             four: None,
+            #[cfg(target_os = "uefi")]
+            profile: None,
+            #[cfg(target_os = "uefi")]
+            aux: Default::default(),
             scratch: RefCell::new(Scratch::default()),
             byte_enabled: kernel.byte() && byte_supported(),
             vectors: kernel.avx2().then(Vectors::default),
@@ -663,6 +725,7 @@ impl Workers {
             block: true,
             inputs,
             split: &[],
+            leading: &[],
             wide: &[],
             bytesplit: false,
             size: 80,
@@ -724,6 +787,7 @@ impl Workers {
 struct Scratch {
     inputs: Vec<Input>,
     split: Vec<Input>,
+    leading: Vec<Leading>,
     wide: Vec<Wide>,
 }
 
@@ -763,15 +827,47 @@ pub(crate) fn apply(
     kernel: Kernel,
     up: Option<(&[u8], &mut [f32])>,
 ) {
+    #[cfg(target_os = "uefi")]
+    let timing = workers
+        .and_then(|w| w.profile.as_ref())
+        .map(|p| (p, unsafe { timestamp() }, up.is_some()));
     let mut local = Scratch::default();
     let mut retained = workers
         .filter(|_| kernel.shared_ffn())
         .map(|w| w.scratch.borrow_mut());
     let temp = retained.as_deref_mut().unwrap_or(&mut local);
     let bytesplit = kernel.byte() && workers.map_or_else(byte_supported, |w| w.byte_enabled);
-    temp.prepare(x, kernel, bytesplit);
     let trial = workers.and_then(|w| w.trial.as_ref());
     let n = x.len() / cols;
+    #[cfg(target_os = "uefi")]
+    let custom = workers.filter(|w| w.aux.enabled() && n <= 4 && kernel.block() && !kernel.wide());
+    #[cfg(target_os = "uefi")]
+    if let Some(w) = custom {
+        let start = w.aux_start();
+        if w.aux.input() {
+            let check = trial.is_some_and(|t| t.shadow);
+            let Some((n_guards, skipped)) = auxiliary::convert(&mut temp.inputs, x, check) else {
+                w.failures.set(1);
+                return;
+            };
+            if let Some(p) = &w.profile {
+                p.borrow_mut()
+                    .converted(temp.inputs.len(), n_guards, skipped);
+            }
+            temp.wide.clear();
+        } else {
+            temp.prepare(x, kernel, bytesplit);
+        }
+        w.aux_end(1, start);
+    } else {
+        temp.prepare(x, kernel, bytesplit);
+    }
+    #[cfg(not(target_os = "uefi"))]
+    temp.prepare(x, kernel, bytesplit);
+    temp.leading.clear();
+    if trial.is_some_and(|t| t.port == Port::Ztable) {
+        Leading::prepare(&mut temp.leading, &temp.inputs, cols / 32);
+    }
     temp.split.clear();
     let separate = match trial.map(|t| t.port) {
         Some(Port::Split) => temp.inputs.len(),
@@ -812,6 +908,7 @@ pub(crate) fn apply(
             block: kernel.block(),
             inputs: &temp.inputs,
             split: &temp.split,
+            leading: &temp.leading,
             wide: &temp.wide,
             bytesplit,
             size,
@@ -880,6 +977,11 @@ pub(crate) fn apply(
         if let Some(other) = second {
             run(other, None);
         }
+    }
+    #[cfg(target_os = "uefi")]
+    if let Some((profile, start, pair)) = timing {
+        let elapsed = unsafe { timestamp() }.wrapping_sub(start);
+        profile.borrow_mut().add(n, rows, cols, pair, elapsed);
     }
 }
 
@@ -1094,6 +1196,7 @@ mod tests {
                     block: false,
                     inputs: &inputs,
                     split: &[],
+                    leading: &[],
                     wide: &[],
                     bytesplit: false,
                     size: stride(format),

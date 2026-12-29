@@ -1,0 +1,33 @@
+M 31 displayed / 1.09677 s = 28.26488 tok/s | device 28.23958 | full 8.71715 | TTFT 2.5737s | non-MM 0.1092s | accept 12/15 | aux 0.00513 inputs 0.02102 rank 0.00337 send 0.02696
+M early 0/33 | all sends 0.02813 ACK poll 0.00000s | end 0.456ms | gap median, p95, p99, max ms 51.669, 55.601, 64.737, 64.737 | <100us 0 | MM 0.98857s
+M GQA APIC 0 | prefill 0.10678s | continuation 0.05163s across 720 layers
+K 31 displayed / 1.08121 s = 28.67151 tok/s | device 28.66291 | full 8.79874 | TTFT 2.5550s | non-MM 0.0883s | accept 12/15 | aux 0.00513 inputs 0.02226 rank 0.00365 send 0.02897
+K early 0/33 | all sends 0.03049 ACK poll 0.00000s | end 0.706ms | gap median, p95, p99, max ms 51.210, 54.398, 64.173, 64.173 | <100us 0 | MM 0.99323s
+K GQA APIC 2 | prefill 0.06041s | continuation 0.02717s across 720 layers
+N 31 displayed / 1.09302 s = 28.36178 tok/s | device 28.35609 | full 8.67444 | TTFT 2.5956s | non-MM 0.0980s | accept 12/15 | aux 0.00533 inputs 0.02109 rank 0.00355 send 0.02282
+N early 0/33 | all sends 0.02391 ACK poll 0.00000s | end 0.404ms | gap median, p95, p99, max ms 51.330, 55.226, 65.368, 65.368 | <100us 0 | MM 0.99521s
+N GQA APIC 1 | prefill 0.08501s | continuation 0.04421s across 720 layers
+K/M tps     pooled  +1.439% median  +1.439% wins 1/1 +1.439
+K/M total   pooled  +0.927% median  +0.927% wins 1/1 +0.927
+K/M guide   pooled  +0.119% median  +0.119% wins 1/1 +0.119
+K/M inputs  pooled  -5.922% median  -5.922% wins 0/1 -5.922
+K/M rank    pooled  -8.135% median  -8.135% wins 0/1 -8.135
+K/M send    pooled  -7.459% median  -7.459% wins 0/1 -7.459
+K/M remainder pooled +19.117% median +19.117% wins 1/1 +19.117
+K/M sending pooled  -8.367% median  -8.367% wins 0/1 -8.367
+K/M all_mm  pooled  -0.471% median  -0.471% wins 0/1 -0.471
+K/M gap95_ms pooled  +2.164% median  +2.164% wins 1/1 +2.164
+K/M gqa     pooled +47.383% median +47.383% wins 1/1 +47.383
+K/M gqa_pre pooled +43.427% median +43.427% wins 1/1 +43.427
+N/M tps     pooled  +0.343% median  +0.343% wins 1/1 +0.343
+N/M total   pooled  -0.492% median  -0.492% wins 0/1 -0.492
+N/M guide   pooled  -3.776% median  -3.776% wins 0/1 -3.776
+N/M inputs  pooled  -0.355% median  -0.355% wins 0/1 -0.355
+N/M rank    pooled  -5.247% median  -5.247% wins 0/1 -5.247
+N/M send    pooled +15.380% median +15.380% wins 1/1 +15.380
+N/M remainder pooled +10.214% median +10.214% wins 1/1 +10.214
+N/M sending pooled +15.012% median +15.012% wins 1/1 +15.012
+N/M all_mm  pooled  -0.672% median  -0.672% wins 0/1 -0.672
+N/M gap95_ms pooled  +0.674% median  +0.674% wins 1/1 +0.674
+N/M gqa     pooled +14.380% median +14.380% wins 1/1 +14.380
+N/M gqa_pre pooled +20.389% median +20.389% wins 1/1 +20.389

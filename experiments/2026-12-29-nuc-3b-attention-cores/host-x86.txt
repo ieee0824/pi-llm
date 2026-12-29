@@ -1,0 +1,6 @@
+test attention::paired::check::genuine_two_thread_gqa_rewrites_speculative_rows ... ok
+test attention::paired::tests::rejected_fork_and_invalid_bounds_fail_closed ... ok
+test panel::pool::tests::pair_joins_on_either_callback_unwinding_and_allows_reuse ... ok
+test panel::pool::tests::pair_rejects_missing_duplicate_and_unexpected_ids_before_publication ... ok
+test panel::pool::tests::pair_routes_borrowed_work_by_id_and_rejoins_all_workers ... ok
+test result: ok. 86 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.27s

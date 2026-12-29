@@ -6,15 +6,27 @@ cd "$(dirname "$0")/.."
 model=build/nuc/qwen-3b/boot/model.sfm
 client=./build/pillm
 gpu4=0
+fast=0
 if [[ "${1-}" == --gpu4 ]]; then
     gpu4=1
     shift
     if [[ -x ./build/nuc/igpu-generate/pillm ]]; then
         client=./build/nuc/igpu-generate/pillm
     fi
+elif [[ "${1-}" == --cpu-fast ]]; then
+    fast=1
+    shift
+    if [[ -x ./build/nuc/3b-body-pair/pillm && ( ! -x "$client" || ./build/nuc/3b-body-pair/pillm -nt "$client" ) ]]; then
+        client=./build/nuc/3b-body-pair/pillm
+    fi
 fi
 port=zswap
-draft=3:40:dep-80-70-70
+tuning=(--port zswap --draft 3:40:dep-80-70-70)
+if [[ "$fast" == 1 ]]; then
+    port=znext
+    # The Go profile owns the matching mode, thresholds and proposal heads.
+    tuning=(--cpu-fast)
+fi
 attention=soft
 swiglu=wide
 link=(nuc listen --ram --addr 10.0.2.100:24041 --peer 10.0.2.15)
@@ -27,9 +39,10 @@ check_image() {
 }
 case "$gpu4,$#,${1-}" in
     ?,0,|?,1,--code|0,1,--check) ;;
-    0,1,--help) printf '%s\n' 'NUC-3B-Fast.command [--gpu4] [--code]  または  --check' \
+    0,1,--help) printf '%s\n' 'NUC-3B-Fast.command [--cpu-fast | --gpu4] [--code]  または  --check' \
+        '--cpu-fast は対応EFIでコード生成向けのCPU先読みを使用します。' \
         '--gpu4 は検査済みの3B常駐時のみ4入力の出力層をGPUと分担します。--code はコード専用、--check はMac側の検査のみ。'; exit 0 ;;
-    *) echo '使い方　NUC-3B-Fast.command [--gpu4] [--code]  または  --check' >&2; exit 2 ;;
+    *) echo '使い方　NUC-3B-Fast.command [--cpu-fast | --gpu4] [--code]  または  --check' >&2; exit 2 ;;
 esac
 if [[ ! -x "$client" ]]; then
     echo 'pi-llmのルートで make cli を実行してください。' >&2
@@ -37,6 +50,7 @@ if [[ ! -x "$client" ]]; then
 fi
 usage=$("$client" nuc listen --help 2>&1 || :)
 if [[ "$usage" != *"$port"* || "$usage" != *3:P:dep-A-B-C* ||
+      ( "$fast" == 1 && "$usage" != *-cpu-fast* ) ||
       ( "$gpu4" == 1 && ( "$usage" != *-four-groups* || "$usage" != *-resident-crc* ) ) ||
       "$usage" != *"check-$attention"* || "$usage" != *"check-$swiglu"* ||
       "$usage" != *pi-block-guide-avx2-pool4* ]]; then
@@ -75,5 +89,5 @@ case "$state" in
 esac
 printf '%s\n' '1行ずつ独立した質問を入力します。上限は192予測です。' \
     'モデルを保持したまま切断するには /detach を入力してください。'
-exec "$client" "${link[@]}" --kernel pi-block-guide-avx2-pool4 --port "$port" --draft "$draft" \
+exec "$client" "${link[@]}" --kernel pi-block-guide-avx2-pool4 "${tuning[@]}" \
     --attention "$attention" --swiglu "$swiglu" --length 192 --reuse --timing --timeout 2h "$@"

@@ -1,0 +1,9 @@
+C 2328 displayed / 92.63263 s = 25.13153 tok/s | device 25.12812 | full 16.94948 | TTFT 1.3439s | non-MM 8.8686s | accept 712/1148 | aux 0.39569 inputs 1.69619 rank 0.28049 send 2.04560
+S 2328 displayed / 92.59735 s = 25.14111 tok/s | device 25.13865 | full 16.92273 | TTFT 1.3524s | non-MM 8.7007s | accept 712/1148 | aux 0.39916 inputs 1.70650 rank 0.09095 send 2.04094
+S/C tps     pooled  +0.038% median  +0.203% wins 3/4 -0.479 +0.189 +0.218 +0.223
+S/C total   pooled  -0.158% median  +0.137% wins 3/4 -1.119 +0.164 +0.197 +0.110
+S/C guide   pooled  -0.878% median  -0.533% wins 1/4 -3.262 +0.722 -0.246 -0.819
+S/C inputs  pooled  -0.608% median  -0.267% wins 2/4 -2.029 +0.063 +0.094 -0.597
+S/C rank    pooled +67.573% median +67.677% wins 4/4 +66.508 +68.231 +68.381 +67.124
+S/C send    pooled  +0.228% median  -0.270% wins 1/4 -0.033 -1.665 -0.507 +3.027
+S/C remainder pooled  +1.894% median  +1.999% wins 4/4 +0.878 +1.847 +2.152 +2.677

@@ -36,6 +36,12 @@ func TestNucPortValidation(t *testing.T) {
 		valid      bool
 	}{
 		{"/port fold", "PORT fold", true}, {"/port fold", "PORT pipe", false},
+		{"/port zpair", "PORT zpair", true}, {"/port zpair", "ERROR vbmi unavailable", false},
+		{"/port zvbmi", "PORT zswap", false}, {"/port zlocal", "PORT zlocal", true},
+		{"/ports", "PORTS zvbmi 1 2 3 4", true}, {"/ports", "PORTS zlocal 1 2 3", false},
+		{"/micro zpair 3 hot", "MICRO zpair 3 hot 11 4096 33", true},
+		{"/port zgrain", "PORT zgrain", true}, {"/port ztable", "ERROR vbmi unavailable", false},
+		{"/ports", "PORTS znext 1 2 3 4", true}, {"/ports", "PORTS ztable 1 2 3", false},
 		{"/ports", "PORTS direct 3 4 1", true}, {"/ports", "PORTS direct 3 04 1", false},
 		{"/ports", "PORTS expanded 3 1 1", false}, {"/ports", "PORTS stock 3 1 -1", false},
 		{"/shadow on", "SHADOW on", true}, {"/shadow off", "SHADOW on", false},

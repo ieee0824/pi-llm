@@ -24,6 +24,12 @@ pub enum Port {
     ZbytePf,
     Zword3,
     Zswap,
+    Zvbmi,
+    Zlocal,
+    Zpair,
+    Ztable,
+    Zgrain,
+    Znext,
 }
 
 impl Port {
@@ -51,19 +57,35 @@ impl Port {
         Self::Zswap,
     ];
 
+    // Keep VNNICHECK's portable feature set and wire contract intact.
+    pub const PAIR: [Self; 3] = [Self::Zvbmi, Self::Zlocal, Self::Zpair];
+
+    pub const FFN: [Self; 3] = [Self::Ztable, Self::Zgrain, Self::Znext];
+
+    pub fn vbmi(self) -> bool {
+        matches!(self, Self::Zvbmi | Self::Zpair) || Self::FFN.contains(&self)
+    }
+
+    pub fn local(self) -> bool {
+        matches!(self, Self::Zlocal | Self::Zpair) || Self::FFN.contains(&self)
+    }
+
     pub fn vnni(self) -> bool {
-        Self::VNNI.contains(&self)
+        Self::VNNI.contains(&self) || Self::PAIR.contains(&self) || Self::FFN.contains(&self)
     }
 
     pub fn zmm(self) -> bool {
-        matches!(
-            self,
-            Self::Zword | Self::Zbyte | Self::ZwordPf | Self::ZbytePf | Self::Zword3 | Self::Zswap
-        )
+        self.triples()
+            || matches!(
+                self,
+                Self::Zword | Self::Zbyte | Self::ZwordPf | Self::ZbytePf
+            )
     }
 
     pub fn triples(self) -> bool {
         matches!(self, Self::Zword3 | Self::Zswap)
+            || Self::PAIR.contains(&self)
+            || Self::FFN.contains(&self)
     }
 
     pub fn lanes(self, kernel: crate::model::Kernel) -> usize {
@@ -100,6 +122,12 @@ impl Port {
             Self::ZbytePf => "zbytepf",
             Self::Zword3 => "zword3",
             Self::Zswap => "zswap",
+            Self::Zvbmi => "zvbmi",
+            Self::Zlocal => "zlocal",
+            Self::Zpair => "zpair",
+            Self::Ztable => "ztable",
+            Self::Zgrain => "zgrain",
+            Self::Znext => "znext",
         }
     }
 
@@ -107,6 +135,8 @@ impl Port {
         Self::AVX2
             .into_iter()
             .chain(Self::VNNI)
+            .chain(Self::PAIR)
+            .chain(Self::FFN)
             .find(|v| v.name() == name)
     }
 }
@@ -117,6 +147,7 @@ pub(crate) struct Trial {
     pub port: Port,
     pub timed: bool,
     pub shadow: bool,
+    pub batch_finish: bool,
     pub checked: AtomicUsize,
     pub mismatches: AtomicUsize,
     pub ticks: AtomicU64,
@@ -156,7 +187,12 @@ impl Trial {
 
 #[test]
 fn distinct_protocol_names() {
-    for p in Port::AVX2.into_iter().chain(Port::VNNI) {
+    for p in Port::AVX2
+        .into_iter()
+        .chain(Port::VNNI)
+        .chain(Port::PAIR)
+        .chain(Port::FFN)
+    {
         assert_eq!(Port::parse(p.name()), Some(p));
     }
     for bad in ["", "split ", "split2", "expanded\n", "STOCK"] {
@@ -177,7 +213,11 @@ fn record_is_per_batch_not_per_input() {
     assert_eq!([one, two, four], [8 * 64, 8 * 64, 28 * 64]);
     assert_eq!(one + 2 * two + 4 * four, 64 * 16 * 17 / 2);
     assert_eq!(trial.ticks.load(Ordering::Relaxed), 0);
-    for port in [Port::Zword3, Port::Zswap] {
+    for port in [Port::Zword3, Port::Zswap]
+        .into_iter()
+        .chain(Port::PAIR)
+        .chain(Port::FFN)
+    {
         let fused = Trial::new(port, false);
         for n in 1..=16 {
             fused.record(n, 64, 123);

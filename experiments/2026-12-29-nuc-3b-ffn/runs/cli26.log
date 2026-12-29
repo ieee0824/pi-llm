@@ -1,0 +1,35 @@
+Verified in NUC RAM bytes=14772224 sha256=d9cac8220fbc8e2bbb00e9b39ead79c60301ea2970f0c17de888d5caf0c19f5e
+RESTART id=0 idle=1 current=0002 first=0001 next=none
+rejected missing and reversed boot pair
+rejected missing
+rejected wrong-key
+rejected previous
+RESTARTING cold id=0
+launcher_after_reset=1 seconds=2.094
+Verified in NUC RAM bytes=14772224 sha256=d9cac8220fbc8e2bbb00e9b39ead79c60301ea2970f0c17de888d5caf0c19f5e
+RESTART id=0 idle=1 current=0002 first=0001 next=none
+RESTARTING cold id=0
+Waiting for the paired NUC launcher
+Next launcher connected after 2.110 s
+Verified in NUC RAM bytes=14690304 sha256=6f30dec0d95f113cba15fc12dbfa571074d2e3d2dc3a3033aaabc52f3dfbe707
+Next EFI verified after 4.749 s
+MODEL none scalar
+Next RAM application ready and detached after 4.918 s.
+RESET_CLI_OK
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU PROJECT
+IGPU STOP probe-first
+DONE igpu
+> IGPU HEAD
+IGPU STOP probe-first
+DONE igpu
+IGPU STOP not-tgl
+DONE igpu
+> QUIT
+BYE
+USB unchanged e7d8d9f061f386013fb2697f1e2bf8648ad6e1eb1df43953b700116ebfad2002 6dd7ae057097fd2cc8b88b690d5a52e472005e1d96cb9b6d0df5910f5507b900
+RESET_VM_OK resets=2 images=3 starts=3

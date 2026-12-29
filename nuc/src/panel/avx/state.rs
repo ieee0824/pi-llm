@@ -3,7 +3,7 @@
 //! single-worker microbenchmark use bounded slices on the BSP.
 use super::{
     worker,
-    xstate::{Area, Plan, LARGE, SMALL},
+    xstate::{Area, Layout, Plan, LARGE, SMALL},
     Job, Vectors,
 };
 use core::{
@@ -159,6 +159,7 @@ pub(super) unsafe fn execute(
     first: Option<usize>,
     limit: usize,
     supported: u32,
+    layout: Option<&Layout>,
 ) -> bool {
     let Some((cr0, cr)) = access() else {
         return false;
@@ -172,7 +173,11 @@ pub(super) unsafe fn execute(
     let vnni = job.trial.is_some_and(|t| t.port.vnni());
     let (ran, back) = unsafe {
         with_xsave(cr, |old| {
-            let p = plan(old, supported, vnni)?;
+            // Validate *this* entry's XCR0 even with a local CPUID table.
+            let p = match layout {
+                Some(table) if vnni => table.plan(old, supported),
+                _ => plan(old, supported, vnni),
+            }?;
             if p.active != old {
                 set_xcr0(p.active);
             }

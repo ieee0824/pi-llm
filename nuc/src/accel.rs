@@ -123,6 +123,18 @@ impl<'a> Matrix<'a> {
         }
     }
 
+    /// A guarded input conversion must never expose a stale destination.
+    #[cfg(target_os = "uefi")]
+    pub(crate) fn aux_failed(self) -> bool {
+        self.workers
+            .is_some_and(|w| w.aux.enabled() && w.failures.get() != 0)
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub(crate) fn attention_workers(self) -> Option<&'a Workers> {
+        self.workers.filter(|w| w.aux.enabled())
+    }
+
     pub fn with_workers(mut self, workers: &'a Workers) -> Self {
         self.workers = Some(workers);
         self
@@ -234,6 +246,11 @@ impl<'a> Matrix<'a> {
         } else {
             self.apply(x, gate);
             #[cfg(target_os = "uefi")]
+            if self.aux_failed() {
+                check.result = Err("ERROR aux matrix");
+                return false;
+            }
+            #[cfg(target_os = "uefi")]
             if let Some(v) = check.verifier.as_mut() {
                 check.result = v.check(self.packed, x, gate);
                 if check.result.is_err() {
@@ -241,6 +258,11 @@ impl<'a> Matrix<'a> {
                 }
             }
             up.apply(x, out);
+        }
+        #[cfg(target_os = "uefi")]
+        if self.aux_failed() {
+            check.result = Err("ERROR aux matrix");
+            return false;
         }
         #[cfg(target_os = "uefi")]
         if check.gate.report.enabled() {

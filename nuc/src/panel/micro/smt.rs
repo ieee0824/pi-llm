@@ -19,8 +19,13 @@ struct Cpu {
     thread: u32,
 }
 
-fn local_id() -> u32 {
+pub(in crate::panel) fn local_id() -> u32 {
     __cpuid(1).ebx >> 24
+}
+
+// Only the BSP consults MP Services, before the persistent APs are started.
+pub(in crate::panel) fn pool_ids(mp: &MpServices) -> Option<[u32; 4]> {
+    identify(mp).ok().map(|cpus| cpus.map(|cpu| cpu.apic))
 }
 
 const BAD: &str = "ERROR topology";

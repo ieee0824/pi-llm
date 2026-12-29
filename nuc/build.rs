@@ -45,6 +45,35 @@ fn main() {
     }
     fs::write(out.join("guide-3b.bin"), &guide).unwrap();
 
+    // Optional, local Python/mixed first-token guide. Standard builds
+    // keep the original model and do not require a second set of weights.
+    println!("cargo:rerun-if-env-changed=NUC_MIX_GUIDE");
+    let mut mixed = Vec::new();
+    if let Some(path) = env::var_os("NUC_MIX_GUIDE") {
+        let path = PathBuf::from(path);
+        assert!(
+            path.is_absolute() && !guide.is_empty(),
+            "NUC_MIX_GUIDE requires NUC_GUIDE3"
+        );
+        println!("cargo:rerun-if-changed={}", path.display());
+        mixed = fs::read(path).expect("read NUC_MIX_GUIDE");
+        validate_head(&mixed, 4096);
+    }
+    println!("cargo:rerun-if-env-changed=NUC_MIX_DEP2");
+    let mut second = Vec::new();
+    if let Some(path) = env::var_os("NUC_MIX_DEP2") {
+        let path = PathBuf::from(path);
+        assert!(
+            path.is_absolute() && !mixed.is_empty() && env::var_os("NUC_STEP_HEADS").is_some(),
+            "NUC_MIX_DEP2 requires absolute path, NUC_MIX_GUIDE and NUC_STEP_HEADS"
+        );
+        println!("cargo:rerun-if-changed={}", path.display());
+        second = fs::read(path).expect("read NUC_MIX_DEP2");
+        validate_head(&second, 6144);
+    }
+    fs::write(out.join("mix-3b.bin"), mixed).unwrap();
+    fs::write(out.join("mix-dep2.bin"), second).unwrap();
+
     // A separate, opt-in local directory. No model or executable provided
     // by the network peer can enable the extra heads.
     println!("cargo:rerun-if-env-changed=NUC_STEP_HEADS");

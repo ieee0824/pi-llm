@@ -1,0 +1,38 @@
+M 2812 displayed / 105.80230 s = 26.57787 tok/s | device 26.57654 | full 17.59191 | TTFT 1.6411s | non-MM 11.3246s | accept 1008/1516 | aux 0.48519 inputs 2.04822 rank 0.33881 send 2.32869
+M early 0/2876 | all sends 2.36744 ACK poll 0.00000s | end 0.434ms | gap median, p95, p99, max ms 52.102, 69.269, 89.342, 93.406 | <100us 0 | MM 94.48304s
+T 2812 displayed / 105.18441 s = 26.73400 tok/s | device 26.73635 | full 17.64349 | TTFT 1.6541s | non-MM 10.5423s | accept 1008/1516 | aux 0.48943 inputs 2.05851 rank 0.34393 send 1.50221
+T early 2876/2876 | all sends 1.55407 ACK poll 0.99662s | end 0.462ms | gap median, p95, p99, max ms 51.698, 69.276, 89.186, 91.467 | <100us 1 | MM 94.63288s
+E 2812 displayed / 105.62091 s = 26.62352 tok/s | device 26.62188 | full 17.58524 | TTFT 1.6616s | non-MM 10.9581s | accept 1008/1516 | aux 0.48985 inputs 2.05920 rank 0.34153 send 1.91798
+E early 0/2876 | all sends 1.95076 ACK poll 0.00000s | end 0.275ms | gap median, p95, p99, max ms 51.975, 69.535, 89.643, 91.807 | <100us 1 | MM 94.66926s
+F 2812 displayed / 104.93423 s = 26.79774 tok/s | device 26.80029 | full 17.65803 | TTFT 1.6574s | non-MM 10.2021s | accept 1008/1516 | aux 0.49036 inputs 2.06443 rank 0.34294 send 1.14800
+F early 2876/2876 | all sends 1.20044 ACK poll 0.76718s | end 0.291ms | gap median, p95, p99, max ms 51.561, 69.128, 89.371, 91.411 | <100us 0 | MM 94.72208s
+T/M tps     pooled  +0.587% median  +0.654% wins 4/4 +0.212 +0.801 +0.828 +0.508
+T/M total   pooled  +0.292% median  +0.393% wins 3/4 -0.258 +0.633 +0.527 +0.259
+T/M guide   pooled  -0.874% median  -0.732% wins 1/4 -2.235 +0.160 -0.669 -0.795
+T/M inputs  pooled  -0.502% median  -0.299% wins 0/4 -1.357 -0.082 -0.147 -0.451
+T/M rank    pooled  -1.509% median  -1.573% wins 0/4 -2.509 -0.416 -1.441 -1.705
+T/M send    pooled +35.491% median +34.802% wins 4/4 +33.385 +36.218 +39.255 +32.742
+T/M remainder pooled  +6.908% median  +6.706% wins 4/4 +5.924 +7.419 +8.250 +5.993
+T/M sending pooled +34.357% median +33.599% wins 4/4 +32.223 +34.975 +38.181 +31.689
+T/M all_mm  pooled  -0.159% median  -0.096% wins 1/4 -0.454 +0.010 -0.064 -0.129
+T/M gap95_ms pooled  -0.010% median  +0.208% wins 2/4 -0.788 +0.506 +0.482 -0.067
+E/M tps     pooled  +0.172% median  +0.268% wins 3/4 -0.581 +0.733 +0.402 +0.134
+E/M total   pooled  -0.038% median  +0.173% wins 2/4 -1.060 +0.547 +0.354 -0.008
+E/M guide   pooled  -0.961% median  -0.374% wins 0/4 -3.051 -0.591 -0.157 -0.120
+E/M inputs  pooled  -0.536% median  -0.089% wins 2/4 -2.448 +0.117 +0.418 -0.295
+E/M rank    pooled  -0.801% median  -0.168% wins 2/4 -3.140 -0.407 +0.195 +0.072
+E/M send    pooled +17.637% median +12.919% wins 4/4 +11.937 +33.025 +13.901 +11.241
+E/M remainder pooled  +3.236% median  +2.554% wins 4/4 +0.970 +6.810 +3.108 +2.000
+E/M sending pooled +17.601% median +13.015% wins 4/4 +12.098 +32.760 +13.932 +11.194
+E/M all_mm  pooled  -0.197% median  -0.046% wins 1/4 -0.770 -0.000 +0.068 -0.091
+E/M gap95_ms pooled  -0.384% median  -0.177% wins 2/4 -1.269 +0.284 +0.211 -0.566
+F/M tps     pooled  +0.827% median  +0.899% wins 4/4 +0.301 +0.944 +1.207 +0.855
+F/M total   pooled  +0.374% median  +0.520% wins 3/4 -0.365 +0.536 +0.811 +0.503
+F/M guide   pooled  -1.067% median  -0.840% wins 1/4 -3.580 -1.049 -0.631 +0.890
+F/M inputs  pooled  -0.791% median  -0.456% wins 0/4 -2.266 -0.652 -0.041 -0.261
+F/M rank    pooled  -1.219% median  -1.023% wins 0/4 -2.519 -0.356 -1.332 -0.714
+F/M send    pooled +50.702% median +51.150% wins 4/4 +49.945 +52.355 +53.635 +46.408
+F/M remainder pooled  +9.911% median  +9.769% wins 4/4 +9.023 +10.515 +11.256 +8.806
+F/M sending pooled +49.294% median +49.622% wins 4/4 +48.304 +50.941 +52.439 +45.018
+F/M all_mm  pooled  -0.253% median  -0.145% wins 0/4 -0.710 -0.202 -0.017 -0.087
+F/M gap95_ms pooled  +0.204% median  +0.266% wins 3/4 -0.792 +0.088 +1.005 +0.444

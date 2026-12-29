@@ -1,0 +1,30 @@
+READY pillm-nuc/1
+> TXCHECK
+TX first
+READY pillm-nuc/1
+> TXCHECK
+TX first
+TX second
+TX done 1 1
+> TXCHECK
+TX first
+TX second
+TX done 1 1
+> PING
+PONG
+> TXCHECK
+TX first
+TX second
+TX done 1 1
+> PING
+PONG
+> TXCHECK
+TX first
+TX second
+TX done 1 1
+> PING
+PONG
+> TXSTATS
+TXSTATS 0
+> QUIT
+BYE

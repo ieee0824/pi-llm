@@ -1,0 +1,25 @@
+C 11 displayed / 2.35030 s = 4.68025 tok/s | device 4.67987 | full 0.41020 | TTFT 26.9035s | non-MM 0.0317s | accept 5/5 | aux 0.00153 inputs 0.00627 rank 0.00120 send 0.00686
+U 11 displayed / 2.45452 s = 4.48152 tok/s | device 4.48111 | full 0.39773 | TTFT 27.7162s | non-MM 0.0960s | accept 5/5 | aux 0.00204 inputs 0.01442 rank 0.00167 send 0.07070
+P 11 displayed / 2.40277 s = 4.57805 tok/s | device 4.57754 | full 0.39485 | TTFT 27.9881s | non-MM 0.0322s | accept 5/5 | aux 0.00173 inputs 0.00623 rank 0.00118 send 0.00746
+W 11 displayed / 2.41691 s = 4.55126 tok/s | device 4.55112 | full 0.39293 | TTFT 28.1227s | non-MM 0.0333s | accept 5/5 | aux 0.00239 inputs 0.01439 rank 0.00168 send 0.00718
+U/C tps     pooled  -4.246% median  -4.246% wins 0/1 -4.246
+U/C total   pooled  -3.134% median  -3.134% wins 0/1 -3.134
+U/C guide   pooled -33.505% median -33.505% wins 0/1 -33.505
+U/C inputs  pooled -130.103% median -130.103% wins 0/1 -130.103
+U/C rank    pooled -38.560% median -38.560% wins 0/1 -38.560
+U/C send    pooled -930.492% median -930.492% wins 0/1 -930.492
+U/C remainder pooled -202.536% median -202.536% wins 0/1 -202.536
+P/C tps     pooled  -2.184% median  -2.184% wins 0/1 -2.184
+P/C total   pooled  -3.887% median  -3.887% wins 0/1 -3.887
+P/C guide   pooled -13.158% median -13.158% wins 0/1 -13.158
+P/C inputs  pooled  +0.518% median  +0.518% wins 1/1 +0.518
+P/C rank    pooled  +2.055% median  +2.055% wins 1/1 +2.055
+P/C send    pooled  -8.659% median  -8.659% wins 0/1 -8.659
+P/C remainder pooled  -1.416% median  -1.416% wins 0/1 -1.416
+W/C tps     pooled  -2.756% median  -2.756% wins 0/1 -2.756
+W/C total   pooled  -4.395% median  -4.395% wins 0/1 -4.395
+W/C guide   pooled -56.284% median -56.284% wins 0/1 -56.284
+W/C inputs  pooled -129.582% median -129.582% wins 0/1 -129.582
+W/C rank    pooled -39.863% median -39.863% wins 0/1 -39.863
+W/C send    pooled  -4.649% median  -4.649% wins 0/1 -4.649
+W/C remainder pooled  -4.978% median  -4.978% wins 0/1 -4.978

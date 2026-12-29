@@ -65,7 +65,18 @@ impl Rule {
         !self.enabled() || !DEP2.is_empty()
     }
 
+    #[cfg(test)]
     pub(crate) fn start(self, format: Format) -> Result<Option<Extension>, &'static str> {
+        self.prepare(format, false, false, false)
+    }
+
+    pub(crate) fn prepare(
+        self,
+        format: Format,
+        fast: bool,
+        check: bool,
+        alternate_second: bool,
+    ) -> Result<Option<Extension>, &'static str> {
         if !self.enabled() {
             return Ok(None);
         }
@@ -73,15 +84,20 @@ impl Rule {
             return Err("draft");
         }
         let conditional = self.kind == Kind::Conditional;
-        let (bytes2, bytes3) = if conditional {
+        let (bytes2, bytes3) = if alternate_second {
+            if !conditional || crate::aux::DEP2.is_empty() {
+                return Err("alternate second unavailable");
+            }
+            (crate::aux::DEP2, DEP3)
+        } else if conditional {
             (DEP2, DEP3)
         } else {
             (IND2, IND3)
         };
         let offset = usize::from(conditional);
-        let second = Head::new(bytes2, offset).ok_or("memory")?;
+        let second = Head::prepare(bytes2, offset, fast, check).ok_or("memory")?;
         let third = if self.thresholds[2] > 0 {
-            Some(Head::new(bytes3, offset * 2).ok_or("memory")?)
+            Some(Head::prepare(bytes3, offset * 2, fast, check).ok_or("memory")?)
         } else {
             None
         };
@@ -102,6 +118,13 @@ pub(crate) struct Extension {
 }
 
 impl Extension {
+    pub(crate) fn failed(&self) -> bool {
+        self.second.failed() || self.third.as_ref().is_some_and(Head::failed)
+    }
+
+    pub(crate) fn guards(&self) -> usize {
+        self.second.guards() + self.third.as_ref().map_or(0, Head::guards)
+    }
     // guesses contains only the freestanding first proposal and empty
     // slots. Its length is already bounded by the request's remaining cap.
     pub(crate) fn extend(
@@ -143,10 +166,24 @@ impl Extension {
 pub(crate) struct Head {
     weights: Vec<u8>,
     input: Vec<f32>,
+    fast: Option<panel::Small>,
 }
 
 impl Head {
+    #[cfg(test)]
     pub(crate) fn new(bytes: &[u8], guesses: usize) -> Option<Self> {
+        Self::prepare(bytes, guesses, false, false)
+    }
+
+    pub(crate) fn failed(&self) -> bool {
+        self.fast.as_ref().is_some_and(|v| v.failed)
+    }
+
+    pub(crate) fn guards(&self) -> usize {
+        self.fast.as_ref().map_or(0, |v| v.guards)
+    }
+
+    pub(crate) fn prepare(bytes: &[u8], guesses: usize, fast: bool, check: bool) -> Option<Self> {
         if guesses > 2 {
             return None;
         }
@@ -177,7 +214,27 @@ impl Head {
         let mut input = Vec::new();
         input.try_reserve_exact(cols).ok()?;
         input.resize(cols, 0.);
-        Some(Self { weights, input })
+        let fast = if fast {
+            Some(panel::Small::new(&bytes[..n], cols, check)?)
+        } else {
+            None
+        };
+        Some(Self {
+            weights,
+            input,
+            fast,
+        })
+    }
+
+    // Like Guide::candidate the first head can read any real token
+    // (including e.g. 151644). It still may only propose normal IDs.
+    pub(crate) fn primary(
+        &mut self,
+        last: &[f32],
+        embed: Matrix<'_>,
+        id: usize,
+    ) -> Option<(usize, f32)> {
+        self.classify(last, embed, id, &[], crate::text::PIECES)
     }
 
     pub(crate) fn predict(
@@ -187,10 +244,21 @@ impl Head {
         id: usize,
         guesses: &[usize],
     ) -> Option<(usize, f32)> {
+        self.classify(last, embed, id, guesses, 151643)
+    }
+
+    fn classify(
+        &mut self,
+        last: &[f32],
+        embed: Matrix<'_>,
+        id: usize,
+        guesses: &[usize],
+        bound: usize,
+    ) -> Option<(usize, f32)> {
         let n = self.input.len();
         if last.len() != THREE_D
             || guesses.len() + 2 != n / THREE_D
-            || id >= 151643
+            || id >= bound
             || guesses.iter().any(|&i| i >= 151643)
         {
             return None;
@@ -213,6 +281,11 @@ impl Head {
                 *x *= inv;
             }
         }
+        self.project()
+    }
+
+    fn project(&mut self) -> Option<(usize, f32)> {
+        let n = self.input.len();
         let mut data = self.weights.as_slice();
         let options = Options {
             format: Format::QW41,
@@ -222,11 +295,34 @@ impl Head {
         let h = Matrix::read_as(&mut data, CLASSES, LARGE_H, options);
         let mut mid = [0.; LARGE_H];
         let mut scores = [0.; CLASSES];
-        w.apply(&self.input, &mut mid);
-        for x in &mut mid {
-            *x = x.max(0.);
+        let reference = |mid: &mut [f32; LARGE_H], scores: &mut [f32; CLASSES]| {
+            w.apply(&self.input, mid);
+            for x in mid.iter_mut() {
+                *x = x.max(0.);
+            }
+            h.apply(mid, scores);
+        };
+        if let Some(fast) = &mut self.fast {
+            if !fast.scores(&self.input, &mut mid, &mut scores) {
+                return None;
+            }
+            if fast.check {
+                let mut old_mid = [0.; LARGE_H];
+                let mut old_scores = [0.; CLASSES];
+                reference(&mut old_mid, &mut old_scores);
+                if !old_mid
+                    .iter()
+                    .zip(&mid)
+                    .chain(old_scores.iter().zip(&scores))
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+                {
+                    fast.failed = true;
+                    return None;
+                }
+            }
+        } else {
+            reference(&mut mid, &mut scores);
         }
-        h.apply(&mid, &mut scores);
         proposal::softmax(&mut scores)?;
         let mut k = 0;
         for i in 1..CLASSES {
@@ -239,8 +335,58 @@ impl Head {
     }
 }
 
+// A fixed input exercises all three layer widths. No model transfer or
+// network-provided weights are needed by this EFI diagnostic.
+#[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
+pub(crate) fn check_heads() -> Result<(usize, usize), &'static str> {
+    if !panel::wide_available() {
+        return Err("ERROR head unavailable");
+    }
+    let mut guards = 0;
+    let mut count = 0;
+    for (bytes, n) in [
+        (super::THREE_GUIDE, 0),
+        (crate::aux::MIX, 0),
+        (crate::aux::DEP2, 1),
+        (DEP2, 1),
+        (DEP3, 2),
+    ] {
+        // Standard builds can omit experimental weights.
+        if bytes.is_empty() {
+            continue;
+        }
+        count += 1;
+        let mut h = Head::prepare(bytes, n, true, true).ok_or("ERROR head weights")?;
+        for (i, x) in h.input.iter_mut().enumerate() {
+            *x = (((i * 73 + 19) % 257) as i32 - 128) as f32 / 64.;
+        }
+        let _ = h.project(); // abstention is allowed, arithmetic mismatches are not.
+        if h.failed() || h.guards() != 5 {
+            return Err("ERROR head mismatch");
+        }
+        guards += h.guards();
+    }
+    if count == 0 {
+        return Err("ERROR head unavailable");
+    }
+    Ok((count, guards))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn regular_heads_do_not_run_extra_guards() {
+        use super::*;
+        if let Some(ext) = Rule::parse("dep-80-70-70", 3)
+            .unwrap()
+            .start(Format::QW41Coder3)
+            .ok()
+            .flatten()
+        {
+            assert_eq!(ext.guards(), 0);
+            assert!(!ext.failed());
+        }
+    }
     use super::*;
 
     #[test]

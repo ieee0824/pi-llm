@@ -9,7 +9,9 @@ use core::fmt::Write;
 
 mod accel;
 pub mod attention;
+mod aux;
 mod coder3;
+mod declaration;
 #[path = "../../ja/sarashina/src/qwen/previous.rs"]
 mod history;
 #[cfg(test)]
@@ -23,6 +25,7 @@ pub mod model;
 pub mod panel;
 #[path = "../../ja/sarashina/src/prefix.rs"]
 mod prefix;
+mod rank_mask;
 #[cfg(feature = "native-restart")]
 pub mod restart;
 #[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
@@ -50,6 +53,15 @@ mod trio;
 
 include!(concat!(env!("SARA_ASSETS"), "/index.rs"));
 pub use sfm::validate;
+#[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
+pub fn check_auxiliary() -> Result<String, &'static str> {
+    let (heads, guards) = trio::extend::check_heads()?;
+    Ok(alloc::format!(
+        "HEADCHECK {heads} {} {guards}",
+        heads * 1280
+    ))
+}
+
 pub const MAX_LINE: usize = text::INPUT + 6 + 17; // :[@session]4096 + space + hex
 fn service() {}
 
@@ -68,6 +80,8 @@ struct GateCheck<'a> {
 
 #[derive(Default, Debug, Clone, Copy)]
 pub struct Stats {
+    #[cfg(target_os = "uefi")]
+    pub profile: panel::Profile,
     pub proposed: usize,
     pub accepted: usize,
     pub dispatches: usize,
@@ -98,9 +112,12 @@ pub struct Engine {
     draft_percent: u8,
     draft_policy: trio::Policy,
     step_rule: trio::extend::Rule,
+    aux: aux::Plan,
     port: panel::Port,
     report_port: bool,
     check_vnni: bool,
+    #[cfg(target_os = "uefi")]
+    pair_time: bool,
     attention: attention::State,
     #[cfg(target_os = "uefi")]
     gate: swiglu::Report,
@@ -139,6 +156,7 @@ impl Engine {
             self.draft_limit = 0;
             self.draft_percent = 0;
         }
+        self.aux = aux::Plan::default();
         self.port = port.unwrap_or_default();
         self.report_port = port.is_some();
         self.check_vnni = false;
@@ -147,9 +165,51 @@ impl Engine {
         self.stats.attention = self.attention;
         #[cfg(target_os = "uefi")]
         {
+            self.pair_time = false;
+            self.stats.profile = panel::Profile::default();
             self.gate = swiglu::Report::default();
             self.stats.gate = self.gate;
         }
+    }
+
+    pub fn aux(&mut self, name: &str) -> bool {
+        if !self.report_port || self.port != panel::Port::Znext {
+            return false;
+        }
+        let Some(plan) = aux::Plan::parse(name, !aux::MIX.is_empty()) else {
+            return false;
+        };
+        self.forget();
+        self.aux = plan;
+        #[cfg(target_os = "uefi")]
+        {
+            self.stats.profile = panel::Profile::default();
+        }
+        true
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub fn delivery(&self) -> (bool, bool, bool) {
+        (
+            self.aux.pipelined(),
+            self.aux.quick(),
+            self.pair_time && self.aux.enabled(),
+        )
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub fn aux_stats(&self) -> String {
+        self.stats.profile.auxiliary(self.aux.bits())
+    }
+
+    #[cfg(target_os = "uefi")]
+    pub fn pair_time(&mut self, enable: bool) -> bool {
+        if enable && !(self.report_port && self.port.triples()) {
+            return false;
+        }
+        self.pair_time = enable;
+        self.stats.profile = panel::Profile::default();
+        true
     }
 
     #[cfg(target_os = "uefi")]
@@ -233,6 +293,9 @@ impl Engine {
             return false;
         };
         self.forget();
+        // AUX belongs to one explicit DRAFT profile. Reconfiguring a
+        // session must not keep flags from an earlier experiment.
+        self.aux = aux::Plan::default();
         self.step_rule = rule;
         self.draft_policy = policy;
         self.draft_limit = limit;
@@ -251,6 +314,10 @@ impl Engine {
         mut send: impl FnMut(&str) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
         self.stats = Stats::default();
+        #[cfg(target_os = "uefi")]
+        let profile = self
+            .pair_time
+            .then(|| panel::Profile::new(unsafe { panel::timestamp() }));
         #[cfg(all(feature = "native-generate", target_os = "uefi"))]
         if let Some(device) = &self.four {
             device.begin();
@@ -275,6 +342,17 @@ impl Engine {
                 || self.port == panel::Port::Expanded)
         {
             return send("ERROR port");
+        }
+        if self.aux.enabled()
+            && (options.format != model::Format::QW41Coder3
+                || options.kernel != model::Kernel::PiBlockGuidePool4
+                || self.port != panel::Port::Znext
+                || !self.report_port
+                || self.draft_policy != trio::Policy::Prefer
+                || (self.aux.gqa().is_some() && !self.attention.soft())
+                || !self.step_rule.enabled())
+        {
+            return send("ERROR aux configuration");
         }
         if let target::Target::Coder3(net) = &mut target {
             *net.attention() = self.attention;
@@ -301,9 +379,15 @@ impl Engine {
             }
             workers.four = Some(device.clone());
         }
+        #[cfg(target_os = "uefi")]
+        {
+            workers.profile = profile.map(core::cell::RefCell::new);
+            workers.aux = self.aux;
+        }
         if self.report_port {
             let mut trial = panel::Trial::new(self.port, false);
             trial.shadow = self.check_vnni;
+            trial.batch_finish = self.aux.batch();
             workers.trial = Some(trial);
         }
         #[cfg(all(feature = "host-gpu", not(target_os = "uefi"), not(nuc_gpu_lab)))]
@@ -383,11 +467,29 @@ impl Engine {
         } else {
             (options.kernel.lookahead(), 0.55)
         };
-        if guided && self.guide.as_ref().is_none_or(|g| g.width() != width) {
+        let declaration = if self.aux.declaration() {
+            declaration::Declaration::find(&self.ids[..n])
+        } else {
+            None
+        };
+        let mut override_head = if self.aux.head() || self.aux.mixed() {
+            Some(trio::alternate(self.aux, self.check_vnni).ok_or("aux guide")?)
+        } else {
+            None
+        };
+        if guided
+            && override_head.is_none()
+            && self.guide.as_ref().is_none_or(|g| g.width() != width)
+        {
             self.guide = Some(trio::Guide::new(options.format).ok_or("memory")?);
         }
         let mut extension = if guided {
-            self.step_rule.start(options.format)?
+            self.step_rule.prepare(
+                options.format,
+                self.aux.head(),
+                self.check_vnni,
+                self.aux.second(),
+            )?
         } else {
             None
         };
@@ -484,11 +586,20 @@ impl Engine {
                         if guesses == 0 && guided {
                             let last = target.head_row(window.row);
                             let mut confidence = 0.;
-                            if let Some((id, score)) = self
-                                .guide
-                                .as_deref_mut()
-                                .and_then(|g| g.candidate(last, embed, prefix, threshold, policy))
-                            {
+                            #[cfg(target_os = "uefi")]
+                            let aux_start = workers.aux_start();
+                            let proposal = if let Some(h) = override_head.as_mut() {
+                                let result = h.primary(last, embed, batch[0]);
+                                if h.failed() {
+                                    return send("ERROR aux head");
+                                }
+                                result.filter(|v| v.1 >= threshold)
+                            } else {
+                                self.guide.as_deref_mut().and_then(|g| {
+                                    g.candidate(last, embed, prefix, threshold, policy)
+                                })
+                            };
+                            if let Some((id, score)) = proposal {
                                 batch[1] = id;
                                 confidence = score;
                                 guesses = 1;
@@ -504,6 +615,37 @@ impl Engine {
                                         confidence,
                                         &mut batch[1..=capacity],
                                     );
+                                    if extra.failed() {
+                                        return send("ERROR aux extra");
+                                    }
+                                }
+                            }
+                            if let Some(t) = &declaration {
+                                if let Some(len) = t.suggest(&prefix[n..], &mut batch[1..=capacity])
+                                {
+                                    guesses = len;
+                                }
+                            }
+                            #[cfg(target_os = "uefi")]
+                            if aux_start.is_some() {
+                                workers.aux_end(0, aux_start);
+                                let mut profile = workers.profile.as_ref().unwrap().borrow_mut();
+                                profile.heads =
+                                    override_head.as_ref().map_or(0, trio::extend::Head::guards)
+                                        + extension
+                                            .as_ref()
+                                            .map_or(0, trio::extend::Extension::guards);
+                                // Audit all proposed IDs and the first step's f32 score,
+                                // including guesses later rejected by the full model.
+                                for word in [confidence.to_bits() as u64, guesses as u64]
+                                    .into_iter()
+                                    .chain(batch[1..1 + guesses].iter().map(|v| *v as u64))
+                                {
+                                    profile.signature = profile
+                                        .signature
+                                        .rotate_left(9)
+                                        .wrapping_add(word)
+                                        .wrapping_mul(0x9e3779b185ebca87);
                                 }
                             }
                         }
@@ -514,11 +656,15 @@ impl Engine {
                     } else {
                         &batch[..=guesses]
                     };
+                    // In an AUX comparison all decode widths, including
+                    // one, take the same measured rank path. Do not defer a
+                    // prompt chunk: its last row need not be row zero.
+                    let deferred = guesses > 0 || (self.aux.enabled() && decoding);
                     best = target.advance_with(
                         file,
                         past,
                         input,
-                        upto == end && guesses == 0,
+                        upto == end && !deferred,
                         progress,
                         |src, r, c| {
                             accel::Matrix::read_as(src, r, c, options).with_workers(&workers)
@@ -526,6 +672,11 @@ impl Engine {
                         #[cfg(target_os = "uefi")]
                         &mut check,
                     );
+                    #[cfg(target_os = "uefi")]
+                    if embed.aux_failed() {
+                        self.forget();
+                        return send("ERROR aux matrix");
+                    }
                     #[cfg(target_os = "uefi")]
                     if self.gate.enabled() {
                         self.stats.gate = check.gate.report;
@@ -544,7 +695,7 @@ impl Engine {
                             return send("ERROR attention check");
                         }
                     }
-                    if guesses > 0 {
+                    if deferred {
                         #[cfg(target_os = "uefi")]
                         check.result?;
                         self.stats.proposed += guesses;
@@ -552,13 +703,45 @@ impl Engine {
                         if let Some(device) = &workers.four {
                             device.expect(guesses + 1);
                         }
-                        let prediction =
-                            window.score(&mut target, embed, norm, &batch[1..=guesses]);
+                        let prediction = window.score(
+                            &mut target,
+                            embed,
+                            norm,
+                            &batch[1..1 + guesses],
+                            |scores| {
+                                #[cfg(target_os = "uefi")]
+                                let start = workers.aux_start();
+                                let result = if self.aux.rank() {
+                                    let fast = rank_mask::select(scores);
+                                    if self.check_vnni {
+                                        let old = net::Prediction::reference(scores);
+                                        if fast.best != old.best
+                                            || fast.second != old.second
+                                            || fast.score.to_bits() != old.score.to_bits()
+                                            || fast.runner.to_bits() != old.runner.to_bits()
+                                        {
+                                            workers.failures.set(1);
+                                        }
+                                    }
+                                    fast
+                                } else {
+                                    net::Prediction::reference(scores)
+                                };
+                                #[cfg(target_os = "uefi")]
+                                workers.aux_end(2, start);
+                                result
+                            },
+                        );
                         #[cfg(all(feature = "native-generate", target_os = "uefi"))]
                         if let Some(device) = &workers.four {
                             if let Some(reason) = device.error() {
                                 return send(&alloc::format!("ERROR {reason}"));
                             }
+                        }
+                        #[cfg(target_os = "uefi")]
+                        if embed.aux_failed() {
+                            self.forget();
+                            return send("ERROR aux score");
                         }
                         best = Some(prediction?);
                     }
@@ -632,7 +815,20 @@ impl Engine {
             if let Some(device) = &workers.four {
                 device.emitted();
             }
+            #[cfg(target_os = "uefi")]
+            if let Some(report) = &workers.profile {
+                let now = unsafe { panel::timestamp() };
+                let mut p = report.borrow_mut();
+                p.emitted(now);
+                self.stats.profile = *p;
+            }
+            #[cfg(target_os = "uefi")]
+            let sending = workers.aux_start();
             send(&out)?;
+            #[cfg(target_os = "uefi")]
+            if !eos && step + 1 < count {
+                workers.aux_end(3, sending);
+            }
             if eos {
                 send("DONE eos")?;
                 self.prefix.commit(session, mode, &self.ids[..n]);

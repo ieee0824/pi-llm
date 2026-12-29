@@ -1,0 +1,21 @@
+inputs 512 59 102 09336cc8f0c79f6b6046ce6aff16ddead4ece483c1b0e4f773aa1dfbb83caffc
+training names distinct, disjoint from old teacher and both development suites
+sanity [17, 151645] MLX 0.32.4 model b8d9a64357de5a2f39d398cad24d84077a937b0061f1f963c0cc0bde12af07b7
+done=32 rows=3279 peak_MiB=2835 elapsed=19.66s
+done=64 rows=6671 peak_MiB=2841 elapsed=41.18s
+done=96 rows=9943 peak_MiB=2846 elapsed=66.24s
+done=128 rows=12901 peak_MiB=2849 elapsed=98.74s
+done=160 rows=15973 peak_MiB=2851 elapsed=144.65s
+done=192 rows=19196 peak_MiB=2857 elapsed=194.53s
+done=224 rows=22666 peak_MiB=2859 elapsed=243.26s
+done=256 rows=25520 peak_MiB=2870 elapsed=291.68s
+done=288 rows=27193 peak_MiB=2883 elapsed=343.33s
+done=320 rows=28596 peak_MiB=2886 elapsed=396.03s
+done=352 rows=30081 peak_MiB=2894 elapsed=449.42s
+done=384 rows=31954 peak_MiB=2896 elapsed=499.70s
+done=416 rows=33839 peak_MiB=2899 elapsed=547.99s
+done=448 rows=35899 peak_MiB=2907 elapsed=593.01s
+done=480 rows=38144 peak_MiB=2919 elapsed=635.37s
+done=512 rows=40683 peak_MiB=2980 elapsed=696.56s
+ids_sha256=d6f459d194ce4694b2702f67ca6a39d9f6b842266444a0a0ef1e2941c81977f7
+teacher_sha256=a908d217cb1857d09e645bd52d4d6d7dfef77abf23d0da8894cec1116f17c911

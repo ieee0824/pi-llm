@@ -3,6 +3,21 @@
 use super::{Input, Job, MatrixJob, Port, Vectors};
 mod ports;
 mod vnni;
+
+/// SAFETY: a wide guard must cover this entire call. The generated entry
+/// performs unaligned memory operations on the validated complete panel.
+pub(super) unsafe fn tiny(src: &[u8], inputs: &[Input], dst: &mut [f32]) {
+    assert_eq!(src.len(), inputs.len() * 320);
+    assert!(!inputs.is_empty() && dst.len() == 16);
+    unsafe {
+        vnni::single_panel(
+            src.as_ptr(),
+            inputs.as_ptr(),
+            inputs.len(),
+            dst.as_mut_ptr(),
+        );
+    }
+}
 use core::arch::x86_64::*;
 use core::sync::atomic::Ordering;
 
@@ -17,20 +32,62 @@ pub(super) fn status() -> Result<[u64; 8], &'static str> {
 }
 
 fn hardware(extended: bool) -> u32 {
+    detect(extended).0
+}
+
+fn detect(extended: bool) -> (u32, bool) {
     const REQUIRED: u32 = (1 << 26) | (1 << 28); // XSAVE, AVX
     if __cpuid(0).eax < 0xd || __cpuid(1).ecx & REQUIRED != REQUIRED {
-        return 0;
+        return (0, false);
     }
     let f = __cpuid_count(7, 0);
     if f.ebx & (1 << 5) == 0 || (extended && !vnni::features(f.ebx, f.ecx)) {
-        return 0;
+        return (0, false);
     }
     let supported = __cpuid_count(0xd, 0).eax;
     let required = if extended { 0xe7 } else { 7 };
     if supported & required == required {
-        supported
+        (supported, f.ecx & (1 << 1) != 0)
     } else {
-        0
+        (0, false)
+    }
+}
+
+#[cfg(target_os = "uefi")]
+pub(super) fn vbmi_supported() -> bool {
+    detect(true).1
+}
+
+// Per-BSP pool or AP callback, never in Shared.
+#[derive(Default)]
+pub(super) struct Local {
+    #[cfg(target_os = "uefi")]
+    wide: core::cell::OnceCell<LocalWide>,
+}
+
+#[cfg(target_os = "uefi")]
+struct LocalWide {
+    supported: u32,
+    vbmi: bool,
+    layout: xstate::Layout,
+}
+
+#[cfg(target_os = "uefi")]
+impl LocalWide {
+    fn read() -> Self {
+        let (supported, vbmi) = detect(true);
+        let layout = xstate::Layout::read(|n| {
+            if supported == 0 {
+                return (0, 0, 0);
+            }
+            let p = __cpuid_count(0xd, n);
+            (p.eax, p.ebx, p.ecx)
+        });
+        Self {
+            supported,
+            vbmi,
+            layout,
+        }
     }
 }
 
@@ -81,26 +138,45 @@ pub(super) fn run(job: &Job<'_>, counts: &Vectors) -> bool {
 // A pool lane owns its reserved first chunk. The BSP limits work per
 // interrupt-masked invocation and rejoins the dynamic queue between calls.
 pub(super) fn part(job: &Job<'_>, counts: &Vectors, first: Option<usize>, limit: usize) -> bool {
+    part_local(job, counts, first, limit, &Local::default())
+}
+
+pub(super) fn part_local(
+    job: &Job<'_>,
+    counts: &Vectors,
+    first: Option<usize>,
+    limit: usize,
+    _local: &Local,
+) -> bool {
     if job.rows % 8 != 0 || job.bytesplit {
         return false;
     }
-    let extended = job.trial.is_some_and(|t| t.port.vnni());
+    let port = job.trial.map_or(Port::Stock, |t| t.port);
+    let extended = port.vnni();
     if extended && (!job.block || job.size != 80 || job.rows % job.lanes() != 0) {
         return false;
     }
     #[cfg(target_os = "uefi")]
     {
-        let supported = hardware(extended);
-        if supported == 0 {
+        let (supported, vbmi, layout) = if port.local() {
+            let caps = _local.wide.get_or_init(LocalWide::read);
+            (caps.supported, caps.vbmi, Some(&caps.layout))
+        } else {
+            let (mask, vbmi) = detect(extended);
+            (mask, vbmi, None)
+        };
+        if supported == 0 || (port.vbmi() && !vbmi) {
             return false;
         }
         // SAFETY: the current CPU passed the feature checks. This region
         // does no allocation, firmware calls, or waiting on other CPUs.
-        unsafe { state::execute(job, counts, first, limit, supported) }
+        unsafe { state::execute(job, counts, first, limit, supported, layout) }
     }
     #[cfg(not(target_os = "uefi"))]
     {
-        if !available() || (extended && (!vnni_supported() || unsafe { _xgetbv(0) } & 0xe7 != 0xe7))
+        if !available()
+            || (port.vbmi() && !detect(true).1)
+            || (extended && (!vnni_supported() || unsafe { _xgetbv(0) } & 0xe7 != 0xe7))
         {
             return false;
         }

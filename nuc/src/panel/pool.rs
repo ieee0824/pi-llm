@@ -13,6 +13,9 @@ const BSP: usize = APS;
 const STOP: usize = usize::MAX;
 const IDLE: usize = 1;
 
+#[cfg(any(test, target_os = "uefi"))]
+mod pair;
+
 #[repr(align(64))]
 #[derive(Default)]
 struct Lane(Vectors);
@@ -28,6 +31,8 @@ struct Shared {
     active: AtomicUsize,
     overlap: AtomicUsize,
     lanes: [Lane; 4],
+    #[cfg(any(test, target_os = "uefi"))]
+    routing: pair::Routing,
 }
 
 impl Shared {
@@ -44,10 +49,26 @@ impl Shared {
             active: 0.into(),
             overlap: 0.into(),
             lanes: Default::default(),
+            #[cfg(any(test, target_os = "uefi"))]
+            routing: Default::default(),
         }
     }
 
     fn serve(&self) {
+        #[cfg(target_os = "uefi")]
+        let id = if self.routing.expected.is_some() {
+            crate::panel::micro::smt::local_id()
+        } else {
+            u32::MAX
+        };
+        #[cfg(not(target_os = "uefi"))]
+        let id = u32::MAX;
+        self.serve_as(id);
+    }
+
+    fn serve_as(&self, _id: u32) {
+        #[cfg(any(test, target_os = "uefi"))]
+        self.routing.register(_id);
         let lane = self.arrived.fetch_add(1, AcqRel);
         // A firmware that silently blocks instead of returning to the BSP
         // must not strand an AP in the initial rendezvous. Only a not-yet-
@@ -59,6 +80,7 @@ impl Shared {
             spin_loop();
         }
         let _ = self.generation.compare_exchange(0, STOP, AcqRel, Acquire);
+        let local = avx::Local::default();
         let mut last = IDLE;
         loop {
             let next = self.generation.load(Acquire);
@@ -70,16 +92,22 @@ impl Shared {
                 continue;
             }
             last = next;
-            // SAFETY: only dispatch publishes non-idle generations. Its
-            // borrow outlives our release of done, and a new job cannot
-            // replace this pointer until all three readers have released it.
+            // The generation publishes both the job type and the pointer.
+            // Each AP acknowledges once, including the two idle in a pair.
+            #[cfg(any(test, target_os = "uefi"))]
+            if self.serve_pair(_id) {
+                self.done.fetch_add(1, AcqRel);
+                continue;
+            }
+            // SAFETY: the remaining generations always carry a Job. Its
+            // borrow lasts until all three readers have released done.
             let job = unsafe { &*self.job.load(Relaxed).cast::<Job<'_>>() };
-            self.compute(lane, job);
+            self.compute(lane, job, &local);
             self.done.fetch_add(1, AcqRel);
         }
     }
 
-    fn compute(&self, lane: usize, job: &Job<'_>) {
+    fn compute(&self, lane: usize, job: &Job<'_>, local: &avx::Local) {
         let v = &self.lanes[lane].0;
         // Count intersecting worker intervals, not CPU count or events
         // delivered. No barrier forces the intervals to overlap.
@@ -98,7 +126,7 @@ impl Shared {
             job.rows
         };
         loop {
-            if v.broken.load(Acquire) || !avx::part(job, v, first.take(), limit) {
+            if v.broken.load(Acquire) || !avx::part_local(job, v, first.take(), limit, local) {
                 v.skipped.fetch_add(1, Relaxed);
                 break;
             }
@@ -112,12 +140,16 @@ impl Shared {
     }
 
     // Serialized by the owning BSP. Never abandon a borrowed job on a timeout.
-    fn dispatch(&self, job: &Job<'_>) -> bool {
+    fn dispatch(&self, job: &Job<'_>, bsp: &avx::Local) -> bool {
+        // A BSP callback must never overwrite its own outstanding borrow.
+        if !self.job.load(Relaxed).is_null() {
+            return false;
+        }
         // Each lane gets one distinct 64-row unit before competing for
         // the rest. The output tail and padding are handled by chunk_at.
         self.publish(job, 64 * self.width);
         if self.width == APS + 1 {
-            self.compute(BSP, job);
+            self.compute(BSP, job, bsp);
         }
         self.join() && job.complete()
     }
@@ -131,13 +163,17 @@ impl Shared {
     }
 
     fn join(&self) -> bool {
-        while self.done.load(Acquire) != APS {
-            spin_loop();
-        }
+        self.wait_for_aps();
         self.job.store(ptr::null_mut(), Relaxed);
         self.lanes
             .iter()
             .all(|lane| !lane.0.broken.load(Relaxed) && lane.0.skipped.load(Relaxed) == 0)
+    }
+
+    fn wait_for_aps(&self) {
+        while self.done.load(Acquire) != APS {
+            spin_loop();
+        }
     }
 
     fn stats(&self) -> PoolStats {
@@ -174,6 +210,7 @@ mod firmware {
     pub(crate) struct Pool {
         shared: Arc<Shared>,
         event: Option<Event>,
+        bsp: avx::Local,
     }
 
     extern "efiapi" fn worker(arg: *mut c_void) {
@@ -198,7 +235,11 @@ mod firmware {
                     return Err("ERROR pool bsp");
                 }
             }
-            let shared = Arc::new(Shared::new(width));
+            let mut shared = Shared::new(width);
+            if width == APS + 1 {
+                shared.routing.expected = crate::panel::micro::smt::pool_ids(mp);
+            }
+            let shared = Arc::new(shared);
             // SAFETY: no notification function or context, used at APPLICATION.
             let event = unsafe {
                 boot::create_event(boot::EventType::empty(), boot::Tpl::APPLICATION, None, None)
@@ -218,6 +259,7 @@ mod firmware {
             let pool = Self {
                 shared,
                 event: Some(event),
+                bsp: avx::Local::default(),
             };
             if pool
                 .shared
@@ -236,7 +278,20 @@ mod firmware {
         }
 
         pub(crate) fn run(&self, job: &Job<'_>) -> bool {
-            self.shared.dispatch(job)
+            self.shared.dispatch(job, &self.bsp)
+        }
+
+        pub(crate) fn pair_ids(&self) -> Option<[u32; 3]> {
+            self.shared.pair_ids()
+        }
+
+        pub(crate) fn pair(
+            &self,
+            sibling: bool,
+            ap: impl FnOnce() + Send,
+            bsp: impl FnOnce(),
+        ) -> bool {
+            self.shared.pair(sibling, ap, bsp)
         }
 
         // Reserve the leading rows for the GPU. APs alone own the
@@ -323,6 +378,7 @@ mod firmware {
             rows: ROWS,
             size: 80,
             split: &[],
+            leading: &[],
             wide: &[],
             bytesplit: false,
             next: 0.into(),
@@ -426,7 +482,7 @@ impl Pool {
     }
     pub(super) fn run(&self, job: &Job<'_>) -> bool {
         let _guard = NoUnwind;
-        self.shared.dispatch(job)
+        self.shared.dispatch(job, &avx::Local::default())
     }
     pub(super) fn stats(&self) -> PoolStats {
         self.shared.stats()
@@ -517,6 +573,7 @@ fn compare(pool: &Shared) -> Result<usize, &'static str> {
                     vectors: None,
                     block: true,
                     split: &[],
+                    leading: &[],
                     wide: &[],
                     bytesplit: false,
                     next: 0.into(),
@@ -529,7 +586,7 @@ fn compare(pool: &Shared) -> Result<usize, &'static str> {
                     .collect();
                 job.restart();
                 let before = pool.stats();
-                if !pool.dispatch(&job)
+                if !pool.dispatch(&job, &avx::Local::default())
                     || !out
                         .iter()
                         .zip(reference)
@@ -570,6 +627,104 @@ mod tests {
         fn drop(&mut self) {
             self.0.generation.store(STOP, Release);
         }
+    }
+
+    const IDS: [u32; 4] = [4, 8, 9, 5];
+
+    fn with_workers(
+        width: usize,
+        expected: Option<[u32; 4]>,
+        observed: [u32; APS],
+        body: impl FnOnce(&Shared, [thread::ThreadId; APS]),
+    ) {
+        let mut pool = Shared::new(width);
+        pool.routing.expected = expected;
+        pool.generation.store(IDLE, Release);
+        let pool = &pool;
+        thread::scope(|scope| {
+            let _stop = Stop(pool);
+            let workers = observed.map(|id| scope.spawn(move || pool.serve_as(id)).thread().id());
+            while pool.arrived.load(Acquire) != APS {
+                thread::yield_now();
+            }
+            body(pool, workers);
+        });
+    }
+
+    #[test]
+    fn pair_routes_borrowed_work_by_id_and_rejoins_all_workers() {
+        use std::{sync::mpsc, time::Duration};
+        with_workers(4, Some(IDS), [5, 9, 8], |pool, workers| {
+            assert_eq!(pool.pair_ids(), Some([4, 8, 5]));
+            let mut data = [0; 16];
+            let (tx, rx) = mpsc::channel();
+            for i in 1..=64 {
+                let sibling = i % 2 == 0;
+                let (left, right) = data.split_at_mut(8);
+                assert!(pool.pair(
+                    sibling,
+                    || {
+                        tx.send(thread::current().id()).unwrap();
+                        left.fill(i);
+                    },
+                    || {
+                        right.fill(i + 1);
+                        let ran = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+                        assert_eq!(ran, workers[if sibling { 0 } else { 2 }]);
+                        assert!(!pool.pair(false, || unreachable!(), || unreachable!()));
+                    }
+                ));
+                assert_eq!(data[..8], [i; 8]);
+                assert_eq!(data[8..], [i + 1; 8]);
+                assert_eq!(pool.done.load(Acquire), APS);
+                assert!(pool.job.load(Relaxed).is_null());
+            }
+            assert_eq!(pool.stats().rows, [0; 4]);
+            assert_eq!(pool.stats().overlap, 0);
+            assert_eq!(pool.vectors().entered, 0);
+            if avx::available() {
+                assert_eq!(compare(pool), Ok(96));
+                assert!(pool.pair(false, || {}, || {}));
+            }
+        });
+    }
+
+    #[test]
+    fn pair_rejects_missing_duplicate_and_unexpected_ids_before_publication() {
+        for (width, expected, observed) in [
+            (4, None, [5, 9, 8]),
+            (3, Some(IDS), [5, 9, 8]),
+            (4, Some(IDS), [5, 8, 8]),
+            (4, Some(IDS), [5, 9, 7]),
+            (4, Some(IDS), [5, 9, 4]),
+        ] {
+            with_workers(width, expected, observed, |pool, _| {
+                assert_eq!(pool.pair_ids(), None);
+                assert!(!pool.pair(false, || unreachable!(), || unreachable!()));
+                assert_eq!(pool.generation.load(Acquire), IDLE);
+                if observed == [5, 8, 8] && avx::available() {
+                    assert_eq!(compare(pool), Ok(96));
+                }
+            });
+        }
+    }
+
+    #[test]
+    #[cfg(panic = "unwind")]
+    fn pair_joins_on_either_callback_unwinding_and_allows_reuse() {
+        use std::panic::{catch_unwind, AssertUnwindSafe};
+        with_workers(4, Some(IDS), [8, 9, 5], |pool, _| {
+            let mut ran = 0;
+            let result = catch_unwind(AssertUnwindSafe(|| {
+                pool.pair(false, || ran += 1, || panic!("BSP abort"));
+            }));
+            assert!(result.is_err());
+            assert_eq!(ran, 1);
+            assert!(!pool.pair(true, || panic!("AP abort"), || ran += 1));
+            assert!(pool.pair(false, || ran += 1, || {}));
+            assert_eq!(ran, 3);
+            assert_eq!(pool.done.load(Acquire), APS);
+        });
     }
 
     #[test]

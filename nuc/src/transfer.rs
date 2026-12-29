@@ -50,6 +50,10 @@ pub struct Store {
     current: Option<Model>,
     previous: Option<Model>,
     kernel: Kernel,
+    early: usize,
+    delivered: usize,
+    sending: u64,
+    deferred_ack: u64,
 }
 
 impl Store {
@@ -182,6 +186,9 @@ impl Store {
                 {
                     return link.send("ERROR port");
                 }
+                if port.vbmi() && !pillm_nuc::panel::vbmi_supported() {
+                    return link.send("ERROR vbmi unavailable");
+                }
                 if port.vnni() && !pillm_nuc::panel::vnni_supported() {
                     return link.send("ERROR vnni unavailable");
                 }
@@ -229,6 +236,19 @@ impl Store {
                 }
             }
             "SHADOWSTATS" => link.send(&format!("CHECKED {}", engine.stats.checked)),
+            "PAIRTIME on" | "PAIRTIME off" => {
+                if engine.pair_time(s == "PAIRTIME on") {
+                    link.send(s)
+                } else {
+                    link.send("ERROR pair time")
+                }
+            }
+            "PAIRSTATS" => link.send(&engine.stats.profile.report()),
+            "GQASTATS" => link.send(&engine.stats.profile.attention()),
+            _ if s.starts_with("GQACHECK ") => match pillm_nuc::attention::pair_check(&s[9..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
             "PORTSTATS" => {
                 let s = &engine.stats;
                 let [one, two, three, four] = s.blocks;
@@ -241,6 +261,38 @@ impl Store {
                     link.send(&format!("PORTS {} {one} {two} {four}", s.port.name()))
                 }
             }
+            "ISA" => link.send(&pillm_nuc::panel::micro::capabilities()),
+            "HEADCHECK" => match pillm_nuc::check_auxiliary() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "INPUTCHECK" => match pillm_nuc::panel::micro::conversion_check() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "AUXSTATS" => link.send(&engine.aux_stats()),
+            "TXSTATS" => link.send(&format!(
+                "TXSTATS {} {} {} {}",
+                self.early, self.delivered, self.sending, self.deferred_ack
+            )),
+            "TXCHECK" => {
+                let a = link.token("TX first", true, false)?;
+                let b = link.token("TX second", true, true)?;
+                link.send(&format!("TX done {} {}", a as u8, b as u8))
+            }
+            _ if s.starts_with("AUX ") => {
+                if self.kernel == Kernel::PiBlockGuidePool4
+                    && self
+                        .current
+                        .as_ref()
+                        .is_some_and(|m| m.format == Format::QW41Coder3)
+                    && engine.aux(&s[4..])
+                {
+                    link.send(s)
+                } else {
+                    link.send("ERROR aux")
+                }
+            }
             "VSTATE" => match pillm_nuc::panel::micro::state() {
                 Ok(result) => link.send(&result),
                 Err(reason) => link.send(reason),
@@ -251,6 +303,14 @@ impl Store {
                 Err(reason) => link.send(reason),
             },
             _ if s.starts_with("CONTEND ") => match pillm_nuc::panel::micro::contend(&s[8..]) {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "FFNCHECK" => match pillm_nuc::panel::micro::ffn_check() {
+                Ok(result) => link.send(&result),
+                Err(reason) => link.send(reason),
+            },
+            "PAIRCHECK" => match pillm_nuc::panel::micro::pair_check() {
                 Ok(result) => link.send(&result),
                 Err(reason) => link.send(reason),
             },
@@ -330,6 +390,12 @@ impl Store {
                     let Ok(bytes) = m.select(kernel, engine.active_port()) else {
                         return link.send("ERROR memory");
                     };
+                    self.early = 0;
+                    self.delivered = 0;
+                    self.sending = 0;
+                    self.deferred_ack = 0;
+                    let before = link.pending_ticks();
+                    let (pipeline, quick, measure) = engine.delivery();
                     let mut pending = String::new();
                     let mut reports = 0;
                     engine.answer(bytes, s, Options { format, kernel }, None, |msg| {
@@ -351,12 +417,31 @@ impl Store {
                             reports += 1;
                             return Ok(());
                         }
-                        if reports == 0 {
-                            return link.send(msg);
+                        if reports != 0 {
+                            pending.push('\n');
+                            pending.push_str(msg);
                         }
-                        pending.push('\n');
-                        pending.push_str(msg);
-                        link.send(&pending)?;
+                        let payload = if reports == 0 { msg } else { &pending };
+                        let is_piece = msg.starts_with("TOKEN ");
+                        let timed = measure && (is_piece || msg.starts_with("DONE "));
+                        // SAFETY: x64 BSP only. This *also* includes the final
+                        // token, the last outstanding ACK and the DONE line.
+                        let start = if timed {
+                            unsafe { core::arch::x86_64::_rdtsc() }
+                        } else {
+                            0
+                        };
+                        if is_piece && (pipeline || quick) {
+                            self.early += usize::from(link.token(payload, pipeline, quick)?);
+                        } else {
+                            link.send(payload)?;
+                        }
+                        if timed {
+                            self.delivered += 1;
+                            self.sending +=
+                                unsafe { core::arch::x86_64::_rdtsc() }.wrapping_sub(start);
+                            self.deferred_ack = link.pending_ticks().wrapping_sub(before);
+                        }
                         pending.clear();
                         reports = 0;
                         Ok(())
