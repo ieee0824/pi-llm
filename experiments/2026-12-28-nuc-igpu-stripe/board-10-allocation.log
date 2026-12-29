@@ -1,0 +1,120 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU PROBE
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU GGC mirror=02c1 ggtt_mib=8 iommu_handles=1
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU STATUS gt=00000000 render=00000000 core=10800303 attempted=0
+IGPU OK probe
+DONE igpu
+> IGPU SCAN
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU OK scan
+DONE igpu
+> IGPU STRIP
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU IMAGE bytes=393216 window=00780000 tail=6528 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=96 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=0 drained=0
+IGPU OK strip
+DONE igpu
+> IGPU STRIP
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU IMAGE bytes=393216 window=00780000 tail=6528 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=192 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=0 drained=0
+IGPU OK strip
+DONE igpu
+> IGPU STRIP
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU IMAGE bytes=393216 window=00780000 tail=6528 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=288 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=0 drained=0
+IGPU OK strip
+DONE igpu
+> IGPU HEAD
+SEND head 194510848
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59906842,59906738,59907314
+IGPU CPU restored=2820 rows=786816,773184,773696,705024 verified=607744
+IGPU BATCH round=0 cpu4=14582812,15120306,17813000,22123570 verified=1519360
+IGPU BATCH round=1 cpu4=14382918,14941362,17628944,22119526 verified=1519360
+IGPU BATCH round=2 cpu4=14309542,15012204,17735736,22104484 verified=1519360
+IGPU BATCH round=3 cpu4=14324692,14866978,17663746,22129358 verified=1519360
+IGPU BASE pos=0 single=67696592 pool4=14571688 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67812754 pool4=14481812 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67511938 pool4=14480048 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67809106 pool4=14372566 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU MAP bound=0 detached=0 pinned=0 submitted=0 drained=0
+IGPU STOP common-allocate
+DONE igpu
+> PING
+PONG
+> QUIT
+BYE

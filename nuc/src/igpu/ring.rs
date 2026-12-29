@@ -9,7 +9,9 @@ use alloc::{vec, vec::Vec};
 mod eu;
 #[cfg(feature = "native-head")]
 pub(in crate::igpu) use eu::head;
+mod idle;
 mod image;
+pub(in crate::igpu) use idle::Idle;
 #[cfg(feature = "native-surface")]
 pub(super) mod scan;
 pub(super) const STRIP: u32 = 0x0078_0000;
@@ -90,6 +92,15 @@ pub(super) trait Buffer {
 }
 
 pub(super) fn allowed_read(r: u64) -> bool {
+    #[cfg(feature = "native-session")]
+    if r == STATUS + 4 {
+        return true;
+    }
+    // TGL PRM 2c, fuse mirrors and the active L3 policy. Read only.
+    #[cfg(feature = "native-speed")]
+    if matches!(r, 0x9134 | 0x9138 | 0x913c | 0xb020 | 0x1381b4) {
+        return true;
+    }
     matches!(
         r,
         HWS | STATUS
@@ -218,12 +229,19 @@ pub(super) fn select(bus: &mut impl Bus, survey: &mut Survey) -> Result<Window> 
 
 #[derive(Default, Debug)]
 pub(super) struct Trial {
+    pub previous: Idle,
+    #[cfg(feature = "native-session")]
+    pub status_hi: u32,
     #[cfg(feature = "native-eu")]
     pub eu: Option<eu::Evidence>,
     #[cfg(feature = "native-head")]
-    pub times: [u64; 9],
+    pub times: Option<[u64; head::STAMPS]>,
     #[cfg(all(feature = "native-head", target_os = "uefi"))]
     pub elapsed: u64,
+    #[cfg(all(feature = "native-speed", target_os = "uefi"))]
+    pub topology: [u32; 4],
+    #[cfg(all(feature = "native-speed", target_os = "uefi"))]
+    pub frequency: [u32; 5],
     #[cfg(all(feature = "native-head", target_os = "uefi"))]
     pub calibration: [(u64, u32); 3],
     pub touched: bool,
@@ -278,10 +296,34 @@ fn submitted(bus: &mut impl Bus, buf: &impl Buffer, _im: &Image, r: &mut Trial) 
     let mut consecutive = 0;
     let limit = 5000;
     #[cfg(feature = "native-head")]
-    let limit = if _im.full { 100_000 } else { limit };
+    let limit = if _im.full {
+        if cfg!(feature = "native-speed") {
+            300_000
+        } else {
+            100_000
+        }
+    } else {
+        limit
+    };
     for i in 1..=limit {
         bus.pause();
         r.polls = i;
+        // Same RO Gen12 RPSTAT1 field as i915 intel_rps_get_cagf.
+        // Sampling is optional and must not short-circuit DMA completion.
+        #[cfg(all(feature = "native-speed", target_os = "uefi"))]
+        if _im.full && i % 256 == 0 {
+            let [low, high, sum, n, missing] = &mut r.frequency;
+            let v = bus.reg(0x1381b4).unwrap_or(0);
+            let f = (v >> 11) & 511;
+            if f == 0 || v == u32::MAX {
+                *missing += 1;
+            } else {
+                *low = if *n == 0 { f } else { (*low).min(f) };
+                *high = (*high).max(f);
+                *sum += f;
+                *n += 1;
+            }
+        }
         r.status = bus.reg(STATUS)?;
         r.mi = bus.reg(MI)?;
         r.csb = bus.reg(CSB)?;
@@ -292,7 +334,7 @@ fn submitted(bus: &mut impl Bus, buf: &impl Buffer, _im: &Image, r: &mut Trial) 
         let sent = sent && (!_im.full || eu::reached_end(buf));
         if r.status & 0x4000_009f == 1
             && r.mi & 0x200 != 0
-            && r.csb != 0x7007
+            && r.csb != r.previous.csb()
             && r.csb != u32::MAX
             && sent
         {
@@ -313,6 +355,10 @@ fn submitted(bus: &mut impl Bus, buf: &impl Buffer, _im: &Image, r: &mut Trial) 
     r.fault = bus.reg(FAULT)?;
     r.acthd = bus.reg(0x2074)?;
     r.ccid = bus.reg(0x2180)?;
+    #[cfg(feature = "native-session")]
+    {
+        r.status_hi = bus.reg(STATUS + 4)?;
+    }
     r.ctl = bus.reg(0x203c)?;
     r.start = bus.reg(0x2038)?;
     r.instruction = bus.reg(0x2068)?;
@@ -337,9 +383,21 @@ fn submitted(bus: &mut impl Bus, buf: &impl Buffer, _im: &Image, r: &mut Trial) 
     {
         return Err("unconfirmed-dma");
     }
+    #[cfg(feature = "native-session")]
+    if _im.full
+        && (r.status != 0x18001
+            || r.mi != 0x200
+            || r.head != _im.tail
+            || r.tail != _im.tail
+            || r.start != _im.window.page(COMMANDS)
+            || r.ctl != 0x3000
+            || r.fault != 0)
+    {
+        return Err("unconfirmed-session");
+    }
     #[cfg(feature = "native-head")]
     if _im.full {
-        r.times = head::timestamps(buf);
+        r.times = Some(head::timestamps(buf));
     }
     r.drained = true;
     Ok(())
@@ -355,7 +413,7 @@ pub(super) fn run(
     if r.touched || r.submitted || r.pinned || r.bound != 0 {
         return Err("trial-reuse");
     }
-    ensure_empty(bus, &mut Survey::default())?;
+    r.previous.check(bus)?;
     if !im.unchanged(bus)? {
         return Err("window-changed");
     }
@@ -385,8 +443,8 @@ pub(super) fn run(
         buf.attached(im)?;
         im.check(buf, false)?;
         if execute {
-            ensure_empty(bus, &mut Survey::default())?;
-            let desc = im.descriptor();
+            r.previous.check(bus)?;
+            let desc = r.previous.descriptor(im);
             registers = true;
             store_check(bus, HWS, im.window.page(HWSP))?;
             store_check(bus, SQ + 4, (desc >> 32) as u32)?;
@@ -396,7 +454,10 @@ pub(super) fn run(
                     return Err("submission-changed");
                 }
             }
-            if bus.reg(STATUS)? != 1 || bus.reg(MI)? != 0x200 || bus.reg(CSB)? != 0x7007 {
+            if bus.reg(STATUS)? != r.previous.status()
+                || bus.reg(MI)? != 0x200
+                || bus.reg(CSB)? != r.previous.csb()
+            {
                 return Err("no-longer-idle");
             }
             submitted(bus, buf, im, r)?;
@@ -414,7 +475,7 @@ pub(super) fn run(
             if bus.reg(STATUS)? & 0x4000_009f != 1 || bus.reg(MI)? & 0x200 == 0 {
                 return Err("engine-changed");
             }
-            let desc = im.descriptor();
+            let desc = r.previous.descriptor(im);
             for (at, own) in [
                 (SQ, desc as u32),
                 (SQ + 4, (desc >> 32) as u32),

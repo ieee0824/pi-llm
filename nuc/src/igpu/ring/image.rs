@@ -9,6 +9,8 @@ pub(in crate::igpu) struct Image {
     pub(super) eu: Option<eu::Expected>,
     #[cfg(feature = "native-head")]
     pub(in crate::igpu) full: bool,
+    #[cfg(feature = "native-session")]
+    pub(super) thread_limit: Option<u32>,
     dma: u64,
     prior: [u64; PAGES + 2],
     pub(in crate::igpu) words: Vec<u32>,
@@ -141,6 +143,8 @@ impl Image {
             eu: None,
             #[cfg(feature = "native-head")]
             full: false,
+            #[cfg(feature = "native-session")]
+            thread_limit: None,
             dma,
             words,
             tail,

@@ -1,0 +1,12 @@
+archived coding FK two trials continued=1422 emitted=1406 calls=1032 widths=[458, 518, 22, 34] time_s=59.293018 predictions_per_s=23.9826
+gap_to_25_predictions_per_s ms_total=2413.0180 ms_per_prediction=1.6969 ms_per_call=2.3382
+n=1 calls=458 gpu_ms=27.4376 cpu4_ms=4.8008 replacement_margin_ms=-22.6367 ideal_split_gpu_fraction=0.1489
+n=2 calls=518 gpu_ms=27.4726 cpu4_ms=4.9638 replacement_margin_ms=-22.5088 ideal_split_gpu_fraction=0.1530
+n=3 calls=22 gpu_ms=27.5315 cpu4_ms=5.9127 replacement_margin_ms=-21.6188 ideal_split_gpu_fraction=0.1768
+n=4 calls=34 gpu_ms=27.5802 cpu4_ms=7.3822 replacement_margin_ms=-20.1980 ideal_split_gpu_fraction=0.2111
+if_medians_transfer_and_zero_new_overhead replacement_saved_ms=-23189.530 linear_no_contention_split_saved_ms=796.910 target_gap_ms=2413.018
+weighted round=1 solo_ms=46541.944 fused_ms=28346.705 cpu4_ms=5161.341 speedup=1.6419 fused_vs_cpu4=5.4921
+weighted round=2 solo_ms=46523.811 fused_ms=28340.600 cpu4_ms=5146.367 speedup=1.6416 fused_vs_cpu4=5.5069
+weighted round=3 solo_ms=46546.496 fused_ms=28337.301 cpu4_ms=5151.826 speedup=1.6426 fused_vs_cpu4=5.5004
+weighted speedup median=1.6419 min=1.6416 max=1.6426
+weighted fused_vs_cpu4 median=5.5004 min=5.4921 max=5.5069

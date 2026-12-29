@@ -1,0 +1,11 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml [--features FEATURE] -- --test-threads=1
+native-stripe
+test result: ok. 89 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.34s
+native-reuse
+test result: ok. 88 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.37s
+native-speed
+test result: ok. 88 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.37s
+native-head
+test result: ok. 87 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.37s
+default
+test result: ok. 53 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.31s

@@ -44,7 +44,8 @@ def operand(s, lane):
     return None, float(a) if t == "f" else int(a, 0)
 
 
-def run_group(lines, group, memory, reads, writes):
+def run_group(lines, group, memory, reads, writes, *, simd=8):
+    check(simd in (8, 16), "unsupported mask width")
     regs = bytearray(128 * 32)
     U32.pack_into(regs, 4, group)
     curbe = 84 * 4096 + 128
@@ -70,28 +71,41 @@ def run_group(lines, group, memory, reads, writes):
         wide, op, width, args = fields.groups()
         cond = args.startswith("(ne)f0.0 ")
         dst, *src = args.removeprefix("(ne)f0.0 ").removeprefix("(lt)f0.0 ").split()
-        lanes = range(int(width) if wide else min(int(width), 8))
+        lanes = range(int(width) if wide else min(int(width), simd))
         if op == "send.dc0":
-            check(dst == "r70" and src[-1].lower() == "0x0219e000", line)
-            fence = True
+            if src[-1].lower() == "0x0219e000":
+                check(dst == "r70", line)
+                fence = True
+                continue
+            check(not wide and width == "16" and simd == 16 and not fence, line)
+            size = {0x021802ff: 32, 0x022803ff: 64, 0x024804ff: 128}[int(src[-1], 16)]
+            header = struct.unpack_from("<8I", regs, int(src[0][1:])*32)
+            check(not any(header[:2]+header[3:]) and header[2] < 2**28, "A32 header")
+            va = header[2]*16
+            offset = va - isa.BASE
+            check(0 <= offset <= len(memory)-size, "block address", hex(va))
+            at = int(dst[1:])*32
+            regs[at:at+size] = memory[offset:offset+size]
+            reads.update(range(va, va+size, 4))
         elif op == "send.ts":
             check(fence and src[0] == "r112" and "EOT" in line and line == lines[-1], line)
             return
         elif op == "send.dc1":
-            check(not wide and width == "8" and not fence, line)
+            check(not wide and int(width) in (8, 16) and int(width) <= simd and not fence, line)
+            load, store = ((0x02106eff, 0x04026eff) if width == "8" else (0x04205eff, 0x08025eff))
             base = int(src[0][1:]) * 32
             for j in lanes:
                 va = U32.unpack_from(regs, base + 4*j)[0]
                 offset = va - isa.BASE
                 check(0 <= offset <= len(memory)-4 and va % 4 == 0, "address", hex(va))
-                if src[-1].lower() == "0x02106eff":
+                if int(src[-1], 16) == load:
                     reads[va] += 1
                     at = int(dst[1:]) * 32 + 4*j
                     regs[at:at+4] = memory[offset:offset+4]
                 else:
-                    check(src[-1].lower() == "0x04026eff" and dst == "null", line)
+                    check(int(src[-1], 16) == store and dst == "null", line)
                     writes[va] += 1
-                    at = base + 32 + 4*j
+                    at = base + 4*int(width) + 4*j
                     memory[offset:offset+4] = regs[at:at+4]
         elif dst == "acc0.0<1>:f":
             check(op == "mov" and width == "16" and get(src[0], 0) == 0, line)

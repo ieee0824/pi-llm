@@ -63,3 +63,110 @@ fn full_cpu_reference() {
         }
     }
 }
+
+#[cfg(feature = "native-stripe")]
+#[test]
+fn stripe_preserves_all_lines_at_dma_chunk_edges() {
+    // Thirteen groups of eight panels straddle the 2 MiB allocation boundary.
+    let mut src = vec![0; 13 * 8 * 20480];
+    for (index, line) in src.chunks_exact_mut(64).enumerate() {
+        for (i, w) in line.chunks_exact_mut(4).enumerate() {
+            w.copy_from_slice(&((index * 16 + i) as u32).to_le_bytes());
+        }
+    }
+    let mut dst = vec![0; src.len()];
+    const CHUNK: usize = 2 << 20;
+    for (i, part) in dst.chunks_mut(CHUNK).enumerate() {
+        stripe_chunk(&src, i * CHUNK, part);
+    }
+    let mut cursor = 0;
+    for tile in src.chunks_exact(8 * 20480) {
+        for g in 0..64 {
+            for (start, bytes) in [(0, 128), (128, 128), (256, 64)] {
+                for panel in tile.chunks_exact(20480) {
+                    let offset = g * 320 + start;
+                    assert_eq!(&dst[cursor..cursor + bytes], &panel[offset..offset + bytes]);
+                    cursor += bytes;
+                }
+            }
+        }
+    }
+    assert_eq!(cursor, src.len());
+}
+
+#[cfg(feature = "native-reuse")]
+#[test]
+#[ignore = "requires the pinned model, activation records and CPU trace"]
+fn export_reuse_fixture() {
+    // Offline only. This deliberately has no effect on the one fixture
+    // and checksum accepted by the actual firmware.
+    let path = |name| std::env::var_os(name).unwrap();
+    let mut f = File::open(path("NUC_CODER3")).unwrap();
+    f.seek(SeekFrom::Start(64)).unwrap();
+    let mut raw = vec![0; PACKED];
+    f.read_exact(&mut raw).unwrap();
+    let mut packed = vec![0; PACKED];
+    pack_rows::<16>(Format::QW41Coder3, &raw, ROWS, COLS, &mut packed);
+    drop(raw);
+    let plan = std::fs::read(path("NUC_REUSE_IN")).unwrap();
+    const RECORD: usize = 24 + COLS * 4;
+    assert_ne!(plan.len(), 0);
+    // Corpus replay ends in a short group. Its fourth position is never read.
+    assert_eq!(plan.len() % RECORD, 0);
+    assert!(
+        plan.len() % (4 * RECORD) == 0
+            || (cfg!(feature = "native-stripe") && plan.len() == 719 * RECORD)
+    );
+    let mut file = std::io::BufWriter::new(File::create_new(path("NUC_REUSE_OUT")).unwrap());
+    file.write_all(&packed).unwrap();
+    #[cfg(feature = "native-stripe")]
+    {
+        const CHUNK: usize = 2 << 20;
+        let mut buf = vec![0; CHUNK];
+        for (k, src) in packed.chunks(CHUNK).enumerate() {
+            stripe_chunk(&packed, k * CHUNK, &mut buf[..src.len()]);
+            file.write_all(&buf[..src.len()]).unwrap();
+        }
+    }
+    let u32_at = |a: &[u8]| u32::from_le_bytes(a[..4].try_into().unwrap());
+    let mut unique = std::collections::BTreeSet::new();
+    for (id, batch) in plan.chunks(4 * RECORD).enumerate() {
+        let mut scores = vec![0f32; 4 * ROWS];
+        let mut inputs = vec![0u8; INPUT_BYTES];
+        for (i, record) in batch.chunks_exact(RECORD).enumerate() {
+            let w: Vec<u32> = record[..24].chunks_exact(4).map(u32_at).collect();
+            assert!(unique.insert((w[0], w[1])));
+            let x: Vec<f32> = record[24..]
+                .chunks_exact(4)
+                .map(|p| f32::from_bits(u32_at(p)))
+                .collect();
+            assert!(x.iter().all(|v| v.is_finite()));
+            let groups: Vec<_> = x.chunks_exact(32).map(Input::new).collect();
+            for (g, a) in groups.iter().enumerate() {
+                let pos = (2 * i + 1) * 8192 + g * 96;
+                activation(a, true, &mut inputs[pos..pos + 96]);
+            }
+            let dst = &mut scores[i * ROWS..(i + 1) * ROWS];
+            cpu(&packed, &groups, dst);
+            assert!(dst.iter().all(|v| v.is_finite()));
+            assert_eq!(top(dst), (w[2] as usize, w[3] as usize, w[4], w[5]));
+            let bytes: Vec<_> = dst.iter().flat_map(|v| v.to_le_bytes()).collect();
+            println!(
+                "set={id} pos={i} key={}/{} crc={:08x} top={} second={} bits={:08x},{:08x}",
+                w[0],
+                w[1],
+                crate::model::crc32(0, &bytes),
+                w[2],
+                w[3],
+                w[4],
+                w[5]
+            );
+        }
+        mirror_inputs(&mut inputs);
+        file.write_all(&inputs).unwrap();
+        for v in scores {
+            file.write_all(&v.to_le_bytes()).unwrap();
+        }
+    }
+    file.flush().unwrap();
+}

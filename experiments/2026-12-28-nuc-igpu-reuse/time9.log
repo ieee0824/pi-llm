@@ -1,0 +1,10 @@
+topology {'eu_disable': '00000000', 'slice': '00000001', 'dss': '00000007', 'l3mocs': '00100000'}
+GPU active sample MHz min=200.0 mean=200.0 max=200.0 samples=182 missing=0
+TSC MHz=2995.397 timestamp MHz=19.195 submission ms=768.907
+round=0 warm ms cpu4=4.8688,5.0223,5.9339,7.3957 solo=26.9471,27.4326,27.4227,27.4244 batch234=27.5163,27.5618,27.6167
+round=1 measure ms cpu4=4.8008,4.9838,5.9144,7.3772 solo=27.4521,27.4226,27.4669,27.4305 batch234=27.4726,27.5052,27.5802
+round=2 measure ms cpu4=4.7924,4.9620,5.9127,7.3845 solo=27.4322,27.4292,27.4499,27.4199 batch234=27.4773,27.5315,27.5809
+round=3 measure ms cpu4=4.8038,4.9638,5.8850,7.3822 solo=27.4376,27.4577,27.4629,27.4193 batch234=27.4669,27.5629,27.5494
+n=2 ms solo_sum=54.8747[54.8613,54.8953] batch=27.4726[27.4669,27.4773] cpu4=4.9638[4.9620,4.9838] ms_per_position=13.7363 gpu_speedup=1.9974 paired_ratios=1.9974,1.9966,1.9986 shorter=1 time_vs_cpu4=5.5346
+n=3 ms solo_sum=82.3416[82.3113,82.3582] batch=27.5315[27.5052,27.5629] cpu4=5.9127[5.8850,5.9144] ms_per_position=9.1772 gpu_speedup=2.9908 paired_ratios=2.9937,2.9897,2.9880 shorter=1 time_vs_cpu4=4.6563
+n=4 ms solo_sum=109.7721[109.7311,109.7775] batch=27.5802[27.5494,27.5809] cpu4=7.3822[7.3772,7.3845] ms_per_position=6.8950 gpu_speedup=3.9801 paired_ratios=3.9801,3.9785,3.9848 shorter=1 time_vs_cpu4=3.7360

@@ -1,0 +1,8 @@
+running 103 tests
+test igpu::ring::eu::head::tests::byte_copies_and_checksum_controls_are_independent ... ok
+test igpu::ring::eu::head::tests::mapping_has_only_declared_range_and_permissions ... ok
+test igpu::ring::eu::head::tests::only_separate_aligned_dma_intervals ... ok
+test igpu::ring::eu::head::tests::speed_ring_emits_only_the_planned_work ... ok
+test panel::eu_head::tests::full_cpu_reference ... ignored, requires the original QW41 C and saved CPU activations
+test panel::eu_head::tests::input_split_is_signed_and_lossless ... ok
+test result: ok. 88 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.44s

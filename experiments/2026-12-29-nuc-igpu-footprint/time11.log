@@ -1,0 +1,17 @@
+topology {'eu_disable': '00000000', 'slice': '00000001', 'dss': '00000007', 'l3mocs': '00100000'}
+GPU active sample MHz min=200.0 mean=200.0 max=200.0 samples=137 missing=0
+TSC MHz=2995.366 timestamp MHz=19.195 submission ms=575.029
+pos=0 warm cpu4_ms=4.8593 fold16=8.9084 fold64=9.0425 fold128=9.5212 fold256=10.4569 fold512=26.5058 fold1024=26.8828 fold4096=26.8785 stripe=27.3134
+pos=1 measure cpu4_ms=4.8336 fold16=8.1039 fold64=8.1805 fold128=8.5659 fold256=10.4148 fold512=26.6018 fold1024=27.3392 fold4096=27.3313 stripe=27.3268
+pos=2 measure cpu4_ms=4.8241 fold16=8.0864 fold64=8.2159 fold128=8.6213 fold256=9.7424 fold512=26.4699 fold1024=26.8603 fold4096=26.8523 stripe=27.3339
+pos=3 measure cpu4_ms=4.7993 fold16=8.0117 fold64=8.0657 fold128=8.4144 fold256=10.3630 fold512=26.6141 fold1024=27.3228 fold4096=27.3344 stripe=27.3121
+fold16 panels=16 bytes=327680 min=8.0117 median=8.0864 max=8.1039 ms full=0
+fold64 panels=64 bytes=1310720 min=8.0657 median=8.1805 max=8.2159 ms full=0 ratio_to_prev=1.0116 increase=0
+fold128 panels=128 bytes=2621440 min=8.4144 median=8.5659 max=8.6213 ms full=0 ratio_to_prev=1.0471 increase=0
+fold256 panels=256 bytes=5242880 min=9.7424 median=10.3630 max=10.4148 ms full=0 ratio_to_prev=1.2098 increase=1
+fold512 panels=512 bytes=10485760 min=26.4699 median=26.6018 max=26.6141 ms full=0 ratio_to_prev=2.5670 increase=1
+fold1024 panels=1024 bytes=20971520 min=26.8603 median=27.3228 max=27.3392 ms full=0 ratio_to_prev=1.0271 increase=0
+fold4096 panels=4096 bytes=83886080 min=26.8523 median=27.3313 max=27.3344 ms full=0 ratio_to_prev=1.0003 increase=0
+stripe panels=9496 bytes=194478080 min=27.3121 median=27.3268 max=27.3339 ms full=1 ratio_to_prev=0.9998 increase=0
+full_ms=27.3268 cpu4_ms=4.8241 time_vs_cpu4=5.6646 weight_GB_s=7.1168
+cross_boot block16_ms=27.4000 speedup=1.0027 by_position=1.0027,1.0037,1.0024 shorter=0

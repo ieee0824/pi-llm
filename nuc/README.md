@@ -76,7 +76,7 @@ VMのLANは `restrict=on` のユーザーネットワークと `guestfwd` を使
 
 ## USBを挿したまま起動用のプログラムも切り替える
 
-[署名付きLAN起動](lanboot/README.md)を導入したPILLMでは、電源投入後にF10でUSBを選び、Macで [NUC-LAN.command](NUC-LAN.command) を開く。推論プログラムとモデルを直結LANでRAMに送る。通常の推論は `/detach` で一時切断、`/quit` で次のEFIを待つ状態に戻る。[実機](../experiments/2026-12-28-nuc-efi-lan.md)で異なる2本のEFIを同じ起動中に実行した。GPUのコマンド提出後には電源の入れ直しが必要だが、USBを動かす必要はない。以下の従来版の手順でUSB上の起動用EFIを上書きしないこと。
+[署名付きLAN起動](lanboot/README.md)を導入したPILLMでは、電源投入後にF10でUSBを選び、Macで [NUC-LAN.command](NUC-LAN.command) を開く。推論プログラムとモデルを直結LANでRAMに送る。通常の推論は `/detach` で一時切断、`/quit` で次のEFIを待つ状態に戻る。[実機](../experiments/2026-12-28-nuc-efi-lan.md)で異なる2本のEFIを同じ起動中に実行した。[GPU常駐版](../experiments/2026-12-29-nuc-igpu-session/README.md)の計測を続ける間は、Macから再接続できる。GPU使用後に別のEFIに切り替える際は、USBを挿したまま電源を入れ直す。以下の従来版の手順でUSB上の起動用EFIを上書きしないこと。
 
 ## LAN経由でモデルを交換する
 
@@ -281,6 +281,10 @@ Tiger Lakeの512ビット命令では、シフトと積和がPort 0を使う一�
 NUC11PAHi3の実機ではUEFIからIntel UHD Graphics（8086:9a78）を直接制御する。[電源と状態の確認](../experiments/2026-12-28-nuc-igpu-uefi.md)でGTとRenderの起動・解除を3回確認した。[コマンドストリーマーの検査](../experiments/2026-12-28-nuc-igpu-uefi-ring.md)は、専用ページへの一時マッピングと固定整数内積を切り分ける。[実機のEU実行](../experiments/2026-12-28-nuc-igpu-uefi-mask.md)では、QW41 Cの出力層16行×2,048列で1,024個の整数内積・倍率後の1,024項・16行の得点すべてがCPUとビット単位で一致した。通常のビルドでは無効。[検査手順と制約](../experiments/2026-12-28-nuc-igpu-uefi/README.md)を参照。
 
 [全語彙の実測](../experiments/2026-12-28-nuc-igpu-uefi-head.md)では出力層151,936行×4入力×GPUの2方式で、1,215,488個の得点がCPUとビット一致した。1入力あたりの出力層の中央値は4論理CPUのZswapで4.8192 ms、GPUのWORDで27.5019 ms、BYTEで27.3949 ms。通常の生成にはCPUを使う。上の3Bの推論速度はCPUだけで測定した。GPUでの全層の推論は未測定。[Macでの数値検査](gpu/README.md)は別実験で、実機の起動や演算にOS、OpenCL、外部GPUドライバは使わない。
+
+[出力層の一括計算](../experiments/2026-12-28-nuc-igpu-reuse.md)は4入力を1回の読出しにまとめ、別々にGPUで計算する109.77 msを27.58 msに短縮した。同じ幅のCPU 4本は7.38 ms。[重みを読む範囲の検査](../experiments/2026-12-29-nuc-igpu-footprint.md)では演算と読出し要求数を揃えても、固有の重みが5 MiBから10 MiBに増えると10.36 msから26.60 msに増えた。この2条件は繰り返し読出しによる診断値。[重みだけの読出し指定](../experiments/2026-12-29-nuc-igpu-weight-access.md)はMacで番地と算術を検査した段階。
+
+同じ起動で続けて測るには[GPU常駐版の手順](../experiments/2026-12-29-nuc-igpu-session/README.md)を使う。保存済みの実測値はMacだけで `./nuc/NUC-GPU.command --report` から確認できる。起動中のNUCには `./nuc/NUC-GPU.command` で状態を確認し、`./nuc/NUC-GPU.command 64 112 224 336` でGPUの同時実行上限を変えて比較できる。[実機の連続測定](../experiments/2026-12-29-nuc-igpu-session.md)では1回の起動と1回の重み転送で11回分を検証した。Macの待受を31分以上止めた後も続きから測定できた。1回の起動につき初回を含めて最大24回。CPUで対話する場合は上記の `NUC-LAN.command` を使う。
 
 #### 3BでVNNIと先読みの費用を比較する
 

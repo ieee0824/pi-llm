@@ -51,7 +51,8 @@ def check_eu(rows):
     check(len(set(expected))==16,"fixture")
     check("IGPU SIMD values="+",".join(map(str,expected)) in rows, "EU mismatch")
 
-def check_map(rows, execute, path=None, count=0, simd=False, sample=None, head=False):
+def check_map(rows, execute, path=None, count=0, simd=False, sample=None, head=False, head_report=None,
+              *, previous_csb=0x7007):
     strip = path == "screen"
     label = ("dot" if execute else "strip") if strip else ("alu" if execute else "map")
     if head and execute:
@@ -78,8 +79,10 @@ def check_map(rows, execute, path=None, count=0, simd=False, sample=None, head=F
     check(f"IGPU MAP bound=96 detached=96 pinned=0 submitted={bit} drained={bit}" in rows, "mapping or cleanup")
     if execute:
         if head:
-            import vocab
-            vocab.report(rows)
+            if head_report is None:
+                import vocab
+                head_report = vocab.report
+            head_report(rows)
         elif simd:
             check_eu(rows)
             if sample is not None:
@@ -91,12 +94,13 @@ def check_map(rows, execute, path=None, count=0, simd=False, sample=None, head=F
         engine, = [s for s in rows if s.startswith("IGPU ENGINE ")]
         state = {k:int(v,16) for k,v in re.findall(r"([a-z0-9_]+)=([0-9a-f]{8})",engine)}
         check(state["status"] & 0x4000009f == 1 and state["mi"] & 0x200
-              and state["csb"] not in (0x7007,0xffffffff), "not idle", engine)
+              and state["csb"] not in (previous_csb,0xffffffff), "not idle", engine)
         check(state["head"] == state["tail"] == int(match[1]), "incomplete ring", engine)
     else:
         check(not any(s.startswith(("IGPU ENGINE", "IGPU RESULT")) for s in rows), "unexpected submission")
 
-def run(conn, log, mode, ring=False, surface=False, eu=False, sample=None, full=False):
+def run(conn, log, mode, ring=False, surface=False, eu=False, sample=None, full=False, head_report=None,
+        session=None):
     head = mode == "head"
     conn.settimeout(180 if head else 30)
     with conn.makefile("rb") as wire:
@@ -121,7 +125,7 @@ def run(conn, log, mode, ring=False, surface=False, eu=False, sample=None, full=
                 check(line() == f"SEND {kind} {len(sample)}", "wrong upload size")
                 conn.sendall(sample)
             result=[]
-            for _ in range(64 if head else 32):
+            for _ in range(192 if head and head_report else 64 if head else 32):
                 s=line()
                 if s=="DONE igpu":
                     return result
@@ -131,6 +135,10 @@ def run(conn, log, mode, ring=False, surface=False, eu=False, sample=None, full=
         check(line()=="READY pillm-nuc/1","unexpected application")
         simple("PING","PONG")
         simple("CAPS","RAM 1")
+        if session is not None:
+            check(head and head_report is not None, "invalid GPU session")
+            if session.open(send, line, simple, gather):
+                return
         if mode=="exit":
             simple("QUIT","BYE")
             return
@@ -182,11 +190,15 @@ def run(conn, log, mode, ring=False, surface=False, eu=False, sample=None, full=
                         else:
                             op="ALU" if run_alu else "MAP"
                         result=gather(op)
+                        if run_alu and session is not None and result[-1:] == ["IGPU OK head"]:
+                            check_map(result,True,mode,i,simd,sample,head,head_report)
+                            session.more(send,line,simple,gather)
+                            return
                         if run_alu or result[-1].startswith("IGPU STOP"):
                             if run_alu or any(s.startswith("IGPU RESERVED ") or "pinned=1" in s for s in result):
                                 simple("PING","PONG")
                                 simple("QUIT","BYE")
-                        check_map(result,run_alu,mode,i,simd,sample,head)
+                        check_map(result,run_alu,mode,i,simd,sample,head,head_report)
                     return
             if mode in ("map","alu"):
                 check("IGPU STATUS gt=00000000 render=00000000 " in "\n".join(probe),"active")

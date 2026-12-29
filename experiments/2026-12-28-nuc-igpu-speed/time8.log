@@ -1,0 +1,28 @@
+topology {'eu_disable': '00000000', 'slice': '00000001', 'dss': '00000007', 'l3mocs': '00100000'}
+GPU active sample MHz min=200.0 mean=200.0 max=200.0 samples=233 missing=0
+TSC MHz=2995.386 timestamp MHz=19.195 submission ms=979.462 dispatch sum ms=979.511
+input (7, 14) warm ms single=22.8054 pool4=4.8817 base64=27.1562 base336=27.3754 group8=27.3873 hot8=17.2653 xor8=27.3533 wide16=27.4497 block16=27.4402 hot16=8.5683 pipe16=27.3834 pair32=27.5160
+input (4, 6) measure ms single=22.7734 pool4=4.8328 base64=27.4236 base336=27.3987 group8=27.3410 hot8=17.2419 xor8=27.3823 wide16=27.4226 block16=27.4000 hot16=8.3819 pipe16=27.4138 pair32=27.5162
+input (5, 11) measure ms single=22.7688 pool4=4.8432 base64=27.3863 base336=27.3682 group8=27.3984 hot8=17.0987 xor8=27.3300 wide16=27.4528 block16=27.4360 hot16=8.4271 pipe16=27.3719 pair32=27.5285
+input (2, 3) measure ms single=22.7828 pool4=4.8153 base64=27.4000 base336=27.3879 group8=27.3671 hot8=17.2194 xor8=27.3872 wide16=27.4530 block16=27.3789 hot16=8.3770 pipe16=27.4058 pair32=27.5196
+single   min=22.7688 median=22.7734 max=22.7828 ms weight_GB/s=8.540 vs_base64=1.203x time_vs_cpu4=4.712x
+pool4    min=4.8153 median=4.8328 max=4.8432 ms weight_GB/s=40.242 vs_base64=5.670x time_vs_cpu4=1.000x
+base64   min=27.3863 median=27.4000 max=27.4236 ms weight_GB/s=7.098 vs_base64=1.000x time_vs_cpu4=5.670x
+base336  min=27.3682 median=27.3879 max=27.3987 ms weight_GB/s=7.101 vs_base64=1.000x time_vs_cpu4=5.667x
+group8   min=27.3410 median=27.3671 max=27.3984 ms weight_GB/s=7.106 vs_base64=1.001x time_vs_cpu4=5.663x
+hot8     min=17.0987 median=17.2194 max=17.2419 ms diagnostic
+xor8     min=27.3300 median=27.3823 max=27.3872 ms diagnostic
+wide16   min=27.4226 median=27.4528 max=27.4530 ms weight_GB/s=7.084 vs_base64=0.998x time_vs_cpu4=5.681x
+block16  min=27.3789 median=27.4000 max=27.4360 ms weight_GB/s=7.098 vs_base64=1.000x time_vs_cpu4=5.670x
+hot16    min=8.3770 median=8.3819 max=8.4271 ms diagnostic
+pipe16   min=27.3719 median=27.4058 max=27.4138 ms weight_GB/s=7.096 vs_base64=1.000x time_vs_cpu4=5.671x
+pair32   min=27.5162 median=27.5196 max=27.5285 ms weight_GB/s=7.067 vs_base64=0.996x time_vs_cpu4=5.694x
+base64/base336 1.0009 1.0007 1.0004
+base336/group8 1.0021 0.9989 1.0008
+group8/hot8 1.5857 1.6024 1.5893
+group8/xor8 0.9985 1.0025 0.9993
+group8/wide16 0.9970 0.9980 0.9969
+wide16/block16 1.0008 1.0006 1.0027
+block16/hot16 3.2689 3.2557 3.2684
+block16/pipe16 0.9995 1.0023 0.9990
+block16/pair32 0.9958 0.9966 0.9949

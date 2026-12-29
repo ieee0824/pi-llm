@@ -118,7 +118,7 @@ def program(name):
     return "\n".join(code)+"\n"
 
 
-def assemble(iga, tmp, name, *, source=None, counts=None):
+def assemble(iga, tmp, name, *, source=None, counts=None, messages=None):
     src = tmp / "dot.asm"
     src.write_text(program(name) if source is None else source)
     binary = tmp / "dot.bin"
@@ -136,10 +136,15 @@ def assemble(iga, tmp, name, *, source=None, counts=None):
     if not 0 < len(raw) <= 4096 or len(raw) % 16 or len(lines) != len(raw)//16:
         raise SystemExit("unexpected instruction size or mark\n" + decoded[-520:])
     mul, stores, loads = counts or {"TILE": (34, 2, 8), "SUM": (0, 1, 64)}.get(name, (32, 5, 4))
-    for op, n in [("mul", mul), ("send.dc1", stores+loads), ("send.dc0", 1), ("send.ts", 1)]:
+    if messages is None:
+        messages = {"0x04026eff": stores, "0x02106eff": loads}
+    dc0 = sum(n for desc, n in messages.items() if int(desc, 16) & 0x80000)
+    if sum(messages.values()) != stores + loads:
+        raise ValueError("unexpected message count")
+    for op, n in [("mul", mul), ("send.dc1", stores+loads-dc0), ("send.dc0", 1+dc0), ("send.ts", 1)]:
         if sum(bool(re.search(r"(^| )"+re.escape(op)+r" ", s)) for s in lines) != n:
             raise SystemExit("bad count " + op)
-    for desc, count in [("0x04026EFF", stores), ("0x02106EFF", loads), ("0x0219E000", 1), ("0x02000000", 1)]:
+    for desc, count in [*messages.items(), ("0x0219E000", 1), ("0x02000000", 1)]:
         if sum(desc.lower() in s.lower() for s in lines) != count:
             raise SystemExit("bad send " + desc)
     if "EOT" not in lines[-1]:

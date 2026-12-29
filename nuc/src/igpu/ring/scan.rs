@@ -24,6 +24,7 @@ impl Stats {
         s
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::igpu) struct Plan {
     pub(in crate::igpu) window: Window,
     pub(super) saved: [u64; N],
@@ -104,9 +105,10 @@ pub(in crate::igpu) fn inspect(
     bus: &mut impl Bus,
     stolen: Option<u64>,
     out: &mut Report,
+    previous: Idle,
 ) -> Result<()> {
     *out = Report::default();
-    ensure_empty(bus, &mut Survey::default())?;
+    previous.check(bus)?;
     let first = bus.pte(PTE_BASE)?;
     if first & 1 == 0 || first == u64::MAX || first & ADDRESS == 0 {
         return Err("no-ggtt-witness");
