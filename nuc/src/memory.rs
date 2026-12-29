@@ -19,6 +19,13 @@ impl Pages {
         Ok(Self { ptr, len })
     }
 
+    #[cfg(feature = "qwen4")]
+    pub fn read_only(&self) -> &[u8] {
+        // SAFETY: new initialized every byte, and &self excludes writes
+        // through bytes() for the lifetime of this slice.
+        unsafe { slice::from_raw_parts(self.ptr.as_ptr(), self.len) }
+    }
+
     pub fn bytes(&mut self) -> &mut [u8] {
         // SAFETY: only self owns these page-aligned initialized bytes.
         unsafe { slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }

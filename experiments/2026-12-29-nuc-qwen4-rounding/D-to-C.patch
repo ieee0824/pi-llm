@@ -1,0 +1,173 @@
+--- a/nuc/src/qwen4/gdn.rs
++++ b/nuc/src/qwen4/gdn.rs
+@@ -35,2 +35,2 @@
+-        let sum = h.iter().map(|&v| (v * v) as f64).sum::<f64>();
+-        let inv_rms = 1.0 / math::sqrt((sum / HEAD as f64) as f32 + EPS / HEAD as f32);
++        let sum = h.iter().fold(0.0_f32, |acc, &v| acc + v * v);
++        let inv_rms = 1.0 / math::sqrt(sum / HEAD as f32 + EPS / HEAD as f32);
+@@ -47,5 +47 @@
+-        *sample = math::fma(
+-            current[i],
+-            w[3],
+-            math::fma(c, w[2], math::fma(b, w[1], a * w[0])),
+-        );
++        *sample = a * w[0] + b * w[1] + c * w[2] + current[i] * w[3];
+@@ -70 +66 @@
+-    math::fma(k, delta, s * decay)
++    s * decay + k * delta
+@@ -77,10 +73,10 @@
+-    let mut scaled = [0.; HEAD];
+-    let len = row.len();
+-    for (d, &s) in scaled.iter_mut().zip(row) {
+-        *d = s * decay;
+-    }
+-    let delta = (v - math::dot(&scaled[..len], k)) * beta;
+-    for (s, &ki) in scaled.iter_mut().zip(k) {
+-        *s = math::fma(ki, delta, *s);
+-    }
+-    (delta, math::dot(&scaled[..len], q))
++    let mut prediction = 0.0;
++    for (&s, &ki) in row.iter().zip(k) {
++        prediction += (s * decay) * ki;
++    }
++    let delta = (v - prediction) * beta;
++    let mut readout = 0.0;
++    for ((&s, &ki), &qi) in row.iter().zip(k).zip(q) {
++        readout += updated(s, decay, ki, delta) * qi;
++    }
++    (delta, readout)
+--- a/nuc/src/qwen4/hc.rs
++++ b/nuc/src/qwen4/hc.rs
+@@ -264 +264 @@
+-                *dst = math::fma(v, math::sigmoid(g), *dst);
++                *dst += v * math::sigmoid(g);
+--- a/nuc/src/qwen4/math.rs
++++ b/nuc/src/qwen4/math.rs
+@@ -1,3 +1,3 @@
+-//! CPU rounding used in the comparison against the pinned GGML build.
+-//! The scalar and vector exponentials there use different approximations.
+-pub(super) use super::quant::fma;
++//! FP32 path shared by the host oracle and the guest. The activation
++//! routines are the same bounded no_std implementations as in Coder.
++pub(super) use crate::net::exp;
+@@ -8,42 +7,0 @@
+-}
+-
+-// Evaluate exp on a small interval in binary64, then round to FP32 once.
+-// Used by scalar gates, recurrence, and the softmax tail.
+-#[inline]
+-pub(super) fn exp(x: f32) -> f32 {
+-    if x < -104. {
+-        return 0.;
+-    }
+-    if x > 89. {
+-        return f32::INFINITY;
+-    }
+-    let x = x as f64;
+-    let n = (x * core::f64::consts::LOG2_E + 0.5f64.copysign(x)) as i32;
+-    let r = x - n as f64 * core::f64::consts::LN_2;
+-    let mut poly = 1. / 479001600.;
+-    for k in [
+-        39916800., 3628800., 362880., 40320., 5040., 720., 120., 24., 6., 2., 1., 1.,
+-    ] {
+-        poly = 1. / k + r * poly;
+-    }
+-    (poly * f64::from_bits(((1023 + n) as u64) << 52)) as f32
+-}
+-
+-// Match the coefficient bits and FMA tree in ggml_v_expf for AArch64
+-// (ggml/src/ggml-cpu/vec.h at e7cf044, derived from Arm optimized routines).
+-// Scalar implementation, including on x86. License in ggml.LICENSE.
+-#[inline]
+-fn vector_exp(x: f32) -> f32 {
+-    let c = f32::from_bits;
+-    let z = fma(x, c(0x3fb8aa3b), 12582912.);
+-    let n = z - 12582912.;
+-    if n.abs() > 126. {
+-        return exp(x);
+-    }
+-    let b = fma(-n, c(0x35bfbe8e), fma(-n, c(0x3f317200), x));
+-    let u = b * b;
+-    let lo = fma(c(0x3e2aaf33), b, c(0x3efffedb));
+-    let hi = fma(c(0x3c072010), b, c(0x3d2b9f17));
+-    let j = fma(fma(hi, u, lo), u, c(0x3f7ffff6) * b);
+-    let scale = c(((n as i32 + 127) as u32) << 23);
+-    fma(j, scale, scale)
+@@ -59 +17 @@
+-    x / (1.0 + vector_exp(-x))
++    x * sigmoid(x)
+@@ -64,2 +22,8 @@
+-    if x > 20.0 {
+-        return x;
++    // log(1+z) = 2 atanh(z/(2+z)). Here z in [0,1] and only
++    // 32 gates per GDN layer use this small scalar calculation.
++    let z = exp(-x.abs()) as f64;
++    let t = z / (2.0 + z);
++    let u = t * t;
++    let mut sum = 1.0 / 19.0;
++    for n in (0..9).rev() {
++        sum = 1.0 / (2 * n + 1) as f64 + u * sum;
+@@ -67,37 +31 @@
+-    // log1pf(expf(x)). Keep the rounded exponential even for x>0.
+-    let z = exp(x) as f64;
+-    let (n, r) = if z < 1. {
+-        (0, z)
+-    } else {
+-        let w = 1.0 + z;
+-        let n = ((w.to_bits() >> 52) as i32) - 1023;
+-        let r = f64::from_bits(w.to_bits() - ((n as u64) << 52)) - 1.0;
+-        (n, r)
+-    };
+-    let t = r / (2.0 + r);
+-    let u = t * t;
+-    let mut sum = 1. / 29.;
+-    for k in (0..14).rev() {
+-        sum = 1. / (2 * k + 1) as f64 + u * sum;
+-    }
+-    (n as f64 * core::f64::consts::LN_2 + 2. * t * sum) as f32
+-}
+-
+-#[inline]
+-pub(super) fn reduce16(mut sums: [f32; 16]) -> f32 {
+-    for stride in [8, 4] {
+-        for i in 0..stride {
+-            sums[i] += sums[i + stride];
+-        }
+-    }
+-    (sums[0] + sums[1]) + (sums[2] + sums[3])
+-}
+-
+-#[inline]
+-pub(super) fn dot(x: &[f32], y: &[f32]) -> f32 {
+-    debug_assert_eq!(x.len(), y.len());
+-    let mut sums = [0.; 16];
+-    for (i, (&a, &b)) in x.iter().zip(y).enumerate() {
+-        sums[i % 16] = fma(a, b, sums[i % 16]);
+-    }
+-    reduce16(sums)
++    (x.max(0.0) as f64 + 2.0 * t * sum) as f32
+@@ -118,8 +46 @@
+-    let mut groups = x.chunks_exact_mut(4);
+-    for row in &mut groups {
+-        for v in &mut *row {
+-            *v = vector_exp(*v - max);
+-        }
+-        sum += ((row[0] + row[1]) + (row[2] + row[3])) as f64;
+-    }
+-    for v in groups.into_remainder() {
++    for v in &mut *x {
+--- a/nuc/src/qwen4/moe.rs
++++ b/nuc/src/qwen4/moe.rs
+@@ -27 +27 @@
+-    let sum = selected.iter().map(|(_, p)| *p as f64).sum::<f64>() as f32;
++    let sum = selected.iter().map(|(_, p)| *p).sum::<f32>();
+--- a/nuc/src/qwen4/store.rs
++++ b/nuc/src/qwen4/store.rs
+@@ -121 +121,6 @@
+-    super::math::reduce16(sums)
++    for stride in [8, 4] {
++        for i in 0..stride {
++            sums[i] += sums[i + stride];
++        }
++    }
++    (sums[0] + sums[1]) + (sums[2] + sums[3])

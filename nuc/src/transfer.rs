@@ -47,6 +47,8 @@ impl Model {
 
 #[derive(Default)]
 pub struct Store {
+    #[cfg(feature = "qwen4")]
+    pub(crate) q4: crate::qwen4_efi::Session,
     current: Option<Model>,
     previous: Option<Model>,
     kernel: Kernel,
@@ -83,6 +85,8 @@ impl Store {
         file.get(64..64 + 151936 * 1280)
     }
     #[cfg(feature = "native-restart")]
+    // No legacy models in either slot. A Q4 session uses only RAM and
+    // admits a signed reset between complete commands on the same BSP.
     pub(crate) fn empty(&self) -> bool {
         self.current.is_none() && self.previous.is_none()
     }

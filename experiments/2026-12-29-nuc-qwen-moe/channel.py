@@ -1,0 +1,228 @@
+"""Strict, one-client Qwen4 protocol for the directly attached NUC and QEMU."""
+import contextlib
+import math
+from pathlib import Path
+import re
+import socket
+import struct
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+from chunks import CHUNK, COUNT, FRAME, TOTAL, lengths, page
+from layout import require
+
+ADDRESS = ("10.0.2.100", 24041)
+PEER = "10.0.2.15"
+STATE = "VSTATE 1 0 1 0 231 743 228 2688"
+MANIFEST = ROOT / "nuc/src/qwen4/pages.sha256"
+VOCAB = 248320
+EOG = frozenset((248044, 248046, 248063, 248064, 248065))
+MAX_CTX = 2048
+
+
+def as_float(u):
+    return struct.unpack("!f", bytes.fromhex(u))[0]
+
+
+def top_two(data):
+    require(len(data) == 4*VOCAB, "score length")
+    values = memoryview(data).cast("f")
+    a, b = -1, -1
+    for i, v in enumerate(values):
+        require(math.isfinite(v), "nonfinite score")
+        if a < 0 or v > values[a]:
+            b, a = a, i
+        elif b < 0 or v > values[b]:
+            b = i
+    return (a, b, *(struct.pack("!f", values[i]).hex() for i in (a,b)))
+
+
+def valid_question(ids, limit):
+    require(1 <= limit <= 128 and 1 <= len(ids) <= MAX_CTX+1-limit, "question bounds")
+    require(all(type(t) is int and 0 <= t < VOCAB for t in ids), "invalid prompt id")
+
+
+class Channel:
+    def __init__(self, sock, log=None):
+        self.sock = sock
+        self.stream = sock.makefile("rb")
+        self.log = log
+
+    def close(self):
+        self.stream.close()
+
+    def line(self, expected=None, *, record=True):
+        raw = self.stream.readline(8192)
+        if not raw:
+            raise EOFError("unexpected end of stream")
+        require(raw[-1:] == b"\n" and b"\r" not in raw, "malformed line")
+        text = raw[:-1].decode("ascii")
+        if record and self.log:
+            print(text, file=self.log, flush=True)
+        if expected is not None:
+            require(text == expected, f"expected {expected[:110]!r}, got {text[:110]!r}")
+        return text
+
+    def send(self, cmd):
+        require("\n" not in cmd and "\r" not in cmd and len(cmd) < 32768, "outgoing frame")
+        if self.log:
+            print(">", cmd, file=self.log, flush=True)
+        self.sock.sendall(cmd.encode("ascii")+b"\n")
+
+    def ask(self, cmd, expected=None):
+        self.send(cmd)
+        return self.line(expected)
+
+    def state(self, expected=STATE):
+        line = self.ask("VSTATE", expected)
+        require(re.fullmatch(r"VSTATE(?: \d+){8}", line), "bad CPU state")
+        return line
+
+    def status(self, vm=False):
+        s = self.ask("Q4 STATUS")
+        m = re.fullmatch(r"Q4 STATUS 1 ([01]) (\d+) (\d+) (\d+) (\d+) ([01]) ([01])", s)
+        require(m, "unsupported Q4 session")
+        wide, n, count, size, total, checked, failed = map(int, m.groups())
+        require(n <= COUNT and count == COUNT and total == TOTAL and size == min(TOTAL, n*CHUNK),
+                "page count or offset")
+        require(vm or wide, "expected NUC VNNI")
+        require(not failed, "guest failed a computation or CPU state check")
+        return n, wide, checked
+
+    def memory(self, expected):
+        line = self.ask("Q4 MEMORY")
+        m = re.fullmatch(r"Q4 MEMORY (\d+) (\d+) ([01]) (\d+) (\d+)", line)
+        require(m, "bad memory snapshot")
+        n, reserved, active, free, largest = map(int, m.groups())
+        require(n == expected and n <= COUNT and (not active or n == COUNT), "memory state")
+        actual = min(TOTAL, n*CHUNK)
+        require(reserved == (actual+4095)//4096*4096, "padded page size")
+        require(free % 4096 == largest % 4096 == 0 and largest <= free, "free memory")
+        return dict(chunks=n, model_bytes=actual, allocated_bytes=reserved, runtime=bool(active),
+                    free_bytes=free, largest_bytes=largest)
+
+    def hello(self, *, vm=False, run_check=True):
+        self.line("READY pillm-nuc/1")
+        self.ask("PING", "PONG")
+        self.ask("CAPS", "RAM 1")
+        cpu = self.state(None if vm else STATE)
+        n, wide, checked = self.status(vm)
+        if run_check:
+            self.ask("Q4 CHECK", f"Q4 CHECK 80 {wide}")
+            self.state(cpu)
+            require(self.status(vm) == (n,wide,1), "check changed upload state")
+        return n, cpu, wide
+
+    def upload(self, index, data, *, rejected=False):
+        size = lengths(index)
+        require(len(data) == size, "wrong page length")
+        self.ask(f"Q4 PUT {index}", f"Q4 SEND {index} {size}")
+        total = index*CHUNK
+        for at in range(0,size,FRAME):
+            view = memoryview(data)[at:at+FRAME]
+            self.sock.sendall(view)
+            total += len(view)
+            self.line(f"Q4 RECEIVED {total}")
+        self.line("ERROR Q4 checksum" if rejected else f"Q4 STORED {index} {total}")
+
+    def decode(self, ids, limit, scores, *, wide=True, show=None):
+        valid_question(ids, limit)
+        cmd = f"Q4 ASK {limit} {int(scores)} " + " ".join(map(str,ids))
+        start = time.monotonic()
+        self.ask(cmd, f"Q4 START {len(ids)} {limit}")
+        for pos in range(len(ids)-1):
+            self.line(f"Q4 INPUT {pos}")
+        predictions = []
+        stamps = []
+        for pos in range(len(ids)-1, len(ids)+limit-1):
+            response = self.line()
+            received = time.monotonic()
+            m = re.fullmatch(r"Q4 TOKEN (\d+) (\d+) (\d+) ([0-9a-f]{8}) ([0-9a-f]{8})", response)
+            require(m, f"invalid token frame {response[:90]!r}")
+            step, a, b, u, v = m.groups()
+            a, b = int(a), int(b)
+            require(int(step)==pos and a!=b and max(a,b)<VOCAB, "invalid token IDs")
+            x, y = map(as_float, (u,v))
+            require(math.isfinite(x) and math.isfinite(y) and (x>y or x==y and a<b), "ranking")
+            predictions.append((a,b,u,v))
+            stamps.append(received-start)
+            if a in EOG:
+                break
+            if show:
+                show(a)
+        ended = predictions[-1][0] in EOG
+        line = self.line()
+        total = time.monotonic()-start
+        match = re.fullmatch(r"Q4 END (\d+) ([01]) (\d+)", line)
+        require(match and int(match[1])==len(predictions) and int(match[2])==ended,
+                "bad completion")
+        calls = int(match[3])
+        require((calls>0)==bool(wide), "vector call count")
+        data = bytearray()
+        if scores:
+            for offset in range(0,VOCAB,512):
+                row = self.line(record=False)
+                prefix = f"Q4 SCORES {offset} "
+                n = min(VOCAB-offset,512)
+                require(row.startswith(prefix) and re.fullmatch("[a-f0-9]{"+str(8*n)+"}",row[len(prefix):]),
+                        "score row")
+                for value, in struct.iter_unpack(">I",bytes.fromhex(row[len(prefix):])):
+                    data.extend(struct.pack("<I",value))
+            require(top_two(data)==predictions[0],"score dump and emitted token differ")
+        self.line("Q4 DONE")
+        return dict(input=ids,limit=limit,tokens=predictions,eog=ended,received_s=stamps,
+                    total_s=total,calls=calls),data
+
+
+@contextlib.contextmanager
+def client(timeout=90, log=None):
+    # Accept exactly the expected peer, only on the private cabled address.
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR,1)
+        s.bind(ADDRESS)
+        s.listen(1)
+        s.settimeout(timeout)
+        conn, remote = s.accept()
+        with conn:
+            require(remote[0]==PEER, "unexpected peer")
+            conn.settimeout(180)
+            conn.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+            with contextlib.closing(Channel(conn,log)) as q:
+                yield q
+                q.ask("DETACH","DETACHED")
+
+
+def transfer(folder, log, timeout):
+    digests=MANIFEST.read_bytes()
+    require(len(digests)==32*COUNT,"wrong page manifest size")
+    t0=time.monotonic()
+    first=0
+    # A broken TCP connection never promotes a partial page. A new socket
+    # asks the same running image where to resume. Do not retry failures of
+    # the checksum, protocol, CPU guard, memory allocation or input files.
+    for attempt in range(4):
+        try:
+            with client(timeout,log) as q:
+                n,cpu,_=q.hello()
+                require(n>=first,"lost verified RAM chunks")
+                first=n
+                print("memory before",q.memory(n),flush=True)
+                print(f"starting at page {n}/{COUNT}",flush=True)
+                for i in range(n,COUNT):
+                    q.upload(i,page(folder,i,digests))
+                    first=i+1
+                    elapsed=time.monotonic()-t0
+                    size=min(first*CHUNK,TOTAL)
+                    if first%10==0 or first==COUNT or i==n:
+                        print(f"stored {first}/{COUNT} {size}/{TOTAL} bytes in {elapsed:.3f}s",flush=True)
+                q.state(cpu)
+                require(q.status()==(COUNT,1,1),"incomplete transfer")
+                print("memory after",q.memory(COUNT),flush=True)
+            return
+        except (ConnectionError,EOFError,TimeoutError) as e:
+            if attempt==3:
+                raise
+            print(f"disconnected at page {first}, verifying resume point, {type(e).__name__}",flush=True)

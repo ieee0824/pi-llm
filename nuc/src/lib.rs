@@ -25,6 +25,8 @@ pub mod model;
 pub mod panel;
 #[path = "../../ja/sarashina/src/prefix.rs"]
 mod prefix;
+#[cfg(feature = "qwen4")]
+pub mod qwen4;
 mod rank_mask;
 #[cfg(feature = "native-restart")]
 pub mod restart;

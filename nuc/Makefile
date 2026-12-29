@@ -48,11 +48,13 @@ nuc-lanboot: $(NUC_TARGET)
 # The reset-capable lab is a signed RAM app, not a replacement USB loader.
 NUC_RESTART_ESP ?= $(NUC_DIR)/igpu-restart/esp
 NUC_RESTART_TARGET ?= $(NUC_DIR)/target
-.PHONY: nuc-gpu-restart nuc-gpu-generate
+.PHONY: nuc-gpu-restart nuc-gpu-generate nuc-qwen4
+nuc-qwen4: NUC_GPU_FEATURE := qwen4
+nuc-qwen4: NUC_RESTART_ESP := $(NUC_DIR)/qwen-moe/esp
 nuc-gpu-restart: NUC_GPU_FEATURE := native-restart
 nuc-gpu-generate: NUC_GPU_FEATURE := native-generate
 nuc-gpu-generate: NUC_RESTART_ESP := $(NUC_DIR)/igpu-generate/esp
-nuc-gpu-restart nuc-gpu-generate: $(NUC_TARGET) $(QW)/assets/index.rs
+nuc-gpu-restart nuc-gpu-generate nuc-qwen4: $(NUC_TARGET) $(QW)/assets/index.rs
 	test -r "$(NUC_LANBOOT_PUBLIC)"
 	PILLM_LAN_PUBKEY="$(NUC_LANBOOT_PUBLIC)" RUSTFLAGS='--cfg curve25519_dalek_backend="serial"' \
 	  $(NUC_CARGO) build --locked -j1 -Zjson-target-spec -Zbuild-std=core,alloc \

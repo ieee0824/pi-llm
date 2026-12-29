@@ -1,0 +1,118 @@
+--- a/nuc/src/qwen4/math.rs
++++ b/nuc/src/qwen4/math.rs
+@@ -10,3 +10,2 @@
+-use super::{portable, rounding};
+-const PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/q4-math.bin"));
+-
++// Evaluate exp on a small interval in binary64, then round to FP32 once.
++// Used by scalar gates and recurrence.
+@@ -15 +14 @@
+-    rounding::apply(PROFILE, 0, x, portable::exp(x))
++    x.exp()
+@@ -51 +50,3 @@
+-        return x;
++        x
++    } else {
++        exp(x).ln_1p()
+@@ -53 +53,0 @@
+-    rounding::apply(PROFILE, 1, x, portable::log1p(exp(x)))
+--- a/nuc/src/qwen4/mod.rs
++++ b/nuc/src/qwen4/mod.rs
+@@ -11 +10,0 @@
+-mod portable;
+@@ -13 +11,0 @@
+-mod rounding;
+--- a/nuc/src/qwen4/portable.rs
++++ /dev/null
+@@ -1,42 +0,0 @@
+-// Evaluate exp on a small interval in binary64, then round to FP32 once.
+-// Used by scalar gates and recurrence.
+-#[inline]
+-pub fn exp(x: f32) -> f32 {
+-    if x < -104. {
+-        return 0.;
+-    }
+-    if x > 89. {
+-        return f32::INFINITY;
+-    }
+-    let x = x as f64;
+-    let n = (x * core::f64::consts::LOG2_E + 0.5f64.copysign(x)) as i32;
+-    let r = x - n as f64 * core::f64::consts::LN_2;
+-    let mut poly = 1. / 479001600.;
+-    for k in [
+-        39916800., 3628800., 362880., 40320., 5040., 720., 120., 24., 6., 2., 1., 1.,
+-    ] {
+-        poly = 1. / k + r * poly;
+-    }
+-    (poly * f64::from_bits(((1023 + n) as u64) << 52)) as f32
+-}
+-
+-// log1p of the already rounded nonnegative exponential.
+-#[inline]
+-pub fn log1p(v: f32) -> f32 {
+-    let z = v as f64;
+-    let (n, r) = if z < 1. {
+-        (0, z)
+-    } else {
+-        let w = 1.0 + z;
+-        let n = ((w.to_bits() >> 52) as i32) - 1023;
+-        let r = f64::from_bits(w.to_bits() - ((n as u64) << 52)) - 1.0;
+-        (n, r)
+-    };
+-    let t = r / (2.0 + r);
+-    let u = t * t;
+-    let mut sum = 1. / 29.;
+-    for k in (0..14).rev() {
+-        sum = 1. / (2 * k + 1) as f64 + u * sum;
+-    }
+-    (n as f64 * core::f64::consts::LN_2 + 2. * t * sum) as f32
+-}
+--- a/nuc/src/qwen4/rounding.rs
++++ /dev/null
+@@ -1,46 +0,0 @@
+-//! Optional host libm rounding compatibility, independent of the model.
+-//! A directory indexes groups of 32768 consecutive f32 bit patterns.
+-//! Each entry is (low 15 key bits, one ULP direction), stored little-endian.
+-pub const BEGIN: u32 = 0x32000000; // 2^-27
+-pub const END: u32 = 0x42d20000; // 105.0
+-pub const WIDTH: u32 = 1 << 15;
+-pub const GROUPS: usize = ((END - BEGIN) / WIDTH) as usize;
+-pub const HEADER: usize = (4 * GROUPS + 1) * 4;
+-
+-#[inline]
+-fn offset(data: &[u8], i: usize) -> usize {
+-    let p = 4 * i;
+-    u32::from_le_bytes(data[p..p + 4].try_into().unwrap()) as usize
+-}
+-
+-#[inline]
+-fn entry(data: &[u8], i: usize) -> u16 {
+-    let p = HEADER + 2 * i;
+-    u16::from_le_bytes([data[p], data[p + 1]])
+-}
+-
+-#[inline]
+-pub fn apply(data: &[u8], function: usize, x: f32, value: f32) -> f32 {
+-    let mag = x.abs().to_bits();
+-    if data.is_empty() || !(BEGIN..END).contains(&mag) {
+-        return value;
+-    }
+-    let group =
+-        (function * 2 + (x.to_bits() >> 31) as usize) * GROUPS + ((mag - BEGIN) >> 15) as usize;
+-    let key = (mag << 1) as u16;
+-    let mut lo = offset(data, group);
+-    let mut hi = offset(data, group + 1);
+-    while lo < hi {
+-        let mid = (lo + hi) / 2;
+-        let tag = entry(data, mid);
+-        match (tag & !1).cmp(&key) {
+-            core::cmp::Ordering::Equal => {
+-                let dir = if tag & 1 == 1 { 1 } else { -1 };
+-                return f32::from_bits(value.to_bits().wrapping_add_signed(dir));
+-            }
+-            core::cmp::Ordering::Less => lo = mid + 1,
+-            core::cmp::Ordering::Greater => hi = mid,
+-        }
+-    }
+-    value
+-}

@@ -1,0 +1,75 @@
+--- a/nuc/src/qwen4/hc.rs
++++ b/nuc/src/qwen4/hc.rs
+@@ -187,6 +187,4 @@
+-            // GGML's depthwise convolution folds each tap with FMA.
+-            // In contrast, the GDN convolution rounds each product first.
+-            let sum = k[0] * self.history[a + i];
+-            let sum = math::fma(k[1], self.history[b + i], sum);
+-            let sum = math::fma(k[2], self.history[c + i], sum);
+-            let sum = math::fma(k[3], self.norm[i], sum);
++            let sum = k[0] * self.history[a + i]
++                + k[1] * self.history[b + i]
++                + k[2] * self.history[c + i]
++                + k[3] * self.norm[i];
+--- a/nuc/src/qwen4/math.rs
++++ b/nuc/src/qwen4/math.rs
+@@ -11 +11 @@
+-static PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/q4-math.bin"));
++const PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/q4-math.bin"));
+--- a/nuc/src/qwen4/rounding.rs
++++ b/nuc/src/qwen4/rounding.rs
+@@ -47,54 +46,0 @@
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-    use alloc::vec;
+-
+-    #[test]
+-    fn empty_profile_and_outside_interval_use_the_portable_result() {
+-        assert_eq!(apply(&[], 0, -1.0, 2.0), 2.0);
+-        for x in [
+-            0.0,
+-            -0.0,
+-            f32::from_bits(BEGIN - 1),
+-            f32::from_bits(END),
+-            -106.0,
+-            f32::NAN,
+-        ] {
+-            assert_eq!(apply(&[0], 0, x, 1.0), 1.0);
+-        }
+-    }
+-
+-    #[test]
+-    fn packed_keys_cover_both_ends_of_signed_groups() {
+-        let mut profile = vec![0; HEADER];
+-        let mut n = 0;
+-        for g in 0..4 * GROUPS {
+-            profile[g * 4..g * 4 + 4].copy_from_slice(&(n as u32).to_le_bytes());
+-            if g % GROUPS == 0 || g % GROUPS == GROUPS - 1 {
+-                for tag in [1u16, 16, u16::MAX] {
+-                    profile.extend_from_slice(&tag.to_le_bytes());
+-                    n += 1;
+-                }
+-            }
+-        }
+-        profile[HEADER - 4..HEADER].copy_from_slice(&(n as u32).to_le_bytes());
+-        for f in [0, 1] {
+-            for s in [0u32, 1 << 31] {
+-                for base in [BEGIN, END - WIDTH] {
+-                    for (i, delta) in [(0, 1i32), (1, 0), (8, -1), (9, 0), (WIDTH - 1, 1)] {
+-                        let x = f32::from_bits(s | (base + i));
+-                        assert_eq!(
+-                            apply(&profile, f, x, 1.0).to_bits(),
+-                            1.0f32.to_bits().wrapping_add_signed(delta)
+-                        );
+-                    }
+-                }
+-                assert_eq!(
+-                    apply(&profile, f, f32::from_bits(s | (BEGIN + WIDTH)), 1.0),
+-                    1.0
+-                );
+-            }
+-        }
+-    }
+-}
