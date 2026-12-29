@@ -21,9 +21,7 @@ fn input_split_is_signed_and_lossless() {
     assert!(matches!(prepare(&[], || 0), Err("head-integrity")));
 }
 
-#[test]
-#[ignore = "requires the original QW41 C and saved CPU activations"]
-fn full_cpu_reference() {
+pub(crate) fn projection_fixture() -> Vec<u8> {
     let read_path = |name| std::env::var_os(name).unwrap();
     let mut f = File::open(read_path("NUC_CODER3")).unwrap();
     f.seek(SeekFrom::Start(64)).unwrap();
@@ -37,7 +35,13 @@ fn full_cpu_reference() {
             .unwrap();
         raw.extend_from_slice(&entry[8..]);
     }
-    let p = prepare(&raw, || 0).unwrap();
+    raw
+}
+
+#[test]
+#[ignore = "requires the original QW41 C and saved CPU activations"]
+fn full_cpu_reference() {
+    let p = prepare(&projection_fixture(), || 0).unwrap();
     assert_eq!(p.active, [0; 4]);
     assert_eq!(p.parallel, [0; 4]);
     assert_eq!(p.restored, 0);
@@ -160,6 +164,40 @@ fn export_reuse_fixture() {
                 w[3],
                 w[4],
                 w[5]
+            );
+        }
+        mirror_inputs(&mut inputs);
+        file.write_all(&inputs).unwrap();
+        for v in scores {
+            file.write_all(&v.to_le_bytes()).unwrap();
+        }
+    }
+    #[cfg(feature = "native-share")]
+    if std::env::var_os("NUC_SHARE_SYNTHETIC").is_some() {
+        // Separate, never accepted by the live firmware. This input has not
+        // appeared in the pinned generation trace.
+        let mut rng = 0x2912_1717u32;
+        let mut inputs = vec![0; INPUT_BYTES];
+        let mut scores = vec![0f32; 4 * ROWS];
+        for (i, dst) in scores.chunks_exact_mut(ROWS).enumerate() {
+            let values: Vec<_> = (0..COLS)
+                .map(|_| {
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    (rng >> 16) as i16 as f32 / 4096.
+                })
+                .collect();
+            let groups: Vec<_> = values.chunks_exact(32).map(Input::new).collect();
+            for (g, a) in groups.iter().enumerate() {
+                let pos = (2 * i + 1) * 8192 + g * 96;
+                activation(a, true, &mut inputs[pos..pos + 96]);
+            }
+            cpu(&packed, &groups, dst);
+            assert!(dst.iter().all(|v| v.is_finite()));
+            let bytes: Vec<_> = dst.iter().flat_map(|v| v.to_le_bytes()).collect();
+            println!(
+                "synthetic pos={i} crc={:08x} top={:?}",
+                crate::model::crc32(0, &bytes),
+                top(dst)
             );
         }
         mirror_inputs(&mut inputs);

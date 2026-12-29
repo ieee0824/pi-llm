@@ -1,0 +1,19 @@
+submissions=8 scores=63205376 dispatches=224 eligible_2M=88 bytes=194478080 observed_MHz=200.00..200.00 n=1311 missing=0
+CPU4_measured_once_ms_1..4 4.7827[4.7691,4.8003] 4.9712[4.9568,4.9951] 5.8926[5.8895,5.9008] 7.3613[7.3415,7.3646]
+queue_ms=680.1203[674.0671,690.7982] queue_minus_sum_of_28_ms=0.0231[0.0183,0.0582]
+mode=base ids=1,8 GPU_ms_1..4=25.0466[24.7196,25.3579] 18.5840[18.2773,18.8726] 23.7344[23.3619,24.1352] 26.4374[25.9854,27.0490]
+  effective_weight_GB_s=7.7647 10.4648 8.1939 7.3562 GPU_time_over_CPU4=5.2369 3.7384 4.0278 3.5914
+  width=1 vs_control_pct=0.0000,0.0000 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+  width=4 vs_control_pct=0.0000,0.0000 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+mode=direct ids=2,7 GPU_ms_1..4=25.6536[25.3649,25.8436] 18.6573[18.3675,19.0190] 24.1219[23.7150,24.5323] 26.7489[26.4031,27.1638]
+  effective_weight_GB_s=7.5809 10.4237 8.0623 7.2705 GPU_time_over_CPU4=5.3638 3.7531 4.0936 3.6337
+  width=1 vs_control_pct=-1.4455,-3.1744 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+  width=4 vs_control_pct=2.1517,-4.0782 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+mode=huge ids=3,6 GPU_ms_1..4=25.4885[25.4481,25.5860] 18.2724[18.1805,18.4121] 23.6018[23.4182,23.6359] 26.1621[26.1241,26.3225]
+  effective_weight_GB_s=7.6300 10.6432 8.2400 7.4336 GPU_time_over_CPU4=5.3293 3.6757 4.0053 3.5540
+  width=1 vs_control_pct=-0.5779,-2.9256 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+  width=4 vs_control_pct=2.9730,-0.2253 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+mode=directhuge ids=4,5 GPU_ms_1..4=25.0375[24.8502,25.3711] 18.5016[18.3243,18.6708] 23.6396[23.5128,23.7226] 26.2793[26.1269,26.4387]
+  effective_weight_GB_s=7.7675 10.5114 8.2268 7.4004 GPU_time_over_CPU4=5.2350 3.7218 4.0117 3.5699
+  width=1 vs_control_pct=1.0293,-0.5275 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0
+  width=4 vs_control_pct=2.2714,-0.5589 both_ge_3pct_at_same_clock=0 both_faster_than_cpu4=0

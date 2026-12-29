@@ -342,6 +342,66 @@ mod session {
         }
     }
 
+    #[cfg(feature = "native-rated")]
+    #[test]
+    fn rate_scope_covers_only_an_owned_warm_submission() {
+        for fault in ["timeout", "moved", "unowned", "non-head", "stock"] {
+            let (mut bus, mut im, view, receipt) = ready();
+            let regs = [0x0004_0019, 0xe00, 12 << 23, 0];
+            let saved = Some(rated::State::from_regs(regs, 1));
+            for (offset, word) in head::weights::RPS.into_iter().zip(regs) {
+                bus.regs.insert(offset, word);
+            }
+            bus.regs.insert(rated::GUC_STATUS, 1);
+            let mut trial = Trial {
+                previous: receipt,
+                rate: rated::Record {
+                    previous: saved,
+                    initial: saved,
+                    level: rated::Level::Rated,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            im.full = true;
+            bus.timeout = true;
+            match fault {
+                "moved" => {
+                    bus.regs.insert(rated::REQUEST, 15 << 23);
+                }
+                "unowned" => {
+                    bus.regs.insert(rated::GUC_STATUS, 0);
+                }
+                "non-head" => im.full = false,
+                "stock" => trial.rate.level = rated::Level::Stock,
+                _ => {}
+            }
+            assert!(run(&mut bus, &view, &im, true, &mut trial).is_err());
+            let sequence: Vec<_> = bus
+                .writes
+                .iter()
+                .copied()
+                .filter(|&(at, _)| at == rated::REQUEST || at == LOAD)
+                .collect();
+            match fault {
+                "timeout" => {
+                    assert_eq!(
+                        sequence,
+                        [
+                            (rated::REQUEST, 75 << 23),
+                            (LOAD, 1),
+                            (rated::REQUEST, 12 << 23)
+                        ]
+                    );
+                    assert_eq!(trial.rate.restored, Some(12 << 23));
+                    assert!(trial.pinned && trial.submitted && !trial.drained);
+                }
+                "stock" => assert_eq!(sequence, [(LOAD, 1)]),
+                _ => assert!(sequence.is_empty() && !trial.submitted),
+            }
+        }
+    }
+
     #[test]
     fn session_does_not_accept_failures_or_repeat_ids() {
         for fault in 0..17 {
@@ -371,7 +431,52 @@ mod session {
         assert_eq!(receipt.request("IGPU NEXT 2 low"), Ok(64));
         assert_eq!(receipt.request("IGPU NEXT 2 one"), Ok(112));
         assert_eq!(receipt.request("IGPU NEXT 2 two"), Ok(224));
+        for mode in [
+            "huge",
+            "direct",
+            "directhuge",
+            "cache",
+            "cachehuge",
+            "llc",
+            "llchuge",
+        ] {
+            let cmd = alloc::format!("IGPU NEXT 2 {mode}");
+            assert_eq!(
+                receipt.request(&cmd).is_ok(),
+                cfg!(feature = "native-stream")
+            );
+        }
+        for (name, limit) in [("ratedlow", 64), ("ratedone", 112), ("ratedtwo", 224)] {
+            let got = receipt.request(&alloc::format!("IGPU NEXT 2 {name}"));
+            if cfg!(feature = "native-rated") {
+                assert_eq!(got, Ok(limit));
+            } else {
+                assert!(got.is_err());
+            }
+        }
+        for mode in [
+            "mid",
+            "rated",
+            "rateddirect",
+            "ratedcache",
+            "ratedllc",
+            "ratedhuge",
+            "rateddirecthuge",
+            "ratedcachehuge",
+            "ratedllchuge",
+        ] {
+            assert_eq!(
+                receipt
+                    .request(&alloc::format!("IGPU NEXT 2 {mode}"))
+                    .is_ok(),
+                cfg!(feature = "native-rated")
+            );
+        }
         for cmd in [
+            "IGPU NEXT 2 ratedbase",
+            "IGPU NEXT 2 rated0",
+            "IGPU NEXT 2 midhuge",
+            "IGPU NEXT 2 rated 1250",
             "IGPU NEXT 3 base",
             "IGPU NEXT 1 base",
             "IGPU NEXT 02 base",

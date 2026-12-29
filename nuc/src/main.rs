@@ -8,6 +8,8 @@ mod ethernet;
 mod inventory;
 mod io;
 mod memory;
+#[cfg(feature = "native-restart")]
+mod restart_efi;
 mod transfer;
 mod transport;
 

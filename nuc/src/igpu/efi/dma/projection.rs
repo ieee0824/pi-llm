@@ -7,6 +7,13 @@ use alloc::{vec, vec::Vec};
 
 const EMPTY: u32 = 0x7fc0_9753;
 
+fn layout(control: u64, devices: &[u64]) -> Result<head::Layout> {
+    #[cfg(feature = "native-stream")]
+    return head::Layout::placed(control, devices);
+    #[cfg(not(feature = "native-stream"))]
+    head::Layout::new(control, devices)
+}
+
 pub(super) struct Session {
     cpu: Prepared,
     #[cfg(feature = "native-session")]
@@ -69,6 +76,11 @@ impl Common {
 }
 
 impl Session {
+    #[cfg(feature = "native-stream")]
+    pub(super) fn can_promote(&self) -> bool {
+        self.layout.as_ref().is_some_and(|map| map.eligible() > 0)
+    }
+
     pub(super) fn prepare(data: &[u8], out: &mut String) -> Result<Self> {
         #[cfg(feature = "native-session")]
         let start_record = out.len();
@@ -146,7 +158,11 @@ impl Session {
             // register snapshot have been checked. No writes to weights, page
             // tables, inputs, previous contexts or previous command streams.
             let devices: Vec<_> = self.regions.iter().map(|r| r.device).collect();
-            let map = head::Layout::new(control.device, &devices)?;
+            let map = layout(control.device, &devices)?;
+            #[cfg(feature = "native-stream")]
+            if map.spans != saved.spans {
+                return Err("session-placement");
+            }
             if map.pages != saved.pages || !self.read_only_ok()? {
                 return Err("session-guard");
             }
@@ -159,6 +175,30 @@ impl Session {
         }
         #[cfg(not(feature = "native-session"))]
         self.initialize(hw, control, im, out)?;
+        #[cfg(feature = "native-stream")]
+        {
+            #[cfg(feature = "native-share")]
+            {
+                let [a, b, c, d] = im.sharing.panels();
+                writeln!(
+                    out,
+                    "IGPU SHARE name={} panels={a},{b},{c},{d}",
+                    im.sharing.name()
+                )
+                .unwrap();
+            }
+            let eligible = self.layout.as_ref().ok_or("head-layout")?.eligible();
+            let promoted = if im.policy.large() { eligible } else { 0 };
+            writeln!(
+                out,
+                "IGPU STREAM name={} fd={} index={} eligible={eligible} large={promoted} small={}",
+                im.policy.name(),
+                u8::from(im.policy.direct()),
+                im.policy.index(),
+                self.cpu.packed.len() / PAGE - promoted * (head::CHUNK / PAGE)
+            )
+            .unwrap();
+        }
         fence(Ordering::SeqCst);
         hw.drain()?;
         writeln!(
@@ -195,8 +235,13 @@ impl Session {
             devices.push(part.device);
             self.regions.push(part);
         }
-        let layout = head::Layout::new(control.device, &devices)?;
+        let layout = layout(control.device, &devices)?;
         im.enable_head(&layout)?;
+        #[cfg(feature = "native-stream")]
+        for span in &layout.spans {
+            self.regions[span.owner].initialize(span.offset, span.data(&self.cpu.packed));
+        }
+        #[cfg(not(feature = "native-stream"))]
         for (region, bytes) in self.regions[..head::STRIPE_START]
             .iter_mut()
             .zip(self.cpu.packed.chunks(head::CHUNK))
@@ -236,6 +281,15 @@ impl Session {
         guard &= aux.same(CHUNKS * PAGE, &self.cpu.inputs);
         #[cfg(feature = "native-stripe")]
         let mut scratch = vec![0; head::CHUNK];
+        #[cfg(feature = "native-stream")]
+        for span in &map.spans {
+            let part = &self.regions[span.owner];
+            let bytes = span.data(&self.cpu.packed);
+            guard &= part.same(span.offset, bytes);
+            guard &= ((span.offset + bytes.len()) / 4..(span.offset + span.len) / 4)
+                .all(|j| part.word(j) == 0);
+        }
+        #[cfg(not(feature = "native-stream"))]
         for (i, part) in self.regions[..OUTPUT_START].iter().enumerate() {
             let offset = i % head::WEIGHT_CHUNKS * head::CHUNK;
             let bytes = &self.cpu.packed[offset..self.cpu.packed.len().min(offset + head::CHUNK)];
@@ -257,6 +311,13 @@ impl Session {
         let times = r.times.as_ref().ok_or("head-stamps")?;
         #[cfg(feature = "native-speed")]
         {
+            #[cfg(feature = "native-stream")]
+            {
+                let [cap, info, request, ctl] = r.rps;
+                writeln!(out, "IGPU RPS cap={cap:08x} info={info:08x} request={request:08x} control={ctl:08x}").unwrap();
+                let [g0, g2, g5, l0, l2, l5, pat] = r.cache.0;
+                writeln!(out, "IGPU CACHE glob={g0:08x},{g2:08x},{g5:08x} lncf={l0:08x},{l2:08x},{l5:08x} pat={pat:08x}").unwrap();
+            }
             let [eu, slice, dss, mocs] = r.topology;
             let [low, high, sum, count, missing] = r.frequency;
             writeln!(

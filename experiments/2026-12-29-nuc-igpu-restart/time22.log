@@ -1,0 +1,28 @@
+id=1 mode=base limit=336 reused=0 csb=00001001 scores=7900672 wall_ms=667.2076 rpstat1=12..12 n=161 missing=0 GPU_ms_1..4=24.5150[24.4071,24.5698] 18.3481[18.3270,18.3574] 23.3671[23.3457,23.4199] 26.0840[26.0518,26.1771]
+id=2 mode=rated limit=336 reused=1 csb=00003003 scores=7900672 wall_ms=247.4964 rpstat1=66..66 n=65 missing=0 GPU_ms_1..4=8.5364[8.5214,8.5586] 7.7199[7.7031,7.7512] 9.5715[9.5633,9.5868] 10.5014[10.4915,10.5096]
+id=3 mode=ratedcompact limit=336 reused=1 csb=00005005 scores=7900672 wall_ms=212.6167 rpstat1=66..66 n=56 missing=0 GPU_ms_1..4=6.8329[6.8216,6.8336] 7.5923[7.5885,7.5966] 8.5522[8.5417,8.5560] 9.5004[9.4857,9.5212]
+id=4 mode=ratedpair limit=336 reused=1 csb=00001001 scores=7900672 wall_ms=185.6926 rpstat1=66..66 n=49 missing=0 GPU_ms_1..4=6.3823[6.3686,6.3979] 6.2393[6.2362,6.2456] 7.1195[7.1036,7.1428] 7.6425[7.6150,7.6705]
+id=5 mode=ratedboth limit=336 reused=1 csb=00003003 scores=7900672 wall_ms=173.5499 rpstat1=66..66 n=45 missing=0 GPU_ms_1..4=5.8413[5.8382,5.8507] 6.1728[6.1653,6.1927] 6.6181[6.6178,6.6275] 7.1179[7.1172,7.1313]
+id=6 mode=ratedboth112 limit=112 reused=1 csb=00005005 scores=7900672 wall_ms=172.9346 rpstat1=66..66 n=45 missing=0 GPU_ms_1..4=5.8277[5.8033,5.8408] 6.1543[6.1311,6.1613] 6.6028[6.5980,6.6124] 7.0621[7.0493,7.0970]
+id=7 mode=ratedjoin limit=336 reused=1 csb=00001001 scores=7900672 wall_ms=210.6001 rpstat1=66..66 n=55 missing=0 GPU_ms_1..4=6.3016[6.2869,6.3317] 7.5707[7.5622,7.5725] 9.4486[9.4408,9.4755] 10.4165[10.4143,10.4461]
+id=8 mode=ratedjoinx limit=336 reused=1 csb=00003003 scores=7900672 wall_ms=207.9941 rpstat1=66..66 n=54 missing=0 GPU_ms_1..4=6.6753[6.6543,6.7002] 7.4250[7.4081,7.4306] 8.3831[8.3692,8.3885] 9.3860[9.3840,9.3941]
+id=9 mode=ratedouter limit=336 reused=1 csb=00005005 scores=7900672 wall_ms=191.5848 rpstat1=66..66 n=50 missing=0 GPU_ms_1..4=6.0186[6.0175,6.0205] 7.7221[7.7183,7.7355] 9.6413[9.6230,9.6763] 6.4896[6.4706,6.5108]
+id=10 mode=ratedouterx limit=336 reused=1 csb=00001001 scores=7900672 wall_ms=187.7892 rpstat1=66..66 n=49 missing=0 GPU_ms_1..4=5.8197[5.8177,5.8205] 7.6816[7.6804,7.7238] 9.5899[9.5698,9.6234] 6.2578[6.2571,6.2590]
+id=11 mode=ratedinner limit=336 reused=1 csb=00003003 scores=7900672 wall_ms=227.7216 rpstat1=66..66 n=60 missing=0 GPU_ms_1..4=8.5436[8.5328,8.5469] 5.9494[5.9461,5.9650] 6.2729[6.2650,6.2821] 10.5815[10.5808,10.6201]
+id=12 mode=ratedinnerx limit=336 reused=1 csb=00005005 scores=7900672 wall_ms=226.3770 rpstat1=66..66 n=59 missing=0 GPU_ms_1..4=8.5337[8.5173,8.5412] 5.9368[5.9339,5.9616] 6.0829[6.0792,6.0831] 10.5345[10.5250,10.5519]
+SESSION_OK last=12 measured=12 scores=94808064 closed=0
+RPS_readback={'cap': '00020819', 'info': '19000800', 'request': '06000000', 'control': '00000400'} guc=00000001
+eligible_2M=90 cache={'glob': '00000030,00000038,00000036', 'lncf': '00100000,00170013,0010001f', 'pat': '00000003'} available=base,rated,ratedcompact,ratedpair,ratedboth,ratedboth112,ratedjoin,ratedjoinx,ratedouter,ratedouterx,ratedinner,ratedinnerx
+CPU4_reference_ms_1..4 4.7919 4.9813 5.9263 7.4073
+base ids=1 GPU_ms_1..4=24.5150 18.3481 23.3671 26.0840 GPU_over_CPU_time=5.1160 3.6834 3.9430 3.5214 weight_GB_s=7.933 10.599 8.323 7.456
+rated ids=2 GPU_ms_1..4=8.5364 7.7199 9.5715 10.5014 GPU_over_CPU_time=1.7814 1.5498 1.6151 1.4177 weight_GB_s=22.782 25.192 20.318 18.519
+ratedcompact ids=3 GPU_ms_1..4=6.8329 7.5923 8.5522 9.5004 GPU_over_CPU_time=1.4259 1.5242 1.4431 1.2826 weight_GB_s=28.462 25.615 22.740 20.470
+ratedpair ids=4 GPU_ms_1..4=6.3823 6.2393 7.1195 7.6425 GPU_over_CPU_time=1.3319 1.2525 1.2013 1.0318 weight_GB_s=30.471 31.170 27.316 25.447
+ratedboth ids=5 GPU_ms_1..4=5.8413 6.1728 6.6181 7.1179 GPU_over_CPU_time=1.2190 1.2392 1.1167 0.9609 weight_GB_s=33.294 31.506 29.386 27.322
+ratedboth112 ids=6 GPU_ms_1..4=5.8277 6.1543 6.6028 7.0621 GPU_over_CPU_time=1.2162 1.2355 1.1142 0.9534 weight_GB_s=33.371 31.600 29.454 27.538
+ratedjoin ids=7 GPU_ms_1..4=6.3016 7.5707 9.4486 10.4165 GPU_over_CPU_time=1.3151 1.5198 1.5944 1.4063 weight_GB_s=30.862 25.688 20.583 18.670
+ratedjoinx ids=8 GPU_ms_1..4=6.6753 7.4250 8.3831 9.3860 GPU_over_CPU_time=1.3930 1.4906 1.4146 1.2671 weight_GB_s=29.134 26.192 23.199 20.720
+ratedouter ids=9 GPU_ms_1..4=6.0186 7.7221 9.6413 6.4896 GPU_over_CPU_time=1.2560 1.5502 1.6269 0.8761 weight_GB_s=32.313 25.184 20.171 29.967
+ratedouterx ids=10 GPU_ms_1..4=5.8197 7.6816 9.5899 6.2578 GPU_over_CPU_time=1.2145 1.5421 1.6182 0.8448 weight_GB_s=33.417 25.317 20.280 31.078
+ratedinner ids=11 GPU_ms_1..4=8.5436 5.9494 6.2729 10.5815 GPU_over_CPU_time=1.7829 1.1944 1.0585 1.4285 weight_GB_s=22.763 32.688 31.003 18.379
+ratedinnerx ids=12 GPU_ms_1..4=8.5337 5.9368 6.0829 10.5345 GPU_over_CPU_time=1.7809 1.1918 1.0264 1.4222 weight_GB_s=22.789 32.758 31.971 18.461

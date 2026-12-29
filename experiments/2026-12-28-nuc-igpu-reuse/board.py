@@ -36,9 +36,10 @@ def cpu_batches(rows, tsc):
     return cpu
 
 
-def verify(rows, stripe=False):
+def verify(rows, stripe=False, *, input_bytes=65536):
     slots = 56 if stripe else 52
-    _, top, tsc, gpu, wall, first, last = measure.controls(rows, slots, 20, 2 if stripe else 1)
+    _, top, tsc, gpu, wall, first, last = measure.controls(
+        rows, slots, 20, 2 if stripe else 1, input_bytes=input_bytes)
     cpu = cpu_batches(rows, tsc)
     head = records(rows, "HEAD", slots)
     obs = []

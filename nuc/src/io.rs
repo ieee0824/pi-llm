@@ -39,7 +39,14 @@ pub fn network(
     let ram = matches!(task, Task::Ram(..));
     #[cfg(feature = "native-session")]
     let mut lab = pillm_nuc::igpu::Lab::default();
+    #[cfg(feature = "native-restart")]
+    let dedicated = ram
+        && config
+            .split_ascii_whitespace()
+            .eq(["10.0.2.15", "10.0.2.100", "24041"]);
     loop {
+        #[cfg(feature = "native-restart")]
+        let mut reset = None;
         let result = crate::ethernet::run(
             config,
             ram,
@@ -50,6 +57,8 @@ pub fn network(
                     verifier,
                     #[cfg(feature = "native-session")]
                     &mut lab,
+                    #[cfg(feature = "native-restart")]
+                    dedicated.then_some(&mut reset),
                 )
             },
             || {
@@ -67,6 +76,12 @@ pub fn network(
                 }
             },
         );
+        // TCP reply has drained and the SNP lease has been released.
+        // Keep the lab (including all DMA allocations) live until reset.
+        #[cfg(feature = "native-restart")]
+        if let (Ok(()), Some(permit)) = (result, reset) {
+            crate::restart_efi::cold(permit);
+        }
         // Keep an already-verified resident lab reachable if the host was
         // away longer than one connection window. QUIT still ends the lab.
         #[cfg(feature = "native-session")]
@@ -88,6 +103,8 @@ pub fn serve(
         verifier,
         #[cfg(feature = "native-session")]
         &mut pillm_nuc::igpu::Lab::default(),
+        #[cfg(feature = "native-restart")]
+        None,
     )
 }
 
@@ -96,6 +113,7 @@ fn serve_inner(
     task: &mut Task<'_>,
     verifier: &mut Option<crate::audit::Live>,
     #[cfg(feature = "native-session")] lab: &mut pillm_nuc::igpu::Lab,
+    #[cfg(feature = "native-restart")] mut reset: Option<&mut Option<pillm_nuc::restart::Permit>>,
 ) -> Check<()> {
     let mut generate = match task {
         Task::Info(_) => None,
@@ -123,6 +141,18 @@ fn serve_inner(
             match request {
                 None => link.send("ERROR frame")?,
                 Some("PING") => link.send("PONG")?,
+                #[cfg(feature = "native-restart")]
+                Some(cmd) if cmd.starts_with("RESTART ") => {
+                    let clean = matches!(task, Task::Ram(_,store) if store.empty());
+                    if let Some(slot) = reset.as_deref_mut().filter(|_| clean && i + 1 == count) {
+                        if let Some(permit) = crate::restart_efi::request(cmd, lab, link)? {
+                            *slot = Some(permit);
+                            return Ok(());
+                        }
+                    } else {
+                        link.send("ERROR restart-not-ready")?;
+                    }
+                }
                 #[cfg(feature = "native-session")]
                 Some("IGPU SESSION") if matches!(task, Task::Ram(..)) => {
                     link.send(&alloc::format!(

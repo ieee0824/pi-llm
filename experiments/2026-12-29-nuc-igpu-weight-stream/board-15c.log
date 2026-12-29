@@ -1,0 +1,47 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU SESSION
+SESSION id=8 max=24 ready=1
+> IGPU NEXT 9 mid
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59906692,59905982,59908286
+IGPU CPU restored=2821 rows=785152,774400,774464,704704 verified=607744
+IGPU BATCH round=0 cpu4=14561100,15066880,17713636,22076768 verified=1519360
+IGPU BATCH round=1 cpu4=14409908,14942828,17699954,22033054 verified=1519360
+IGPU BATCH round=2 cpu4=14447068,14965270,17611626,21995650 verified=1519360
+IGPU BATCH round=3 cpu4=14338100,14932142,17610918,22024506 verified=1519360
+IGPU BASE pos=0 single=67644164 pool4=14593536 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67758604 pool4=14518484 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67699450 pool4=14451258 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67798568 pool4=14425680 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU STREAM name=base fd=0 index=0 eligible=88 large=0 small=47480
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=0
+IGPU RATE name=mid guc=00000001 target=ffffffff applied=ffffffff restored=ffffffff
+IGPU MAP bound=0 detached=0 pinned=0 submitted=0 drained=0
+IGPU STOP session-rate-changed
+DONE igpu
+> PING
+PONG
+> IGPU SESSION
+SESSION id=8 max=24 ready=0
+> QUIT
+BYE

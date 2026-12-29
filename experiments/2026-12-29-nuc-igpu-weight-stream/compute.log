@@ -1,0 +1,5 @@
+assumed_clock_MHz=200 EUs=48 MAC8_per_clock_per_EU=32 peak_GMAC8_s=307.200
+width=1 loop_simd16=41 dp4a=16 MAC8=622329856 dp4a_peak_ms=2.02581 shared_pipe_estimate_ms=5.19115 CPU4_ms=4.79730 GPU_ms=27.44789 dp4a_only_threshold_MHz=84.456 dp4a_alone_above_all_cpu_samples=0
+width=2 loop_simd16=62 dp4a=32 MAC8=1244659712 dp4a_peak_ms=4.05163 shared_pipe_estimate_ms=7.85003 CPU4_ms=4.99990 GPU_ms=27.49777 dp4a_only_threshold_MHz=162.068 dp4a_alone_above_all_cpu_samples=0
+width=3 loop_simd16=87 dp4a=48 MAC8=1866989568 dp4a_peak_ms=6.07744 shared_pipe_estimate_ms=11.01536 CPU4_ms=5.92241 GPU_ms=27.54128 dp4a_only_threshold_MHz=205.235 dp4a_alone_above_all_cpu_samples=1
+width=4 loop_simd16=112 dp4a=64 MAC8=2489319424 dp4a_peak_ms=8.10325 shared_pipe_estimate_ms=14.18069 CPU4_ms=7.38627 GPU_ms=27.60663 dp4a_only_threshold_MHz=219.414 dp4a_alone_above_all_cpu_samples=1

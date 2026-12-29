@@ -1,0 +1,11 @@
+checked EFI bytes=14742016 sha256=6889fb2a27ef279f679bd11b54c3a3e6852fab50f5098e9db04d8287d9fa3fbe sample=194510848 sha256=789e4315447d33a5c1832883fb8d1b09745ecfd9c9e133d0dcf1e791c18d70c0
+STREAM_IMAGE_OK ff=4 fd=4
+SHARE_IMAGE_OK kernels=28
+Waiting for the paired NUC launcher
+Verified in NUC RAM bytes=14742016 sha256=6889fb2a27ef279f679bd11b54c3a3e6852fab50f5098e9db04d8287d9fa3fbe
+id=1 mode=base limit=336 reused=0 csb=00001001 scores=7900672 wall_ms=660.0791 rpstat1=12..12 n=159 missing=0 GPU_ms_1..4=24.1950[24.1834,24.2763] 18.3554[18.2996,18.4204] 23.3812[23.2760,23.4734] 25.8468[25.8200,25.9703]
+SESSION_OK last=1 measured=1 scores=7900672 closed=0
+RPS_readback={'cap': '00020819', 'info': '19000800', 'request': '06000000', 'control': '00000400'} guc=00000001
+eligible_2M=90 cache={'glob': '00000030,00000038,00000036', 'lncf': '00100000,00170013,0010001f', 'pat': '00000003'} available=base,rated,ratedcompact,ratedpair,ratedboth,ratedboth112,ratedjoin,ratedjoinx,ratedouter,ratedouterx,ratedinner,ratedinnerx
+CPU4_reference_ms_1..4 4.7952 5.0048 5.9234 7.4021
+base ids=1 GPU_ms_1..4=24.1950 18.3554 23.3812 25.8468 GPU_over_CPU_time=5.0457 3.6676 3.9473 3.4918 weight_GB_s=8.038 10.595 8.318 7.524

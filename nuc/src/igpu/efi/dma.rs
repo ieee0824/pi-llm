@@ -16,6 +16,16 @@ pub struct Lab {
     controls: [u64; ring::Idle::LIMIT as usize],
     initial: Option<(usize, ring::scan::Plan)>,
     limit: u32,
+    #[cfg(feature = "native-stream")]
+    policy: ring::head::weights::Policy,
+    #[cfg(feature = "native-share")]
+    sharing: ring::head::share::Mode,
+    #[cfg(feature = "native-stream")]
+    cache: ring::head::weights::Cache,
+    #[cfg(feature = "native-rated")]
+    level: ring::rated::Level,
+    #[cfg(feature = "native-rated")]
+    state: Option<ring::rated::State>,
 }
 
 #[cfg(feature = "native-session")]
@@ -25,8 +35,55 @@ impl Lab {
     }
     pub const MAX: u8 = ring::Idle::LIMIT;
 
+    #[cfg(feature = "native-restart")]
+    pub fn restart_ready(&self) -> bool {
+        crate::restart::idle(
+            self.count(),
+            Self::MAX,
+            super::STAGE.load(Ordering::Relaxed),
+            surface::reservations(),
+            self.saved.is_some(),
+            self.initial.is_some(),
+            finished(),
+        )
+    }
+
     pub(super) fn select(&mut self, cmd: &str) -> Result<()> {
         self.limit = self.previous.request(cmd)?;
+        #[cfg(feature = "native-stream")]
+        {
+            self.policy = cmd
+                .rsplit_once(' ')
+                .and_then(|(_, s)| ring::head::weights::Policy::named(s))
+                .unwrap_or_default();
+            #[cfg(feature = "native-rated")]
+            {
+                #[cfg(feature = "native-share")]
+                {
+                    self.sharing = cmd
+                        .rsplit_once(' ')
+                        .and_then(|(_, s)| ring::head::share::Mode::named(s))
+                        .unwrap_or_default();
+                }
+                self.level = ring::rated::Level::Stock;
+                if let Some((level, policy)) = cmd
+                    .rsplit_once(' ')
+                    .and_then(|(_, s)| ring::rated::Level::select(s))
+                {
+                    if self.state.and_then(|s| s.intended(level)).is_none() {
+                        return Err("session-rate");
+                    }
+                    self.level = level;
+                    self.policy = policy;
+                }
+            }
+            if !self.cache.supports(self.policy) {
+                return Err("session-cache");
+            }
+            if self.policy.large() && !self.saved.as_ref().is_some_and(|s| s.can_promote()) {
+                return Err("session-pages");
+            }
+        }
         Ok(())
     }
     fn validate_start(&mut self, plan: &ring::scan::Plan, hw: &mut Pci, data: bool) -> Result<()> {
@@ -78,6 +135,27 @@ fn park() {
 }
 
 impl Bus for Pci {
+    #[cfg(feature = "native-rated")]
+    fn issue_rate(&mut self, request: ring::rated::Request) -> Result<()> {
+        let mut data = request.word();
+        // SAFETY: one prevalidated TGL request or its exact saved value.
+        // No caller-controlled register address or frequency.
+        let status = unsafe {
+            (self.write)(
+                self,
+                DWORD,
+                0,
+                ring::rated::REQUEST,
+                1,
+                ptr::addr_of_mut!(data).cast(),
+            )
+        };
+        if status == Status::SUCCESS {
+            Ok(())
+        } else {
+            Err("rate-write")
+        }
+    }
     fn reg(&mut self, offset: u64) -> Result<u32> {
         if !ring::allowed_read(offset) {
             return Err("register-read");
@@ -386,6 +464,19 @@ pub(super) fn trial(
             lab.check_control(mem.device)?;
             #[cfg(feature = "native-session")]
             im.session_limit(lab.limit)?;
+            #[cfg(feature = "native-stream")]
+            {
+                im.policy = lab.policy;
+                #[cfg(feature = "native-share")]
+                {
+                    im.sharing = lab.sharing;
+                }
+                #[cfg(feature = "native-rated")]
+                {
+                    r.rate.level = lab.level;
+                    r.rate.previous = lab.state;
+                }
+            }
             session.bind(hw, &mem, &mut im, out)?;
             #[cfg(feature = "native-session")]
             {
@@ -415,6 +506,27 @@ pub(super) fn trial(
             ring::run(hw, &mem, &image, execute, &mut r)
         })
     })();
+    #[cfg(feature = "native-rated")]
+    if let Some(state) = r.rate.initial {
+        let x = r.rate;
+        if result.is_err() {
+            let [cap, info, request, control] = r.rps;
+            writeln!(out,"IGPU BEFORE cap={cap:08x} info={info:08x} request={request:08x} control={control:08x}").unwrap();
+        }
+        writeln!(
+            out,
+            "IGPU RATE name={} guc={:08x} target={:08x} applied={:08x} restored={:08x}",
+            x.level.name(),
+            state.controller,
+            x.target.unwrap_or(u32::MAX),
+            x.applied.unwrap_or(u32::MAX),
+            x.restored.unwrap_or(u32::MAX)
+        )
+        .unwrap();
+        if x.level != ring::rated::Level::Stock && x.restored != Some(state.request) {
+            park();
+        }
+    }
     let continuing = cfg!(feature = "native-session") && cmd == "IGPU HEAD";
     if (r.submitted && !continuing) || r.pinned {
         park();
@@ -515,6 +627,14 @@ pub(super) fn trial(
         let id = receipt.count();
         if !hold || finished() || surface::reservations() != 3 + id {
             return Err("session-reservation");
+        }
+        #[cfg(feature = "native-stream")]
+        {
+            lab.cache = r.cache;
+            #[cfg(feature = "native-rated")]
+            {
+                lab.state = r.rate.initial;
+            }
         }
         lab.previous = receipt;
         lab.controls[usize::from(id) - 1] = control;

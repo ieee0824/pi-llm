@@ -3,6 +3,8 @@
 //! enables the separate, firmware-allocated common-buffer experiment.
 #[cfg(feature = "native-ring")]
 mod dma;
+#[cfg(feature = "native-restart")]
+mod video;
 use super::control::*;
 use alloc::string::String;
 use core::{
@@ -313,11 +315,26 @@ fn inspect(
             || d.config(0x50)? & 65535 != 0x02c1
             || _host_ggc != Some(0x02c1)
             || aperture & 15 != 12
-            || _surface != Some(((aperture & !15) as usize, 8294400))
             || aperture & !15 == 0
             || base != 0x603c000000
             || aperture != 0x400000000c
         {
+            return Err("configuration-changed");
+        }
+        // The paired bench may have been started by firmware in an 800x600
+        // console mode. Never apply the 1080p mapping to that smaller GOP.
+        #[cfg(feature = "native-restart")]
+        let _surface = if cmd == "IGPU SCAN"
+            && _surface == Some((video::BASE, 800 * 600 * 4))
+            && lab.count() == 0
+            && !power_off_only()
+        {
+            video::select_full_hd(out)?;
+            display(out)
+        } else {
+            _surface
+        };
+        if _surface != Some(((aperture & !15) as usize, 8294400)) {
             return Err("configuration-changed");
         }
         return dma::trial(

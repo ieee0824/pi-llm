@@ -32,7 +32,7 @@ def accepted(s):
 
 
 @contextlib.contextmanager
-def vm(stage, loader, app, console):
+def vm(stage, loader, app, console, *, reboot=False, display=None, skipped_first=False):
     q = Path(shutil.which("qemu-system-x86_64")).resolve()
     nc = shutil.which("nc")
     check(nc and Path(nc).is_absolute(), "need netcat")
@@ -45,14 +45,23 @@ def vm(stage, loader, app, console):
     with tempfile.TemporaryDirectory() as tmp, console.open("xb") as output:
         nv = Path(tmp)/"vars.fd"
         shutil.copyfile(template, nv)
-        cmd = [str(q), "-no-reboot", "-nodefaults", "-machine", "q35",
+        cmd = [str(q), *([] if reboot else ["-no-reboot"]), "-nodefaults", "-machine", "q35",
                "-accel", "tcg,thread=single", "-cpu", "max", "-smp", "1", "-m", "1024",
-               "-monitor", "none", "-serial", "stdio", "-display", "none", "-vga", "none",
+               "-monitor", "none", "-serial", "stdio", "-display", "none",
+               *(["-vga", "std", "-qmp", f"unix:{display},server=on,wait=off"] if display
+                 else ["-vga", "none"]),
                "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}",
                "-drive", f"if=pflash,format=raw,unit=1,file={nv}",
                "-drive", f"if=none,id=esp,file=fat:{stage.resolve()},format=raw,readonly=on",
                "-device", "qemu-xhci,id=xhci", "-device", "usb-storage,bus=xhci.0,drive=esp,bootindex=1",
                "-netdev", lan, "-device", "virtio-net-pci,romfile=,netdev=lan,bootindex=2"]
+        if skipped_first:
+            # Empty, read-only virtual media at the front of BootOrder.
+            disk = Path(tmp)/"empty.img"
+            with disk.open("xb") as empty:
+                empty.truncate(8*1024*1024)
+            cmd += ["-drive", f"if=none,id=empty,file={disk},format=raw,readonly=on",
+                    "-device", "usb-storage,bus=xhci.0,drive=empty,bootindex=0"]
         child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)
         try:
             yield

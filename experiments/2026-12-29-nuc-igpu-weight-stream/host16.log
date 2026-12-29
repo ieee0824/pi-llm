@@ -1,0 +1,16 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml --features native-rated -- --test-threads=1
+test igpu::ring::rated::tests::changing_recommendation_is_not_a_change_of_owner ... ok
+test igpu::ring::rated::tests::invalid_raw_values_and_changes_do_not_touch_state ... ok
+test igpu::ring::rated::tests::isolated_errors_never_leave_the_candidate_active ... ok
+test igpu::ring::rated::tests::no_general_register_writes_or_user_clock_values ... ok
+test igpu::ring::rated::tests::persistent_ambiguity_is_a_bounded_error ... ok
+test igpu::ring::rated::tests::targets_and_original_recover_exactly ... ok
+test igpu::ring::rated::tests::unknown_state_is_never_clobbered ... ok
+test igpu::ring::tests::surface::session::rate_scope_covers_only_an_owned_warm_submission ... ok
+test result: ok. 107 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 0.39s
+python3 -I -B experiments/2026-12-29-nuc-igpu-weight-stream/test_stream.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.129s
+
+OK

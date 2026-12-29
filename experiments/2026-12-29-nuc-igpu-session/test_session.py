@@ -208,20 +208,28 @@ class SessionTests(unittest.TestCase):
                 lab.replay(text)
 
     def test_bounded_launcher_recovery(self):
-        serve, app, launch = Mock(), object(), object()
-        for ready, n in [([app], 1), ([launch], 2), ([], 1), ([app, launch], 1)]:
-            serve.reset_mock()
-            serve.listener.return_value = contextlib.nullcontext(launch)
-            with patch.object(lab.select, "select", return_value=(ready, [], [])), \
+        sys.path.insert(0, str(lab.ROOT/"nuc/lanboot"))
+        import serve
+        app, launch = object(), object()
+        for events, n, success in [
+            ([[app]], 1, True), ([[launch], [app]], 2, True),
+            ([[launch], [launch]], 2, False), ([[launch], []], 2, False),
+            ([[]], 1, False), ([[app, launch]], 1, False),
+        ]:
+            with self.subTest(events=events), \
+                    patch.object(serve, "respond") as send, \
+                    patch.object(serve, "listener", return_value=contextlib.nullcontext(launch)), \
+                    patch.object(serve, "signer", return_value=object()), \
+                    patch.object(serve.select, "select", side_effect=[(r, [], []) for r in events]), \
                     contextlib.redirect_stdout(io.StringIO()):
-                if len(ready) == 1:
+                if success:
                     lab.boot(serve, app, b"image", 20)
                 else:
                     with self.assertRaises(ValueError):
                         lab.boot(serve, app, b"image", 20)
-            self.assertEqual(serve.respond.call_count, n)
-            for call in serve.respond.call_args_list:
-                self.assertEqual(call.args[3], b"image")
+                self.assertEqual(send.call_count, n)
+                for call in send.call_args_list:
+                    self.assertEqual(call.args[3], b"image")
 
 
 if __name__ == "__main__":

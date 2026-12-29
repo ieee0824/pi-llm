@@ -5,6 +5,8 @@ use crate::panel::eu_head::{INPUT_BYTES, PACKED, ROWS};
 
 #[cfg(all(feature = "native-reuse", not(feature = "native-footprint")))]
 mod reuse_words;
+#[cfg(feature = "native-share")]
+pub(in crate::igpu) mod share;
 #[cfg(feature = "native-speed")]
 pub(in crate::igpu) mod speed;
 #[cfg(feature = "native-speed")]
@@ -16,6 +18,8 @@ mod stripe_words;
 mod sweep_words;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "native-stream")]
+pub(in crate::igpu) mod weights;
 
 pub(in crate::igpu) const CHUNK: usize = 2 << 20;
 pub(in crate::igpu) const WEIGHT_CHUNKS: usize = PACKED.div_ceil(CHUNK);
@@ -81,6 +85,8 @@ pub(in crate::igpu) fn bytes(index: usize) -> usize {
 pub(in crate::igpu) struct Layout {
     pub pages: Vec<u32>,
     table: u64,
+    #[cfg(feature = "native-stream")]
+    pub spans: Vec<weights::Span>,
 }
 
 fn pde(i: usize) -> usize {
@@ -150,7 +156,12 @@ impl Layout {
                 set_entry(&mut pages, i, j, entry);
             }
         }
-        Ok(Self { pages, table })
+        Ok(Self {
+            pages,
+            table,
+            #[cfg(feature = "native-stream")]
+            spans: Vec::new(),
+        })
     }
 }
 
@@ -197,7 +208,15 @@ impl Image {
         let limit = self.thread_limit;
         #[cfg(not(feature = "native-session"))]
         let limit = None;
-        let packet = build_packets(Work::Head, limit);
+        #[cfg(feature = "native-stream")]
+        let mocs = self.policy.index();
+        #[cfg(not(feature = "native-stream"))]
+        let mocs = 0;
+        #[cfg(feature = "native-share")]
+        let panels = self.sharing.panels();
+        #[cfg(not(feature = "native-share"))]
+        let panels = [1; 4];
+        let packet = build_packets(Work::Head, limit, mocs, panels);
         let offset = COMMANDS * PAGE_WORDS + self.tail as usize / 4;
         // The two final pages are initially zero (MI_NOOP). Speed mode starts
         // on the first of them and aligns each dispatch before a boundary.
@@ -218,12 +237,14 @@ impl Image {
             0,
         );
         for i in 0..CHUNKS {
-            set_entry(
-                &mut self.words,
-                PML4 + 2,
-                pde(i),
-                (map.table + (i * PAGE) as u64) | 3,
-            );
+            let entry = (map.table + (i * PAGE) as u64) | 3;
+            #[cfg(feature = "native-stream")]
+            let entry = if self.policy.large() {
+                map.large_pde(i).unwrap_or(entry)
+            } else {
+                entry
+            };
+            set_entry(&mut self.words, PML4 + 2, pde(i), entry);
         }
         #[cfg(not(feature = "native-speed"))]
         payload(&mut self.words);
