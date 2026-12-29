@@ -177,10 +177,10 @@ fn require_cold_state_and_moving_timestamp() {
         samples: [0, 7, 0, 0, 0, 0, 0, 0x200, 1, 0, 0, 0x7007, 12, 13, 0],
         ..Default::default()
     };
-    idle(&s).unwrap();
+    Idle::default().snapshot(&s).unwrap();
     for i in 0..15 {
         s.samples[i] ^= 1;
-        assert_eq!(idle(&s), Err("non-pristine-rcs"));
+        assert_eq!(Idle::default().snapshot(&s), Err("non-pristine-rcs"));
         s.samples[i] ^= 1;
     }
 }

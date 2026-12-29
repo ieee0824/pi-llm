@@ -12,6 +12,8 @@ use core::{
     sync::atomic::{AtomicU8, Ordering},
     time::Duration,
 };
+#[cfg(feature = "native-session")]
+pub use dma::Lab;
 use uefi::{
     boot::{self, OpenProtocolAttributes, OpenProtocolParams},
     proto::{
@@ -222,7 +224,17 @@ pub fn power_off_only() -> bool {
     dma::finished() || dma::retained()
 }
 
-fn inspect(out: &mut String, cmd: &str, _data: Option<&[u8]>) -> Result<()> {
+#[cfg(feature = "native-session")]
+pub fn can_resume() -> bool {
+    !finished() && STAGE.load(Ordering::Relaxed) == 9
+}
+
+fn inspect(
+    out: &mut String,
+    cmd: &str,
+    _data: Option<&[u8]>,
+    #[cfg(feature = "native-session")] lab: &mut Lab,
+) -> Result<()> {
     let wake = cmd != "IGPU PROBE";
     let mapping = !matches!(cmd, "IGPU PROBE" | "IGPU WAKE");
     let sig = core::arch::x86_64::__cpuid(1).eax;
@@ -308,7 +320,15 @@ fn inspect(out: &mut String, cmd: &str, _data: Option<&[u8]>) -> Result<()> {
         {
             return Err("configuration-changed");
         }
-        return dma::trial(&mut d, &cfg, out, cmd, _data);
+        return dma::trial(
+            &mut d,
+            &cfg,
+            out,
+            cmd,
+            _data,
+            #[cfg(feature = "native-session")]
+            lab,
+        );
     }
     let result = measure(&mut *d, &cfg, wake, &mut s);
     writeln!(
@@ -350,12 +370,40 @@ pub(in crate::igpu) fn clock() -> u64 {
     unsafe { crate::panel::timestamp() }
 }
 
-pub fn report(cmd: &str, data: Option<&[u8]>) -> String {
+pub fn report(
+    cmd: &str,
+    data: Option<&[u8]>,
+    #[cfg(feature = "native-session")] lab: &mut Lab,
+) -> String {
     #[cfg(feature = "native-ring")]
     if finished() {
         return String::from("IGPU STOP power-off\n");
     }
     let ready = STAGE.swap(0, Ordering::Relaxed);
+    #[cfg(feature = "native-session")]
+    if ready == 9 {
+        if data.is_some() {
+            dma::stop_if_retained();
+            return String::from("IGPU STOP session-input\n");
+        }
+        if let Err(e) = lab.select(cmd) {
+            // A duplicate request cannot consume a submission number.
+            STAGE.store(9, Ordering::Relaxed);
+            return alloc::format!("IGPU STOP {e}\n");
+        }
+        let mut out = String::with_capacity(16384);
+        match inspect(&mut out, "IGPU HEAD", None, lab) {
+            Ok(()) => {
+                STAGE.store(9, Ordering::Relaxed);
+                out.push_str("IGPU OK head\n");
+            }
+            Err(e) => {
+                dma::stop_if_retained();
+                writeln!(out, "IGPU STOP {e}").unwrap();
+            }
+        }
+        return out;
+    }
     if cmd != "IGPU PROBE" && ready == 0 {
         return String::from("IGPU STOP probe-first\n");
     }
@@ -385,8 +433,16 @@ pub fn report(cmd: &str, data: Option<&[u8]>) -> String {
         return String::from("IGPU STOP tile-request\n");
     }
     let mut out = String::with_capacity(3072);
-    match inspect(&mut out, cmd, data) {
+    match inspect(
+        &mut out,
+        cmd,
+        data,
+        #[cfg(feature = "native-session")]
+        lab,
+    ) {
         Ok(()) => {
+            #[cfg(feature = "native-session")]
+            let next = if cmd == "IGPU HEAD" { 9 } else { next };
             STAGE.store(next, Ordering::Relaxed);
             writeln!(out, "IGPU OK {name}").unwrap();
         }

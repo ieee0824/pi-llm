@@ -14,14 +14,21 @@ pub(super) fn reserve() {
     HELD.fetch_add(1, Ordering::Relaxed);
 }
 
-pub(super) fn survey(hw: &mut Pci, cfg: &Config, out: &mut String) -> Result<scan::Report> {
+pub(super) fn survey(
+    hw: &mut Pci,
+    cfg: &Config,
+    out: &mut String,
+    previous: ring::Idle,
+) -> Result<scan::Report> {
     let stolen = hw
         .config(0xc0)
         .ok()
         .zip(hw.config(0xc4).ok())
         .map(|(l, h)| ((u64::from(h) << 32) | u64::from(l)) & !0xf_ffff);
     let mut report = scan::Report::default();
-    critical(hw, cfg, out, |hw| scan::inspect(hw, stolen, &mut report))?;
+    critical(hw, cfg, out, previous, |hw| {
+        scan::inspect(hw, stolen, &mut report, previous)
+    })?;
     for (i, stats) in report
         .windows
         .iter()
@@ -86,7 +93,14 @@ pub(super) fn run(
     execute: bool,
     r: &mut Trial,
 ) -> Result<()> {
-    if reservations() >= 4 || (reservations() == 3) != execute {
+    #[cfg(feature = "native-session")]
+    let prior = r.previous.count();
+    #[cfg(not(feature = "native-session"))]
+    let prior = 0;
+    if reservations() > 3 + prior
+        || (reservations() == 3 + prior) != execute
+        || prior > 0 && (!execute || reservations() != 3 + prior)
+    {
         return Err("surface-limit");
     }
     if image.window.addr() != STRIP {
@@ -114,7 +128,7 @@ pub(super) fn run(
         }
         let view = Alias { fb: &fb, ram: mem };
         let mut restored = false;
-        let run = critical(hw, cfg, out, |hw| {
+        let run = critical(hw, cfg, out, r.previous, |hw| {
             #[cfg(feature = "native-head")]
             if image.full {
                 super::projection::calibrate(hw, r)?;

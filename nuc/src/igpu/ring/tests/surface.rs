@@ -23,7 +23,7 @@ fn alias_bus() -> Mock {
 }
 fn inspect(bus: &mut Mock) -> scan::Report {
     let mut report = scan::Report::default();
-    scan::inspect(bus, Some(SCREEN_PTE - 1), &mut report).unwrap();
+    scan::inspect(bus, Some(SCREEN_PTE - 1), &mut report, Idle::default()).unwrap();
     report
 }
 struct View(Rc<Mem>, bool);
@@ -156,4 +156,245 @@ fn cannot_mix_paths_or_submit_before_three_successes() {
     assert!(next(6, "IGPU PROBE").is_err());
     assert!(next(4, "IGPU STRIP").is_err());
     assert!(next(7, "IGPU MAP").is_err());
+}
+
+#[cfg(feature = "native-session")]
+mod session {
+    use super::*;
+
+    const END: u32 = 0x3200;
+    fn complete(previous: Idle, csb: u32) -> Trial {
+        Trial {
+            previous,
+            csb,
+            status: 0x18001,
+            status_hi: (u32::from(previous.count()) + 1) << 5,
+            mi: 0x200,
+            head: END,
+            tail: END,
+            start: Window(STRIP).page(COMMANDS),
+            ctl: 0x3000,
+            ccid: 0x80,
+            tags: [stream::TAG; 3],
+            touched: true,
+            bound: PAGES,
+            detached: PAGES,
+            drained: true,
+            submitted: true,
+            times: Some([1; head::STAMPS]),
+            ..Trial::default()
+        }
+    }
+
+    fn ready() -> (Mock, Image, View, Idle) {
+        let (mut bus, im, view) = surface();
+        let prior = complete(Idle::default(), 0x1001);
+        for (reg, value) in [
+            (STATUS, prior.status),
+            (STATUS + 4, prior.status_hi),
+            (CSB, prior.csb),
+            (0x2030, END),
+            (0x2034, END),
+            (0x2038, prior.start),
+            (0x203c, prior.ctl),
+            (0x2180, prior.ccid),
+        ] {
+            bus.regs.insert(reg, value);
+        }
+        (bus, im, view, Idle::completed(&prior, END).unwrap())
+    }
+
+    #[test]
+    fn session_compares_each_register_and_the_entire_queue() {
+        let (mut bus, im, view, receipt) = ready();
+        let mut s = Snapshot {
+            active: [1, 1],
+            samples: [
+                0, 7, END, END, 0x7c8000, 0x3000, 0, 0x200, 0x18001, 0x20, 0, 0x1001, 2, 3, END,
+            ],
+            ..Default::default()
+        };
+        receipt.snapshot(&s).unwrap();
+        assert!(Idle::default().snapshot(&s).is_err());
+        for i in 0..15 {
+            s.samples[i] ^= 1;
+            assert!(receipt.snapshot(&s).is_err(), "register {i}");
+            s.samples[i] ^= 1;
+        }
+        receipt.check(&mut bus).unwrap();
+        assert!(Idle::default().check(&mut bus).is_err());
+        for at in [
+            STATUS,
+            STATUS + 4,
+            MI,
+            CSB,
+            0x229c,
+            HWS,
+            0x2030,
+            0x2034,
+            0x2038,
+            0x203c,
+            0x2180,
+            FAULT,
+        ]
+        .into_iter()
+        .chain((0..16).map(|i| SQ + 4 * i))
+        {
+            *bus.regs.entry(at).or_default() ^= 1;
+            let mut trial = Trial {
+                previous: receipt,
+                ..Trial::default()
+            };
+            assert!(run(&mut bus, &view, &im, true, &mut trial).is_err());
+            assert!(bus.writes.is_empty());
+            *bus.regs.entry(at).or_default() ^= 1;
+        }
+        let mut report = scan::Report::default();
+        scan::inspect(&mut bus, Some(SCREEN_PTE - 1), &mut report, receipt).unwrap();
+        assert_eq!(report.choice(true).unwrap().window.0, STRIP);
+    }
+
+    #[test]
+    fn session_rewake_accepts_only_complete_tuples() {
+        let (mut bus, im, view, receipt) = ready();
+        // board-12a-stop: both heads, tail, start, ctl and ELS high
+        // cleared together. The CSB pointer and ELS low did not reset.
+        let mut s = Snapshot {
+            active: [1, 1],
+            samples: [0, 7, 0, 0, 0, 0, 0, 0x200, 0x18001, 0, 0, 0x1001, 2, 3, 0],
+            ..Default::default()
+        };
+        let fields = [
+            (2, 0x2030, END),
+            (3, 0x2034, END),
+            (4, 0x2038, 0x7c8000),
+            (5, 0x203c, 0x3000),
+            (9, STATUS + 4, 0x20),
+        ];
+        for mask in 0..32 {
+            for (bit, (idx, reg, value)) in fields.into_iter().enumerate() {
+                s.samples[idx] = if mask & (1 << bit) == 0 { 0 } else { value };
+                bus.regs.insert(reg, s.samples[idx]);
+            }
+            s.samples[14] = s.samples[3];
+            let ok = matches!(mask, 0 | 31);
+            assert_eq!(receipt.snapshot(&s).is_ok(), ok);
+            assert_eq!(receipt.check(&mut bus).is_ok(), ok);
+            assert!(Idle::default().snapshot(&s).is_err());
+            if !ok {
+                let mut trial = Trial {
+                    previous: receipt,
+                    ..Trial::default()
+                };
+                assert!(run(&mut bus, &view, &im, true, &mut trial).is_err());
+                assert!(bus.writes.is_empty());
+            }
+        }
+        for (_, reg, _) in fields {
+            bus.regs.insert(reg, 0);
+        }
+        for ccid in [1, 0x81, 0x1000, u32::MAX, 0] {
+            bus.regs.insert(0x2180, ccid);
+            assert_eq!(receipt.check(&mut bus).is_ok(), ccid == 0);
+        }
+        for reg in [STATUS, MI, CSB, FAULT, 0x229c, HWS, SQ, SQ + 60] {
+            *bus.regs.entry(reg).or_default() ^= 1;
+            assert!(receipt.check(&mut bus).is_err());
+            *bus.regs.entry(reg).or_default() ^= 1;
+        }
+        let mut trial = Trial {
+            previous: receipt,
+            ..Trial::default()
+        };
+        run(&mut bus, &view, &im, true, &mut trial).unwrap();
+        assert!(bus
+            .writes
+            .contains(&(SQ, (im.descriptor() & 0xffff_ffff) | 4)));
+        assert!(trial.drained && trial.submitted && !trial.pinned);
+    }
+
+    #[test]
+    fn session_takes_fresh_completion_and_rejects_stale_status() {
+        for stale in [true, false] {
+            let (mut bus, im, view, mut receipt) = ready();
+            let prior_pt = bus.pt.clone();
+            if stale {
+                // The simulated bus always reports 0x7001 and writes all tags.
+                bus.regs.insert(CSB, 0x7001);
+                receipt = Idle::completed(&complete(Idle::default(), 0x7001), END).unwrap();
+            }
+            let mut trial = Trial {
+                previous: receipt,
+                ..Trial::default()
+            };
+            let result = run(&mut bus, &view, &im, true, &mut trial);
+            assert!(bus.writes.contains(&(SQ + 4, 2 << 5)));
+            assert!(trial.submitted);
+            if stale {
+                assert!(result.is_err() && trial.pinned && !trial.drained);
+                assert_eq!(trial.detached, 0);
+            } else {
+                result.unwrap();
+                assert!(trial.drained && !trial.pinned);
+                assert_eq!(bus.pt, prior_pt);
+                assert_eq!(trial.detached, PAGES);
+            }
+        }
+    }
+
+    #[test]
+    fn session_does_not_accept_failures_or_repeat_ids() {
+        for fault in 0..17 {
+            let mut t = complete(Idle::default(), 0x1001);
+            match fault {
+                0 => t.submitted = false,
+                1 => t.drained = false,
+                2 => t.pinned = true,
+                3 => t.bound -= 1,
+                4 => t.detached -= 1,
+                5 => t.status = 1,
+                6 => t.csb = 0x7007,
+                7 => t.fault = 1,
+                8 => t.head += 64,
+                9 => t.tail += 64,
+                10 => t.tags[2] = 0,
+                11 => t.times = None,
+                12 => t.mi |= 1,
+                13 => t.ctl = 0x3001,
+                14 => t.status_hi = 2 << 5,
+                15 => t.ccid |= 1,
+                _ => t.start = 0,
+            }
+            assert!(Idle::completed(&t, END).is_err());
+        }
+        let (_, im, _, mut receipt) = ready();
+        assert_eq!(receipt.request("IGPU NEXT 2 low"), Ok(64));
+        assert_eq!(receipt.request("IGPU NEXT 2 one"), Ok(112));
+        assert_eq!(receipt.request("IGPU NEXT 2 two"), Ok(224));
+        for cmd in [
+            "IGPU NEXT 3 base",
+            "IGPU NEXT 1 base",
+            "IGPU NEXT 02 base",
+            "IGPU NEXT +2 base",
+            "IGPU NEXT 2 336",
+            "IGPU NEXT 2 base ",
+            "IGPU NEXT 2 low extra",
+            "IGPU NEXT 2",
+            "IGPU HEAD",
+        ] {
+            assert!(receipt.request(cmd).is_err(), "{cmd}");
+        }
+        // Cycle through a wrapped status buffer. Context IDs must not wrap.
+        for i in 2..=Idle::LIMIT {
+            let cmd = std::format!("IGPU NEXT {i} base");
+            assert_eq!(receipt.request(&cmd), Ok(336));
+            assert_eq!(receipt.descriptor(&im) >> 37, u64::from(i));
+            assert_eq!(receipt.descriptor(&im) & 4, 4);
+            let pos = (2 * u32::from(i) - 1) % 12;
+            receipt = Idle::completed(&complete(receipt, pos * 0x1001), END).unwrap();
+            assert!(receipt.request(&cmd).is_err());
+        }
+        assert!(receipt.request("IGPU NEXT 25 base").is_err());
+        assert!(Idle::completed(&complete(receipt, 0x1001), END).is_err());
+    }
 }

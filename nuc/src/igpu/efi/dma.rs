@@ -1,13 +1,61 @@
 //! Native-ring firmware boundary. All DMA pages come from the GPU's own
 //! PCI_IO protocol, including the IOMMU mapping. No identity-map fallback.
 use super::*;
-use crate::igpu::ring::{self, Buffer, Bus, Image, Trial, BYTES, PAGE, PAGES};
+use crate::igpu::ring::{self, Buffer, Bus, Image, Trial, BYTES, PAGE};
 use core::sync::atomic::{fence, AtomicBool};
 
 #[cfg(feature = "native-head")]
 mod projection;
 #[cfg(feature = "native-surface")]
 mod surface;
+#[cfg(feature = "native-session")]
+#[derive(Default)]
+pub struct Lab {
+    previous: ring::Idle,
+    saved: Option<projection::Session>,
+    controls: [u64; ring::Idle::LIMIT as usize],
+    initial: Option<(usize, ring::scan::Plan)>,
+    limit: u32,
+}
+
+#[cfg(feature = "native-session")]
+impl Lab {
+    pub fn count(&self) -> u8 {
+        self.previous.count()
+    }
+    pub const MAX: u8 = ring::Idle::LIMIT;
+
+    pub(super) fn select(&mut self, cmd: &str) -> Result<()> {
+        self.limit = self.previous.request(cmd)?;
+        Ok(())
+    }
+    fn validate_start(&mut self, plan: &ring::scan::Plan, hw: &mut Pci, data: bool) -> Result<()> {
+        let pair = (hw as *mut Pci as usize, *plan);
+        if self.count() == 0 {
+            if !data || self.saved.is_some() || self.initial.is_some() {
+                return Err("session-first");
+            }
+            self.initial = Some(pair);
+            self.limit = 336;
+        } else if data
+            || self.saved.is_none()
+            || self.initial != Some(pair)
+            || self.count() >= Self::MAX
+        {
+            return Err("session-ownership");
+        }
+        Ok(())
+    }
+    fn check_control(&self, dma: u64) -> Result<()> {
+        if self.controls[..usize::from(self.count())]
+            .iter()
+            .any(|&old| old.abs_diff(dma) < BYTES as u64)
+        {
+            return Err("session-control-overlap");
+        }
+        Ok(())
+    }
+}
 pub(super) fn retained() -> bool {
     #[cfg(feature = "native-surface")]
     return surface::reservations() != 0;
@@ -199,15 +247,22 @@ fn critical(
     hw: &mut Pci,
     cfg: &Config,
     out: &mut String,
+    previous: ring::Idle,
     action: impl FnOnce(&mut Pci) -> Result<()>,
 ) -> Result<()> {
     let mut s = Snapshot::default();
+    #[cfg(feature = "native-session")]
+    let mut before_ccid = u32::MAX;
     let result = {
         // SAFETY: invoked only from the synchronous BSP at TPL_APPLICATION.
         // Only fixed PCI MMIO, short delays and volatile checks until drop.
         let _priority = unsafe { boot::raise_tpl(boot::Tpl::NOTIFY) };
         while_awake(hw, cfg, true, &mut s, |p, state| {
-            ring::idle(state)?;
+            #[cfg(feature = "native-session")]
+            if previous.count() > 0 {
+                before_ccid = p.reg(0x2180)?;
+            }
+            previous.snapshot(state)?;
             action(p)
         })
     };
@@ -222,6 +277,11 @@ fn critical(
     {
         park();
     }
+    #[cfg(feature = "native-session")]
+    if previous.count() > 0 {
+        let v = s.samples;
+        writeln!(out, "IGPU PRIOR tail={:08x} head={:08x} start={:08x} ctl={:08x} hws={:08x} mi={:08x} status={:08x} high={:08x} mode={:08x} csb={:08x} head2={:08x} ccid={before_ccid:08x}",v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9],v[10],v[11],v[14]).unwrap();
+    }
     result
 }
 
@@ -231,7 +291,12 @@ pub(super) fn trial(
     out: &mut String,
     cmd: &str,
     _data: Option<&[u8]>,
+    #[cfg(feature = "native-session")] lab: &mut Lab,
 ) -> Result<()> {
+    #[cfg(feature = "native-session")]
+    let previous = lab.previous;
+    #[cfg(not(feature = "native-session"))]
+    let previous = ring::Idle::default();
     let execute = matches!(
         cmd,
         "IGPU ALU" | "IGPU DOT" | "IGPU SIMD" | "IGPU PROJECT" | "IGPU HEAD"
@@ -241,7 +306,7 @@ pub(super) fn trial(
         "IGPU STRIP" | "IGPU DOT" | "IGPU SIMD" | "IGPU PROJECT" | "IGPU HEAD"
     );
     #[cfg(feature = "native-surface")]
-    let report = surface::survey(hw, cfg, out)?;
+    let report = surface::survey(hw, cfg, out, previous)?;
     #[cfg(feature = "native-surface")]
     if cmd == "IGPU SCAN" {
         return Ok(());
@@ -252,7 +317,7 @@ pub(super) fn trial(
     let w = {
         let mut window = None;
         let mut survey = ring::Survey::default();
-        let observed = critical(hw, cfg, out, |hw| {
+        let observed = critical(hw, cfg, out, previous, |hw| {
             window = Some(ring::select(hw, &mut survey)?);
             Ok(())
         });
@@ -268,8 +333,25 @@ pub(super) fn trial(
         observed?;
         window.ok_or("no-window")?
     };
+    #[cfg(feature = "native-session")]
+    let resume = lab.previous.count() != 0;
+    #[cfg(all(feature = "native-head", not(feature = "native-session")))]
+    let resume = false;
+    #[cfg(feature = "native-session")]
+    if cmd == "IGPU HEAD" {
+        lab.validate_start(plan, hw, _data.is_some())?;
+    }
     #[cfg(feature = "native-head")]
-    let mut projection = if cmd == "IGPU HEAD" {
+    let mut projection = if resume {
+        #[cfg(feature = "native-session")]
+        {
+            let p = lab.saved.take().ok_or("session-missing")?;
+            out.push_str(&p.baseline);
+            Some(p)
+        }
+        #[cfg(not(feature = "native-session"))]
+        unreachable!()
+    } else if cmd == "IGPU HEAD" {
         Some(projection::Session::prepare(
             _data.ok_or("no-projection")?,
             out,
@@ -278,7 +360,12 @@ pub(super) fn trial(
         None
     };
     let mem = Common::allocate(hw)?;
-    let mut r = Trial::default();
+    let mut r = Trial {
+        previous,
+        ..Trial::default()
+    };
+    #[cfg(feature = "native-session")]
+    let mut expected_tail = 0;
     let result = (|| -> Result<()> {
         #[cfg(feature = "native-surface")]
         let image = Image::from_plan(plan, mem.device)?;
@@ -295,7 +382,15 @@ pub(super) fn trial(
         #[cfg(feature = "native-head")]
         let image = if let Some(ref mut session) = projection {
             let mut im = image;
+            #[cfg(feature = "native-session")]
+            lab.check_control(mem.device)?;
+            #[cfg(feature = "native-session")]
+            im.session_limit(lab.limit)?;
             session.bind(hw, &mem, &mut im, out)?;
+            #[cfg(feature = "native-session")]
+            {
+                expected_tail = im.tail;
+            }
             im
         } else {
             image
@@ -316,11 +411,12 @@ pub(super) fn trial(
         if strip {
             return surface::run(hw, cfg, out, &mem, &image, execute, &mut r);
         }
-        critical(hw, cfg, out, |hw| {
+        critical(hw, cfg, out, previous, |hw| {
             ring::run(hw, &mem, &image, execute, &mut r)
         })
     })();
-    if r.submitted || r.pinned {
+    let continuing = cfg!(feature = "native-session") && cmd == "IGPU HEAD";
+    if (r.submitted && !continuing) || r.pinned {
         park();
     }
     let hold = strip && r.touched;
@@ -330,10 +426,12 @@ pub(super) fn trial(
         writeln!(
             out,
             "IGPU RESERVED pages={} until=poweroff",
-            surface::reservations() as usize * PAGES
+            surface::reservations() as usize * ring::PAGES
         )
         .unwrap();
     }
+    #[cfg(feature = "native-session")]
+    let control = mem.device;
     let release = if r.pinned || hold {
         Ok(())
     } else {
@@ -406,9 +504,30 @@ pub(super) fn trial(
         }
     }
     #[cfg(feature = "native-head")]
-    if let Some(session) = projection {
-        session.finish(hw, out, &r, hold)?;
+    if let Some(session) = &mut projection {
+        session.finish(hw, out, &r, hold || resume)?;
     }
     release?;
-    result
+    result?;
+    #[cfg(feature = "native-session")]
+    if let Some(session) = projection {
+        let receipt = ring::Idle::completed(&r, expected_tail)?;
+        let id = receipt.count();
+        if !hold || finished() || surface::reservations() != 3 + id {
+            return Err("session-reservation");
+        }
+        lab.previous = receipt;
+        lab.controls[usize::from(id) - 1] = control;
+        lab.saved = Some(session);
+        writeln!(
+            out,
+            "IGPU SESSION id={id} limit={} reused={} max={} els_hi={:08x}",
+            lab.limit,
+            u8::from(resume),
+            ring::Idle::LIMIT,
+            r.status_hi
+        )
+        .unwrap();
+    }
+    Ok(())
 }

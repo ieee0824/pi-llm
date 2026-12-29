@@ -1,4 +1,4 @@
-//! Gen12LP RCS0 compute probes. One SIMD8 thread per workgroup.
+//! Gen12LP RCS0 compute probes. The speed study also uses multi-thread groups.
 //! Execution state, kernel, input and output have identical GPU addresses
 //! in GGTT and PPGTT. Only result pages have writable private leaves.
 //! There is no path from network data to the command or instruction bytes.
@@ -161,7 +161,7 @@ fn payload(mem: &mut [u32]) {
     }
 }
 fn packets(project: bool) -> Vec<u32> {
-    build_packets(if project { Work::Tile } else { Work::Synthetic })
+    build_packets(if project { Work::Tile } else { Work::Synthetic }, None)
 }
 
 #[derive(Clone, Copy)]
@@ -172,7 +172,7 @@ enum Work {
     Head,
 }
 
-fn build_packets(work: Work) -> Vec<u32> {
+fn build_packets(work: Work, _limit: Option<u32>) -> Vec<u32> {
     // TGL PRM Vol.2a pp.1138–1151,1274–1283 and Vol.14 pp.8–10.
     // The SBA is set in 3D mode. Each pipeline transition is preceded by
     // its stalling flush. Depth flush is paired with the TGL depth stall WA.
@@ -211,6 +211,13 @@ fn build_packets(work: Work) -> Vec<u32> {
             head::SLOTS,
         ),
     };
+    let (dynamics, code, instructions) = (0x1001, CODE, instructions);
+    #[cfg(feature = "native-speed")]
+    let (dynamics, code, instructions) = if matches!(work, Work::Head) {
+        (0x3001, STATE + 3, 0x5001)
+    } else {
+        (dynamics, code, instructions)
+    };
     let mut p = Vec::with_capacity(352);
     mark(&mut p, 0);
     control(&mut p, true, RT | DC | DEPTH);
@@ -229,10 +236,10 @@ fn build_packets(work: Work) -> Vec<u32> {
         0,
         gpu(STATE) | 1,
         0,
-        gpu(CODE) | 1,
+        gpu(code) | 1,
         0,
         bound | 1,
-        0x1001,
+        dynamics,
         0x1001,
         instructions,
         0,
@@ -247,6 +254,15 @@ fn build_packets(work: Work) -> Vec<u32> {
     p.push(SELECT_GPGPU);
     control(&mut p, true, DC);
     mark(&mut p, 1);
+    #[cfg(feature = "native-speed")]
+    if matches!(work, Work::Head) {
+        head::speed::walkers(&mut p, _limit);
+        p.push(SELECT_3D);
+        control(&mut p, true, RT | DC);
+        mark(&mut p, 3);
+        p.resize(p.len().next_multiple_of(16), 0);
+        return p;
+    }
     // MEDIA_VFE_STATE, CURBE_LOAD and INTERFACE_DESCRIPTOR_LOAD. No scratch
     // or SLM is used. 64 is the minimum supported maximum thread count.
     p.extend_from_slice(&[

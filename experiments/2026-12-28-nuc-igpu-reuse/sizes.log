@@ -1,0 +1,24 @@
+QW41 C rows=151936 panels=9496 bytes=194478080 zstd=1.6.0
+nibbles 10340026 5146434 7856692 11968308 17339480 23715746 29980341 34916499 36841480 34780280 29891964 23627015 17312415 11909454 7779293 7759501
+zeros blocks=0/9723904 rows=0/151936 outliers=80072123/311164928 fit=0/9496
+nibble_H=3.773218 scale_bytes_H= 7.999327 7.999356 7.513539 1.696613
+marginal_model_only    177402658 bytes -8.7801% vs full
+3bit+outliers          246765376 bytes +26.8860% vs full
+3bit+raw_fallback      194516096 bytes +0.0195% vs full
+zstd_raw_whole         180626559 bytes -7.1224% vs full
+zstd_panel_fallback    186019712 bytes -4.3493% vs full
+unique_rows=149723/151936
+row_index32            192253184 bytes -1.1440% vs full
+duplicate_group count=162 first=83969 last=151144
+duplicate_group count=30 first=80091 last=143999
+duplicate_group count=244 first=27487 last=151500
+duplicate_group count=51 first=151647 last=151931
+duplicate_group count=1031 first=124 last=151499
+duplicate_group count=25 first=151665 last=151750
+duplicate_group count=468 first=181 last=151497
+duplicate_group count=201 first=151555 last=151935
+run start=151751 length=59 maps_to=151555
+duplicate_groups=11 largest=1031 runs=241 longest=59 redundant_panels=19 tail=270
+unique_16B=9580316/9723904 dictionary=419 hits=144007
+dictionary_optimistic  193722190 bytes -0.3887% vs full
+scale_distinct=7731203/9723904

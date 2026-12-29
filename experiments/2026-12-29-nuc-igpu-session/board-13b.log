@@ -1,0 +1,795 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU SESSION
+SESSION id=2 max=24 ready=1
+> IGPU NEXT 3 base
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=576 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46792 status=00018001 mi=00000200 csb=00005005 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14988694 gpu=96052
+IGPU CAL sample=1 tsc=14987532 gpu=96044
+IGPU CAL sample=2 tsc=14989130 gpu=96055
+IGPU QUEUE ticks=2305921178 start=000000003569a1c3 end=00000000364b21bb
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003569a1c3 stamp=0000000035718aec
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035718b0c stamp=000000003579976d
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003579978d stamp=000000003581a7f5
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003581a815 stamp=000000003589b63b
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003589b65b stamp=000000003591c663
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003589b65b stamp=000000003591c663
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003591c683 stamp=000000003599dddf
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003591c683 stamp=000000003599dddf
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003591c683 stamp=000000003599dddf
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003599ddff stamp=0000000035a1f813
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003599ddff stamp=0000000035a1f813
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003599ddff stamp=0000000035a1f813
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003599ddff stamp=0000000035a1f813
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035a1f833 stamp=0000000035aa0e6f
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035a1f833 stamp=0000000035aa0e6f
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000035a1f833 stamp=0000000035aa0e6f
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000035a1f833 stamp=0000000035aa0e6f
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035aa0e8f stamp=0000000035b220cd
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035aa0e8f stamp=0000000035b220cd
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000035aa0e8f stamp=0000000035b220cd
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035b220ed stamp=0000000035ba2e55
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035b220ed stamp=0000000035ba2e55
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000035ba2e75 stamp=0000000035c239a5
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000035c239c5 stamp=0000000035ca4566
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035ca4586 stamp=0000000035d24fdd
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035d24ffd stamp=0000000035da5be0
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035da5c00 stamp=0000000035e26784
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035e267a4 stamp=0000000035ea720c
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000035ea722c stamp=0000000035f27e07
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000035f27e28 stamp=0000000035fa8856
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000035fa8876 stamp=0000000036029782
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000035fa8876 stamp=0000000036029782
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000360297a2 stamp=00000000360aa935
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000360297a2 stamp=00000000360aa935
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000360297a2 stamp=00000000360aa935
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000360aa955 stamp=000000003612c13c
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000360aa955 stamp=000000003612c13c
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000360aa955 stamp=000000003612c13c
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=00000000360aa955 stamp=000000003612c13c
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003612c15c stamp=00000000361ad70b
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003612c15c stamp=00000000361ad70b
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003612c15c stamp=00000000361ad70b
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003612c15c stamp=00000000361ad70b
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000361ad72b stamp=000000003622e7b6
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000361ad72b stamp=000000003622e7b6
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000361ad72b stamp=000000003622e7b6
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003622e7d6 stamp=00000000362af6be
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003622e7d6 stamp=00000000362af6be
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=00000000362af6de stamp=0000000036330308
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003633032e stamp=00000000363b0d8e
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000363b0dae stamp=00000000364317c3
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000364317e3 stamp=00000000364b21bb
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=3 limit=336 reused=1 max=24 els_hi=00000060
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=3 max=24 ready=1
+> IGPU NEXT 4 low
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=672 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46766 status=00018001 mi=00000200 csb=00001001 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14988014 gpu=96048
+IGPU CAL sample=1 tsc=14988324 gpu=96049
+IGPU CAL sample=2 tsc=14990106 gpu=96061
+IGPU QUEUE ticks=2304253304 start=0000000036a8dc5e end=00000000378a3224
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036a8dc5e stamp=0000000036b0bfe2
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036b0c002 stamp=0000000036b8cd32
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000036b8cd52 stamp=0000000036c0d6a2
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000036c0d6c2 stamp=0000000036c8e32f
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036c8e34f stamp=0000000036d0f18b
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036c8e34f stamp=0000000036d0f18b
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036d0f1ab stamp=0000000036d90579
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036d0f1ab stamp=0000000036d90579
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000036d0f1ab stamp=0000000036d90579
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036d90599 stamp=0000000036e11cb7
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036d90599 stamp=0000000036e11cb7
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000036d90599 stamp=0000000036e11cb7
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000036d90599 stamp=0000000036e11cb7
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036e11cd7 stamp=0000000036e9311a
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036e11cd7 stamp=0000000036e9311a
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000036e11cd7 stamp=0000000036e9311a
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000036e11cd7 stamp=0000000036e9311a
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036e9313a stamp=0000000036f143af
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036e9313a stamp=0000000036f143af
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000036e9313a stamp=0000000036f143af
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000036f143cf stamp=0000000036f950c3
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000036f143cf stamp=0000000036f950c3
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000036f950e3 stamp=0000000037015ab5
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000037015ad5 stamp=000000003709664a
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003709666a stamp=0000000037117223
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000037117243 stamp=0000000037197b38
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000037197b58 stamp=000000003721844a
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003721846a stamp=0000000037298eb3
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000037298ed3 stamp=0000000037319aa9
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000037319ac8 stamp=000000003739a47f
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003739a49f stamp=000000003741b342
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003739a49f stamp=000000003741b342
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003741b362 stamp=000000003749c37c
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003741b362 stamp=000000003749c37c
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003741b362 stamp=000000003749c37c
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003749c39c stamp=000000003751d6b3
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003749c39c stamp=000000003751d6b3
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003749c39c stamp=000000003751d6b3
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003749c39c stamp=000000003751d6b3
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003751d6d3 stamp=000000003759ed41
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003751d6d3 stamp=000000003759ed41
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003751d6d3 stamp=000000003759ed41
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003751d6d3 stamp=000000003759ed41
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003759ed62 stamp=000000003761fda1
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003759ed62 stamp=000000003761fda1
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003759ed62 stamp=000000003761fda1
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003761fdc1 stamp=00000000376a0b15
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003761fdc1 stamp=00000000376a0b15
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=00000000376a0b35 stamp=0000000037721533
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000037721559 stamp=00000000377a1e81
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000377a1ea1 stamp=0000000037822895
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000378228b5 stamp=00000000378a3224
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=4 limit=64 reused=1 max=24 els_hi=00000080
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=4 max=24 ready=1
+> IGPU NEXT 5 one
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00001001 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00001001 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=768 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46779 status=00018001 mi=00000200 csb=00003003 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14987198 gpu=96042
+IGPU CAL sample=1 tsc=14989258 gpu=96055
+IGPU CAL sample=2 tsc=14989048 gpu=96055
+IGPU QUEUE ticks=2303503938 start=0000000037e7ccd9 end=0000000038c90f96
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000037e7ccd9 stamp=0000000037efb051
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000037efb071 stamp=0000000037f7ba95
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000037f7bab5 stamp=0000000037ffc34c
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000037ffc36c stamp=000000003807cb63
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003807cb83 stamp=00000000380fd831
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003807cb83 stamp=00000000380fd831
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000380fd851 stamp=000000003817edbb
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000380fd851 stamp=000000003817edbb
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000380fd851 stamp=000000003817edbb
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003817eddc stamp=0000000038200479
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003817eddc stamp=0000000038200479
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003817eddc stamp=0000000038200479
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003817eddc stamp=0000000038200479
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038200499 stamp=0000000038281735
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038200499 stamp=0000000038281735
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000038200499 stamp=0000000038281735
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000038200499 stamp=0000000038281735
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038281755 stamp=000000003830287c
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038281755 stamp=000000003830287c
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000038281755 stamp=000000003830287c
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003830289c stamp=0000000038383636
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003830289c stamp=0000000038383636
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000038383656 stamp=0000000038403f5b
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000038403f7b stamp=0000000038484aa3
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038484ac3 stamp=000000003850548a
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000385054aa stamp=0000000038585df0
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038585e10 stamp=0000000038606820
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038606840 stamp=00000000386870da
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000386870fa stamp=00000000387079f3
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000038707a13 stamp=0000000038788470
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038788490 stamp=000000003880918f
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038788490 stamp=000000003880918f
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000388091af stamp=000000003888a288
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000388091af stamp=000000003888a288
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000388091af stamp=000000003888a288
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003888a2a8 stamp=000000003890b709
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003888a2a8 stamp=000000003890b709
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003888a2a8 stamp=000000003890b709
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003888a2a8 stamp=000000003890b709
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003890b729 stamp=000000003898cd89
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003890b729 stamp=000000003898cd89
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003890b729 stamp=000000003898cd89
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003890b729 stamp=000000003898cd89
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003898cda9 stamp=0000000038a0df22
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003898cda9 stamp=0000000038a0df22
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003898cda9 stamp=0000000038a0df22
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038a0df42 stamp=0000000038a8eb29
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038a0df42 stamp=0000000038a8eb29
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000038a8eb4a stamp=0000000038b0f34e
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000038b0f374 stamp=0000000038b8fb66
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000038b8fb86 stamp=0000000038c1067c
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000038c1069c stamp=0000000038c90f96
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=5 limit=112 reused=1 max=24 els_hi=000000a0
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=5 max=24 ready=1
+> IGPU NEXT 6 two
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=864 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46779 status=00018001 mi=00000200 csb=00005005 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14989332 gpu=96056
+IGPU CAL sample=1 tsc=14989038 gpu=96054
+IGPU CAL sample=2 tsc=14990646 gpu=96064
+IGPU QUEUE ticks=2304130092 start=0000000039256d1a end=000000003a06be25
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039256d1a stamp=00000000392d5209
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000392d5229 stamp=0000000039355e98
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039355eb8 stamp=00000000393d6ad9
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=00000000393d6af9 stamp=00000000394575b7
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000394575d8 stamp=00000000394d873e
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000394575d8 stamp=00000000394d873e
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000394d875e stamp=0000000039559a4a
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000394d875e stamp=0000000039559a4a
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000394d875e stamp=0000000039559a4a
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039559a6a stamp=00000000395db158
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039559a6a stamp=00000000395db158
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039559a6a stamp=00000000395db158
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000039559a6a stamp=00000000395db158
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000395db178 stamp=000000003965c56c
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000395db178 stamp=000000003965c56c
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000395db178 stamp=000000003965c56c
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=00000000395db178 stamp=000000003965c56c
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003965c58c stamp=00000000396dd74c
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003965c58c stamp=00000000396dd74c
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003965c58c stamp=00000000396dd74c
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000396dd76c stamp=000000003975e5b0
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000396dd76c stamp=000000003975e5b0
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003975e5d0 stamp=00000000397df083
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=00000000397df0a3 stamp=000000003985f94a
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003985f96a stamp=00000000398e02f6
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=00000000398e0316 stamp=0000000039960df6
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039960e16 stamp=00000000399e16b2
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=00000000399e16d2 stamp=0000000039a620b7
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039a620d7 stamp=0000000039ae2921
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000039ae2941 stamp=0000000039b631dc
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039b631fc stamp=0000000039be3e99
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039b631fc stamp=0000000039be3e99
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039be3eb9 stamp=0000000039c64e27
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039be3eb9 stamp=0000000039c64e27
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039be3eb9 stamp=0000000039c64e27
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039c64e47 stamp=0000000039ce64d5
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039c64e47 stamp=0000000039ce64d5
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039c64e47 stamp=0000000039ce64d5
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000039c64e47 stamp=0000000039ce64d5
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039ce64f5 stamp=0000000039d679b6
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039ce64f5 stamp=0000000039d679b6
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039ce64f5 stamp=0000000039d679b6
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000039ce64f5 stamp=0000000039d679b6
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039d679d7 stamp=0000000039de8a01
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039d679d7 stamp=0000000039de8a01
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039d679d7 stamp=0000000039de8a01
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039de8a21 stamp=0000000039e696e3
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039de8a21 stamp=0000000039e696e3
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=0000000039e69703 stamp=0000000039eea04d
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=0000000039eea073 stamp=0000000039f6a966
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=0000000039f6a986 stamp=0000000039feb37b
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=0000000039feb39b stamp=000000003a06be25
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=6 limit=224 reused=1 max=24 els_hi=000000c0
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=6 max=24 ready=1
+> IGPU NEXT 7 two
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=960 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46772 status=00018001 mi=00000200 csb=00001001 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14988836 gpu=96053
+IGPU CAL sample=1 tsc=14989474 gpu=96057
+IGPU CAL sample=2 tsc=14989642 gpu=96058
+IGPU QUEUE ticks=2303460698 start=000000003a726e73 end=000000003b53b0c0
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003a726e73 stamp=000000003a7a51bd
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003a7a51dd stamp=000000003a825acb
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003a825aeb stamp=000000003a8a6647
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003a8a6666 stamp=000000003a926f26
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003a926f46 stamp=000000003a9a7dfb
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003a926f46 stamp=000000003a9a7dfb
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003a9a7e1b stamp=000000003aa28ff9
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003a9a7e1b stamp=000000003aa28ff9
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003a9a7e1b stamp=000000003aa28ff9
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003aa29019 stamp=000000003aaaa772
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003aa29019 stamp=000000003aaaa772
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003aa29019 stamp=000000003aaaa772
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003aa29019 stamp=000000003aaaa772
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003aaaa792 stamp=000000003ab2bcd5
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003aaaa792 stamp=000000003ab2bcd5
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003aaaa792 stamp=000000003ab2bcd5
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003aaaa792 stamp=000000003ab2bcd5
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ab2bcf5 stamp=000000003abacc3d
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ab2bcf5 stamp=000000003abacc3d
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003ab2bcf5 stamp=000000003abacc3d
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003abacc5d stamp=000000003ac2d95a
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003abacc5d stamp=000000003ac2d95a
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003ac2d97a stamp=000000003acae1f2
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003acae212 stamp=000000003ad2eb81
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ad2eba1 stamp=000000003adaf42e
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003adaf44e stamp=000000003ae2fe6c
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ae2fe8c stamp=000000003aeb086a
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003aeb088a stamp=000000003af311f3
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003af31213 stamp=000000003afb1af2
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003afb1b12 stamp=000000003b032499
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b0324b9 stamp=000000003b0b318a
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b0324b9 stamp=000000003b0b318a
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b0b31aa stamp=000000003b134481
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b0b31aa stamp=000000003b134481
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003b0b31aa stamp=000000003b134481
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b1344a1 stamp=000000003b1b57f0
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b1344a1 stamp=000000003b1b57f0
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003b1344a1 stamp=000000003b1b57f0
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003b1344a1 stamp=000000003b1b57f0
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b1b5810 stamp=000000003b236bb7
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b1b5810 stamp=000000003b236bb7
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003b1b5810 stamp=000000003b236bb7
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003b1b5810 stamp=000000003b236bb7
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b236bd7 stamp=000000003b2b7d2f
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b236bd7 stamp=000000003b2b7d2f
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003b236bd7 stamp=000000003b2b7d2f
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b2b7d4f stamp=000000003b338a87
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b2b7d4f stamp=000000003b338a87
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003b338aa7 stamp=000000003b3b93aa
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003b3b93d0 stamp=000000003b439df5
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003b439e15 stamp=000000003b4ba7c3
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003b4ba7e3 stamp=000000003b53b0c0
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=7 limit=224 reused=1 max=24 els_hi=000000e0
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=7 max=24 ready=1
+> IGPU NEXT 8 one
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00001001 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00001001 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=1056 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46762 status=00018001 mi=00000200 csb=00003003 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14987974 gpu=96047
+IGPU CAL sample=1 tsc=14990672 gpu=96065
+IGPU CAL sample=2 tsc=14990100 gpu=96061
+IGPU QUEUE ticks=2303536140 start=000000003bb185e5 end=000000003c92c9e3
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003bb185e5 stamp=000000003bb9687d
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003bb9689d stamp=000000003bc1726a
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003bc1728a stamp=000000003bc97bf8
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003bc97c19 stamp=000000003bd18755
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003bd18775 stamp=000000003bd9960d
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003bd18775 stamp=000000003bd9960d
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003bd9962d stamp=000000003be1a8c0
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003bd9962d stamp=000000003be1a8c0
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003bd9962d stamp=000000003be1a8c0
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003be1a8e0 stamp=000000003be9bf52
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003be1a8e0 stamp=000000003be9bf52
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003be1a8e0 stamp=000000003be9bf52
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003be1a8e0 stamp=000000003be9bf52
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003be9bf72 stamp=000000003bf1d691
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003be9bf72 stamp=000000003bf1d691
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003be9bf72 stamp=000000003bf1d691
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003be9bf72 stamp=000000003bf1d691
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003bf1d6b1 stamp=000000003bf9e785
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003bf1d6b1 stamp=000000003bf9e785
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003bf1d6b1 stamp=000000003bf9e785
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003bf9e7a5 stamp=000000003c01f39a
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003bf9e7a5 stamp=000000003c01f39a
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003c01f3ba stamp=000000003c09fd90
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c09fdb0 stamp=000000003c1207e2
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c120802 stamp=000000003c1a10f3
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c1a1113 stamp=000000003c2218be
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c2218de stamp=000000003c2a22a6
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c2a22c6 stamp=000000003c322a31
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c322a52 stamp=000000003c3a3400
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003c3a3420 stamp=000000003c423d23
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c423d43 stamp=000000003c4a49ac
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c423d43 stamp=000000003c4a49ac
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c4a49cc stamp=000000003c525ae8
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c4a49cc stamp=000000003c525ae8
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c4a49cc stamp=000000003c525ae8
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c525b08 stamp=000000003c5a6d81
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c525b08 stamp=000000003c5a6d81
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c525b08 stamp=000000003c5a6d81
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003c525b08 stamp=000000003c5a6d81
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c5a6da1 stamp=000000003c62836b
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c5a6da1 stamp=000000003c62836b
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c5a6da1 stamp=000000003c62836b
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003c5a6da1 stamp=000000003c62836b
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c62838b stamp=000000003c6a9418
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c62838b stamp=000000003c6a9418
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c62838b stamp=000000003c6a9418
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c6a9438 stamp=000000003c72a0c7
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c6a9438 stamp=000000003c72a0c7
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003c72a0e7 stamp=000000003c7aaa3f
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003c7aaa65 stamp=000000003c82b67b
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003c82b69b stamp=000000003c8abf21
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003c8abf41 stamp=000000003c92c9e3
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=8 limit=112 reused=1 max=24 els_hi=00000100
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=8 max=24 ready=1
+> IGPU NEXT 9 low
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00003003 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=1152 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46780 status=00018001 mi=00000200 csb=00005005 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14988300 gpu=96049
+IGPU CAL sample=1 tsc=14989328 gpu=96056
+IGPU CAL sample=2 tsc=14989452 gpu=96057
+IGPU QUEUE ticks=2303890038 start=000000003cef67dc end=000000003dd0b4db
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003cef67dc stamp=000000003cf74b9f
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003cf74bbf stamp=000000003cff557a
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003cff559a stamp=000000003d076019
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d076039 stamp=000000003d0f6a56
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d0f6a76 stamp=000000003d1778a3
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d0f6a76 stamp=000000003d1778a3
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d1778c3 stamp=000000003d1f8cf9
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d1778c3 stamp=000000003d1f8cf9
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d1778c3 stamp=000000003d1f8cf9
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d1f8d19 stamp=000000003d27a4ca
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d1f8d19 stamp=000000003d27a4ca
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d1f8d19 stamp=000000003d27a4ca
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d1f8d19 stamp=000000003d27a4ca
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d27a4ea stamp=000000003d2fbaba
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d27a4ea stamp=000000003d2fbaba
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d27a4ea stamp=000000003d2fbaba
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d27a4ea stamp=000000003d2fbaba
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d2fbada stamp=000000003d37cb75
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d2fbada stamp=000000003d37cb75
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d2fbada stamp=000000003d37cb75
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d37cb95 stamp=000000003d3fd793
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d37cb95 stamp=000000003d3fd793
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d3fd7b3 stamp=000000003d47e0c6
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d47e0e6 stamp=000000003d4fe9ad
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d4fe9cd stamp=000000003d57f491
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d57f4b1 stamp=000000003d5ffd69
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d5ffd89 stamp=000000003d68071b
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d68073b stamp=000000003d700f74
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d700f94 stamp=000000003d781916
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d781936 stamp=000000003d8023a1
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d8023c2 stamp=000000003d882fb2
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d8023c2 stamp=000000003d882fb2
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d882fd2 stamp=000000003d904306
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d882fd2 stamp=000000003d904306
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d882fd2 stamp=000000003d904306
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d904326 stamp=000000003d985b06
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d904326 stamp=000000003d985b06
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d904326 stamp=000000003d985b06
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d904326 stamp=000000003d985b06
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003d985b26 stamp=000000003da07013
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003d985b26 stamp=000000003da07013
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003d985b26 stamp=000000003da07013
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003d985b26 stamp=000000003da07013
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003da07033 stamp=000000003da88113
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003da07033 stamp=000000003da88113
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003da07033 stamp=000000003da88113
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003da88133 stamp=000000003db08e9c
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003da88133 stamp=000000003db08e9c
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003db08ebc stamp=000000003db898d9
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003db898ff stamp=000000003dc0a236
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003dc0a256 stamp=000000003dc8ab88
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003dc8aba8 stamp=000000003dd0b4db
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=9 limit=64 reused=1 max=24 els_hi=00000120
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=9 max=24 ready=1
+> IGPU NEXT 10 base
+IGPU GOP width=1920 height=1080 base=4000000000 bytes=8294400
+IGPU SA ggc=02c1
+IGPU PCI id=9a788086 revclass=03000001 cmd=00100007 bar=603c000004 aperture=400000000c
+IGPU BAR base=603c000000 bytes=16777216 pm=00000000
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU RANGE index=0 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=1 zero=0 present=49 same=1 sequential=1
+IGPU RANGE index=2 zero=0 present=45 same=1 sequential=1
+IGPU RANGE index=3 zero=0 present=46 same=1 sequential=1
+IGPU RANGE index=4 zero=0 present=47 same=1 sequential=1
+IGPU RANGE index=5 zero=0 present=98 same=1 sequential=98
+IGPU CHOICE free=0 linear=1 stolen=1
+IGPU CLOCK us=20000 tsc=59908650,59906736,59906634
+IGPU CPU restored=2814 rows=785664,774720,774656,703680 verified=607744
+IGPU BATCH round=0 cpu4=14507558,15052596,17783230,22177758 verified=1519360
+IGPU BATCH round=1 cpu4=14379578,14984566,17739616,22168912 verified=1519360
+IGPU BATCH round=2 cpu4=14369532,14884366,17729106,22082448 verified=1519360
+IGPU BATCH round=3 cpu4=14361078,14976394,17755754,22124370 verified=1519360
+IGPU BASE pos=0 single=67677170 pool4=14600012 top=2374 second=3241 bits=41e4eb15,41932424
+IGPU BASE pos=1 single=67580218 pool4=14486784 top=62 second=47207 bits=41c4c70c,419025b2
+IGPU BASE pos=2 single=67776150 pool4=14449056 top=982 second=25 bits=41babcf5,41890b7d
+IGPU BASE pos=3 single=67596718 pool4=14404514 top=750 second=1499 bits=41a93c2e,419baad6
+IGPU PRIVATE chunks=120 bytes=250118144 weights=194478080 inputs=65536 slots=52
+IGPU IMAGE bytes=393216 window=00780000 tail=12800 reference=524288,-524272,0
+IGPU ACK gt=00000001 render=00000001 after_gt=00000000 after_render=00000000
+IGPU PRIOR tail=00000000 head=00000000 start=00000000 ctl=00000000 hws=00000000 mi=00000200 status=00018001 high=00000000 mode=00000000 csb=00005005 head2=00000000 ccid=00000080
+IGPU DISPLAY words=98304 restored=1
+IGPU RESERVED pages=1248 until=poweroff
+IGPU MAP bound=96 detached=96 pinned=0 submitted=1 drained=1
+IGPU TRACE fault=00000000 active=00000000 ccid=00000080 start=007c8000 ctl=00003000
+IGPU ENGINE polls=46782 status=00018001 mi=00000200 csb=00001001 head=00003200 tail=00003200 ipehr=10400002
+IGPU RESULT values=524288,-524272,0 tags=51573431,51573431,51573431
+IGPU FREQ low=12 high=12 sum=2184 count=182 missing=0
+IGPU TOPO eu_disable=00000000 slice=00000001 dss=00000007 l3mocs=00100000
+IGPU CAL sample=0 tsc=14989072 gpu=96054
+IGPU CAL sample=1 tsc=14989686 gpu=96058
+IGPU CAL sample=2 tsc=14988168 gpu=96049
+IGPU QUEUE ticks=2303795044 start=000000003e2c32f3 end=000000003f0d7d9c
+IGPU HEAD step=0 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e2c32f3 stamp=000000003e341662
+IGPU HEAD step=1 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e341683 stamp=000000003e3c20f5
+IGPU HEAD step=2 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e3c2115 stamp=000000003e4428b2
+IGPU HEAD step=3 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003e4428d2 stamp=000000003e4c3236
+IGPU HEAD step=4 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e4c3256 stamp=000000003e544149
+IGPU HEAD step=5 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e4c3256 stamp=000000003e544149
+IGPU HEAD step=6 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e544169 stamp=000000003e5c564b
+IGPU HEAD step=7 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e544169 stamp=000000003e5c564b
+IGPU HEAD step=8 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e544169 stamp=000000003e5c564b
+IGPU HEAD step=9 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e5c566b stamp=000000003e646d76
+IGPU HEAD step=10 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e5c566b stamp=000000003e646d76
+IGPU HEAD step=11 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e5c566b stamp=000000003e646d76
+IGPU HEAD step=12 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003e5c566b stamp=000000003e646d76
+IGPU HEAD step=13 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e646d96 stamp=000000003e6c841d
+IGPU HEAD step=14 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e646d96 stamp=000000003e6c841d
+IGPU HEAD step=15 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e646d96 stamp=000000003e6c841d
+IGPU HEAD step=16 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003e646d96 stamp=000000003e6c841d
+IGPU HEAD step=17 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e6c843d stamp=000000003e74963b
+IGPU HEAD step=18 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e6c843d stamp=000000003e74963b
+IGPU HEAD step=19 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e6c843d stamp=000000003e74963b
+IGPU HEAD step=20 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e74965b stamp=000000003e7ca190
+IGPU HEAD step=21 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e74965b stamp=000000003e7ca190
+IGPU HEAD step=22 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003e7ca1b0 stamp=000000003e84ad2a
+IGPU HEAD step=23 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003e84ad4a stamp=000000003e8cb7a9
+IGPU HEAD step=24 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003e8cb7c9 stamp=000000003e94c254
+IGPU HEAD step=25 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e94c274 stamp=000000003e9ccad2
+IGPU HEAD step=26 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003e9ccaf2 stamp=000000003ea4d51d
+IGPU HEAD step=27 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ea4d53d stamp=000000003eacdf3b
+IGPU HEAD step=28 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003eacdf5b stamp=000000003eb4e982
+IGPU HEAD step=29 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003eb4e9a2 stamp=000000003ebcf256
+IGPU HEAD step=30 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ebcf276 stamp=000000003ec5009d
+IGPU HEAD step=31 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ebcf276 stamp=000000003ec5009d
+IGPU HEAD step=32 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ec500bd stamp=000000003ecd1007
+IGPU HEAD step=33 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ec500bd stamp=000000003ecd1007
+IGPU HEAD step=34 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003ec500bd stamp=000000003ecd1007
+IGPU HEAD step=35 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ecd1027 stamp=000000003ed52396
+IGPU HEAD step=36 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ecd1027 stamp=000000003ed52396
+IGPU HEAD step=37 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003ecd1027 stamp=000000003ed52396
+IGPU HEAD step=38 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003ecd1027 stamp=000000003ed52396
+IGPU HEAD step=39 pos=0 shader=batch4 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ed523b6 stamp=000000003edd3921
+IGPU HEAD step=40 pos=1 shader=batch4 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ed523b6 stamp=000000003edd3921
+IGPU HEAD step=41 pos=2 shader=batch4 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003ed523b6 stamp=000000003edd3921
+IGPU HEAD step=42 pos=3 shader=batch4 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003ed523b6 stamp=000000003edd3921
+IGPU HEAD step=43 pos=0 shader=batch3 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003edd3941 stamp=000000003ee548ee
+IGPU HEAD step=44 pos=1 shader=batch3 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003edd3941 stamp=000000003ee548ee
+IGPU HEAD step=45 pos=2 shader=batch3 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003edd3941 stamp=000000003ee548ee
+IGPU HEAD step=46 pos=0 shader=batch2 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003ee5490e stamp=000000003eed567b
+IGPU HEAD step=47 pos=1 shader=batch2 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003ee5490e stamp=000000003eed567b
+IGPU HEAD step=48 pos=3 shader=solo rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6 begin=000000003eed569c stamp=000000003ef561b6
+IGPU HEAD step=49 pos=2 shader=solo rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d begin=000000003ef561dc stamp=000000003efd6a97
+IGPU HEAD step=50 pos=1 shader=solo rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2 begin=000000003efd6ab7 stamp=000000003f05738e
+IGPU HEAD step=51 pos=0 shader=solo rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424 begin=000000003f0573ae stamp=000000003f0d7d9c
+IGPU PRIVATE unchanged=1 reserved=120 until=poweroff
+IGPU SESSION id=10 limit=336 reused=1 max=24 els_hi=00000140
+IGPU OK head
+DONE igpu
+> IGPU SESSION
+SESSION id=10 max=24 ready=1
+> PING
+PONG
+> IGPU DETACH
+DETACHED

@@ -1,0 +1,28 @@
+full panels=9496 bytes=194478080 lines=3038720 shared=0 owners=1 canonical_tile=ok stripe_tile=ok
+width=1 all_reads_fd_shared_lines=96 owners=9496 weight_only_fd_shared_lines=0
+width=2 all_reads_fd_shared_lines=192 owners=9496 weight_only_fd_shared_lines=0
+width=3 all_reads_fd_shared_lines=320 owners=9496 weight_only_fd_shared_lines=0
+width=4 all_reads_fd_shared_lines=384 owners=9496 weight_only_fd_shared_lines=0
+fold=16 used_lines=5120 shared=5120 owners=593..594
+fold=64 used_lines=20480 shared=20480 owners=148..149
+fold=128 used_lines=40960 shared=40960 owners=74..75
+fold=256 used_lines=81920 shared=81920 owners=37..38
+fold=512 used_lines=163840 shared=163840 owners=18..19
+fold=1024 used_lines=327680 shared=327680 owners=9..10
+fold=4096 used_lines=1310720 shared=1310720 owners=2..3
+two_walkers_same_weights shared=3038720 owners=2
+IGA 12p1 BLOCK16 instructions=90 bytes=1440 sha256=05c774ec78bc50dc37fc128370d970261002c02d692a2fb69921b0aa03248897
+IGA 12p1 WEIGHT1 instructions=90 bytes=1440 sha256=2c61fd09efb2716eecd66545d87795ca7ec8668c3a775ddbf31ddfa0ff483001
+width=1 instructions=90 weight_sends_fd=3 changed_bits=3 other_changes=0 sha256=2c61fd09efb2716eecd66545d87795ca7ec8668c3a775ddbf31ddfa0ff483001
+IGA 12p1 BATCH2 instructions=113 bytes=1808 sha256=f4455948593af1a38b2f69d6808d2ab411e2d522e7a906ff3ad3c339251565d7
+IGA 12p1 WEIGHT2 instructions=113 bytes=1808 sha256=f767bf0d1c9b6ab9d7934e046ca776391d2a5cce252a883be83e694aacc1ce9c
+width=2 instructions=113 weight_sends_fd=3 changed_bits=3 other_changes=0 sha256=f767bf0d1c9b6ab9d7934e046ca776391d2a5cce252a883be83e694aacc1ce9c
+IGA 12p1 REPEAT2 instructions=125 bytes=2000 sha256=7c4334f483ec9dca0f4c6fcf1c12ba92d13005ff3551f0094e05b55018f450ce
+IGA 12p1 BATCH3 instructions=145 bytes=2320 sha256=866b3b33df32c410ff8333afec7b102de1f909cb721dae3be242914c9811bf7b
+IGA 12p1 WEIGHT3 instructions=145 bytes=2320 sha256=ec16a06057bd85a26e18be50116083796fad9e50c6d9a1baa1dabc6734eccd8c
+width=3 instructions=145 weight_sends_fd=3 changed_bits=3 other_changes=0 sha256=ec16a06057bd85a26e18be50116083796fad9e50c6d9a1baa1dabc6734eccd8c
+IGA 12p1 REPEAT3 instructions=169 bytes=2704 sha256=93836976886efd881fff4a98e3f7c4289ebb60a1c622be2170fef813dde5a20e
+IGA 12p1 BATCH4 instructions=174 bytes=2784 sha256=08757b4f7af5181041a78b33c75aa776ca7a2fe195155e3d4ce0819f1b28107b
+IGA 12p1 WEIGHT4 instructions=174 bytes=2784 sha256=cbd4f13b75032e96b0634deeeb5c51a79781f3c5c5d3e8f50697ab012e9b06d9
+width=4 instructions=174 weight_sends_fd=3 changed_bits=3 other_changes=0 sha256=cbd4f13b75032e96b0634deeeb5c51a79781f3c5c5d3e8f50697ab012e9b06d9
+IGA 12p1 REPEAT4 instructions=210 bytes=3360 sha256=98f980f88eed693a563e83f7c3a1397c4a48ca7dd74869ed8f6ff8087812717b

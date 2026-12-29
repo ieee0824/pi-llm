@@ -1,7 +1,7 @@
 //! CPU preparation, private DMA buffers and full readback. None of the
 //! large buffers are visible through the global display page table.
 use super::*;
-use crate::igpu::ring::head::{self, AUX, CHUNKS, SCORE_WORDS, WEIGHT_CHUNKS};
+use crate::igpu::ring::head::{self, AUX, CHUNKS, OUTPUT_START, SCORE_WORDS};
 use crate::panel::eu_head::{self as cpu, Prepared, ROWS};
 use alloc::{vec, vec::Vec};
 
@@ -9,6 +9,8 @@ const EMPTY: u32 = 0x7fc0_9753;
 
 pub(super) struct Session {
     cpu: Prepared,
+    #[cfg(feature = "native-session")]
+    pub(super) baseline: String,
     regions: Vec<Common>,
     layout: Option<head::Layout>,
 }
@@ -16,6 +18,10 @@ pub(super) struct Session {
 // Calibrate the render timestamp against the same TSC as individual CPU
 // trials. Called while GT and render are awake, before changing the GGTT.
 pub(super) fn calibrate(hw: &mut Pci, r: &mut Trial) -> Result<()> {
+    #[cfg(feature = "native-speed")]
+    for (x, reg) in r.topology.iter_mut().zip([0x9134, 0x9138, 0x913c, 0xb020]) {
+        *x = Bus::reg(hw, reg)?;
+    }
     for sample in &mut r.calibration {
         let begin = clock();
         let gpu0 = Device::read(hw, 0x2358)?;
@@ -64,6 +70,8 @@ impl Common {
 
 impl Session {
     pub(super) fn prepare(data: &[u8], out: &mut String) -> Result<Self> {
+        #[cfg(feature = "native-session")]
+        let start_record = out.len();
         let mut ticks = [0u64; 3];
         for t in &mut ticks {
             let start = clock();
@@ -77,6 +85,12 @@ impl Session {
         )
         .unwrap();
         let cpu = cpu::prepare(data, clock)?;
+        #[cfg(feature = "native-speed")]
+        let cpu = {
+            let mut p = cpu;
+            head::speed::mirror_inputs(&mut p.inputs);
+            p
+        };
         writeln!(
             out,
             "IGPU CPU restored={} rows={},{},{},{} verified={}",
@@ -88,6 +102,19 @@ impl Session {
             cpu.reference.len()
         )
         .unwrap();
+        #[cfg(feature = "native-reuse")]
+        for (round, row) in cpu.batch.iter().enumerate() {
+            writeln!(
+                out,
+                "IGPU BATCH round={round} cpu4={},{},{},{} verified={}",
+                row[0],
+                row[1],
+                row[2],
+                row[3],
+                10 * ROWS
+            )
+            .unwrap();
+        }
         for (i, scores) in cpu.reference.chunks_exact(ROWS).enumerate() {
             let (a, b, u, v) = cpu::top(scores);
             writeln!(
@@ -99,6 +126,8 @@ impl Session {
         }
         Ok(Self {
             cpu,
+            #[cfg(feature = "native-session")]
+            baseline: String::from(&out[start_record..]),
             regions: Vec::with_capacity(CHUNKS),
             layout: None,
         })
@@ -111,18 +140,80 @@ impl Session {
         im: &mut Image,
         out: &mut String,
     ) -> Result<()> {
+        #[cfg(feature = "native-session")]
+        if let Some(saved) = &self.layout {
+            // Only called after the previous completion, PCI device, window and
+            // register snapshot have been checked. No writes to weights, page
+            // tables, inputs, previous contexts or previous command streams.
+            let devices: Vec<_> = self.regions.iter().map(|r| r.device).collect();
+            let map = head::Layout::new(control.device, &devices)?;
+            if map.pages != saved.pages || !self.read_only_ok()? {
+                return Err("session-guard");
+            }
+            im.enable_head(&map)?;
+            for part in &mut self.regions[OUTPUT_START..AUX] {
+                part.guard();
+            }
+        } else {
+            self.initialize(hw, control, im, out)?;
+        }
+        #[cfg(not(feature = "native-session"))]
+        self.initialize(hw, control, im, out)?;
+        fence(Ordering::SeqCst);
+        hw.drain()?;
+        writeln!(
+            out,
+            "IGPU PRIVATE chunks={CHUNKS} bytes={} weights={} inputs={} slots={}",
+            self.regions.iter().map(|m| m.bytes).sum::<usize>(),
+            self.cpu.packed.len() * head::COPIES,
+            self.cpu.inputs.len(),
+            head::SLOTS
+        )
+        .unwrap();
+        Ok(())
+    }
+
+    fn initialize(
+        &mut self,
+        hw: &mut Pci,
+        control: &Common,
+        im: &mut Image,
+        out: &mut String,
+    ) -> Result<()> {
         let mut devices = Vec::with_capacity(CHUNKS);
         for i in 0..CHUNKS {
-            let part = Common::allocate_bytes(hw, head::bytes(i))?;
+            let part = Common::allocate_bytes(hw, head::bytes(i)).map_err(|e| {
+                writeln!(
+                    out,
+                    "IGPU ALLOCATION index={i} held={} request={} error={e}",
+                    self.regions.iter().map(|r| r.bytes).sum::<usize>(),
+                    head::bytes(i)
+                )
+                .unwrap();
+                e
+            })?;
             devices.push(part.device);
             self.regions.push(part);
         }
         let layout = head::Layout::new(control.device, &devices)?;
         im.enable_head(&layout)?;
-        for (i, bytes) in self.cpu.packed.chunks(head::CHUNK).enumerate() {
-            self.regions[i].initialize(0, bytes);
+        for (region, bytes) in self.regions[..head::STRIPE_START]
+            .iter_mut()
+            .zip(self.cpu.packed.chunks(head::CHUNK))
+        {
+            region.initialize(0, bytes);
         }
-        for part in &mut self.regions[WEIGHT_CHUNKS..AUX] {
+        #[cfg(feature = "native-stripe")]
+        {
+            // Repack in small chunks before the GPU can see any mapping.
+            let mut scratch = vec![0; head::CHUNK];
+            for (i, src) in self.cpu.packed.chunks(head::CHUNK).enumerate() {
+                let tile = &mut scratch[..src.len()];
+                cpu::stripe_chunk(&self.cpu.packed, i * head::CHUNK, tile);
+                self.regions[head::STRIPE_START + i].initialize(0, tile);
+            }
+        }
+        for part in &mut self.regions[OUTPUT_START..AUX] {
             part.guard();
         }
         let aux = &mut self.regions[AUX];
@@ -134,36 +225,79 @@ impl Session {
         aux.initialize(0, bytes);
         aux.initialize(CHUNKS * PAGE, &self.cpu.inputs);
         self.layout = Some(layout);
-        fence(Ordering::SeqCst);
-        hw.drain()?;
-        writeln!(
-            out,
-            "IGPU PRIVATE chunks={CHUNKS} bytes={} weights={} inputs={} slots=8",
-            self.regions.iter().map(|m| m.bytes).sum::<usize>(),
-            self.cpu.packed.len(),
-            self.cpu.inputs.len()
-        )
-        .unwrap();
         Ok(())
     }
 
+    fn read_only_ok(&self) -> Result<bool> {
+        let mut guard = true;
+        let map = self.layout.as_ref().ok_or("head-layout")?;
+        let aux = &self.regions[AUX];
+        guard &= map.pages.iter().enumerate().all(|(j, v)| aux.word(j) == *v);
+        guard &= aux.same(CHUNKS * PAGE, &self.cpu.inputs);
+        #[cfg(feature = "native-stripe")]
+        let mut scratch = vec![0; head::CHUNK];
+        for (i, part) in self.regions[..OUTPUT_START].iter().enumerate() {
+            let offset = i % head::WEIGHT_CHUNKS * head::CHUNK;
+            let bytes = &self.cpu.packed[offset..self.cpu.packed.len().min(offset + head::CHUNK)];
+            #[cfg(feature = "native-stripe")]
+            let bytes = if i >= head::STRIPE_START {
+                let tile = &mut scratch[..bytes.len()];
+                cpu::stripe_chunk(&self.cpu.packed, offset, tile);
+                &*tile
+            } else {
+                bytes
+            };
+            guard &= part.same(0, bytes);
+            guard &= (bytes.len() / 4..part.bytes / 4).all(|j| part.word(j) == 0);
+        }
+        Ok(guard)
+    }
+
     fn verify(&self, out: &mut String, r: &Trial) -> Result<()> {
+        let times = r.times.as_ref().ok_or("head-stamps")?;
+        #[cfg(feature = "native-speed")]
+        {
+            let [eu, slice, dss, mocs] = r.topology;
+            let [low, high, sum, count, missing] = r.frequency;
+            writeln!(
+                out,
+                "IGPU FREQ low={low} high={high} sum={sum} count={count} missing={missing}"
+            )
+            .unwrap();
+            writeln!(
+                out,
+                "IGPU TOPO eu_disable={eu:08x} slice={slice:08x} dss={dss:08x} l3mocs={mocs:08x}"
+            )
+            .unwrap();
+        }
         for (i, (tsc, gpu)) in r.calibration.into_iter().enumerate() {
             writeln!(out, "IGPU CAL sample={i} tsc={tsc} gpu={gpu}").unwrap();
         }
         writeln!(
             out,
             "IGPU QUEUE ticks={} start={:016x} end={:016x}",
-            r.elapsed, r.times[0], r.times[8]
+            r.elapsed,
+            times[0],
+            times[head::STAMPS - 1]
         )
         .unwrap();
         let mut ok = true;
         let mut guard = true;
         let mut score = vec![0f32; ROWS];
+        #[cfg(all(feature = "native-speed", not(feature = "native-reuse")))]
+        let xor = head::speed::checksums(&self.cpu.packed, &self.cpu.inputs);
         for (index, slot) in head::ORDER.into_iter().enumerate() {
-            let pos = slot / 2;
-            let variant = if slot % 2 == 0 { "word" } else { "byte" };
-            let buf = &self.regions[WEIGHT_CHUNKS + slot / 2];
+            #[cfg(not(feature = "native-speed"))]
+            let (pos, variant) = (slot / 2, if slot % 2 == 0 { "word" } else { "byte" });
+            #[cfg(feature = "native-speed")]
+            let head::speed::Output {
+                pos,
+                name: variant,
+                step,
+                panel_mask,
+                ..
+            } = head::speed::OUTPUTS[index];
+            let buf = &self.regions[OUTPUT_START + slot / 2];
             let start = (slot % 2) * SCORE_WORDS;
             let reference = &self.cpu.reference[pos * ROWS..(pos + 1) * ROWS];
             let mut matched = 0;
@@ -171,6 +305,17 @@ impl Session {
             let mut first = None;
             for (row, (v, want)) in score.iter_mut().zip(reference).enumerate() {
                 let bits = buf.word(start + row);
+                #[cfg(feature = "native-speed")]
+                let want = if panel_mask == u32::MAX {
+                    want
+                } else {
+                    &reference[((row / 16) & panel_mask as usize) * 16 + row % 16]
+                };
+                #[cfg(all(feature = "native-speed", not(feature = "native-reuse")))]
+                let want = &f32::from_bits(match variant {
+                    "xor8" => xor[0][row] ^ xor[pos + 1][row % 8],
+                    _ => want.to_bits(),
+                });
                 *v = f32::from_bits(bits);
                 crc = crate::model::crc32(crc, &bits.to_le_bytes());
                 if bits == want.to_bits() {
@@ -180,9 +325,17 @@ impl Session {
                 }
             }
             guard &= (ROWS..SCORE_WORDS).all(|i| buf.word(start + i) == EMPTY);
-            let (a, b, u, v) = cpu::top(&score);
+            let (a, b, u, v) = if variant == "xor8" {
+                (0, 1, score[0].to_bits(), score[1].to_bits())
+            } else {
+                cpu::top(&score)
+            };
+            #[cfg(not(feature = "native-speed"))]
             writeln!(out,"IGPU HEAD step={index} pos={pos} shader={variant} rows={matched} crc={crc:08x} top={a} second={b} bits={u:08x},{v:08x} stamp={:016x}",
-                r.times[index+1]).unwrap();
+                times[index+1]).unwrap();
+            #[cfg(feature = "native-speed")]
+            writeln!(out, "IGPU HEAD step={index} pos={pos} shader={variant} rows={matched} crc={crc:08x} top={a} second={b} bits={u:08x},{v:08x} begin={:016x} stamp={:016x}",
+                times[2*step], times[2*step+1]).unwrap();
             if let Some((row, cpu, gpu)) = first {
                 writeln!(
                     out,
@@ -192,14 +345,7 @@ impl Session {
                 ok = false;
             }
         }
-        let map = self.layout.as_ref().ok_or("head-layout")?;
-        let aux = &self.regions[AUX];
-        guard &= map.pages.iter().enumerate().all(|(j, v)| aux.word(j) == *v);
-        guard &= aux.same(CHUNKS * PAGE, &self.cpu.inputs);
-        for (part, bytes) in self.regions.iter().zip(self.cpu.packed.chunks(head::CHUNK)) {
-            guard &= part.same(0, bytes);
-            guard &= (bytes.len() / 4..part.bytes / 4).all(|j| part.word(j) == 0);
-        }
+        guard &= self.read_only_ok()?;
         writeln!(
             out,
             "IGPU PRIVATE unchanged={} reserved={} until=poweroff",
@@ -213,14 +359,15 @@ impl Session {
         if !ok {
             return Err("head-mismatch");
         }
-        if r.times.windows(2).any(|p| p[0] == p[1]) {
+        let stride = if cfg!(feature = "native-speed") { 2 } else { 1 };
+        if times.windows(2).step_by(stride).any(|p| p[0] == p[1]) {
             return Err("head-clock");
         }
         Ok(())
     }
 
     pub(super) fn finish(
-        mut self,
+        &mut self,
         hw: &mut Pci,
         out: &mut String,
         r: &Trial,

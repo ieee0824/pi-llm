@@ -26,6 +26,16 @@ native-surface = ["native-ring"]
 native-eu = ["native-surface"]
 # Full-vocabulary, one-shot projection benchmark on the same verified NUC.
 native-head = ["native-eu"]
+# Fixed, one-shot comparison on the same QW41 C fixture as native-head.
+native-speed = ["native-head"]
+# Reuse the same weights for two to four positions, with per-slot readback.
+native-reuse = ["native-speed"]
+# Add four single positions with eight panels interleaved by memory message.
+native-stripe = ["native-reuse"]
+# One striped weight set, 7 folded controls and a complete projection.
+native-footprint = ["native-stripe"]
+# Hold one projection on the same boot. Fixed, bounded RCS0 submissions.
+native-session = ["native-reuse"]
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.37", features = ["alloc", "global_allocator"] }

@@ -18,6 +18,8 @@ pub(crate) struct Prepared {
     pub reference: Vec<f32>,
     pub single: [u64; POSITIONS],
     pub parallel: [u64; POSITIONS],
+    #[cfg(all(feature = "native-reuse", target_os = "uefi"))]
+    pub batch: [[u64; POSITIONS]; 4],
     pub active: [usize; 4],
     pub restored: usize,
 }
@@ -43,6 +45,52 @@ fn activation(group: &Input, byte: bool, dst: &mut [u8]) {
     fields[17] = (-group.correction) as u32;
     for (start, value) in dst.chunks_exact_mut(4).zip(fields) {
         start.copy_from_slice(&value.to_le_bytes());
+    }
+}
+
+// Place the four byte-plane inputs in low slots. In speed mode the high
+// slots mirror them. For multi-column kernels the high half is interleaved
+// by group so all inputs are read with at most three block messages.
+#[cfg(feature = "native-speed")]
+pub(crate) fn mirror_inputs(x: &mut [u8]) {
+    assert_eq!(x.len(), INPUT_BYTES);
+    for i in 0..4 {
+        let a = (2 * i + 1) * 8192;
+        x.copy_within(a..a + 8192, i * 8192);
+    }
+    #[cfg(not(feature = "native-reuse"))]
+    x.copy_within(..4 * 8192, 4 * 8192);
+    #[cfg(feature = "native-reuse")]
+    {
+        x[32768..].fill(0);
+        for g in 0..64 {
+            for j in 0..4 {
+                let a = j * 8192 + g * 96;
+                x.copy_within(a..a + 96, 32768 + (4 * g + j) * 96);
+            }
+        }
+    }
+}
+
+// Lay out 8 hardware threads' 128 + 128 + 64 byte messages side by side.
+// Emit just one DMA chunk at a time. 2 MiB boundaries can bisect a group.
+#[cfg(feature = "native-stripe")]
+pub(crate) fn stripe_chunk(packed: &[u8], offset: usize, dst: &mut [u8]) {
+    assert_eq!(packed.len() % (8 * 20480), 0);
+    assert!(offset % 64 == 0 && dst.len() % 64 == 0);
+    assert!(offset <= packed.len() && dst.len() <= packed.len() - offset);
+    for (i, line) in dst.chunks_exact_mut(64).enumerate() {
+        let index = offset / 64 + i;
+        let group = index / 40;
+        let word = index % 40;
+        let (lane, part) = if word < 32 {
+            ((word % 16) / 2, (word / 16) * 2 + word % 2)
+        } else {
+            (word - 32, 4)
+        };
+        let panel = (group / 64) * 8 + lane;
+        let src = panel * 20480 + (group % 64) * 320 + part * 64;
+        line.copy_from_slice(&packed[src..src + 64]);
     }
 }
 
@@ -102,6 +150,8 @@ pub(crate) fn prepare(raw: &[u8], clock: impl Fn() -> u64) -> Result<Prepared, &
         reference: vec![0.; POSITIONS * ROWS],
         single: [0; POSITIONS],
         parallel: [0; POSITIONS],
+        #[cfg(all(feature = "native-reuse", target_os = "uefi"))]
+        batch: [[0; POSITIONS]; 4],
         active: [0; 4],
         restored: 0,
     };
@@ -167,6 +217,39 @@ pub(crate) fn prepare(raw: &[u8], clock: impl Fn() -> u64) -> Result<Prepared, &
                     .any(|(a, b)| a.to_bits() != b.to_bits())
             {
                 return Err("head-pool-mismatch");
+            }
+        }
+        #[cfg(feature = "native-reuse")]
+        {
+            // Count a row once per call, even when it produces multiple scores.
+            got.resize(ROWS * POSITIONS, f32::NAN);
+            for (round, timings) in p.batch.iter_mut().enumerate() {
+                for i in 0..POSITIONS {
+                    let n = if round % 2 == 0 { i + 1 } else { POSITIONS - i };
+                    let result = &mut got[..ROWS * n];
+                    result.fill(f32::NAN);
+                    let begin = clock();
+                    apply(
+                        Format::QW41Coder3,
+                        &p.packed,
+                        ROWS,
+                        COLS,
+                        &x[..COLS * n],
+                        result,
+                        Some(&workers),
+                        kernel,
+                        None,
+                    );
+                    timings[n - 1] = clock().wrapping_sub(begin);
+                    if workers.failures.get() != 0
+                        || result
+                            .iter()
+                            .zip(&p.reference[..ROWS * n])
+                            .any(|(a, b)| a.to_bits() != b.to_bits())
+                    {
+                        return Err("head-batch-mismatch");
+                    }
+                }
             }
         }
         let stats = workers.pool_stats();

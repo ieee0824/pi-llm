@@ -1,0 +1,34 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml [--features FEATURE] -- --test-threads=1
+native-session
+test result: ok. 93 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.36s
+EFI 459146709b9504d7268b3c99f322a2eb7e52ae5c90385231079eb6b78143b6a6
+native-footprint
+test result: ok. 89 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.44s
+EFI 2a034d9ee4dc5379408a52d6975fe97037f0ffaf05bf13bd8baf83c86a45e554
+native-stripe
+test result: ok. 89 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.37s
+EFI 33f94fd941855154d4c82c4f427fe455bd1bdd79ea010d953e76f170f1da9b23
+native-reuse
+test result: ok. 88 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.36s
+EFI e2e85a22cf128eca4925a5de987b234899b1f940e85d215898eeb828b248e2b6
+native-speed
+test result: ok. 88 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.35s
+EFI 0298e0e487c8f3e973fa631cda7e59c8c34c943f62582fa793939c347f163228
+native-head
+test result: ok. 87 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.36s
+EFI a552a50baec75e8d13eb7148c699164ce5047125c025dc2f6740f33955ef4028
+native-eu
+test result: ok. 83 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.38s
+EFI 90cc904999ca061add55b32d987b4f49aba2447aec3230ca2a9e117e2e50f54c
+native-surface
+test result: ok. 75 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.35s
+EFI f338680966c2fadb480919a80bef5a8b564e0662a5eddaaeabd8118126cdc9ec
+native-ring
+test result: ok. 70 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.43s
+EFI 63412bd5e75cb732504881bc5f00c918e73ef37443ff67ab5dcbe77a826d7913
+native-igpu
+test result: ok. 61 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.45s
+EFI 1912c7d30dcf5668349a94d917b3abfc514e1c1fb29c4b88328753c35ddeccf8
+default
+test result: ok. 53 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.45s
+EFI 37155afaa53bd6fd63f8151d2c6115b68aac32219a0ad83a1c59b0b0c06834d3

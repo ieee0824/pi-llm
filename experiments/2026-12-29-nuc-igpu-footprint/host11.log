@@ -1,0 +1,19 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml [--features FEATURE] -- --test-threads=1
+native-footprint
+test result: ok. 89 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.36s
+EFI e6a6e298254984bc09c5e4e5d92492896a99eaaa0067c20107e581c02fc150c7
+native-stripe
+test result: ok. 89 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.37s
+EFI ea164e1ba0fe39841290f84c429309c4a5b4c5ee58427e672bce6465fbf15fe6
+native-reuse
+test result: ok. 88 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.34s
+EFI a2fc499e785d13ff2438aec029c5c8e27190af4ab9bfa191184855051e251926
+native-speed
+test result: ok. 88 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.38s
+EFI e569b6de06161000d1fc106962c68e8f73536da218f7db5e184261003dea092d
+native-head
+test result: ok. 87 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.37s
+EFI d47cd979bc3798972cc310c1c79c9838ada1e9a5636dff4995c5a08b84c1286a
+default
+test result: ok. 53 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.32s
+EFI e32450f97e4e6fee982f9f390b259e8d87ca4f7c834b7f792b4b768d1fd3412a

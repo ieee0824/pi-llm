@@ -37,27 +37,65 @@ pub fn network(
     verifier: &mut Option<crate::audit::Live>,
 ) -> Check<()> {
     let ram = matches!(task, Task::Ram(..));
-    crate::ethernet::run(
-        config,
-        ram,
-        |link| serve(link, &mut task, verifier),
-        || {
-            #[cfg(feature = "native-ring")]
-            {
-                pillm_nuc::igpu::power_off_only()
-            }
-            #[cfg(not(feature = "native-ring"))]
-            {
-                false
-            }
-        },
-    )
+    #[cfg(feature = "native-session")]
+    let mut lab = pillm_nuc::igpu::Lab::default();
+    loop {
+        let result = crate::ethernet::run(
+            config,
+            ram,
+            |link| {
+                serve_inner(
+                    link,
+                    &mut task,
+                    verifier,
+                    #[cfg(feature = "native-session")]
+                    &mut lab,
+                )
+            },
+            || {
+                #[cfg(feature = "native-session")]
+                if pillm_nuc::igpu::can_resume() {
+                    return false;
+                }
+                #[cfg(feature = "native-ring")]
+                {
+                    pillm_nuc::igpu::power_off_only()
+                }
+                #[cfg(not(feature = "native-ring"))]
+                {
+                    false
+                }
+            },
+        );
+        // Keep an already-verified resident lab reachable if the host was
+        // away longer than one connection window. QUIT still ends the lab.
+        #[cfg(feature = "native-session")]
+        if result == Err("timeout") && pillm_nuc::igpu::can_resume() {
+            continue;
+        }
+        return result;
+    }
 }
 
 pub fn serve(
     link: &mut impl Link,
     task: &mut Task<'_>,
     verifier: &mut Option<crate::audit::Live>,
+) -> Check<()> {
+    serve_inner(
+        link,
+        task,
+        verifier,
+        #[cfg(feature = "native-session")]
+        &mut pillm_nuc::igpu::Lab::default(),
+    )
+}
+
+fn serve_inner(
+    link: &mut impl Link,
+    task: &mut Task<'_>,
+    verifier: &mut Option<crate::audit::Live>,
+    #[cfg(feature = "native-session")] lab: &mut pillm_nuc::igpu::Lab,
 ) -> Check<()> {
     let mut generate = match task {
         Task::Info(_) => None,
@@ -85,6 +123,32 @@ pub fn serve(
             match request {
                 None => link.send("ERROR frame")?,
                 Some("PING") => link.send("PONG")?,
+                #[cfg(feature = "native-session")]
+                Some("IGPU SESSION") if matches!(task, Task::Ram(..)) => {
+                    link.send(&alloc::format!(
+                        "SESSION id={} max={} ready={}",
+                        lab.count(),
+                        pillm_nuc::igpu::Lab::MAX,
+                        u8::from(pillm_nuc::igpu::can_resume())
+                    ))?;
+                }
+                #[cfg(feature = "native-session")]
+                Some("IGPU DETACH") if pillm_nuc::igpu::can_resume() => {
+                    link.send("DETACHED")?;
+                    return Err("gpu session detached");
+                }
+                #[cfg(feature = "native-session")]
+                Some(cmd) if pillm_nuc::igpu::can_resume() && cmd.starts_with("IGPU NEXT ") => {
+                    let report = pillm_nuc::igpu::report(cmd, None, lab);
+                    for row in report.lines() {
+                        link.send(row)?;
+                    }
+                    link.send("DONE igpu")?;
+                }
+                #[cfg(feature = "native-session")]
+                Some(cmd) if cmd == "IGPU DETACH" || cmd.starts_with("IGPU NEXT ") => {
+                    link.send("ERROR session-not-ready")?;
+                }
                 #[cfg(feature = "native-ring")]
                 Some(cmd) if pillm_nuc::igpu::finished() && !matches!(cmd, "CAPS" | "QUIT") => {
                     link.send("ERROR power-off")?;
@@ -150,7 +214,12 @@ pub fn serve(
                     };
                     #[cfg(not(feature = "native-eu"))]
                     let data: Option<alloc::vec::Vec<u8>> = None;
-                    let report = pillm_nuc::igpu::report(cmd, data.as_deref());
+                    let report = pillm_nuc::igpu::report(
+                        cmd,
+                        data.as_deref(),
+                        #[cfg(feature = "native-session")]
+                        lab,
+                    );
                     for row in report.lines() {
                         link.send(row)?;
                     }
