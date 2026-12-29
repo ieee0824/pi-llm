@@ -29,6 +29,35 @@ fn main() {
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     fs::write(out.join("rope-128.bin"), rope).unwrap();
+
+    if env::var_os("CARGO_FEATURE_QWEN4").is_some() {
+        println!("cargo:rerun-if-env-changed=NUC_Q4_LIBM");
+        let mut data = Vec::new();
+        if let Some(file) = env::var_os("NUC_Q4_LIBM").map(PathBuf::from) {
+            assert!(file.is_absolute(), "NUC_Q4_LIBM requires an absolute path");
+            println!("cargo:rerun-if-changed={}", file.display());
+            data = fs::read(file).expect("read Qwen4 math profile");
+            // Offsets count 16-bit entries, one directory per sign and function.
+            let header = 34449 * 4;
+            assert!(data.len() >= header && data.len() <= 16 << 20 && data.len() % 2 == 0);
+            let mut last = 0;
+            for (g, bytes) in data[..header].chunks_exact(4).enumerate() {
+                let next = 2 * u32::from_le_bytes(bytes.try_into().unwrap()) as usize;
+                assert!(last <= next && next <= data.len() - header && (g != 0 || next == 0));
+                let words = data[header + last..header + next]
+                    .chunks_exact(2)
+                    .map(|pair| u16::from_le_bytes([pair[0], pair[1]]) >> 1);
+                let mut prev = None;
+                for key in words {
+                    assert!(prev.is_none_or(|p| p < key), "unordered Qwen4 math keys");
+                    prev = Some(key);
+                }
+                last = next;
+            }
+            assert_eq!(last, data.len() - header);
+        }
+        fs::write(out.join("q4-math.bin"), data).unwrap();
+    }
     println!("cargo:rerun-if-changed=build_ports.rs");
     fs::write(out.join("avx2_ports.rs"), build_ports::generate()).unwrap();
     println!("cargo:rerun-if-changed=build_vnni.rs");

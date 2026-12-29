@@ -1,0 +1,37 @@
+--- a/nuc/src/qwen4/store.rs
++++ b/nuc/src/qwen4/store.rs
+@@ -105,0 +106 @@
++    let mut sums = [0.0f32; 16];
+@@ -107,15 +108,14 @@
+-        let mut sum = 0.0f64;
+-        for (&v, w) in x.iter().zip(row.chunks_exact(2)) {
+-            let scale = f32::from_le_bytes([0, 0, w[0], w[1]]);
+-            sum += (v * scale) as f64;
+-        }
+-        return sum as f32;
+-    }
+-    let mut sums = [0.0f32; 16];
+-    for (vs, ws) in x.chunks_exact(16).zip(row.chunks_exact(64)) {
+-        for i in 0..16 {
+-            let a = f32::from_le_bytes([ws[4 * i], ws[4 * i + 1], ws[4 * i + 2], ws[4 * i + 3]]);
+-            sums[i] = quant::fma(vs[i], a, sums[i]);
+-        }
+-    }
+-    for stride in [8, 4] {
++        for (vs, ws) in x.chunks_exact(16).zip(row.chunks_exact(32)) {
++            for i in 0..16 {
++                sums[i] += vs[i] * f32::from_le_bytes([0, 0, ws[2 * i], ws[2 * i + 1]]);
++            }
++        }
++    } else {
++        for (vs, ws) in x.chunks_exact(16).zip(row.chunks_exact(64)) {
++            for i in 0..16 {
++                sums[i] += vs[i]
++                    * f32::from_le_bytes([ws[4 * i], ws[4 * i + 1], ws[4 * i + 2], ws[4 * i + 3]]);
++            }
++        }
++    }
++    for stride in [8, 4, 2, 1] {
+@@ -126 +126 @@
+-    (sums[0] + sums[1]) + (sums[2] + sums[3])
++    sums[0]

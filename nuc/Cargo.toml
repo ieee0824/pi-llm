@@ -47,6 +47,16 @@ native-restart = ["native-share", "dep:ed25519-dalek", "dep:sha2"]
 
 # Single four-position output projection for the paired UEFI RAM app.
 native-generate = ["native-restart"]
+# 35B-A3B text only. CPU inference, no GPU setup or external runtime.
+qwen4 = ["native-restart", "dep:libc"]
+
+[[example]]
+name = "qwen4-host"
+required-features = ["qwen4"]
+
+[target.'cfg(unix)'.dependencies]
+# Only for read-only mapping of the same three files in the host verifier.
+libc = { version = "0.2", optional = true }
 
 [dependencies]
 ed25519-dalek = { version = "=2.2.0", optional = true, default-features = false }

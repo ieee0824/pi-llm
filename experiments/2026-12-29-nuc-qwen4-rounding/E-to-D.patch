@@ -1,0 +1,56 @@
+--- a/nuc/src/qwen4/attention.rs
++++ b/nuc/src/qwen4/attention.rs
+@@ -59 +58,0 @@
+-        w.trace(l, "Kcur", k);
+@@ -80 +79,5 @@
+-                *score = math::dot(q, &ks[start..][..HEAD]) * (1.0 / 16.0);
++                let mut dot = 0.0;
++                for (&a, &b) in q.iter().zip(&ks[start..][..HEAD]) {
++                    dot += a * b;
++                }
++                *score = dot * (1.0 / 16.0);
+@@ -83,6 +86,4 @@
+-            // GGML's cache pad contributes zero. Preserve the 16 FMA
+-            // lanes, without reading past the live history.
+-            for (i, a) in dst.iter_mut().enumerate() {
+-                let mut sums = [0.0; 16];
+-                for (j, (&p, vs)) in dots.iter().zip(values.chunks_exact(KV)).enumerate() {
+-                    sums[j % 16] = math::fma(p, vs[start + i], sums[j % 16]);
++            dst.fill(0.0);
++            for (&p, vs) in dots.iter().zip(values.chunks_exact(KV)) {
++                for (a, &v) in dst.iter_mut().zip(&vs[start..][..HEAD]) {
++                    *a += p * v;
+@@ -90 +90,0 @@
+-                *a = math::reduce16(sums);
+--- a/nuc/src/qwen4/gdn.rs
++++ b/nuc/src/qwen4/gdn.rs
+@@ -47,2 +47,5 @@
+-        // The reference rounds each convolution product before the sum.
+-        *sample = a * w[0] + b * w[1] + c * w[2] + current[i] * w[3];
++        *sample = math::fma(
++            current[i],
++            w[3],
++            math::fma(c, w[2], math::fma(b, w[1], a * w[0])),
++        );
+--- a/nuc/src/qwen4/math.rs
++++ b/nuc/src/qwen4/math.rs
+@@ -11 +11 @@
+-// Used by scalar gates and recurrence.
++// Used by scalar gates, recurrence, and the softmax tail.
+@@ -118,3 +118,3 @@
+-    for row in x.chunks_mut(4) {
+-        let mut g = [0.; 4];
+-        for (v, a) in row.iter_mut().zip(&mut g) {
++    let mut groups = x.chunks_exact_mut(4);
++    for row in &mut groups {
++        for v in &mut *row {
+@@ -122,3 +122,6 @@
+-            *a = *v;
+-        }
+-        sum += ((g[0] + g[1]) + (g[2] + g[3])) as f64;
++        }
++        sum += ((row[0] + row[1]) + (row[2] + row[3])) as f64;
++    }
++    for v in groups.into_remainder() {
++        *v = exp(*v - max);
++        sum += *v as f64;

@@ -88,6 +88,12 @@ pub fn network(
         if result == Err("timeout") && pillm_nuc::igpu::can_resume() {
             continue;
         }
+        #[cfg(feature = "qwen4")]
+        if result == Err("timeout") && matches!(&task, Task::Ram(_, s) if s.q4.active()) {
+            // Preserve verified pages while waiting for the paired client.
+            // Each connect, frame and individual read still has a deadline.
+            continue;
+        }
         return result;
     }
 }
@@ -166,6 +172,35 @@ fn serve_inner(
                         pillm_nuc::igpu::Lab::MAX,
                         u8::from(pillm_nuc::igpu::can_resume())
                     ))?;
+                }
+                #[cfg(feature = "qwen4")]
+                Some(cmd) if cmd.starts_with("Q4 ") => {
+                    // No binary frame may share a read with this line. A
+                    // sender must wait for the exact SEND response.
+                    if cmd.starts_with("Q4 PUT ") && i + 1 != count {
+                        return Err("early Q4 upload");
+                    }
+                    match &mut *task {
+                        Task::Ram(_, store) if store.empty() && lab.count() == 0 => {
+                            store.q4.command(link, &cmd[3..])?;
+                        }
+                        _ => link.send("ERROR Q4 mode")?,
+                    }
+                }
+                #[cfg(feature = "qwen4")]
+                Some(cmd)
+                    if matches!(&*task, Task::Ram(_, s) if s.q4.active())
+                        && !matches!(
+                            cmd,
+                            "CAPS" | "VSTATE" | "CLOCK" | "INFO" | "DETACH" | "QUIT"
+                        ) =>
+                {
+                    // Never mix normal weights, GPU work, or another model
+                    // with a verified or partially uploaded Q4 store.
+                    if cmd.starts_with("LOAD ") && i + 1 != count {
+                        return Err("early upload");
+                    }
+                    link.send("ERROR Q4 active")?;
                 }
                 #[cfg(feature = "native-session")]
                 Some("IGPU DETACH") if pillm_nuc::igpu::can_resume() => {

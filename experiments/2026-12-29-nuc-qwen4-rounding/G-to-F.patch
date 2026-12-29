@@ -1,0 +1,68 @@
+--- a/nuc/src/qwen4/math.rs
++++ b/nuc/src/qwen4/math.rs
+@@ -128,3 +128,2 @@
+-        // Round the second product before adding the first with FMA.
+-        x[i] = fma(a, c, -b * s);
+-        x[i + 32] = fma(a, s, b * c);
++        x[i] = a * c - b * s;
++        x[i + 32] = a * s + b * c;
+--- a/nuc/src/qwen4/quant.rs
++++ b/nuc/src/qwen4/quant.rs
+@@ -1,2 +1 @@
+-//! Q8_0 × Q8_0 and Q4_K × Q8_K. Both paths follow the reduction order
+-//! measured in single-position GGML on the arm64 reference host.
++//! Integer kernels with the reference CPU's reduction order for Q8_0 × Q8_0 and Q4_K × Q8_K CPU paths.
+@@ -255,0 +255,2 @@
++        let mut acc = _mm256_setzero_ps();
++        let mut min = _mm_setzero_ps();
+@@ -257 +257,0 @@
+-            let mut acc = [_mm_setzero_ps(); 2];
+@@ -273,11 +273,3 @@
+-                let p = _mm_add_epi32(_mm256_castsi256_si128(p), _mm256_extracti128_si256::<1>(p));
+-                let d = _mm_set1_ps(scale(b) * self.d[i]);
+-                acc[i & 1] = _mm_fmadd_ps(d, _mm_cvtepi32_ps(p), acc[i & 1]);
+-            }
+-            let mut a = [0.0; 8];
+-            // SAFETY: each store writes exactly four elements.
+-            unsafe {
+-                _mm_storeu_ps(a.as_mut_ptr(), acc[0]);
+-                _mm_storeu_ps(a[4..].as_mut_ptr(), acc[1]);
+-            }
+-            sum8(a)
++                let d = _mm256_set1_ps(scale(b) * self.d[i]);
++                acc = _mm256_fmadd_ps(d, _mm256_cvtepi32_ps(p), acc);
++            }
+@@ -285 +276,0 @@
+-            let mut total = _mm_setzero_ps();
+@@ -293,6 +284,2 @@
+-                // Sum all eight groups as integers before each FMA. Rounding
+-                // individual vector lanes would change the next MoE routes.
+-                let bias = _mm_madd_epi16(mins, s);
+-                let bias = _mm_hadd_epi32(bias, bias);
+-                let bias = _mm_cvtepi32_ps(_mm_hadd_epi32(bias, bias));
+-                total = _mm_fmadd_ss(_mm_set_ss(-self.d[i] * scale(&b[2..])), bias, total);
++                let bias = _mm_cvtepi32_ps(_mm_madd_epi16(mins, s));
++                min = _mm_fmadd_ps(_mm_set1_ps(-self.d[i] * scale(&b[2..])), bias, min);
+@@ -321,7 +308,15 @@
+-                let p = _mm256_add_epi32(lo, hi);
+-                let p = _mm_add_epi32(_mm256_castsi256_si128(p), _mm256_extracti128_si256::<1>(p));
+-                let p = _mm_hadd_epi32(p, p);
+-                let p = _mm_cvtepi32_ps(_mm_hadd_epi32(p, p));
+-                total = _mm_fmadd_ss(_mm_set_ss(self.d[i] * scale(b)), p, total);
+-            }
+-            _mm_cvtss_f32(total)
++                let p = _mm256_cvtepi32_ps(_mm256_add_epi32(lo, hi));
++                acc = _mm256_fmadd_ps(_mm256_set1_ps(self.d[i] * scale(b)), p, acc);
++            }
++        }
++        let mut a = [0.0; 8];
++        let mut m = [0.0; 4];
++        // SAFETY: stores fill exactly the two arrays on the stack.
++        unsafe {
++            _mm256_storeu_ps(a.as_mut_ptr(), acc);
++            _mm_storeu_ps(m.as_mut_ptr(), min);
++        }
++        if self.k {
++            sum8(a) + sum4(m)
++        } else {
++            sum8(a)

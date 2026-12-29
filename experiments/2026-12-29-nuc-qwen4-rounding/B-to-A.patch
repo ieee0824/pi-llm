@@ -1,0 +1,82 @@
+--- a/nuc/src/qwen4/quant.rs
++++ b/nuc/src/qwen4/quant.rs
+@@ -1 +1 @@
+-//! Integer kernels with the reference CPU's reduction order for Q8_0 × Q8_0 and Q4_K × Q8_K CPU paths.
++//! Row kernels for ggml's x86 Q8_0 × Q8_0 and Q4_K × Q8_K CPU paths.
+@@ -89,7 +89 @@
+-    // The full Q4 superblock integer may exceed 2^24.
+-    fma(d, q as f32, acc)
+-}
+-
+-#[inline]
+-pub(super) fn fma(d: f32, x: f32, acc: f32) -> f32 {
+-    let p = d as f64 * x as f64;
++    let p = d as f64 * q as f64;
+@@ -115 +109 @@
+-    (x[0] + x[1]) + (x[2] + x[3])
++    (x[0] + x[2]) + (x[1] + x[3])
+@@ -120 +114 @@
+-    sum4([x[0], x[1], x[2], x[3]]) + sum4([x[4], x[5], x[6], x[7]])
++    sum4([x[4] + x[0], x[5] + x[1], x[6] + x[2], x[7] + x[3]])
+@@ -166,3 +160 @@
+-                // Keep the two rounding steps in the reference CPU quantizer.
+-                let d = peak.abs() / 127.0;
+-                (1.0 / d, half(pack_scale(d)))
++                (127.0 / peak.abs(), half(pack_scale(peak.abs() / 127.0)))
+@@ -203,0 +196 @@
++        let mut acc = [0.0; 8];
+@@ -205,3 +197,0 @@
+-            // Add the two 16-byte halves in integer space. Even and odd
+-            // blocks have separate four-lane FMA chains.
+-            let mut acc = [0.0; 8];
+@@ -210,2 +200,2 @@
+-                let x = &self.q[32 * i..][..32];
+-                for l in 0..4 {
++                let x = &self.q[i * 32..][..32];
++                for (l, a) in acc.iter_mut().enumerate() {
+@@ -215 +204,0 @@
+-                        p += b[18 + j] as i8 as i32 * x[j + 16] as i32;
+@@ -217 +205,0 @@
+-                    let a = &mut acc[(i & 1) * 4 + l];
+@@ -223 +211 @@
+-        let mut acc = 0.0;
++        let mut min = [0.0; 4];
+@@ -224,0 +213,2 @@
++            let d = self.d[i] * scale(b);
++            let dm = -self.d[i] * scale(&b[2..]);
+@@ -226,2 +216,2 @@
+-            let mut p = 0;
+-            let mut bias = 0;
++            let mut p = [0; 8];
++            let mut bias = [0; 4];
+@@ -229 +219 @@
+-                bias += m[g] as i32 * self.sums[8 * i + g] as i32;
++                bias[g / 2] += m[g] as i32 * self.sums[8 * i + g] as i32;
+@@ -233,11 +223,16 @@
+-                let mut sum = 0;
+-                for j in 0..32 {
+-                    sum += ((w[j] >> shift) & 15) as i32 * x[j] as i32;
+-                }
+-                p += sc[g] as i32 * sum;
+-            }
+-            // One signed correction and one dot per superblock.
+-            acc = accumulate(-self.d[i] * scale(&b[2..]), bias, acc);
+-            acc = accumulate(self.d[i] * scale(b), p, acc);
+-        }
+-        acc
++                for (l, lane) in p.iter_mut().enumerate() {
++                    let mut s = 0;
++                    for j in 4 * l..4 * l + 4 {
++                        s += ((w[j] >> shift) & 15) as i32 * x[j] as i32;
++                    }
++                    *lane += sc[g] as i32 * s;
++                }
++            }
++            for l in 0..4 {
++                min[l] = accumulate(dm, bias[l], min[l]);
++            }
++            for l in 0..8 {
++                acc[l] = accumulate(d, p[l], acc[l]);
++            }
++        }
++        sum8(acc) + sum4(min)
