@@ -63,9 +63,12 @@ func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer,
 			return l.exchange("QUIT", "BYE")
 		}
 		ask := func(s string) error {
-			_, err := l.ask(ram.question(s), limit, out)
+			answer, err := l.ask(ram.question(s), limit, out)
 			if err == nil {
 				_, err = fmt.Fprintln(out)
+			}
+			if err == nil && ram.fourGroups != 0 {
+				err = l.checkFour(ram.fourGroups, len(answer.Tokens), status)
 			}
 			return err
 		}
@@ -75,7 +78,10 @@ func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer,
 			}
 		} else if !ping {
 			fmt.Fprintln(status, "1行ごとに独立した質問を送信します。/quit で終了します。")
-			if ram.enabled {
+			if ram.fourGroups != 0 {
+				fmt.Fprintln(status, "/status   /stats   /avx   /pool   /ports   /attnstats   /glustats   /clock   /vstate   /ask JSON")
+				fmt.Fprintln(status, "GPU実験中は /detach と /quit のどちらもモデルを保持して切断します。")
+			} else if ram.enabled {
 				fmt.Fprintln(status, "/load PATH   /status   /swap   /kernel "+nucKernels+"   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /attention NAME   /attnstats   /attnmicro NAME KEYS   /swiglu NAME   /glustats   /glumicro NAME   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON")
 				if !ram.sim {
 					fmt.Fprintln(status, "/detach でモデルを保持したまま切断します。")
@@ -167,6 +173,7 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
 	if !sim {
 		set.StringVar(&ram.residentCRC, "resident-crc", "", "require this resident 3B QW41 CRC32 and --kernel, preserve prepared panels with --port")
+		set.IntVar(&ram.fourGroups, "four-groups", 0, "prequalified NUC 3B only, GPU groups of 128 rows for width 4 (0 disables)")
 	}
 	set.StringVar(&ram.swiglu, "swiglu", "", "3B QW41 SwiGLU with --port: "+nucGates)
 	set.StringVar(&ram.attention, "attention", "", "3B QW41 grouped attention with --port: "+nucAttentionModes)

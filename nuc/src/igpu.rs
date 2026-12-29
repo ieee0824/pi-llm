@@ -4,6 +4,8 @@
 mod efi;
 #[cfg(target_os = "uefi")]
 pub use efi::report;
+#[cfg(all(target_os = "uefi", feature = "native-generate"))]
+pub(crate) use efi::Four;
 #[cfg(all(target_os = "uefi", feature = "native-session"))]
 pub use efi::{can_resume, Lab};
 #[cfg(feature = "native-eu")]

@@ -150,7 +150,7 @@ pub(crate) fn extract(format: Format, packed: &[u8], row: usize, dst: &mut [f32]
 // Using unsigned weight codes avoids a subtraction for every unpacked value.
 // Even 32*15*32767 fits in i32. Correct the zero point before conversion.
 #[repr(C)]
-struct Input {
+pub(crate) struct Input {
     pairs: [i32; 16],
     correction: i32,
     factor: f32,
@@ -557,6 +557,8 @@ pub(crate) fn byte_supported() -> bool {
 
 pub(crate) struct Workers {
     pub trial: Option<Trial>,
+    #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+    pub(crate) four: Option<crate::igpu::Four>,
     scratch: RefCell<Scratch>,
     byte_enabled: bool,
     vectors: Option<Vectors>,
@@ -593,6 +595,8 @@ impl Workers {
         }
         Some(Self {
             trial: None,
+            #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+            four: None,
             scratch: RefCell::new(Scratch::default()),
             byte_enabled: kernel.byte() && byte_supported(),
             vectors: kernel.avx2().then(Vectors::default),
@@ -634,6 +638,41 @@ impl Workers {
             .as_ref()
             .map(Vectors::snapshot)
             .unwrap_or_default()
+    }
+
+    #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+    pub(crate) fn split_head(
+        &self,
+        packed: &[u8],
+        inputs: &[Input],
+        scores: &mut [f32],
+        prefix: usize,
+        gpu: impl FnOnce() -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        let pool = self.pool.as_ref().ok_or("four-no-pool")?;
+        let trial = self
+            .trial
+            .as_ref()
+            .filter(|t| t.port == Port::Zswap && !t.shadow)
+            .ok_or("four-port")?;
+        let job = Job {
+            trial: Some(trial),
+            vectors: self.vectors.as_ref(),
+            first: MatrixJob::new(packed, scores, eu_head::ROWS, eu_head::COLS, 4, 80),
+            second: None,
+            block: true,
+            inputs,
+            split: &[],
+            wide: &[],
+            bytesplit: false,
+            size: 80,
+            rows: eu_head::ROWS,
+            groups: eu_head::COLS / 32,
+            next: 0.into(),
+            finished: 0.into(),
+        };
+        self.calls.set(self.calls.get() + 1);
+        pool.alongside(&job, prefix, gpu)
     }
 
     fn run(&self, job: &Job<'_>) {
@@ -813,6 +852,21 @@ pub(crate) fn apply(
                     out.fill(f32::NAN);
                     w.failures.set(1);
                 }
+                return;
+            }
+        }
+    }
+    #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+    if format == Format::QW41Coder3
+        && rows == eu_head::ROWS
+        && cols == eu_head::COLS
+        && up.is_none()
+    {
+        if let Some((w, device)) = workers.and_then(|w| Some((w, w.four.as_ref()?))) {
+            if n == eu_head::POSITIONS {
+                device.project(w, packed, &temp.inputs, out, |dst| {
+                    run(MatrixJob::new(packed, dst, rows, cols, n, size), None)
+                });
                 return;
             }
         }

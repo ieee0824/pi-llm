@@ -1,0 +1,29 @@
+gpu
+NUC resident kernel pi-block-guide-avx2-pool4
+NUC 4入力の出力層のみ GPU 81920行 / CPU 70016行
+NUC timing inputs=150 reused=0 predictions=33 first_s=2.804999 decode_s=1.324021 predictions_per_s=24.1688
+継続出力 31トークン、23.41トークン/秒（先頭と終了記号を除く）
+NUC 4入力 0回、GPU実行 0回（残り最大1595回）
+> NUC proposed=10 accepted=8 dispatches=4921 fallbacks=0
+> NUC AVX2 entered=51657 changed=51657 restored=51657 skipped=0 rows=38892928
+NUC timing inputs=125 reused=52 predictions=143 first_s=1.392928 decode_s=5.844628 predictions_per_s=24.2958
+継続出力 141トークン、24.12トークン/秒（先頭と終了記号を除く）
+NUC 4入力 6回、GPU実行 6回（残り最大1589回）
+> NUC proposed=84 accepted=43 dispatches=15076 fallbacks=0
+> NUC AVX2 entered=159883 changed=159883 restored=159883 skipped=0 rows=122050048
+gpu task 1 bytes 125 sha256 b1af6639dd240c2f62524d86568392228d55485ad21892d716c5072600656bbb
+gpu task 4 bytes 566 sha256 fa893453066dea9c77f1a3255089f8ebabf6cce0f89727c57fc5324211bda431
+gpu PASS
+cpu
+NUC resident kernel pi-block-guide-avx2-pool4
+NUC timing inputs=150 reused=0 predictions=33 first_s=2.834691 decode_s=1.332923 predictions_per_s=24.0074
+継続出力 31トークン、23.26トークン/秒（先頭と終了記号を除く）
+> NUC proposed=10 accepted=8 dispatches=4921 fallbacks=0
+> NUC AVX2 entered=51669 changed=51669 restored=51669 skipped=0 rows=38892928
+NUC timing inputs=125 reused=52 predictions=143 first_s=1.406925 decode_s=5.870883 predictions_per_s=24.1872
+継続出力 141トークン、24.02トークン/秒（先頭と終了記号を除く）
+> NUC proposed=84 accepted=43 dispatches=15076 fallbacks=0
+> NUC AVX2 entered=160702 changed=160702 restored=160702 skipped=0 rows=122541568
+cpu task 1 bytes 125 sha256 b1af6639dd240c2f62524d86568392228d55485ad21892d716c5072600656bbb
+cpu task 4 bytes 566 sha256 fa893453066dea9c77f1a3255089f8ebabf6cce0f89727c57fc5324211bda431
+cpu PASS

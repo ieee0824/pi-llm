@@ -29,13 +29,14 @@ type nucAnswer struct {
 }
 
 type nucLink struct {
-	in       *bufio.Reader
-	out      io.Writer
-	trace    io.Writer
-	progress io.Writer
-	timing   io.Writer
-	session  string
-	previous []int
+	in         *bufio.Reader
+	out        io.Writer
+	trace      io.Writer
+	progress   io.Writer
+	timing     io.Writer
+	session    string
+	previous   []int
+	fourSerial int
 }
 
 var errNucQuestion = errors.New("質問を処理できません")

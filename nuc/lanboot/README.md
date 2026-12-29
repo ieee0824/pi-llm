@@ -13,6 +13,7 @@ NUC11PAHi3とMacを専用のLANケーブルで直結する。USBに置くのは�
 |`/detach`|モデルと推論用EFIをRAMに保持したまま接続を切る。再び同じファイルを開くと再接続する。推論アプリは未接続で約30分後に待機を終える。|
 |`/quit`|通常の推論アプリを終了してモデルを解放し、次の署名付きEFIの受信待ちに戻る。次回はモデルを再送する。|
 |GPU常駐版で測定が完了し `DETACHED`|[NUC-GPU.command](../NUC-GPU.command) で再接続する。GPUの条件を切り替える際に電源の入れ直しや重みの再送は不要。|
+|[4入力の生成用EFI](../../experiments/2026-12-29-nuc-igpu-generate/README.md) で3Bと分担の照合が完了|Macで `./nuc/NUC-3B-Fast.command --gpu4 --code` を実行する。4位置を同時検証する出力層だけをGPUとCPUで分担する。接続を切るときは `/detach` を使う。|
 |再起動対応のGPU常駐版が待機中|[Macからの再起動](../../experiments/2026-12-29-nuc-igpu-restart/README.md)で次のEFIを起動できる。先に `--finish` は使わない。|
 |単発GPU診断の終了、常駐版の `--finish`、GPUの異常停止|GPU用メモリを電源断まで保持する。終了を確認して電源を切る。次回もUSBを挿したまま起動する。|
 |起動待ちでMacを切断|起動用EFIは受信を再試行する。Mac側がタイムアウトしたら再びファイルを開く。|

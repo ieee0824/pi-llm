@@ -45,6 +45,9 @@ native-share = ["native-rated"]
 # On dedicated LAN-boot benches only. Require the paired Mac's signature.
 native-restart = ["native-share", "dep:ed25519-dalek", "dep:sha2"]
 
+# Single four-position output projection for the paired UEFI RAM app.
+native-generate = ["native-restart"]
+
 [dependencies]
 ed25519-dalek = { version = "=2.2.0", optional = true, default-features = false }
 # Same portable implementation as the UEFI LAN loader.

@@ -4,14 +4,20 @@ use super::*;
 use crate::igpu::ring::{self, Buffer, Bus, Image, Trial, BYTES, PAGE};
 use core::sync::atomic::{fence, AtomicBool};
 
+#[cfg(feature = "native-generate")]
+mod generate;
 #[cfg(feature = "native-head")]
 mod projection;
+#[cfg(feature = "native-generate")]
+pub(crate) use generate::Four;
 #[cfg(feature = "native-surface")]
 mod surface;
 #[cfg(feature = "native-session")]
 #[derive(Default)]
 pub struct Lab {
     previous: ring::Idle,
+    #[cfg(feature = "native-generate")]
+    four: Option<Four>,
     saved: Option<projection::Session>,
     controls: [u64; ring::Idle::LIMIT as usize],
     initial: Option<(usize, ring::scan::Plan)>,
@@ -37,12 +43,15 @@ impl Lab {
 
     #[cfg(feature = "native-restart")]
     pub fn restart_ready(&self) -> bool {
+        let saved = self.saved.is_some();
+        #[cfg(feature = "native-generate")]
+        let saved = saved || self.four.as_ref().is_some_and(|v| v.idle());
         crate::restart::idle(
             self.count(),
             Self::MAX,
             super::STAGE.load(Ordering::Relaxed),
             surface::reservations(),
-            self.saved.is_some(),
+            saved,
             self.initial.is_some(),
             finished(),
         )
@@ -94,6 +103,11 @@ impl Lab {
             }
             self.initial = Some(pair);
             self.limit = 336;
+            #[cfg(feature = "native-generate")]
+            {
+                self.sharing =
+                    ring::head::share::Mode::named("ratedouterx").ok_or("four-program")?;
+            }
         } else if data
             || self.saved.is_none()
             || self.initial != Some(pair)
@@ -500,7 +514,17 @@ pub(super) fn trial(
         hw.drain()?;
         #[cfg(feature = "native-surface")]
         if strip {
-            return surface::run(hw, cfg, out, &mem, &image, execute, &mut r);
+            return surface::run(
+                hw,
+                cfg,
+                out,
+                &mem,
+                &image,
+                execute,
+                &mut r,
+                #[cfg(feature = "native-generate")]
+                None,
+            );
         }
         critical(hw, cfg, out, previous, |hw| {
             ring::run(hw, &mem, &image, execute, &mut r)
@@ -544,7 +568,13 @@ pub(super) fn trial(
     }
     #[cfg(feature = "native-session")]
     let control = mem.device;
+    #[cfg(feature = "native-generate")]
+    let mut reusable = None;
     let release = if r.pinned || hold {
+        #[cfg(feature = "native-generate")]
+        if continuing && hold && !r.pinned {
+            reusable = Some(mem);
+        }
         Ok(())
     } else {
         mem.release(hw)
@@ -638,7 +668,19 @@ pub(super) fn trial(
         }
         lab.previous = receipt;
         lab.controls[usize::from(id) - 1] = control;
-        lab.saved = Some(session);
+        #[cfg(not(feature = "native-generate"))]
+        {
+            lab.saved = Some(session);
+        }
+        #[cfg(feature = "native-generate")]
+        {
+            lab.four = Some(Four::new(
+                lab,
+                session,
+                reusable.ok_or("four-mapping")?,
+                expected_tail,
+            )?);
+        }
         writeln!(
             out,
             "IGPU SESSION id={id} limit={} reused={} max={} els_hi={:08x}",

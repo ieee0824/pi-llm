@@ -13,6 +13,9 @@ pub(in crate::igpu) struct Idle {
 #[derive(Clone, Copy, Debug)]
 struct Receipt {
     id: u8,
+    // One strip allocation per diagnostic id. Generation can submit a
+    // freshly restored context to the same, still-owned allocation.
+    serial: u16,
     tail: u32,
     csb: u32,
     status_hi: u32,
@@ -82,7 +85,7 @@ impl Idle {
             // contents and root. Require a full ring restore (PRM 2d p.278).
             const FORCE_RESTORE: u64 = 1 << 2;
             return (image.descriptor() & !(0x7ff << 37))
-                | ((1 + u64::from(p.id)) << 37)
+                | ((1 + u64::from(p.serial)) << 37)
                 | FORCE_RESTORE;
         }
         image.descriptor()
@@ -174,6 +177,22 @@ impl Idle {
     #[cfg(feature = "native-session")]
     pub(in crate::igpu) fn completed(r: &Trial, expected_tail: u32) -> Result<Self> {
         let id = r.previous.count() + 1;
+        Self::receipt(r, expected_tail, id, u16::from(id))
+    }
+    #[cfg(feature = "native-generate")]
+    pub(in crate::igpu) fn serial(self) -> u16 {
+        self.last.map_or(0, |p| p.serial)
+    }
+    #[cfg(feature = "native-generate")]
+    pub(in crate::igpu) fn generated(r: &Trial, expected_tail: u32) -> Result<Self> {
+        let prior = r.previous;
+        if prior.count() != 1 || prior.serial() == 0 || prior.serial() >= 0x7ff {
+            return Err("four-limit");
+        }
+        Self::receipt(r, expected_tail, 1, prior.serial() + 1)
+    }
+    #[cfg(feature = "native-session")]
+    fn receipt(r: &Trial, expected_tail: u32, id: u8, serial: u16) -> Result<Self> {
         if id > Self::LIMIT
             || !r.touched
             || !r.submitted
@@ -184,7 +203,7 @@ impl Idle {
             || r.fault != 0
             || r.status != 0x18001
             || r.mi != 0x200
-            || (r.status_hi != 0 && r.status_hi != u32::from(id) << 5)
+            || (r.status_hi != 0 && r.status_hi != u32::from(serial) << 5)
             || r.csb == r.previous.csb()
             || r.csb == u32::MAX
             || r.start != Window(STRIP).page(COMMANDS)
@@ -200,6 +219,7 @@ impl Idle {
         Ok(Self {
             last: Some(Receipt {
                 id,
+                serial,
                 tail: r.tail,
                 csb: r.csb,
                 status_hi: r.status_hi,

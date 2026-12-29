@@ -12,6 +12,8 @@ pub(in crate::igpu) mod speed;
 #[cfg(feature = "native-speed")]
 #[cfg_attr(feature = "native-reuse", allow(dead_code))]
 mod speed_words;
+#[cfg(feature = "native-generate")]
+pub(in crate::igpu) mod split;
 #[cfg(all(feature = "native-stripe", not(feature = "native-footprint")))]
 mod stripe_words;
 #[cfg(feature = "native-footprint")]

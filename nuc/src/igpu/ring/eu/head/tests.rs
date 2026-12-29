@@ -347,7 +347,10 @@ fn reuse_stages_the_same_columns_for_each_width() {
     assert!(x[32768 + 64 * 384..65536].iter().all(|v| *v == 0));
 }
 
-#[cfg(all(feature = "native-reuse", not(feature = "native-footprint")))]
+#[cfg(all(
+    feature = "native-reuse",
+    not(any(feature = "native-footprint", feature = "native-generate"))
+))]
 #[test]
 fn reuse_checks_each_destination_and_times_once_per_walker() {
     let map = Layout::new(CONTROL, &bases()).unwrap();
@@ -547,6 +550,42 @@ fn session_limits_change_only_a_single_fixed_vfe_field() {
     }
 }
 
+#[cfg(feature = "native-generate")]
+#[test]
+fn exactly_one_four_column_walker_clears_and_times_four_disjoint_slots() {
+    assert_eq!(SLOTS, 4);
+    assert_eq!(ORDER, [0, 1, 2, 3]);
+    assert_eq!(STAMPS, 2);
+    assert_eq!(BOUND, 0x10e0_0000);
+    let mut im = image();
+    im.sharing = share::Mode::named("ratedouterx").unwrap();
+    im.session_limit(336).unwrap();
+    im.enable_head(&Layout::placed(CONTROL, &bases()).unwrap())
+        .unwrap();
+    let ring = &im.words[COMMANDS * PAGE_WORDS..][..im.tail as usize / 4];
+    let mut walkers = ring.iter().enumerate().filter(|&(_, v)| *v == 0x7105_000d);
+    let (i, _) = walkers.next().unwrap();
+    assert!(walkers.next().is_none());
+    assert_eq!(&ring[i + 1..i + 5], &[0, 0, 0, (1 << 30) | 1]);
+    assert_eq!(&ring[i + 15..i + 18], &[0x7004_0000, 128, 0x7a00_0204]);
+    assert_ne!(ring[i + 18] & (1 << 16), 0);
+    assert_eq!(ring[i - 6], 0x7a00_0004);
+    assert_eq!(ring[i - 4], gpu(RESULTS) + 128);
+    assert_eq!(ring[i + 23], 0x7a00_0004);
+    assert_eq!(ring[i + 25], gpu(RESULTS) + 136);
+    for t in 0..2 {
+        let a = STATE * PAGE_WORDS + CURBE / 4 + 8 * t;
+        assert_eq!(&im.words[a..a + 3], &[0, t as u32, u32::MAX]);
+    }
+    for (i, slot) in speed::OUTPUTS.iter().enumerate() {
+        assert_eq!(slot.panel_mask, u32::MAX);
+        assert_eq!(
+            (slot.slot, slot.pos, slot.step, slot.name),
+            (i, i, 0, "batch4")
+        );
+    }
+}
+
 #[cfg(feature = "native-share")]
 #[test]
 fn shared_programs_match_every_local_id_and_result_range() {
@@ -577,7 +616,7 @@ fn shared_programs_match_every_local_id_and_result_range() {
         let start = (im.tail as usize / 4).next_multiple_of(PAGE_WORDS);
         im.enable_head(&map).unwrap();
         let ring = &im.words[COMMANDS * PAGE_WORDS..][start..im.tail as usize / 4];
-        let mut checked = [false; 28];
+        let mut checked = [false; speed::DISPATCHES];
         for (i, &v) in ring.iter().enumerate() {
             if v != 0x7105_000d {
                 continue;
@@ -585,7 +624,11 @@ fn shared_programs_match_every_local_id_and_result_range() {
             let slot = ring[i + 1] as usize;
             assert!(!checked[slot]);
             checked[slot] = true;
-            let k = (slot % 7).saturating_sub(3);
+            let k = if cfg!(feature = "native-generate") {
+                3
+            } else {
+                (slot % 7).saturating_sub(3)
+            };
             let threads = 8 / panels[k];
             let id = STATE * PAGE_WORDS + DESCRIPTORS / 4 + 8 * slot;
             assert_eq!(ring[i + 4], (1 << 30) | (threads - 1));

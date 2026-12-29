@@ -53,6 +53,31 @@ pub struct Store {
 }
 
 impl Store {
+    #[cfg(feature = "native-generate")]
+    pub(crate) fn four_model(&self) -> bool {
+        self.previous.is_none()
+            && self
+                .current
+                .as_ref()
+                .is_some_and(|m| m.format == Format::QW41Coder3 && m.crc == 0x1ef3_77ed)
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(crate) fn four_head(&mut self, packed: bool) -> Option<&[u8]> {
+        if !self.four_model() || self.kernel != Kernel::PiBlockGuidePool4 {
+            return None;
+        }
+        let model = self.current.as_mut()?;
+        let (16, layout) = model.panels.as_mut()? else {
+            return None;
+        };
+        let file = if packed {
+            layout.bytes()
+        } else {
+            model.pages.bytes()
+        };
+        file.get(64..64 + 151936 * 1280)
+    }
     #[cfg(feature = "native-restart")]
     pub(crate) fn empty(&self) -> bool {
         self.current.is_none() && self.previous.is_none()

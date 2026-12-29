@@ -326,7 +326,14 @@ mod tests {
             im.session_limit(336).unwrap();
             im.policy = policy;
             im.enable_head(&map).unwrap();
-            assert_eq!(im.tail, 0x3200);
+            assert_eq!(
+                im.tail,
+                if cfg!(feature = "native-generate") {
+                    0x2240
+                } else {
+                    0x3200
+                }
+            );
             im
         };
         for mode in Policy::ALL {
