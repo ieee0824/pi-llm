@@ -1,17 +1,25 @@
 //! Eight routed experts and one independent shared expert. Only selected
 //! expert matrices are touched, including for the last decoder block.
-use super::{math, Result, Weights, D};
+use super::{math, parallel::Lane, Result, Weights, D};
 use alloc::{vec, vec::Vec};
 
 const ROUTES: usize = 256;
-const USED: usize = 8;
-const INNER: usize = 512;
+pub(super) const USED: usize = 8;
+pub(super) const INNER: usize = 512;
 
-fn select(scores: &mut [f32; ROUTES]) -> Result<[(usize, f32); USED]> {
+fn local_silu(w: &impl Weights) -> Option<&Lane> {
+    w.work().filter(|r| r.silu()).map(|r| r.local())
+}
+
+fn select(scores: &mut [f32; ROUTES], lane: Option<&Lane>) -> Result<[(usize, f32); USED]> {
     if scores.iter().any(|x| !x.is_finite()) {
         return Err("nonfinite router");
     }
-    math::softmax(scores);
+    if let Some(lane) = lane {
+        math::softmax_batch(lane, scores)?;
+    } else {
+        math::softmax(scores);
+    }
     let mut selected = [(0, -1.0); USED];
     for (id, &p) in scores.iter().enumerate() {
         // Strict ordering makes equal scores prefer the lower expert index.
@@ -32,6 +40,36 @@ fn select(scores: &mut [f32; ROUTES]) -> Result<[(usize, f32); USED]> {
         *p /= sum;
     }
     Ok(selected)
+}
+
+// Shared, sequential and grouped experts use the same rounded SiLU result
+// before multiplying by the up projection. The batch owns its SIMD guard.
+pub(super) fn silu_up(lane: Option<&Lane>, gate: &mut [f32], up: &[f32]) -> Result<()> {
+    debug_assert_eq!(gate.len(), up.len());
+    if let Some(lane) = lane {
+        math::silu_batch(lane, gate)?;
+        for (v, &a) in gate.iter_mut().zip(up) {
+            *v *= a;
+        }
+    } else {
+        for (v, &a) in gate.iter_mut().zip(up) {
+            *v = math::silu(*v) * a;
+        }
+    }
+    Ok(())
+}
+
+/// Keep exactly the two trace payloads used by the UEFI route audit.
+pub(super) struct Route {
+    ids: [f32; USED],
+    probabilities: [f32; USED],
+}
+
+impl Route {
+    pub(super) fn emit(&self, w: &impl Weights, layer: usize) {
+        w.trace(layer, "ffn_moe_topk", &self.ids);
+        w.trace(layer, "ffn_moe_weights_norm", &self.probabilities);
+    }
 }
 
 pub(super) struct Moe {
@@ -56,20 +94,38 @@ impl Moe {
         x: &[f32],
         out: &mut [f32],
     ) -> Result<()> {
+        self.step_traced(w, l, x, out, |w, event| event.emit(w, l))
+    }
+
+    pub(super) fn step_traced<W: Weights>(
+        &mut self,
+        w: &mut W,
+        l: usize,
+        x: &[f32],
+        out: &mut [f32],
+        route: impl FnOnce(&W, Route),
+    ) -> Result<()> {
         if x.len() != D || out.len() != D {
             return Err("expert dimensions");
         }
         let mut scores = [0.0; ROUTES];
         w.mv(l, "ffn_gate_inp.weight", 0, x, &mut scores)?;
         w.trace(l, "ffn_moe_logits", &scores);
-        let ids = select(&mut scores)?;
-        w.trace(l, "ffn_moe_topk", &ids.map(|(id, _)| id as f32));
-        w.trace(l, "ffn_moe_weights_norm", &ids.map(|(_, p)| p));
-        out.fill(0.);
-        for (id, p) in ids {
-            self.expert(w, l, Some(id), x)?;
-            for (v, &a) in out.iter_mut().zip(&self.down) {
-                *v += p * a;
+        let ids = select(&mut scores, local_silu(w))?;
+        route(
+            w,
+            Route {
+                ids: ids.map(|(id, _)| id as f32),
+                probabilities: ids.map(|(_, p)| p),
+            },
+        );
+        if !w.routed(l, &ids, x, out)? {
+            out.fill(0.);
+            for (id, p) in ids {
+                self.expert(w, l, Some(id), x)?;
+                for (v, &a) in out.iter_mut().zip(&self.down) {
+                    *v += p * a;
+                }
             }
         }
         w.trace(l, "ffn_moe_out", out);
@@ -108,9 +164,7 @@ impl Moe {
         };
         w.mv(l, gate, id, x, &mut self.gate)?;
         w.mv(l, up, id, x, &mut self.up)?;
-        for (v, &a) in self.gate.iter_mut().zip(&self.up) {
-            *v = math::silu(*v) * a;
-        }
+        silu_up(local_silu(w), &mut self.gate, &self.up)?;
         w.mv(l, down, id, &self.gate, &mut self.down)
     }
 }
@@ -118,28 +172,85 @@ impl Moe {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::qwen4::{wide_available, Run};
+
     #[test]
     fn stable_and_renormalized() {
         let mut logits = [0.; ROUTES];
-        let uniform = select(&mut logits).unwrap();
+        let uniform = select(&mut logits, None).unwrap();
         for (i, t) in uniform.into_iter().enumerate() {
             assert_eq!(t, (i, 0.125));
         }
         logits[255] = 2.;
         logits[63] = 1.;
-        let s = select(&mut logits).unwrap();
+        let s = select(&mut logits, None).unwrap();
         assert_eq!(s.map(|(i, _)| i), [255, 63, 0, 1, 2, 3, 4, 5]);
         assert!((s.iter().map(|(_, p)| *p).sum::<f32>() - 1.).abs() < 2e-7);
         logits[100] = f32::NAN;
-        assert!(select(&mut logits).is_err());
+        assert!(select(&mut logits, None).is_err());
     }
 
-    struct Stub {
-        called: Vec<usize>,
+    #[test]
+    fn batched_logits_and_rounded_gate_products_match_every_bit() {
+        let run = Run::new("silu", 4, wide_available()).unwrap();
+        let local = Some(run.local());
+        let mut scores = core::array::from_fn(|i| (i % 37) as f32 / 5. - 3.);
+        scores[0] = -100.;
+        // More equal maxima than active experts, across vector boundaries.
+        for i in [1, 15, 16, 63, 64, 127, 128, 192, 254, 255] {
+            scores[i] = 9.;
+        }
+        let mut batched = scores;
+        let expected = select(&mut scores, None).unwrap();
+        let actual = select(&mut batched, local).unwrap();
+        assert_eq!(actual.map(|(i, _)| i), [1, 15, 16, 63, 64, 127, 128, 192]);
+        assert_eq!(
+            expected.map(|(_, p)| p.to_bits()),
+            actual.map(|(_, p)| p.to_bits())
+        );
+        assert_eq!(scores.map(f32::to_bits), batched.map(f32::to_bits));
+        batched[17] = f32::INFINITY;
+        assert_eq!(select(&mut batched, local), Err("nonfinite router"));
+
+        let mut gate: [f32; INNER] = core::array::from_fn(|i| (i as f32 - 257.) / 13.);
+        gate[..4].copy_from_slice(&[0., -0., -100., 100.]);
+        let up: [f32; INNER] = core::array::from_fn(|i| (i % 47) as f32 / 7. - 3.);
+        let mut batched = gate;
+        silu_up(None, &mut gate, &up).unwrap();
+        silu_up(local, &mut batched, &up).unwrap();
+        assert_eq!(gate.map(f32::to_bits), batched.map(f32::to_bits));
+        run.validate().unwrap();
     }
-    impl Weights for Stub {
+
+    #[derive(Default)]
+    struct Stub<'a> {
+        called: Vec<usize>,
+        batch: Option<Result<()>>,
+        run: Option<&'a Run>,
+    }
+    impl Weights for Stub<'_> {
+        fn work(&self) -> Option<&Run> {
+            self.run
+        }
         fn read(&self, _: usize, _: &str, _: usize, _: &mut [f32]) -> Result<()> {
             Err("no reads")
+        }
+        fn routed(
+            &mut self,
+            l: usize,
+            ids: &[(usize, f32); USED],
+            x: &[f32],
+            y: &mut [f32],
+        ) -> Result<bool> {
+            let Some(result) = self.batch else {
+                return Ok(false);
+            };
+            assert_eq!((l, x.len(), y.len()), (0, D, D));
+            assert_eq!(*ids, core::array::from_fn(|i| (i, 0.125)));
+            self.called.push(257);
+            result?;
+            y.fill(3.5);
+            Ok(true)
         }
         fn mv(&mut self, l: usize, n: &str, i: usize, x: &[f32], y: &mut [f32]) -> Result<()> {
             assert_eq!(l, 0);
@@ -167,10 +278,53 @@ mod tests {
     }
     #[test]
     fn shared_gate_and_separate_routed_weights() {
-        let mut w = Stub { called: Vec::new() };
+        let mut w = Stub::default();
         let mut y = [123.; D];
         Moe::new().step(&mut w, 0, &[0.; D], &mut y).unwrap();
         assert_eq!(w.called, [0, 1, 2, 3, 4, 5, 6, 7, 256]);
+        assert_eq!(y, [131.5; D]);
+    }
+
+    #[test]
+    fn local_gate_batches_do_not_dispatch_other_workers() {
+        let run = Run::new("silu", 4, wide_available()).unwrap();
+        let mut w = Stub {
+            run: Some(&run),
+            ..Stub::default()
+        };
+        let mut y = [0.; D];
+        let mut moe = Moe::new();
+        moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
+        assert_eq!(w.called, [0, 1, 2, 3, 4, 5, 6, 7, 256]);
+        assert_eq!(y, [131.5; D]);
+        w.called.clear();
+        w.batch = Some(Ok(()));
+        moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
+        assert_eq!(w.called, [257, 256]);
+        assert_eq!(y, [131.5; D]);
+        assert_eq!(run.stats().jobs, 0);
+        if wide_available() {
+            // Two router softmaxes, eight local gates and two shared gates.
+            assert_eq!(run.stats().entered, [12, 0, 0, 0]);
+        }
+        run.validate().unwrap();
+    }
+
+    #[test]
+    fn batched_experts_keep_the_shared_expert_last_and_propagate_errors() {
+        let mut moe = Moe::new();
+        let mut w = Stub {
+            batch: Some(Err("worker failed")),
+            ..Stub::default()
+        };
+        let mut y = [123.; D];
+        assert_eq!(moe.step(&mut w, 0, &[0.; D], &mut y), Err("worker failed"));
+        assert_eq!(w.called, [257]);
+        assert_eq!(y, [123.; D]);
+        w.called.clear();
+        w.batch = Some(Ok(()));
+        moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
+        assert_eq!(w.called, [257, 256]);
         assert_eq!(y, [131.5; D]);
     }
 }

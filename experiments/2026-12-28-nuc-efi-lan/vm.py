@@ -32,7 +32,7 @@ def accepted(s):
 
 
 @contextlib.contextmanager
-def vm(stage, loader, app, console, *, reboot=False, display=None, skipped_first=False):
+def vm(stage, loader, app, console, *, reboot=False, display=None, skipped_first=False, smt=False):
     q = Path(shutil.which("qemu-system-x86_64")).resolve()
     nc = shutil.which("nc")
     check(nc and Path(nc).is_absolute(), "need netcat")
@@ -46,7 +46,8 @@ def vm(stage, loader, app, console, *, reboot=False, display=None, skipped_first
         nv = Path(tmp)/"vars.fd"
         shutil.copyfile(template, nv)
         cmd = [str(q), *([] if reboot else ["-no-reboot"]), "-nodefaults", "-machine", "q35",
-               "-accel", "tcg,thread=single", "-cpu", "max", "-smp", "1", "-m", "1024",
+               "-accel", "tcg,thread=single", "-cpu", "max,vendor=GenuineIntel" if smt else "max",
+               "-smp", "4,sockets=1,cores=2,threads=2" if smt else "1", "-m", "1024",
                "-monitor", "none", "-serial", "stdio", "-display", "none",
                *(["-vga", "std", "-qmp", f"unix:{display},server=on,wait=off"] if display
                  else ["-vga", "none"]),

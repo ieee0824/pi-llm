@@ -4,6 +4,14 @@
 use super::Result;
 use alloc::{boxed::Box, vec};
 
+#[cfg(target_arch = "x86_64")]
+#[path = "quant/batch.rs"]
+mod batch;
+
+#[cfg(target_arch = "x86_64")]
+#[path = "quant/panel.rs"]
+mod panel;
+
 const MAX: usize = 8192;
 const Q8: usize = 34; // 32 values
 const Q4: usize = 144; // 256 values
@@ -244,6 +252,47 @@ impl Input {
         acc
     }
 
+    /// Four rows share one activation tile. Odd Q8 block counts and final
+    /// partial row tiles use the reference single-row kernel.
+    ///
+    /// # Safety
+    /// The caller checks AVX2, FMA, F16C, AVX-512F/VL/VNNI and holds the
+    /// current logical CPU's wide state guard for the full call.
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline(never)]
+    pub(super) unsafe fn batch(&self, data: &[u8], stride: usize, dst: &mut [f32]) {
+        assert!(stride != 0 && data.len() % stride == 0 && data.len() / stride == dst.len());
+        if dst.is_empty() {
+            return;
+        }
+        self.check_row(&data[..stride]);
+        let n = if self.k || self.n % 64 == 0 {
+            dst.len() / 4 * 4
+        } else {
+            0
+        };
+        let (body, tail) = dst.split_at_mut(n);
+        for (b, out) in data[..n * stride]
+            .chunks_exact(4 * stride)
+            .zip(body.chunks_exact_mut(4))
+        {
+            // SAFETY: every tile has four complete rows. The Q8 branch
+            // always has an even number of complete blocks in each row.
+            unsafe {
+                if self.k {
+                    batch::q4(self, b, stride, out);
+                } else {
+                    batch::q8(self, b, stride, out);
+                }
+            }
+        }
+        for (b, out) in data[n * stride..].chunks_exact(stride).zip(tail) {
+            // SAFETY: same feature checks and exactly one complete row.
+            *out = unsafe { self.dot_vnni(b) };
+        }
+    }
+
     /// # Safety
     /// Caller checks AVX2, FMA, AVX-512F/VL/VNNI and guards the extended
     /// state on this logical CPU. EVEX.256 still needs the wide guard.
@@ -467,6 +516,96 @@ mod tests {
         let mut a = Input::new();
         a.prepare(&x, true).unwrap();
         assert_eq!(a.dot(&row), twice as f32 * 0.5);
+    }
+
+    #[test]
+    fn q8_unsigned_dot_correction_includes_negative_endpoint() {
+        for bits in 0..=255u8 {
+            for x in [-127i32, -1, 0, 1, 127] {
+                let corrected = -128 * x + (bits ^ 0x80) as i32 * x;
+                assert_eq!(corrected, bits as i8 as i32 * x);
+            }
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", not(target_os = "uefi")))]
+    #[test]
+    fn four_rows_match_reference_for_mixed_scales_tails_and_large_integer_sums() {
+        extern crate std;
+        if !(std::is_x86_feature_detected!("avx2")
+            && std::is_x86_feature_detected!("fma")
+            && std::is_x86_feature_detected!("f16c")
+            && std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512vl")
+            && std::is_x86_feature_detected!("avx512vnni"))
+        {
+            return;
+        }
+        let mut input = Input::new();
+        let mut seed = 0x435a_8273u32;
+        let mut next = || {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 24) as u8
+        };
+        for (k, n, count) in [
+            (false, 32, 1),
+            (false, 64, 4),
+            (false, 96, 7),
+            (false, 256, 6),
+            (false, 2048, 9),
+            (false, MAX, 11),
+            (true, 256, 4),
+            (true, 512, 7),
+            (true, 2048, 6),
+            (true, MAX, 9),
+        ] {
+            let bytes = if k { Q4 } else { Q8 };
+            let stride = n / if k { 256 } else { 32 } * bytes;
+            let mut storage = vec![0u8; 1 + count * stride];
+            let data = &mut storage[1..];
+            let mut x = vec![0.; n];
+            for case in 0..3 {
+                for v in &mut x {
+                    *v = match case {
+                        0 => 0.0,
+                        1 => -127.0,
+                        _ => (next() as i8) as f32 / 57.0,
+                    };
+                }
+                if case == 1 {
+                    // The first Q4 superblock's magnitude is the odd
+                    // integer 15*63*(256*127-1), larger than 2^24.
+                    x[0] = -126.;
+                }
+                for (r, row) in data.chunks_exact_mut(stride).enumerate() {
+                    for (i, b) in row.chunks_exact_mut(bytes).enumerate() {
+                        if case == 1 {
+                            b.fill(if k { 255 } else { 128 });
+                        } else {
+                            b.fill_with(&mut next);
+                        }
+                        let h = [0x3c01u16, 0xb801, 0x2137, 1, 0x8001, 0x3fce];
+                        b[..2].copy_from_slice(&h[(r + i) % h.len()].to_le_bytes());
+                        if k {
+                            b[2..4].copy_from_slice(&h[(r + i + 2) % h.len()].to_le_bytes());
+                        }
+                    }
+                }
+                input.prepare(&x, k).unwrap();
+                let mut got = vec![f32::NAN; count + 2];
+                // SAFETY: the host feature checks include OS support.
+                unsafe { input.batch(data, stride, &mut got[1..=count]) };
+                assert!(got[0].is_nan() && got[count + 1].is_nan());
+                for (r, row) in data.chunks_exact(stride).enumerate() {
+                    let expected = input.dot(row);
+                    assert_eq!(
+                        got[1 + r].to_bits(),
+                        expected.to_bits(),
+                        "k={k}, n={n}, case={case}, row={r}"
+                    );
+                }
+            }
+        }
     }
 
     #[cfg(all(target_arch = "x86_64", not(target_os = "uefi")))]

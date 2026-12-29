@@ -145,7 +145,7 @@ static uint32_t bits(float x) {
 }
 
 static void reference(llama_model *model, const llama_vocab *v, int limit, const char *output,
-                      const char *trace_path) {
+                      const char *trace_path, bool all_scores) {
     Trace trace;
     auto input = ids(std::cin);
     check(limit >= 1 && limit <= 128 && input.size() + limit - 1 <= 2048, "context overflow");
@@ -194,9 +194,8 @@ static void reference(llama_model *model, const llama_vocab *v, int limit, const
             } else if (b < 0 || s[i] > s[b])
                 b = i;
         }
-        if (pos + 1 == prompt) {
+        if (all_scores || pos + 1 == prompt) {
             scores.write(reinterpret_cast<const char *>(s), vocab_size * sizeof(float));
-            scores.close();
             check(!scores.fail(), "write logits");
         }
         std::printf("TOKEN %zu %d %d %08x %08x\n", pos, a, b, bits(s[a]), bits(s[b]));
@@ -205,6 +204,8 @@ static void reference(llama_model *model, const llama_vocab *v, int limit, const
             break;
         input.push_back(a);
     }
+    scores.close();
+    check(!scores.fail(), "close logits");
     llama_batch_ext_free(batch);
     llama_free(ctx);
     if (trace_path) {
@@ -215,16 +216,17 @@ static void reference(llama_model *model, const llama_vocab *v, int limit, const
 
 int main(int argc, char **argv) try {
     check(argc >= 3,
-          "usage: reference FIRST.gguf {encode|raw|decode|pieces|eog|run LIMIT LOGITS [TRACE]}");
+          "usage: reference FIRST.gguf {encode|raw|decode|pieces|eog|(run|run-all) LIMIT LOGITS [TRACE]}");
     std::string mode = argv[2];
-    check(mode == "run" ? (argc == 5 || argc == 6) : argc == 3, "arguments");
+    const bool evaluate = mode == "run" || mode == "run-all";
+    check(evaluate ? (argc == 5 || argc == 6) : argc == 3, "arguments");
     llama_backend_init();
     auto p = llama_model_default_params();
     p.n_gpu_layers = 0;
     p.use_extra_bufts = false;
-    p.load_mode = mode == "run" ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
+    p.load_mode = evaluate ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
     p.lazy_mode = LLAMA_LAZY_MODE_AUTO;
-    p.vocab_only = mode != "run";
+    p.vocab_only = !evaluate;
     // Only the first split is needed for the vocabulary. A FILE pointer
     // tells the loader to read just this GGUF, with no follow-up opens.
     // The reference forward pass always uses the full split-aware loader.
@@ -238,8 +240,9 @@ int main(int argc, char **argv) try {
     check(model, "model");
     auto *v = llama_model_get_vocab(model);
     check(v && llama_vocab_n_tokens(v) == vocab_size, "vocabulary");
-    if (mode == "run")
-        reference(model, v, std::stoi(argv[3]), argv[4], argc > 5 ? argv[5] : nullptr);
+    if (evaluate)
+        reference(model, v, std::stoi(argv[3]), argv[4], argc > 5 ? argv[5] : nullptr,
+                  mode == "run-all");
     else
         text_mode(v, mode);
     llama_model_free(model);

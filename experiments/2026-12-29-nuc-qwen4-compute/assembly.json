@@ -1,0 +1,349 @@
+{
+  "sha256": "ec1aa0f49e395cd797ccdb54e6e95569b55d3bf456ff12bad1965269767d58ba",
+  "loops": {
+    "original": {
+      "first": "0x14000ca40",
+      "last": "0x14000cbbb",
+      "assembly": [
+        "vmovdqu64 zmm19, zmmword ptr [r10 + 8*rbx - 0x1c0]",
+        "vmovdqu64 zmm20, zmmword ptr [r10 + 8*rbx - 0x180]",
+        "vmovdqu64 zmm21, zmmword ptr [r10 + 8*rbx - 0x140]",
+        "vmovdqu64 zmm22, zmmword ptr [r10 + 8*rbx - 0x100]",
+        "vmovdqu64 ymm23, ymmword ptr [rdx + 8*r14]",
+        "vmovdqu64 ymm24, ymmword ptr [rdx + 8*r14 + 0x20]",
+        "vshufi64x2 zmm25, zmm23, zmm23, 0x0",
+        "vshufi64x2 zmm26, zmm23, zmm23, 0x55",
+        "vpxord xmm27, xmm27, xmm27",
+        "vpdpbusd ymm27, ymm0, ymm23",
+        "vshufi64x2 zmm23, zmm27, zmm27, 0x55",
+        "vshufi64x2 zmm27, zmm27, zmm27, 0x0",
+        "vpaddd zmm23, zmm23, zmm27",
+        "vpxord xmm27, xmm27, xmm27",
+        "vpdpbusd zmm27, zmm19, zmm25",
+        "vpxord xmm19, xmm19, xmm19",
+        "vpdpbusd zmm19, zmm20, zmm25",
+        "vpdpbusd zmm27, zmm21, zmm26",
+        "vcvtph2ps ymm20, xmmword ptr [r10 + 4*r14]",
+        "vpsubd zmm21, zmm27, zmm23",
+        "vpdpbusd zmm19, zmm22, zmm26",
+        "vmulps ymm20, ymm20, dword ptr [rcx + r14]{1to8}",
+        "vpsubd zmm19, zmm19, zmm23",
+        "vpermps zmm22, zmm1, zmm20",
+        "vcvtdq2ps zmm21, zmm21",
+        "vfmadd231ps zmm17, zmm22, zmm21",
+        "vpermps zmm20, zmm2, zmm20",
+        "vcvtdq2ps zmm19, zmm19",
+        "vfmadd231ps zmm16, zmm20, zmm19",
+        "vmovdqu64 zmm19, zmmword ptr [r10 + 8*rbx - 0xc0]",
+        "vmovdqu64 zmm20, zmmword ptr [r10 + 8*rbx - 0x80]",
+        "vmovdqu64 zmm21, zmmword ptr [r10 + 8*rbx - 0x40]",
+        "vmovdqu64 zmm22, zmmword ptr [r10 + 8*rbx]",
+        "vshufi64x2 zmm23, zmm24, zmm24, 0x0",
+        "vshufi64x2 zmm25, zmm24, zmm24, 0x55",
+        "vpxord xmm26, xmm26, xmm26",
+        "vpdpbusd ymm26, ymm0, ymm24",
+        "vshufi64x2 zmm24, zmm26, zmm26, 0x55",
+        "vshufi64x2 zmm26, zmm26, zmm26, 0x0",
+        "vpaddd zmm24, zmm24, zmm26",
+        "vpxord xmm26, xmm26, xmm26",
+        "vpdpbusd zmm26, zmm19, zmm23",
+        "vpxord xmm19, xmm19, xmm19",
+        "vpdpbusd zmm19, zmm20, zmm23",
+        "vpdpbusd zmm26, zmm21, zmm25",
+        "vpsubd zmm20, zmm26, zmm24",
+        "vpdpbusd zmm19, zmm22, zmm25",
+        "vcvtph2ps ymm21, xmmword ptr [r10 + 4*r14 + 0x10]",
+        "vpsubd zmm19, zmm19, zmm24",
+        "vmulps ymm21, ymm21, dword ptr [rcx + r14 + 0x4]{1to8}",
+        "vpermps zmm22, zmm1, zmm21",
+        "vcvtdq2ps zmm20, zmm20",
+        "vfmadd231ps zmm18, zmm22, zmm20",
+        "vpermps zmm20, zmm2, zmm21",
+        "vcvtdq2ps zmm19, zmm19",
+        "vfmadd231ps zmm5, zmm20, zmm19",
+        "add r14, 0x8",
+        "add rbx, 0x40",
+        "cmp r8, r14",
+        "jne .Lagain"
+      ],
+      "model": {
+        "BlockRThroughput": 12.333333333333334,
+        "DispatchWidth": 6,
+        "IPC": 3.5036496350364965,
+        "Instructions": 12000,
+        "Iterations": 200,
+        "TotalCycles": 3425,
+        "TotaluOps": 14800,
+        "uOpsPerCycle": 4.321167883211679
+      },
+      "counts": {
+        "vmovdqu64": 10,
+        "vshufi64x2": 8,
+        "vpxord": 6,
+        "vpdpbusd": 10,
+        "vpaddd": 2,
+        "vcvtph2ps": 2,
+        "vpsubd": 4,
+        "vmulps": 2,
+        "vpermps": 4,
+        "vcvtdq2ps": 4,
+        "vfmadd231ps": 4,
+        "add": 2,
+        "cmp": 1,
+        "jne": 1
+      },
+      "memory_operands": 14,
+      "load_bytes": 616,
+      "pressure": {
+        "ICXPort0": 16.965,
+        "ICXPort1": 16.895,
+        "ICXPort2": 7,
+        "ICXPort3": 7,
+        "ICXPort5": 17.005,
+        "ICXPort6": 3.135
+      }
+    },
+    "offset": {
+      "first": "0x14000cec0",
+      "last": "0x14000cfe6",
+      "assembly": [
+        "vmovdqu64 zmm18, zmmword ptr [r10 + 8*r14 - 0x1c0]",
+        "vmovdqu64 zmm19, zmmword ptr [r10 + 8*r14 - 0x180]",
+        "vmovdqu64 zmm20, zmmword ptr [r10 + 8*r14 - 0x140]",
+        "vmovdqu64 zmm21, zmmword ptr [r10 + 8*r14 - 0x100]",
+        "vmovdqu64 ymm22, ymmword ptr [r8 + 8*r15]",
+        "vmovdqu64 ymm23, ymmword ptr [r8 + 8*r15 + 0x20]",
+        "vshufi64x2 zmm24, zmm22, zmm22, 0x0",
+        "vbroadcasti32x4 zmm25, xmmword ptr [rdx + 4*r15]",
+        "vshufi64x2 zmm22, zmm22, zmm22, 0x55",
+        "vmovdqa64 zmm26, zmm25",
+        "vpdpbusd zmm26, zmm18, zmm24",
+        "vpdpbusd zmm25, zmm19, zmm24",
+        "vpdpbusd zmm26, zmm20, zmm22",
+        "vcvtph2ps ymm18, xmmword ptr [r10 + 4*r15]",
+        "vpdpbusd zmm25, zmm21, zmm22",
+        "vmulps ymm18, ymm18, dword ptr [rcx + r15]{1to8}",
+        "vpermps zmm19, zmm0, zmm18",
+        "vcvtdq2ps zmm20, zmm26",
+        "vfmadd231ps zmm16, zmm19, zmm20",
+        "vpermps zmm18, zmm1, zmm18",
+        "vcvtdq2ps zmm19, zmm25",
+        "vfmadd231ps zmm5, zmm18, zmm19",
+        "vmovdqu64 zmm18, zmmword ptr [r10 + 8*r14 - 0xc0]",
+        "vmovdqu64 zmm19, zmmword ptr [r10 + 8*r14 - 0x80]",
+        "vmovdqu64 zmm20, zmmword ptr [r10 + 8*r14 - 0x40]",
+        "vmovdqu64 zmm21, zmmword ptr [r10 + 8*r14]",
+        "vshufi64x2 zmm22, zmm23, zmm23, 0x0",
+        "vbroadcasti32x4 zmm24, xmmword ptr [rdx + 4*r15 + 0x10]",
+        "vshufi64x2 zmm23, zmm23, zmm23, 0x55",
+        "vmovdqa64 zmm25, zmm24",
+        "vpdpbusd zmm25, zmm18, zmm22",
+        "vpdpbusd zmm24, zmm19, zmm22",
+        "vpdpbusd zmm25, zmm20, zmm23",
+        "vcvtph2ps ymm18, xmmword ptr [r10 + 4*r15 + 0x10]",
+        "vpdpbusd zmm24, zmm21, zmm23",
+        "vmulps ymm18, ymm18, dword ptr [rcx + r15 + 0x4]{1to8}",
+        "vpermps zmm19, zmm0, zmm18",
+        "vcvtdq2ps zmm20, zmm25",
+        "vfmadd231ps zmm17, zmm19, zmm20",
+        "vpermps zmm18, zmm1, zmm18",
+        "vcvtdq2ps zmm19, zmm24",
+        "vfmadd231ps zmm4, zmm18, zmm19",
+        "add r15, 0x8",
+        "add r14, 0x40",
+        "cmp r11, r15",
+        "jne .Lagain"
+      ],
+      "model": {
+        "BlockRThroughput": 10.333333333333334,
+        "DispatchWidth": 6,
+        "IPC": 3.253182461103253,
+        "Instructions": 9200,
+        "Iterations": 200,
+        "TotalCycles": 2828,
+        "TotaluOps": 12400,
+        "uOpsPerCycle": 4.384724186704385
+      },
+      "counts": {
+        "vmovdqu64": 10,
+        "vshufi64x2": 4,
+        "vbroadcasti32x4": 2,
+        "vmovdqa64": 2,
+        "vpdpbusd": 8,
+        "vcvtph2ps": 2,
+        "vmulps": 2,
+        "vpermps": 4,
+        "vcvtdq2ps": 4,
+        "vfmadd231ps": 4,
+        "add": 2,
+        "cmp": 1,
+        "jne": 1
+      },
+      "memory_operands": 16,
+      "load_bytes": 648,
+      "pressure": {
+        "ICXPort0": 14.035,
+        "ICXPort1": 13.945,
+        "ICXPort2": 8,
+        "ICXPort3": 8,
+        "ICXPort5": 14.035,
+        "ICXPort6": 3.985
+      }
+    }
+  },
+  "version": "Homebrew LLVM version 23.1.4",
+  "tgl": {
+    "VBROADCASTI32X4 (ZMM, M128)": {
+      "ports": "1*p23",
+      "uops": "1",
+      "cpi": "0.50",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles_addr": "8",
+          "cycles_addr_is_upper_bound": "1",
+          "cycles_addr_index": "8",
+          "cycles_addr_index_is_upper_bound": "1",
+          "cycles_mem": "5",
+          "cycles_mem_is_upper_bound": "1"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VBROADCASTI32X4_ZMM_M128.html"
+    },
+    "VCVTDQ2PS (ZMM, ZMM)": {
+      "ports": "1*p0",
+      "uops": "1",
+      "cpi": "1.00",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "4"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VCVTDQ2PS_ZMM_ZMM.html"
+    },
+    "VFMADD231PS (ZMM, ZMM, ZMM)": {
+      "ports": "1*p0",
+      "uops": "1",
+      "cpi": "1.00",
+      "latency": [
+        {
+          "start_op": "1",
+          "target_op": "1",
+          "cycles": "4"
+        },
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "4"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "4"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VFMADD231PS_ZMM_ZMM_ZMM.html"
+    },
+    "VPADDD (ZMM, ZMM, ZMM)": {
+      "ports": "1*p05",
+      "uops": "1",
+      "cpi": "0.50",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "1"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "1"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VPADDD_ZMM_ZMM_ZMM.html"
+    },
+    "VPDPBUSD (ZMM, ZMM, ZMM)": {
+      "ports": "1*p0",
+      "uops": "1",
+      "cpi": "1.00",
+      "latency": [
+        {
+          "start_op": "1",
+          "target_op": "1",
+          "cycles": "5"
+        },
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "5"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "5"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VPDPBUSD_ZMM_ZMM_ZMM.html"
+    },
+    "VPERMPS (ZMM, ZMM, ZMM)": {
+      "ports": "1*p5",
+      "uops": "1",
+      "cpi": "1.00",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "3"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "3"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VPERMPS_ZMM_ZMM_ZMM.html"
+    },
+    "VPSUBD (ZMM, ZMM, ZMM)": {
+      "ports": "1*p05",
+      "uops": "1",
+      "cpi": "0.50",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "1",
+          "cycles_same_reg": "0"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "1",
+          "cycles_same_reg": "0"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VPSUBD_ZMM_ZMM_ZMM.html"
+    },
+    "VSHUFI64X2 (ZMM, ZMM, ZMM, I8)": {
+      "ports": "1*p5",
+      "uops": "1",
+      "cpi": "1.00",
+      "latency": [
+        {
+          "start_op": "2",
+          "target_op": "1",
+          "cycles": "3"
+        },
+        {
+          "start_op": "3",
+          "target_op": "1",
+          "cycles": "3"
+        }
+      ],
+      "url": "https://uops.info/html-instr/VSHUFI64X2_ZMM_ZMM_ZMM_I8.html"
+    }
+  },
+  "xml_sha256": "e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3"
+}

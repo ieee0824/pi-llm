@@ -1,6 +1,10 @@
 //! CPU rounding used in the comparison against the pinned GGML build.
 //! The scalar and vector exponentials there use different approximations.
 pub(super) use super::quant::fma;
+mod sigmoid;
+mod silu;
+pub(super) use sigmoid::sigmoid_batch;
+pub(super) use silu::{silu_batch, softmax_batch};
 
 #[inline]
 pub(super) fn sqrt(x: f32) -> f32 {
@@ -123,13 +127,41 @@ pub(super) fn rope(x: &mut [f32], pos: usize) {
     debug_assert!(x.len() == 256 && pos < super::MAX_CTX);
     let mut theta = pos as f32;
     for i in 0..32 {
-        let (s, c) = angle(theta);
-        let (a, b) = (x[i], x[i + 32]);
-        // Round the second product before adding the first with FMA.
-        x[i] = fma(a, c, -b * s);
-        x[i + 32] = fma(a, s, b * c);
-        theta *= 0.6042964; // (10^7)^(-2/64) in binary32
+        rotate_pair(x, i, next_angle(&mut theta));
     }
+}
+
+// The same 32 angles apply to every K and Q head at this position.
+pub(super) struct Rotation([(f32, f32); 32]);
+
+impl Rotation {
+    pub(super) fn new(pos: usize) -> Self {
+        debug_assert!(pos < super::MAX_CTX);
+        let mut theta = pos as f32;
+        Self(core::array::from_fn(|_| next_angle(&mut theta)))
+    }
+
+    pub(super) fn apply(&self, x: &mut [f32]) {
+        debug_assert_eq!(x.len(), 256);
+        for (i, &pair) in self.0.iter().enumerate() {
+            rotate_pair(x, i, pair);
+        }
+    }
+}
+
+#[inline]
+fn next_angle(theta: &mut f32) -> (f32, f32) {
+    let pair = angle(*theta);
+    *theta *= 0.6042964; // (10^7)^(-2/64) in binary32
+    pair
+}
+
+#[inline]
+fn rotate_pair(x: &mut [f32], i: usize, (s, c): (f32, f32)) {
+    let (a, b) = (x[i], x[i + 32]);
+    // Round the second product before adding the first with FMA.
+    x[i] = fma(a, c, -b * s);
+    x[i + 32] = fma(a, s, b * c);
 }
 
 fn angle(theta: f32) -> (f32, f32) {
@@ -162,7 +194,10 @@ fn text_rotary_across_context() {
     for pos in 0..super::MAX_CTX {
         let mut v = [1.; 256];
         v[32..64].fill(0.);
+        let mut cached = v;
+        Rotation::new(pos).apply(&mut cached);
         rope(&mut v, pos);
+        assert_eq!(cached.map(f32::to_bits), v.map(f32::to_bits));
         let mut theta = pos as f32;
         for i in 0..32 {
             let (s, c) = theta.sin_cos();

@@ -1,7 +1,10 @@
 //! Full-attention layers, one token at a time. At most 2048 text
 //! positions fit in the QSA budget, so no block can be dropped.
-use super::{math, Result, Weights, D, MAX_CTX};
+use super::{math, parallel, Result, Weights, D, MAX_CTX};
 use alloc::{vec, vec::Vec};
+
+mod probe;
+mod tiled;
 
 const HEAD: usize = 256;
 const HEADS: usize = 16;
@@ -17,6 +20,7 @@ pub(super) struct Attention {
     pooled: Vec<f32>,
     dots: Vec<f32>,
     next: usize,
+    tiled: bool,
 }
 
 impl Attention {
@@ -26,9 +30,25 @@ impl Attention {
             values: vec![0.0; MAX_CTX * KV],
             qg: vec![0.0; Q * 2],
             pooled: vec![0.0; Q],
-            dots: vec![0.0; MAX_CTX],
+            // Per-head scratch. A split worker must never allocate.
+            dots: vec![0.0; MAX_CTX * HEADS],
             next: 0,
+            tiled: false,
         }
+    }
+
+    pub(super) fn template(&mut self, copy: &mut super::decoder::prefix::History) -> Result<()> {
+        const END: usize = super::decoder::prefix::LEN;
+        // Never save or read a stale tail from an earlier question.
+        const _: () = assert!(END % tiled::LANES == 0 && END < MAX_CTX);
+        if copy.restoring {
+            self.next = END;
+            self.tiled = true;
+        } else if self.next != END || !self.tiled {
+            return Err("Q4 template KV");
+        }
+        copy.block(&mut self.keys[..END * KV])?;
+        copy.block(&mut self.values[..END * KV])
     }
 
     pub(super) fn reset(&mut self) {
@@ -47,6 +67,10 @@ impl Attention {
         if pos >= MAX_CTX || pos != self.next || l % 4 != 3 || x.len() != D || out.len() != D {
             return Err("attention bounds");
         }
+        let tiled = w.work().is_some_and(|r| r.kv());
+        if pos != 0 && tiled != self.tiled {
+            return Err("attention layout");
+        }
         let mut qscale = [0.; HEAD];
         let mut kscale = [0.; HEAD];
         w.read(l, "attn_q_norm.weight", 0, &mut qscale)?;
@@ -54,14 +78,45 @@ impl Attention {
         w.mv(l, "attn_q.weight", 0, x, &mut self.qg)?;
         let k = &mut self.keys[pos * KV..][..KV];
         w.mv(l, "attn_k.weight", 0, x, k)?;
-        w.mv(l, "attn_v.weight", 0, x, &mut self.values[pos * KV..][..KV])?;
+        let v = if tiled {
+            // Staged until the timed scatter, before Q replaces this scratch.
+            &mut self.pooled[..KV]
+        } else {
+            &mut self.values[pos * KV..][..KV]
+        };
+        w.mv(l, "attn_v.weight", 0, x, v)?;
         w.trace(l, "Qcur_full", &self.qg);
         w.trace(l, "Kcur", k);
+        let run = w.work();
+        let t0 = parallel::ticks();
+        self.attend(run, pos, &qscale, &kscale, |k| w.trace(l, "Kcur", k))?;
+        if let Some(r) = run {
+            r.record_kv(t0);
+        }
+        w.trace(l, "attn_gated", &self.pooled);
+        w.mv(l, "attn_output.weight", 0, &self.pooled, out)?;
+        self.tiled = tiled;
+        self.next += 1;
+        Ok(())
+    }
+
+    fn attend(
+        &mut self,
+        run: Option<&parallel::Run>,
+        pos: usize,
+        qscale: &[f32],
+        kscale: &[f32],
+        trace: impl FnOnce(&[f32]),
+    ) -> Result<()> {
+        if let Some(r) = run.filter(|r| r.kv()) {
+            return self.attend_tiled(r, pos, qscale, kscale, trace);
+        }
+        let k = &mut self.keys[pos * KV..][..KV];
         for h in k.chunks_exact_mut(HEAD) {
-            math::rms(h, &kscale);
+            math::rms(h, kscale);
             math::rope(h, pos);
         }
-        w.trace(l, "Kcur", k);
+        trace(k);
         let dots = &mut self.dots[..=pos];
         let keys = &self.keys[..(pos + 1) * KV];
         let values = &self.values[..(pos + 1) * KV];
@@ -73,7 +128,7 @@ impl Attention {
         {
             // Gate is per query head, not a second contiguous Q matrix.
             let (q, gate) = qg.split_at_mut(HEAD);
-            math::rms(q, &qscale);
+            math::rms(q, qscale);
             math::rope(q, pos);
             let start = head / (HEADS / KV_HEADS) * HEAD;
             for (score, ks) in dots.iter_mut().zip(keys.chunks_exact(KV)) {
@@ -93,21 +148,29 @@ impl Attention {
                 *a *= math::sigmoid(g);
             }
         }
-        w.trace(l, "attn_gated", &self.pooled);
-        w.mv(l, "attn_output.weight", 0, &self.pooled, out)?;
-        self.next += 1;
         Ok(())
     }
+}
+
+/// Check against the scalar path, returning TSC for just the selected
+/// one-layer attention kernel (no projections, setup or comparisons).
+pub(super) fn probe(run: &parallel::Run, len: usize) -> Result<u64> {
+    probe::check(run, len)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    struct Fake {
+    struct Fake<'a> {
         value: f32,
         expected: f32,
+        run: Option<&'a parallel::Run>,
+        fail: bool,
     }
-    impl Weights for Fake {
+    impl Weights for Fake<'_> {
+        fn work(&self) -> Option<&parallel::Run> {
+            self.run
+        }
         fn read(&self, l: usize, name: &str, offset: usize, dst: &mut [f32]) -> Result<()> {
             assert_eq!((l, offset, dst.len()), (3, 0, 256));
             assert!(matches!(name, "attn_k_norm.weight" | "attn_q_norm.weight"));
@@ -136,6 +199,9 @@ mod tests {
                     out[256..].fill(-self.value);
                 }
                 "attn_output.weight" => {
+                    if core::mem::take(&mut self.fail) {
+                        return Err("output failure");
+                    }
                     for (h, head) in x.chunks_exact(256).enumerate() {
                         let expected = (if h < 8 { self.expected } else { -self.expected })
                             * math::sigmoid((h % 2) as f32);
@@ -156,6 +222,8 @@ mod tests {
         let mut f = Fake {
             value: 2.,
             expected: 2.,
+            run: None,
+            fail: false,
         };
         assert!(a.step(&mut f, 3, 1, &x, &mut out).is_err());
         a.step(&mut f, 3, 0, &x, &mut out).unwrap();
@@ -166,5 +234,39 @@ mod tests {
         f.expected = 6.;
         a.step(&mut f, 3, 0, &x, &mut out).unwrap();
         assert!(a.step(&mut f, 3, MAX_CTX, &x, &mut out).is_err());
+    }
+
+    #[test]
+    fn retry_and_reset_do_not_read_stale_tiles() {
+        let run = parallel::Run::new("kv", 4, false).unwrap();
+        let mut f = Fake {
+            value: 1.,
+            expected: 1.,
+            run: Some(&run),
+            fail: false,
+        };
+        let mut a = Attention::new();
+        a.values.fill(f32::NAN);
+        a.dots.fill(f32::NAN);
+        let x = [1.; D];
+        let mut out = [0.; D];
+        for pos in 0..16 {
+            a.step(&mut f, 3, pos, &x, &mut out).unwrap();
+        }
+        f.run = None;
+        assert_eq!(a.step(&mut f, 3, 16, &x, &mut out), Err("attention layout"));
+        f.run = Some(&run);
+        f.fail = true;
+        f.value = 101.;
+        assert_eq!(a.step(&mut f, 3, 16, &x, &mut out), Err("output failure"));
+        f.value = 18.;
+        f.expected = 2.;
+        a.step(&mut f, 3, 16, &x, &mut out).unwrap();
+        a.reset();
+        f.expected = f.value;
+        a.step(&mut f, 3, 0, &x, &mut out).unwrap();
+        a.reset();
+        f.run = None;
+        a.step(&mut f, 3, 0, &x, &mut out).unwrap();
     }
 }

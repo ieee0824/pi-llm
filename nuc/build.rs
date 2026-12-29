@@ -3,6 +3,12 @@
 use std::{env, fs, path::PathBuf};
 mod build_ports;
 mod build_vnni;
+#[allow(dead_code)]
+#[path = "src/qwen4/portable.rs"]
+mod portable;
+#[allow(dead_code)]
+#[path = "src/qwen4/rounding.rs"]
+mod rounding;
 
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(pillm_nuc)");
@@ -32,13 +38,17 @@ fn main() {
 
     if env::var_os("CARGO_FEATURE_QWEN4").is_some() {
         println!("cargo:rerun-if-env-changed=NUC_Q4_LIBM");
+        println!("cargo:rerun-if-changed=src/qwen4/portable.rs");
+        println!("cargo:rerun-if-changed=src/qwen4/rounding.rs");
+        println!("cargo:rustc-check-cfg=cfg(q4_midpoint)");
         let mut data = Vec::new();
         if let Some(file) = env::var_os("NUC_Q4_LIBM").map(PathBuf::from) {
             assert!(file.is_absolute(), "NUC_Q4_LIBM requires an absolute path");
             println!("cargo:rerun-if-changed={}", file.display());
             data = fs::read(file).expect("read Qwen4 math profile");
             // Offsets count 16-bit entries, one directory per sign and function.
-            let header = 34449 * 4;
+            let header = rounding::HEADER;
+            let mut near = true;
             assert!(data.len() >= header && data.len() <= 16 << 20 && data.len() % 2 == 0);
             let mut last = 0;
             for (g, bytes) in data[..header].chunks_exact(4).enumerate() {
@@ -51,10 +61,24 @@ fn main() {
                 for key in words {
                     assert!(prev.is_none_or(|p| p < key), "unordered Qwen4 math keys");
                     prev = Some(key);
+                    // Offset g closes group g-1. Only the two exp
+                    // directories (positive, negative) apply to sigmoid.
+                    if g <= 2 * rounding::GROUPS && near {
+                        let group = g - 1;
+                        let sign = (group / rounding::GROUPS) as u32;
+                        let mag = rounding::BEGIN
+                            + (group % rounding::GROUPS) as u32 * rounding::WIDTH
+                            + u32::from(key);
+                        let x = f32::from_bits((sign << 31) | mag);
+                        near = portable::may_correct(x);
+                    }
                 }
                 last = next;
             }
             assert_eq!(last, data.len() - header);
+            if near {
+                println!("cargo:rustc-cfg=q4_midpoint");
+            }
         }
         fs::write(out.join("q4-math.bin"), data).unwrap();
     }

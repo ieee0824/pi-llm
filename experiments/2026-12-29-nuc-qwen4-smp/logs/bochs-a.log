@@ -1,0 +1,29 @@
+CPU tigerlake EFI 708d2aeb1688536fa9912f4084822da3fe1ec0f77be23ca37d2f9f946b0a396a
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=710
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 0 0
+Q4 CHECK -> Q4 CHECK 80 1
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615 -> ERROR Q4 offset
+Q4 ASK 1 0 123 -> ERROR Q4 incomplete
+Q4 SMP -> Q4 SMP 1
+Q4 MODE -> Q4 MODE base 1 0
+Q4 LAST -> ERROR Q4 no stats
+Q4 MODE base 4 0 -> ERROR Q4 config
+Q4 MODE rows 3 1 -> ERROR Q4 config
+Q4 MODE experts 4 2 -> ERROR Q4 config
+Q4 MODE bad 1 0 -> ERROR Q4 config
+Q4 TEST kv 4 2049 -> ERROR Q4 config
+Q4 TEST kv 4 -> ERROR Q4 config
+Q4 TEST kv 4 1 extra -> ERROR Q4 config
+Q4 MODE experts 4 1 -> Q4 MODE experts 4 1
+Q4 MODE -> Q4 MODE experts 4 1
+Q4 TEST rows 2 rows -> ERROR Q4 test ERROR Q4 topology

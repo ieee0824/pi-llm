@@ -1,7 +1,14 @@
 //! Offsets are fixed by the three authenticated Q4_K_M shards. The two
 //! backing stores are a set of read-only host maps and disjoint EFI pages.
 //! They expose only initialized prefixes, never a guessed physical address.
-use super::{quant, Result, Weights};
+use super::{
+    parallel::{self, Lane, Run},
+    quant, Result, Weights,
+};
+pub(super) mod pages;
+mod panels;
+mod routed;
+mod tiles;
 use alloc::{vec, vec::Vec};
 
 pub trait Source {
@@ -18,7 +25,7 @@ enum Kind {
     F32,
     Bf16,
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Tensor {
     kind: Kind,
     start: usize,
@@ -126,7 +133,7 @@ pub(super) fn supported() -> bool {
     {
         use core::arch::x86_64::{__cpuid, __cpuid_count};
         crate::panel::wide_available()
-            && __cpuid(1).ecx & (1 << 12) != 0
+            && __cpuid(1).ecx & ((1 << 12) | (1 << 29)) == (1 << 12) | (1 << 29)
             && __cpuid_count(7, 0).ebx & (1 << 31) != 0
     }
     #[cfg(not(target_arch = "x86_64"))]
@@ -139,6 +146,8 @@ pub(super) struct Scratch {
     quant: quant::Input,
     input: Vec<f32>,
     crossing: Vec<u8>,
+    routed: routed::Scratch,
+    panels: Option<panels::Cache>,
     wide: bool,
     calls: usize,
 }
@@ -152,6 +161,8 @@ impl Scratch {
             quant: quant::Input::new(),
             input: vec![0.; 8192],
             crossing: vec![0; 32768],
+            routed: routed::Scratch::new(),
+            panels: None,
             wide,
             calls: 0,
         })
@@ -160,13 +171,18 @@ impl Scratch {
         self.calls
     }
     pub(super) fn bind<'a, S: Source>(&'a mut self, src: &'a S) -> Bound<'a, S> {
-        Bound { state: self, src }
+        Bound {
+            state: self,
+            src,
+            run: None,
+        }
     }
 }
 
 pub(super) struct Bound<'a, S> {
     state: &'a mut Scratch,
     src: &'a S,
+    pub(super) run: Option<&'a Run>,
 }
 
 fn rows(
@@ -204,7 +220,48 @@ fn rows(
 }
 
 impl<S: Source> Weights for Bound<'_, S> {
+    fn work(&self) -> Option<&Run> {
+        self.run
+    }
+    fn qkv_batch(
+        &mut self,
+        layer: usize,
+        x: &[f32],
+        q: &mut [quant::Input],
+        out: &mut [super::decoder::prefill::Tile],
+        pair: bool,
+    ) -> Result<()> {
+        let run = self
+            .run
+            .filter(|r| r.supports_prefill())
+            .ok_or("Q4 prefill CPU")?;
+        let t = lookup(layer, "attn_qkv_gate.weight").ok_or("Q4 prefill tensor")?;
+        let start = parallel::ticks();
+        self.state
+            .panels
+            .as_ref()
+            .ok_or("Q4 missing panels")?
+            .project_batch(run, t, x, q, out, pair)?;
+        run.record(1, start);
+        Ok(())
+    }
+    fn routed(
+        &mut self,
+        layer: usize,
+        ids: &[(usize, f32); 8],
+        x: &[f32],
+        out: &mut [f32],
+    ) -> Result<bool> {
+        let Some(run) = self.run.filter(|r| r.experts()) else {
+            return Ok(false);
+        };
+        let started = parallel::ticks();
+        routed::compute(&mut self.state.routed, self.src, run, layer, ids, x, out)?;
+        run.record(4, started);
+        Ok(true)
+    }
     fn mv(&mut self, l: usize, n: &str, e: usize, x: &[f32], out: &mut [f32]) -> Result<()> {
+        let started = parallel::ticks();
         let t = lookup(l, n).ok_or("missing matrix")?;
         if e >= t.experts
             || x.len() != t.cols
@@ -233,13 +290,23 @@ impl<S: Source> Weights for Bound<'_, S> {
             _ => x,
         };
         let mut left = out;
+        if let Some(run) = self.run.filter(|r| panels::enabled(r, t.kind)) {
+            let cache = state.panels.as_ref().ok_or("Q4 panels not prepared")?;
+            let end = t.rows / 8 * 8;
+            let (body, tail) = left.split_at_mut(end);
+            cache.project(run, t, &state.quant, x, body)?;
+            start += end * stride;
+            left = tail;
+        }
         while !left.is_empty() {
             let bytes = self.src.span(start).ok_or("short matrix")?;
-            // Bound the work with interrupts masked by both bytes and rows.
-            let n = (bytes.len() / stride)
-                .min(left.len())
-                .min(128)
-                .min((128 << 10) / stride);
+            // Publish an entire contiguous span. Each worker separately
+            // bounds its interrupt-masked sections to 128 KiB and 128 rows.
+            let parallel = self.run.filter(|r| !r.base());
+            let mut n = (bytes.len() / stride).min(left.len());
+            if parallel.is_none() {
+                n = n.min(group(stride));
+            }
             let (n, data) = if n == 0 {
                 let row = state.crossing.get_mut(..stride).ok_or("row size")?;
                 copy_bytes(self.src, start, row)?;
@@ -248,10 +315,26 @@ impl<S: Source> Weights for Bound<'_, S> {
                 (n, &bytes[..n * stride])
             };
             let (dst, rest) = left.split_at_mut(n);
-            let wide = rows(&state.quant, state.wide, t.kind, x, data, stride, dst)?;
-            state.calls += wide as usize;
+            if let Some(run) = parallel {
+                parallel_rows(run, &state.quant, t.kind, x, data, stride, dst)?;
+            } else {
+                let wide = rows(&state.quant, state.wide, t.kind, x, data, stride, dst)?;
+                state.calls += wide as usize;
+            }
             left = rest;
             start += n * stride;
+        }
+        if let Some(r) = self.run {
+            r.record(
+                match t.kind {
+                    Kind::Q4 => 0,
+                    Kind::Q8 => 1,
+                    Kind::Bf16 => 2,
+                    Kind::F32 => 3,
+                    Kind::Iq4 => unreachable!(),
+                },
+                started,
+            );
         }
         Ok(())
     }
@@ -460,5 +543,174 @@ impl Scratch {
             return Err("dot mismatch");
         }
         Ok(a.len())
+    }
+}
+
+fn group(stride: usize) -> usize {
+    128.min((128 << 10) / stride)
+}
+
+// The span can contain thousands of rows. Restore the CPU at least as
+// often as in the old one-lane kernel, independently of AP dispatch.
+fn quant_rows(
+    lane: &Lane,
+    fast: bool,
+    q: &quant::Input,
+    data: &[u8],
+    stride: usize,
+    dst: &mut [f32],
+) -> Result<()> {
+    if stride == 0 || stride > 128 << 10 || dst.len().checked_mul(stride) != Some(data.len()) {
+        return Err("Q4 quant extent");
+    }
+    #[cfg(target_arch = "x86_64")]
+    if lane.wide() {
+        let n = group(stride);
+        for (v, b) in dst.chunks_mut(n).zip(data.chunks(n * stride)) {
+            lane.guard(|| {
+                // SAFETY: each processor checked VNNI, F16C and FMA;
+                // rows are complete and matched to the prepared input.
+                if fast {
+                    unsafe { q.batch(b, stride, v) }
+                } else {
+                    for (a, r) in v.iter_mut().zip(b.chunks_exact(stride)) {
+                        *a = unsafe { q.dot_vnni(r) };
+                    }
+                }
+            })?;
+        }
+        return Ok(());
+    }
+    let _ = (lane, fast);
+    for (a, r) in dst.iter_mut().zip(data.chunks_exact(stride)) {
+        *a = q.dot(r);
+    }
+    Ok(())
+}
+
+fn parallel_rows(
+    run: &Run,
+    q: &quant::Input,
+    kind: Kind,
+    x: &[f32],
+    b: &[u8],
+    stride: usize,
+    dst: &mut [f32],
+) -> Result<()> {
+    let fast = run.fast_quant();
+    let dense = run.fast_dense();
+    if stride == 0 || stride > 128 << 10 || dst.len().checked_mul(stride) != Some(b.len()) {
+        return Err("Q4 job extent");
+    }
+    run.split(dst, 1, |lane, first, y| {
+        let data = &b[first * stride..][..y.len() * stride];
+        if matches!(kind, Kind::Q4 | Kind::Q8) {
+            return quant_rows(lane, fast, q, data, stride, y);
+        }
+        #[cfg(target_arch = "x86_64")]
+        if dense {
+            let n = group(stride);
+            for (v, words) in y.chunks_mut(n).zip(data.chunks(n * stride)) {
+                // SAFETY: matched columns and row lengths, assigned CPU
+                // supports AVX512F and FMA and its guard enables all lanes.
+                lane.guard(|| unsafe {
+                    super::dense::batch(kind == Kind::Bf16, x, words, stride, v)
+                })?;
+            }
+            return Ok(());
+        }
+        let _ = dense;
+        for (value, r) in y.iter_mut().zip(data.chunks_exact(stride)) {
+            *value = dense_dot(kind, x, r);
+        }
+        Ok(())
+    })
+}
+
+/// One non-multiple tile for each layout. Every worker gets full vector
+/// tiles as well as a tail. No GGUF bytes are needed for this probe.
+pub(super) fn probe(run: &Run) -> Result<usize> {
+    let mut seed = 0x46_2107_u32;
+    let mut random = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 24) as u8
+    };
+    let mut q = quant::Input::new();
+    let mut checked = 0;
+    for kind in [Kind::Q8, Kind::Q4, Kind::F32, Kind::Bf16] {
+        for cols in [256, 2048] {
+            let t = Tensor {
+                kind,
+                start: 0,
+                cols,
+                rows: 37,
+                experts: 1,
+            };
+            let stride = t.bytes(cols)?;
+            let mut x = vec![0f32; cols];
+            for a in &mut x {
+                *a = random() as i8 as f32 / 37.;
+                if kind == Kind::Bf16 {
+                    *a = bf16(*a);
+                }
+            }
+            let mut bytes = vec![0u8; 1 + t.rows * stride];
+            let b = &mut bytes[1..];
+            match kind {
+                Kind::Q8 | Kind::Q4 => {
+                    let q4 = kind == Kind::Q4;
+                    q.prepare(&x, q4)?;
+                    for blk in b.chunks_exact_mut(if q4 { 144 } else { 34 }) {
+                        for v in &mut *blk {
+                            *v = random();
+                        }
+                        blk[1] = (blk[1] & 0x8f) | 0x20;
+                        if q4 {
+                            blk[3] = 0x20 + (blk[3] & 15);
+                        }
+                    }
+                }
+                Kind::F32 | Kind::Bf16 => {
+                    let width = stride / cols;
+                    for v in b.chunks_exact_mut(width) {
+                        let w = random() as i8 as f32 / 73.;
+                        v.copy_from_slice(&w.to_le_bytes()[4 - width..]);
+                    }
+                }
+                _ => unreachable!(),
+            }
+            let mut expected = vec![0.; t.rows];
+            let mut got = vec![f32::NAN; t.rows];
+            rows(&q, false, kind, &x, b, stride, &mut expected)?;
+            parallel_rows(run, &q, kind, &x, b, stride, &mut got)?;
+            if expected
+                .iter()
+                .zip(&got)
+                .any(|(&a, &v)| !a.is_finite() || a.to_bits() != v.to_bits())
+            {
+                return Err(match kind {
+                    Kind::Q4 => "Q4 K rows",
+                    Kind::Q8 => "Q4 Q8 rows",
+                    Kind::F32 => "Q4 F32 rows",
+                    _ => "Q4 BF16 rows",
+                });
+            }
+            checked += got.len();
+        }
+    }
+    Ok(checked)
+}
+
+#[test]
+fn split_rows_and_odd_tiles() {
+    for mode in ["rows", "cached", "dense", "quant", "experts"] {
+        for width in [1, 2, 4] {
+            let run = Run::new(mode, width, supported()).unwrap();
+            assert_eq!(probe(&run), Ok(296));
+            let stats = run.stats();
+            assert_eq!(stats.work.iter().sum::<usize>(), 296);
+            assert_eq!(stats.jobs, if width == 1 { 0 } else { 8 });
+            run.validate().unwrap();
+        }
     }
 }

@@ -1,0 +1,356 @@
+{
+  "single": {
+    "reference": {
+      "case": "single",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "input": [
+        248045
+      ],
+      "limit": 1,
+      "eog": false,
+      "tokens": [
+        [
+          25,
+          3296,
+          "411efc0e",
+          "410a4694"
+        ]
+      ],
+      "sha256": "f2f2a9407cfa98948d0e954c52f4180790ebcd5a6765eeaee8b48712d923854a",
+      "logits": "f2f2a9407cfa98948d0e954c52f4180790ebcd5a6765eeaee8b48712d923854a"
+    },
+    "all_logits": true,
+    "first_logits": true,
+    "all_top_two": true,
+    "same_eog": true,
+    "same_text": true
+  },
+  "next": {
+    "reference": {
+      "case": "next",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "input": [
+        248045,
+        123
+      ],
+      "limit": 2,
+      "eog": false,
+      "tokens": [
+        [
+          126,
+          12,
+          "410bace7",
+          "4108a452"
+        ],
+        [
+          235,
+          242,
+          "4165f19c",
+          "416301fc"
+        ]
+      ],
+      "sha256": "44b184452ad15d655b620ccde1a4b271d3a7ac59e9579b7fa7e9b6c3d421ddfb",
+      "logits": "745b51bcfbf073bf6eec4f5ede422be6a2c3aeec639568139d9fcc6aa99b826b"
+    },
+    "all_logits": true,
+    "first_logits": true,
+    "all_top_two": true,
+    "same_eog": true,
+    "same_text": true
+  },
+  "math": {
+    "reference": {
+      "case": "math",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "input": [
+        248045,
+        8678,
+        198,
+        24342,
+        286,
+        4879,
+        369,
+        716,
+        310,
+        974,
+        13,
+        248046,
+        198,
+        248045,
+        846,
+        198,
+        16,
+        10,
+        16,
+        14876,
+        10992,
+        99129,
+        159524,
+        96517,
+        149657,
+        68798,
+        1710,
+        248046,
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        248069
+      ],
+      "limit": 8,
+      "eog": true,
+      "tokens": [
+        [
+          17,
+          760,
+          "41cab85f",
+          "414c70fa"
+        ],
+        [
+          248046,
+          248058,
+          "41e2d81e",
+          "41708baa"
+        ]
+      ],
+      "sha256": "e38a831e7dd09b0e99771f2c0afd3f884e4b24d633deccaf2e19e450b4071ed1",
+      "logits": "44761eb9098ee6f41eb941eb5bf3631d111adec11f5542ed76f065035a703ed2"
+    },
+    "all_logits": true,
+    "first_logits": true,
+    "all_top_two": true,
+    "same_eog": true,
+    "same_text": true,
+    "text": "2"
+  },
+  "capital": {
+    "reference": {
+      "case": "capital",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "input": [
+        248045,
+        8678,
+        198,
+        24342,
+        286,
+        4879,
+        369,
+        716,
+        310,
+        974,
+        13,
+        248046,
+        198,
+        248045,
+        846,
+        198,
+        161607,
+        110161,
+        236576,
+        173399,
+        1710,
+        99605,
+        96009,
+        159524,
+        96517,
+        149657,
+        68798,
+        1710,
+        248046,
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        248069
+      ],
+      "limit": 12,
+      "eog": true,
+      "tokens": [
+        [
+          115197,
+          247389,
+          "41d1620d",
+          "419d7358"
+        ],
+        [
+          248046,
+          9616,
+          "41c05bcf",
+          "41829726"
+        ]
+      ],
+      "sha256": "fdfb3b3072b11f4385279fbcf93f0c7624fb4e5d9bea2920dd1d2680c2fe05e2",
+      "logits": "14b658399a23d6ff9ef83f8f4c154f00ebaa449f7d5a92a9c87d19f517a94deb"
+    },
+    "all_logits": true,
+    "first_logits": true,
+    "all_top_two": true,
+    "same_eog": true,
+    "same_text": true,
+    "text": "東京"
+  },
+  "twice": {
+    "reference": {
+      "case": "twice",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "input": [
+        248045,
+        8678,
+        198,
+        24342,
+        286,
+        4879,
+        369,
+        716,
+        310,
+        974,
+        13,
+        248046,
+        198,
+        248045,
+        846,
+        198,
+        5423,
+        1132,
+        12654,
+        1970,
+        364,
+        264,
+        709,
+        10598,
+        1393,
+        8,
+        421,
+        4523,
+        307,
+        53070,
+        539,
+        1330,
+        13,
+        248046,
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        248069
+      ],
+      "limit": 32,
+      "eog": true,
+      "tokens": [
+        [
+          71093,
+          727,
+          "41f5a3bc",
+          "41c69c3e"
+        ],
+        [
+          12305,
+          9834,
+          "4210ad76",
+          "41b8978f"
+        ],
+        [
+          198,
+          271,
+          "41d38e96",
+          "41499575"
+        ],
+        [
+          727,
+          2,
+          "4200cc2c",
+          "418398bd"
+        ],
+        [
+          10598,
+          90345,
+          "42014c6c",
+          "41925842"
+        ],
+        [
+          1393,
+          77,
+          "41f24b25",
+          "418622f0"
+        ],
+        [
+          1590,
+          8,
+          "41fa4e1a",
+          "4190e997"
+        ],
+        [
+          198,
+          460,
+          "41c4997b",
+          "4153c94e"
+        ],
+        [
+          262,
+          827,
+          "41e488ba",
+          "4188728e"
+        ],
+        [
+          460,
+          4071,
+          "41f0c349",
+          "41a5ee33"
+        ],
+        [
+          307,
+          220,
+          "41f211df",
+          "41b48574"
+        ],
+        [
+          348,
+          478,
+          "41d6dfa6",
+          "417b10cb"
+        ],
+        [
+          220,
+          307,
+          "41dc1a86",
+          "4171f97d"
+        ],
+        [
+          17,
+          18,
+          "41e21a14",
+          "415dfe5e"
+        ],
+        [
+          198,
+          271,
+          "41c7613e",
+          "414bc8b1"
+        ],
+        [
+          71093,
+          13475,
+          "41fa48af",
+          "4179335b"
+        ],
+        [
+          248046,
+          271,
+          "41c7b550",
+          "4172bd0c"
+        ]
+      ],
+      "sha256": "90e5b2a9b0c3fcfa79d7635587a24419b059356210f205e6b67a2bcad54885db",
+      "logits": "d0b37a9932657506d61efd8824e2760f4984fcf3dcc45b2fcfb4059e9af9b92b"
+    },
+    "all_logits": true,
+    "first_logits": true,
+    "all_top_two": true,
+    "same_eog": true,
+    "same_text": true,
+    "text": "```python\ndef twice(n):\n    return n * 2\n```"
+  }
+}

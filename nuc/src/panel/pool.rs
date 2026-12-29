@@ -15,6 +15,10 @@ const IDLE: usize = 1;
 
 #[cfg(any(test, target_os = "uefi"))]
 mod pair;
+#[cfg(all(feature = "qwen4", any(test, target_os = "uefi")))]
+mod q4;
+#[cfg(all(feature = "qwen4", target_os = "uefi"))]
+pub(crate) use firmware::Q4Pool;
 
 #[repr(align(64))]
 #[derive(Default)]
@@ -67,6 +71,23 @@ impl Shared {
     }
 
     fn serve_as(&self, _id: u32) {
+        let local = avx::Local::default();
+        self.serve_with(_id, |lane| {
+            // The generation publishes both the job type and the pointer.
+            #[cfg(any(test, target_os = "uefi"))]
+            if self.serve_pair(_id) {
+                return;
+            }
+            // SAFETY: the remaining generations always carry a Job. Its
+            // borrow lasts until all three readers have released done.
+            let job = unsafe { &*self.job.load(Relaxed).cast::<Job<'_>>() };
+            self.compute(lane, job, &local);
+        });
+    }
+
+    // Select the AP loop once at startup. The panel and Qwen4 workers
+    // have distinct, statically dispatched interpretations of the job.
+    fn serve_with(&self, _id: u32, run: impl Fn(usize)) {
         #[cfg(any(test, target_os = "uefi"))]
         self.routing.register(_id);
         let lane = self.arrived.fetch_add(1, AcqRel);
@@ -80,7 +101,6 @@ impl Shared {
             spin_loop();
         }
         let _ = self.generation.compare_exchange(0, STOP, AcqRel, Acquire);
-        let local = avx::Local::default();
         let mut last = IDLE;
         loop {
             let next = self.generation.load(Acquire);
@@ -92,17 +112,8 @@ impl Shared {
                 continue;
             }
             last = next;
-            // The generation publishes both the job type and the pointer.
             // Each AP acknowledges once, including the two idle in a pair.
-            #[cfg(any(test, target_os = "uefi"))]
-            if self.serve_pair(_id) {
-                self.done.fetch_add(1, AcqRel);
-                continue;
-            }
-            // SAFETY: the remaining generations always carry a Job. Its
-            // borrow lasts until all three readers have released done.
-            let job = unsafe { &*self.job.load(Relaxed).cast::<Job<'_>>() };
-            self.compute(lane, job, &local);
+            run(lane);
             self.done.fetch_add(1, AcqRel);
         }
     }
@@ -205,7 +216,7 @@ mod firmware {
     use crate::panel::{boot, Input, MatrixJob, MpServices};
     use alloc::sync::Arc;
     use core::{sync::atomic::AtomicU32, time::Duration};
-    use uefi::{Event, Status};
+    use uefi::{proto::pi::mp::Procedure, Event, Status};
 
     pub(crate) struct Pool {
         shared: Arc<Shared>,
@@ -239,6 +250,14 @@ mod firmware {
             if width == APS + 1 {
                 shared.routing.expected = crate::panel::micro::smt::pool_ids(mp);
             }
+            Self::launch(mp, shared, worker)
+        }
+
+        fn launch(
+            mp: &MpServices,
+            shared: Shared,
+            worker: Procedure,
+        ) -> Result<Self, &'static str> {
             let shared = Arc::new(shared);
             // SAFETY: no notification function or context, used at APPLICATION.
             let event = unsafe {
@@ -347,6 +366,80 @@ mod firmware {
                 boot::wait_for_event(core::slice::from_mut(&mut event)).expect("MP completion");
                 let _ = boot::close_event(event);
             }
+        }
+    }
+
+    // The private pool always uses the Qwen4 callback. Field order keeps
+    // MP Services open until STOP and the final firmware event have joined.
+    #[cfg(feature = "qwen4")]
+    pub(crate) struct Q4Pool {
+        pool: Pool,
+        ids: [u32; 4],
+        _mp: boot::ScopedProtocol<MpServices>,
+    }
+
+    #[cfg(feature = "qwen4")]
+    impl Q4Pool {
+        // Four active processors need unique checked APIC IDs. A pairing
+        // experiment *also* needs a known physical-core mapping. Some OVMF
+        // builds do not describe sibling relationships in ProcessorInfo.
+        fn all_ids(mp: &MpServices) -> Option<[u32; 4]> {
+            let counts = mp.get_number_of_processors().ok()?;
+            let bsp = mp.who_am_i().ok()?;
+            if counts.enabled != 4 || counts.total != 4 || bsp >= 4 {
+                return None;
+            }
+            let mut ids = [0u32; 4];
+            for i in 0..4 {
+                let info = mp.get_processor_info(i).ok()?;
+                let id = u8::try_from(info.processor_id).ok()? as u32;
+                if !info.is_enabled()
+                    || !info.is_healthy()
+                    || info.is_bsp() != (i == bsp)
+                    || ids[..i].contains(&id)
+                {
+                    return None;
+                }
+                ids[i] = id;
+            }
+            ids.swap(0, bsp);
+            ids[1..].sort_unstable();
+            (ids[0] == crate::panel::micro::smt::local_id()).then_some(ids)
+        }
+
+        pub(crate) fn start(width: usize) -> Result<Self, &'static str> {
+            extern "efiapi" fn q4_worker(arg: *mut c_void) {
+                // SAFETY: launch retains the Arc through the completion event.
+                let shared = unsafe { &*arg.cast::<Shared>() };
+                shared.serve_q4(crate::panel::micro::smt::local_id());
+            }
+
+            let handle = boot::get_handle_for_protocol::<MpServices>().map_err(|_| "ERROR mp")?;
+            let mp = boot::open_protocol_exclusive::<MpServices>(handle).map_err(|_| "ERROR mp")?;
+            let ids = crate::panel::micro::smt::pool_ids(&mp)
+                .or_else(|| if width == 4 { Self::all_ids(&mp) } else { None })
+                .ok_or("Q4 topology")?;
+            let mut shared = Shared::new(4);
+            shared.routing.expected = Some(ids);
+            let pool = Pool::launch(&mp, shared, q4_worker)?;
+            // Each AP must have reported an ID from a different expected
+            // slot. A mismatch drops the live pool before the protocol.
+            if pool.shared.pair_ids().is_none() {
+                return Err("ERROR Q4 workers");
+            }
+            Ok(Self { pool, ids, _mp: mp })
+        }
+
+        pub(crate) fn ids(&self) -> [u32; 4] {
+            self.ids
+        }
+
+        /// BSP and three verified AP IDs. For the two-lane case the
+        /// first AP must be on the other physical core.
+        /// AP jobs must not allocate or use firmware. All jobs must return
+        /// with their local CPU state restored before signalling completion.
+        pub(crate) fn run<F: FnOnce() + Send>(&self, jobs: [F; 4]) -> bool {
+            self.pool.shared.run_q4(jobs)
         }
     }
 
@@ -637,13 +730,23 @@ mod tests {
         observed: [u32; APS],
         body: impl FnOnce(&Shared, [thread::ThreadId; APS]),
     ) {
+        with_ap_loop(Shared::serve_as, width, expected, observed, body);
+    }
+
+    pub(super) fn with_ap_loop(
+        serve: fn(&Shared, u32),
+        width: usize,
+        expected: Option<[u32; 4]>,
+        observed: [u32; APS],
+        body: impl FnOnce(&Shared, [thread::ThreadId; APS]),
+    ) {
         let mut pool = Shared::new(width);
         pool.routing.expected = expected;
         pool.generation.store(IDLE, Release);
         let pool = &pool;
         thread::scope(|scope| {
             let _stop = Stop(pool);
-            let workers = observed.map(|id| scope.spawn(move || pool.serve_as(id)).thread().id());
+            let workers = observed.map(|id| scope.spawn(move || serve(pool, id)).thread().id());
             while pool.arrived.load(Acquire) != APS {
                 thread::yield_now();
             }

@@ -6,7 +6,7 @@ Apple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMFで動作確認し
 
 3Bを直結LANで使う人向けに、[高速設定の仕組みと比較結果](#3bのどの処理を速くするか)と[高速起動用のコマンド](NUC-3B-Fast.command)がある。この構成は3B用の分類器と追加の提案器を組み込んだEFIを使う。
 
-[Qwen4-35B-A3Bのテキスト実験](QWEN4.md)には専用のRAM起動版を使う。Mac側は語彙処理と表示を担い、NUCのCPUが40層を実行する。
+[Qwen4-35B-A3Bのテキスト実験](QWEN4.md)には専用のRAM起動版を使う。Mac側は語彙処理と表示を担い、NUCのCPUが40層を実行する。SMP 2版では[1・2・4スレッドの比較](../experiments/2026-12-29-nuc-qwen4-smp.md)ができ、Macの対話クライアントは既定で4本を選ぶ。最新版は[固定16位置の履歴](../experiments/2026-12-29-nuc-qwen4-prefix.md)を再利用し、[入力を最大4位置ずつ処理](../experiments/2026-12-29-nuc-qwen4-prefill.md)する。生成は1位置ずつ進む。
 
 ## Macで試す
 
