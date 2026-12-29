@@ -1,0 +1,12 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml --features native-share -- --test-threads=1
+test igpu::ring::eu::head::tests::mapping_has_only_declared_range_and_permissions ... ok
+test igpu::ring::eu::head::tests::reuse_checks_each_destination_and_times_once_per_walker ... ok
+test igpu::ring::eu::head::tests::reuse_stages_the_same_columns_for_each_width ... ok
+test igpu::ring::eu::head::tests::shared_programs_match_every_local_id_and_result_range ... ok
+test result: ok. 108 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 0.38s
+python3 -I -B experiments/2026-12-29-nuc-igpu-panel-share/test_share.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.096s
+
+OK

@@ -9,9 +9,9 @@ import contextlib
 import io
 from pathlib import Path
 import re
-import select
 from statistics import median
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -29,6 +29,9 @@ SCORES = 52 * vocab.ROWS
 
 class History:
     """A replay across connections checks the entire chain, including detach."""
+    limits = LIMITS
+    input_bytes = 65536
+
     def __init__(self):
         self.last = None
         self.csb = None
@@ -52,7 +55,7 @@ class History:
         s, = records(rows, "SESSION", 1)
         hi = s.pop("els_hi", "")
         check(hi in ("00000000", f"{i << 5:08x}") and s == dict(
-            id=str(i), limit=str(LIMITS[mode]), reused=str(int(i > 1)), max=str(MAX)),
+            id=str(i), limit=str(self.limits[mode]), reused=str(int(i > 1)), max=str(MAX)),
             "wrong session or thread limit")
         engine, = records(rows, "ENGINE", 1)
         trace, = records(rows, "TRACE", 1)
@@ -86,7 +89,7 @@ class History:
         q, = records(rows, "QUEUE", 1)
         pair = (int(q["start"], 16), int(q["end"], 16))
         check(pair not in self.intervals, "replayed GPU interval")
-        obs, _, _, wall = board.verify(rows)
+        obs, _, _, wall = board.verify(rows, input_bytes=self.input_bytes)
         with contextlib.redirect_stdout(io.StringIO()):
             measure.clocks(rows)
         freq, = records(rows, "FREQ", 1)
@@ -102,7 +105,7 @@ class History:
         for i, name, obs, wall, freq, csb in self.runs:
             values = [[solo[0], batch[2], batch[3], batch[4]]
                       for _, solo, batch in obs[1:]]
-            print(f"id={i} mode={name} limit={LIMITS[name]} reused={int(i > 1)} "
+            print(f"id={i} mode={name} limit={self.limits[name]} reused={int(i > 1)} "
                   f"csb={csb:08x} scores={SCORES} wall_ms={wall:.4f} "
                   f"rpstat1={freq['low']}..{freq['high']} n={freq['count']} "
                   f"missing={freq['missing']} GPU_ms_1..4=" +
@@ -113,7 +116,7 @@ class History:
 
 class Session:
     def __init__(self, history, cold, modes, finish):
-        check(all(m in LIMITS for m in modes), "unknown preset")
+        check(all(m in history.limits for m in modes), "unknown preset")
         self.history, self.cold = history, cold
         self.modes, self.finish = modes, finish
 
@@ -175,7 +178,7 @@ def replay(text, history=None):
 
     cold = "> IGPU HEAD\n" in text
     sample = SizeOnly() if cold else None
-    modes = re.findall(r"^> IGPU NEXT [0-9]+ ([a-z]+)$", text, re.M)
+    modes = re.findall(r"^> IGPU NEXT [0-9]+ ([a-z][a-z0-9]*)$", text, re.M)
     conn = Replay(text, sample)
     log = io.StringIO()
     if history is None:
@@ -186,8 +189,8 @@ def replay(text, history=None):
     return history
 
 
-def read_logs(paths):
-    history = History()
+def read_logs(paths, history_type=History):
+    history = history_type()
     for path in paths:
         # read_bytes keeps CRLF and trailing framing errors detectable.
         replay(path.read_bytes().decode("ascii"), history)
@@ -207,38 +210,40 @@ def checked(serve, path, digest):
     return blob, sample
 
 
-def boot(serve, app, blob, timeout):
+def boot(serve, app, blob, timeout, *, restart_from=None, observed_boot=None):
     # Only a launcher that returned *before* an application connected can
     # receive a second, identical signed image. No repeat of the HEAD upload.
     key = serve.signer(serve.DEFAULT)
     with serve.listener(serve.HOST) as launch:
-        print("Waiting for the paired NUC launcher", flush=True)
-        serve.respond([launch], serve.NUC, key, blob, timeout)
-        ready = select.select([app, launch], [], [], 150)[0]
-        check(len(ready) == 1, "missing or ambiguous application")
-        if launch in ready:
-            print("Launcher returned before application. Offering same EFI once.", flush=True)
-            serve.respond([launch], serve.NUC, key, blob, 10)
+        begin = None
+        if restart_from is not None:
+            # Both listeners and the next validated EFI must already be
+            # available. Never repeat a cold reset after a timeout.
+            import restart
+            restart.on_listener(app, restart_from, key, timeout, observed_boot)
+            begin = time.monotonic()
+        serve.start_ram(launch, app, key, blob, timeout, since=begin)
 
 
-def live(a, modes, *, quiet=False):
+def live(a, modes, *, quiet=False, history_type=History, check_image=None):
     sys.path.insert(0, str(ROOT / "nuc/lanboot"))
     import serve
     check(serve.NUC == probe.NUC and serve.HOST[0] == probe.HOST[0], "wrong cable")
     sample = None
     if not a.attach:
-        blob, sample = checked(serve, a.efi or EFI, a.sha256 if a.efi else DIGEST)
+        blob, sample = (check_image or checked)(serve, a.efi or EFI, a.sha256 if a.efi else DIGEST)
         if a.check:
             return
     log, = a.logs
-    history = read_logs(a.after)
+    history = read_logs(a.after, history_type)
     if a.after:
         check(not history.finished and history.last + len(modes) <= MAX,
               "the previous session is closed or has too few runs left")
     session = Session(history, a.boot, modes, a.finish)
     with measure.wire_log(log) as f, serve.listener(probe.HOST) as app:
         if a.boot:
-            boot(serve, app, blob, a.timeout)
+            boot(serve, app, blob, a.timeout, restart_from=getattr(a, "restart_from", None),
+                 observed_boot=getattr(a, "observed_boot", None))
         if not quiet:
             print("Waiting for the direct NUC application", flush=True)
         app.settimeout(150 if a.boot else a.timeout)
@@ -248,7 +253,7 @@ def live(a, modes, *, quiet=False):
             # The full wire transcript is always flushed to the new log.
             with contextlib.redirect_stdout(io.StringIO()) if quiet else contextlib.nullcontext():
                 run(conn, f, sample, session)
-    return read_logs([*a.after, log])
+    return read_logs([*a.after, log], history_type)
 
 
 def main():

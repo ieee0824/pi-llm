@@ -11,6 +11,8 @@ mod eu;
 pub(in crate::igpu) use eu::head;
 mod idle;
 mod image;
+#[cfg(feature = "native-rated")]
+pub(in crate::igpu) mod rated;
 pub(in crate::igpu) use idle::Idle;
 #[cfg(feature = "native-surface")]
 pub(super) mod scan;
@@ -76,6 +78,10 @@ pub(super) trait Bus {
     }
     fn reg(&mut self, offset: u64) -> Result<u32>;
     fn set(&mut self, offset: u64, data: u32) -> Result<()>;
+    #[cfg(feature = "native-rated")]
+    fn issue_rate(&mut self, _request: rated::Request) -> Result<()> {
+        Err("rate-unavailable")
+    }
     fn pause(&mut self);
     fn drain(&mut self) -> Result<()>;
 }
@@ -92,6 +98,14 @@ pub(super) trait Buffer {
 }
 
 pub(super) fn allowed_read(r: u64) -> bool {
+    #[cfg(feature = "native-rated")]
+    if r == rated::GUC_STATUS {
+        return true;
+    }
+    #[cfg(feature = "native-stream")]
+    if head::weights::REGS.contains(&r) || head::weights::RPS.contains(&r) {
+        return true;
+    }
     #[cfg(feature = "native-session")]
     if r == STATUS + 4 {
         return true;
@@ -230,6 +244,8 @@ pub(super) fn select(bus: &mut impl Bus, survey: &mut Survey) -> Result<Window> 
 #[derive(Default, Debug)]
 pub(super) struct Trial {
     pub previous: Idle,
+    #[cfg(feature = "native-rated")]
+    pub rate: rated::Record,
     #[cfg(feature = "native-session")]
     pub status_hi: u32,
     #[cfg(feature = "native-eu")]
@@ -240,6 +256,10 @@ pub(super) struct Trial {
     pub elapsed: u64,
     #[cfg(all(feature = "native-speed", target_os = "uefi"))]
     pub topology: [u32; 4],
+    #[cfg(all(feature = "native-stream", target_os = "uefi"))]
+    pub cache: head::weights::Cache,
+    #[cfg(all(feature = "native-stream", target_os = "uefi"))]
+    pub rps: [u32; 4],
     #[cfg(all(feature = "native-speed", target_os = "uefi"))]
     pub frequency: [u32; 5],
     #[cfg(all(feature = "native-head", target_os = "uefi"))]
@@ -460,7 +480,23 @@ pub(super) fn run(
             {
                 return Err("no-longer-idle");
             }
-            submitted(bus, buf, im, r)?;
+            #[cfg(feature = "native-rated")]
+            let rated = r.rate.level != rated::Level::Stock;
+            #[cfg(not(feature = "native-rated"))]
+            let rated = false;
+            if !rated {
+                submitted(bus, buf, im, r)?;
+            }
+            #[cfg(feature = "native-rated")]
+            if rated {
+                if !im.full || r.previous.count() == 0 {
+                    return Err("rate-cold");
+                }
+                let mut record = r.rate;
+                let result = rated::during(bus, &mut record, |b| submitted(b, buf, im, r));
+                r.rate = record;
+                result?;
+            }
         }
         im.check(buf, execute)
     })();

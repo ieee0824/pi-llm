@@ -1,0 +1,25 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> IGPU SESSION
+SESSION id=0 max=24 ready=0
+> IGPU NEXT 1 base
+ERROR session-not-ready
+> IGPU NEXT 2 low
+ERROR session-not-ready
+> IGPU DETACH
+ERROR session-not-ready
+> IGPU HEAD
+IGPU STOP probe-first
+DONE igpu
+> IGPU PROBE
+IGPU STOP not-tgl
+DONE igpu
+> IGPU SESSION
+SESSION id=0 max=24 ready=0
+> IGPU NEXT 1 base
+ERROR session-not-ready
+> QUIT
+BYE

@@ -1,0 +1,16 @@
+running 1 test
+test panel::eu_head::tests::export_reuse_fixture ... set=0 pos=0 key=5/0 crc=fbc4b6e6 top=73594 second=750 bits=419ffff3,415c53ad
+set=0 pos=1 key=5/1 crc=7ad0f80f top=12669 second=10135 bits=41c58cd2,416c1f8c
+set=0 pos=2 key=5/2 crc=76a2517e top=198 second=271 bits=41bf1607,417c1aa8
+set=0 pos=3 key=5/3 crc=6bcee677 top=750 second=1499 bits=41a6cdd3,419b0ad3
+set=1 pos=0 key=7/0 crc=cdbdc52b top=73594 second=750 bits=41a4b0e7,415f9455
+set=1 pos=1 key=7/1 crc=254706ce top=12669 second=10135 bits=41c60b33,416bed12
+set=1 pos=2 key=7/2 crc=e62510bd top=198 second=271 bits=41be2d1a,4178ee65
+set=1 pos=3 key=7/3 crc=c193e462 top=750 second=1499 bits=41a4f499,418fda62
+synthetic pos=0 crc=84bb1340 top=(16149, 66534, 1101257586, 1100973190)
+synthetic pos=1 crc=cb9eb3ea top=(99833, 27367, 1101639720, 1101432852)
+synthetic pos=2 crc=f5298489 top=(39255, 18983, 1100645698, 1100285085)
+synthetic pos=3 crc=d0daa1a6 top=(47264, 48992, 1099326613, 1099121445)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 4.96s

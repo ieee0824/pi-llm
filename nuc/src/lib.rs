@@ -23,6 +23,8 @@ pub mod model;
 pub mod panel;
 #[path = "../../ja/sarashina/src/prefix.rs"]
 mod prefix;
+#[cfg(feature = "native-restart")]
+pub mod restart;
 #[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi", nuc_gpu_lab)))]
 pub mod swiglu;
 #[cfg(target_arch = "x86_64")]

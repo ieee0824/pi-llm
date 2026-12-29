@@ -154,6 +154,17 @@ impl Idle {
             "low" => Ok(64),
             "one" => Ok(112),
             "two" => Ok(224),
+            #[cfg(feature = "native-stream")]
+            s if head::weights::Policy::named(s).is_some() => Ok(336),
+            #[cfg(feature = "native-rated")]
+            s if rated::Level::select(s).is_some() => Ok(match s {
+                "ratedlow" => 64,
+                "ratedone" => 112,
+                #[cfg(feature = "native-share")]
+                "ratedboth112" => 112,
+                "ratedtwo" => 224,
+                _ => 336,
+            }),
             _ => Err("session-mode"),
         }
     }

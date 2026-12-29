@@ -76,7 +76,7 @@ VMのLANは `restrict=on` のユーザーネットワークと `guestfwd` を使
 
 ## USBを挿したまま起動用のプログラムも切り替える
 
-[署名付きLAN起動](lanboot/README.md)を導入したPILLMでは、電源投入後にF10でUSBを選び、Macで [NUC-LAN.command](NUC-LAN.command) を開く。推論プログラムとモデルを直結LANでRAMに送る。通常の推論は `/detach` で一時切断、`/quit` で次のEFIを待つ状態に戻る。[実機](../experiments/2026-12-28-nuc-efi-lan.md)で異なる2本のEFIを同じ起動中に実行した。[GPU常駐版](../experiments/2026-12-29-nuc-igpu-session/README.md)の計測を続ける間は、Macから再接続できる。GPU使用後に別のEFIに切り替える際は、USBを挿したまま電源を入れ直す。以下の従来版の手順でUSB上の起動用EFIを上書きしないこと。
+[署名付きLAN起動](lanboot/README.md)を導入したPILLMでは、USB優先なら電源ボタンだけで起動できる。手動の場合はF10でUSBを選ぶ。起動用EFIは最初のログ前に画面を黒く消去する。Macで [NUC-LAN.command](NUC-LAN.command) を開く。推論プログラムとモデルを直結LANでRAMに送る。通常の推論は `/detach` で一時切断、`/quit` で次のEFIを待つ状態に戻る。[実機](../experiments/2026-12-28-nuc-efi-lan.md)で異なる2本のEFIを同じ起動中に実行した。[GPU常駐版](../experiments/2026-12-29-nuc-igpu-session/README.md)の計測を続ける間は、Macから再接続できる。[署名付き再起動対応版](../experiments/2026-12-29-nuc-igpu-restart/README.md)では、PILLMの自動起動を確認した機体を待機中にMacから再起動できる。状態の確認は `./nuc/NUC-GPU.command --restart-status`。非対応のGPU版や異常停止後はUSBを挿したまま電源を入れ直す。以下の従来版の手順でUSB上の起動用EFIを上書きしないこと。
 
 ## LAN経由でモデルを交換する
 
@@ -282,9 +282,15 @@ NUC11PAHi3の実機ではUEFIからIntel UHD Graphics（8086:9a78）を直接制
 
 [全語彙の実測](../experiments/2026-12-28-nuc-igpu-uefi-head.md)では出力層151,936行×4入力×GPUの2方式で、1,215,488個の得点がCPUとビット一致した。1入力あたりの出力層の中央値は4論理CPUのZswapで4.8192 ms、GPUのWORDで27.5019 ms、BYTEで27.3949 ms。通常の生成にはCPUを使う。上の3Bの推論速度はCPUだけで測定した。GPUでの全層の推論は未測定。[Macでの数値検査](gpu/README.md)は別実験で、実機の起動や演算にOS、OpenCL、外部GPUドライバは使わない。
 
-[出力層の一括計算](../experiments/2026-12-28-nuc-igpu-reuse.md)は4入力を1回の読出しにまとめ、別々にGPUで計算する109.77 msを27.58 msに短縮した。同じ幅のCPU 4本は7.38 ms。[重みを読む範囲の検査](../experiments/2026-12-29-nuc-igpu-footprint.md)では演算と読出し要求数を揃えても、固有の重みが5 MiBから10 MiBに増えると10.36 msから26.60 msに増えた。この2条件は繰り返し読出しによる診断値。[重みだけの読出し指定](../experiments/2026-12-29-nuc-igpu-weight-access.md)はMacで番地と算術を検査した段階。
+[出力層の一括計算](../experiments/2026-12-28-nuc-igpu-reuse.md)は4入力を1回の読出しにまとめ、別々にGPUで計算する109.77 msを27.58 msに短縮した。同じ幅のCPU 4本は7.38 ms。[重みを読む範囲の検査](../experiments/2026-12-29-nuc-igpu-footprint.md)では演算と読出し要求数を揃えても、固有の重みが5 MiBから10 MiBに増えると10.36 msから26.60 msに増えた。この2条件は繰り返し読出しによる診断値。[重みだけの読出し指定](../experiments/2026-12-29-nuc-igpu-weight-access.md)はMacで番地と算術を検査後、実機で比較した。
 
 同じ起動で続けて測るには[GPU常駐版の手順](../experiments/2026-12-29-nuc-igpu-session/README.md)を使う。保存済みの実測値はMacだけで `./nuc/NUC-GPU.command --report` から確認できる。起動中のNUCには `./nuc/NUC-GPU.command` で状態を確認し、`./nuc/NUC-GPU.command 64 112 224 336` でGPUの同時実行上限を変えて比較できる。[実機の連続測定](../experiments/2026-12-29-nuc-igpu-session.md)では1回の起動と1回の重み転送で11回分を検証した。Macの待受を31分以上止めた後も続きから測定できた。1回の起動につき初回を含めて最大24回。CPUで対話する場合は上記の `NUC-LAN.command` を使う。
+
+[重みの読み出しを切り替える検査版](../experiments/2026-12-29-nuc-igpu-weight-stream/README.md)は、同じ配置で重み専用の命令指定、キャッシュ方針、2 MiBページを比較する。専用の `stream.py` を使う。CPUと同じ精度を維持した[可逆圧縮のホスト検査](../experiments/2026-12-29-nuc-igpu-read-budget.md)では、出力層全体で3.45%の削減にとどまった。
+
+[実機の動作点比較](../experiments/2026-12-29-nuc-igpu-weight-stream.md)では定格範囲での一時的な要求により、負荷中の観測値が200 MHzから1,100 MHzに上がった。[64行で入力を共有する実験](../experiments/2026-12-29-nuc-igpu-panel-share.md)では、4入力の出力層が同じ1,100 MHzで10.4900 msから6.2550 msになり、CPU 4本の7.3927 msを往復とも下回った。1〜3入力ではCPUの方が速い。GPUの計時はデータ配置後の出力層のみ。GPU常駐版に渡すのはモデルの一部と固定の4入力で、通常の推論経路は変えない。[実機ログの再集計と再現手順](../experiments/2026-12-29-nuc-igpu-panel-share/README.md)。
+
+[Macから再起動した後の実測](../experiments/2026-12-29-nuc-igpu-restart.md)でも4入力の出力層はGPU 6.2578 ms、CPU 7.4073 ms。アプリは800×600で起動した場合、対応画面に限りGPUの検査開始時に1920×1080へ戻して領域を再確認する。起動順の変更やSSDへの書込みは行わない。
 
 #### 3BでVNNIと先読みの費用を比較する
 

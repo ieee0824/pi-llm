@@ -74,7 +74,7 @@ fn mapping_has_only_declared_range_and_permissions() {
             {
                 seen[1] += 1;
                 (b[k] + (j * PAGE) as u64) | 3
-            } else if (0x1080_0000..0x1081_0000).contains(&address) {
+            } else if (0x1080_0000..0x1080_0000 + INPUT_BYTES).contains(&address) {
                 seen[2] += 1;
                 (b[AUX] + ((CHUNKS + j) * PAGE) as u64) | 1
             } else {
@@ -83,7 +83,10 @@ fn mapping_has_only_declared_range_and_permissions() {
             assert_eq!(actual, wanted);
         }
     }
-    assert_eq!(seen, [47480 * COPIES, SLOTS as usize * 149, 16]);
+    assert_eq!(
+        seen,
+        [47480 * COPIES, SLOTS as usize * 149, INPUT_BYTES / PAGE]
+    );
     assert_eq!(CHUNKS, WEIGHT_CHUNKS * COPIES + SLOTS as usize / 2 + 1);
     assert_eq!(im.enable_head(&map), Err("head-window"));
     assert_eq!(im.enable_eu(None), Err("eu-window"));
@@ -329,9 +332,19 @@ fn reuse_stages_the_same_columns_for_each_width() {
             let input = &original[(2 * j + 1) * 8192 + 96 * g..][..96];
             assert_eq!(&x[j * 8192 + 96 * g..][..96], input);
             assert_eq!(&x[32768 + 384 * g + 96 * j..][..96], input);
+            #[cfg(feature = "native-share")]
+            {
+                let one = &x[65536 + j * 8192 + g * 128..][..128];
+                assert_eq!(&one[..72], &input[..72]);
+                assert!(one[72..].iter().all(|b| *b == 0));
+                let many = &x[98304 + g * 512..][..512];
+                assert_eq!(&many[64 * j..][..64], &input[..64]);
+                assert_eq!(&many[256 + 8 * j..][..8], &input[64..72]);
+                assert!(many[288..].iter().all(|b| *b == 0));
+            }
         }
     }
-    assert!(x[32768 + 64 * 384..].iter().all(|v| *v == 0));
+    assert!(x[32768 + 64 * 384..65536].iter().all(|v| *v == 0));
 }
 
 #[cfg(all(feature = "native-reuse", not(feature = "native-footprint")))]
@@ -531,5 +544,77 @@ fn session_limits_change_only_a_single_fixed_vfe_field() {
             assert_eq!(outcome.is_ok(), limit == 336);
             assert!(diffs.is_empty());
         }
+    }
+}
+
+#[cfg(feature = "native-share")]
+#[test]
+fn shared_programs_match_every_local_id_and_result_range() {
+    use super::share::Mode;
+    use crate::igpu::ring::rated::Level;
+    let map = Layout::new(CONTROL, &bases()).unwrap();
+    for (name, panels) in [
+        ("ratedcompact", [1; 4]),
+        ("ratedpair", [2; 4]),
+        ("ratedboth", [2; 4]),
+        ("ratedjoin", [1; 4]),
+        ("ratedjoinx", [1; 4]),
+        ("ratedouter", [4, 1, 1, 4]),
+        ("ratedouterx", [4, 1, 1, 4]),
+        ("ratedinner", [1, 4, 4, 1]),
+        ("ratedinnerx", [1, 4, 4, 1]),
+        ("ratedboth112", [2; 4]),
+    ] {
+        let mode = Mode::named(name).unwrap();
+        assert_eq!(mode.name(), name);
+        assert_eq!(mode.panels(), panels);
+        assert_eq!(
+            Level::select(name),
+            Some((Level::Rated, weights::Policy::Base))
+        );
+        let mut im = image();
+        im.sharing = mode;
+        let start = (im.tail as usize / 4).next_multiple_of(PAGE_WORDS);
+        im.enable_head(&map).unwrap();
+        let ring = &im.words[COMMANDS * PAGE_WORDS..][start..im.tail as usize / 4];
+        let mut checked = [false; 28];
+        for (i, &v) in ring.iter().enumerate() {
+            if v != 0x7105_000d {
+                continue;
+            }
+            let slot = ring[i + 1] as usize;
+            assert!(!checked[slot]);
+            checked[slot] = true;
+            let k = (slot % 7).saturating_sub(3);
+            let threads = 8 / panels[k];
+            let id = STATE * PAGE_WORDS + DESCRIPTORS / 4 + 8 * slot;
+            assert_eq!(ring[i + 4], (1 << 30) | (threads - 1));
+            assert_eq!(&ring[i + 7..i + 15], &[1187, 0, 0, 1, 0, 1, 65535, 65535]);
+            assert_eq!(im.words[id + 6], threads);
+            assert_eq!(im.words[id + 5] as usize, 65536 + slot * 8);
+            assert_eq!(threads * panels[k] * 16 * 1187, ROWS as u32);
+            let offset = im.words[id] as usize;
+            assert_eq!(offset, mode.offsets()[k]);
+            let base = (STATE + 3) * PAGE_WORDS + offset / 4;
+            let code = mode.code()[k];
+            assert_eq!(&im.words[base..base + code.len()], code);
+            assert!(im.words[base + code.len()..][..32].iter().all(|x| *x == 0));
+            for t in 0..threads {
+                let a = STATE * PAGE_WORDS + CURBE / 4 + 64 * slot + 8 * t as usize;
+                assert_eq!(im.words[a + 1], t);
+            }
+        }
+        assert!(checked.into_iter().all(|v| v));
+    }
+    for name in [
+        "",
+        "original",
+        "rated",
+        "pair",
+        "ratedp",
+        "ratedpair ",
+        "ratedboth113",
+    ] {
+        assert!(Mode::named(name).is_none());
     }
 }

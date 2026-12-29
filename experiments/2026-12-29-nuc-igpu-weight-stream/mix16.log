@@ -1,0 +1,7 @@
+Output head only, fixed archived counts, GPU excludes packing and submission.
+mix=coding widths=229,259,11,17 calls=516 chosen=rateddirect
+  ms_per_call CPU4=4.98591 GPU_first=7.60159 GPU_repeat=7.99140 repeat_margin_ms=-3.00549
+  GPU_widths=none GPU_calls=0 mixed_repeat_ms_per_call=4.98591 mixed_margin_per_GPU_call_ms=NA
+mix=history widths=52,176,17,25 calls=270 chosen=rateddirect
+  ms_per_call CPU4=5.21419 GPU_first=7.47381 GPU_repeat=7.96394 repeat_margin_ms=-2.74975
+  GPU_widths=none GPU_calls=0 mixed_repeat_ms_per_call=5.21419 mixed_margin_per_GPU_call_ms=NA

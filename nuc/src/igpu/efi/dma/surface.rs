@@ -132,6 +132,25 @@ pub(super) fn run(
             #[cfg(feature = "native-head")]
             if image.full {
                 super::projection::calibrate(hw, r)?;
+                #[cfg(feature = "native-stream")]
+                {
+                    r.cache = ring::head::weights::Cache::sample(hw);
+                    r.rps =
+                        ring::head::weights::RPS.map(|reg| Bus::reg(hw, reg).unwrap_or(u32::MAX));
+                    #[cfg(feature = "native-rated")]
+                    {
+                        let guc = Bus::reg(hw, ring::rated::GUC_STATUS).unwrap_or(u32::MAX);
+                        r.rate.initial = Some(ring::rated::State::from_regs(r.rps, guc));
+                        if r.rate.level != ring::rated::Level::Stock
+                            && r.rate.initial != r.rate.previous
+                        {
+                            return Err("session-rate-changed");
+                        }
+                    }
+                    if !r.cache.supports(image.policy) {
+                        return Err("session-cache-changed");
+                    }
+                }
             }
             for (i, v) in original.iter_mut().enumerate() {
                 *v = view.pixel(i);

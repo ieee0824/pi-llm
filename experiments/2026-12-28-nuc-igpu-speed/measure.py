@@ -54,7 +54,7 @@ def timing(rows):
     return tsc, gpu, wall, int(queue["start"], 16), int(queue["end"], 16)
 
 
-def controls(rows, slots, cpu_passes, copies=1):
+def controls(rows, slots, cpu_passes, copies=1, *, input_bytes=65536):
     cpu, = records(rows, "CPU", 1)
     lanes = list(map(int, cpu["rows"].split(",")))
     check(int(cpu["restored"]) > 0 and len(lanes) == 4 and min(lanes) > 0 and
@@ -62,9 +62,9 @@ def controls(rows, slots, cpu_passes, copies=1):
           "incomplete CPU verification")
     private, guard = records(rows, "PRIVATE", 2)
     chunks = 93*copies + slots//2 + 1
-    size = (chunks-1)*2097152 + chunks*4096 + 65536
+    size = (chunks-1)*2097152 + chunks*4096 + input_bytes
     check(private == dict(chunks=str(chunks), bytes=str(size),
-                          weights=str(vocab.WEIGHTS*copies), inputs="65536", slots=str(slots)), "DMA layout")
+                          weights=str(vocab.WEIGHTS*copies), inputs=str(input_bytes), slots=str(slots)), "DMA layout")
     check(guard == dict(unchanged="1", reserved=str(chunks), until="poweroff"), "changed data")
     check(not any(s.startswith("IGPU MISMATCH ") for s in rows), "score mismatch")
     reference = vocab.expected()

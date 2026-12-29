@@ -161,7 +161,12 @@ fn payload(mem: &mut [u32]) {
     }
 }
 fn packets(project: bool) -> Vec<u32> {
-    build_packets(if project { Work::Tile } else { Work::Synthetic }, None)
+    build_packets(
+        if project { Work::Tile } else { Work::Synthetic },
+        None,
+        0,
+        [1; 4],
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -172,7 +177,7 @@ enum Work {
     Head,
 }
 
-fn build_packets(work: Work, _limit: Option<u32>) -> Vec<u32> {
+fn build_packets(work: Work, _limit: Option<u32>, mocs: u32, _panels: [u32; 4]) -> Vec<u32> {
     // TGL PRM Vol.2a pp.1138–1151,1274–1283 and Vol.14 pp.8–10.
     // The SBA is set in 3D mode. Each pipeline transition is preceded by
     // its stalling flush. Depth flush is paired with the TGL depth stall WA.
@@ -223,13 +228,20 @@ fn build_packets(work: Work, _limit: Option<u32>) -> Vec<u32> {
     control(&mut p, true, RT | DC | DEPTH);
     p.push(SELECT_3D);
     control(&mut p, true, RT | DC);
+    // TGL PRM 2a pp.1266–8 and Vol.14. Program the context in 3D mode,
+    // after the stalling HDC flush. Force non-coherent for *all* stream
+    // presets, including the FF control. Mask only DW1 bits 4:3.
+    #[cfg(feature = "native-stream")]
+    if matches!(work, Work::Head) {
+        p.extend_from_slice(&[0x6105_0000, 0x0018_0010]);
+    }
     // STATE_BASE_ADDRESS. Stateless A32 addresses are absolute offsets
     // from base 0. Constrain the general state size and each other heap.
     p.extend_from_slice(&[
         0x6101_0014,
         1,
         0,
-        0,
+        mocs << 17,
         gpu(STATE) | 1,
         0,
         gpu(STATE) | 1,
@@ -256,7 +268,7 @@ fn build_packets(work: Work, _limit: Option<u32>) -> Vec<u32> {
     mark(&mut p, 1);
     #[cfg(feature = "native-speed")]
     if matches!(work, Work::Head) {
-        head::speed::walkers(&mut p, _limit);
+        head::speed::walkers(&mut p, _limit, _panels);
         p.push(SELECT_3D);
         control(&mut p, true, RT | DC);
         mark(&mut p, 3);

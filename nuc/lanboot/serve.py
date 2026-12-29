@@ -10,6 +10,7 @@ import socket
 import stat
 import struct
 import sys
+import time
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -155,6 +156,26 @@ def respond(sockets, peer, key, blob, timeout):
             return "boot"
         resume(conn)
         return "resume"
+
+
+def start_ram(launch, app, key, blob, timeout, *, since=None):
+    """Queue a verified RAM client for the caller. Never repeat a reset or model upload."""
+    print("Waiting for the paired NUC launcher", flush=True)
+    if since is not None:
+        ready = select.select([launch, app], [], [], timeout)[0]
+        check(ready == [launch], "missing or ambiguous launcher after reset")
+        print(f"Next launcher connected after {time.monotonic()-since:.3f} s", flush=True)
+    respond([launch], NUC, key, blob, timeout)
+    if since is not None:
+        print(f"Next EFI verified after {time.monotonic()-since:.3f} s", flush=True)
+    # VERIFIED precedes LoadImage/StartImage. The firmware can come back
+    # before the child connects. Only that case merits one identical offer.
+    ready = select.select([app, launch], [], [], min(timeout, 150))[0]
+    if ready == [launch]:
+        print("Launcher returned before application. Offering same EFI once.", flush=True)
+        respond([launch], NUC, key, blob, 10)
+        ready = select.select([app, launch], [], [], min(timeout, 150))[0]
+    check(ready == [app], "missing or ambiguous application after EFI verification")
 
 
 def main():

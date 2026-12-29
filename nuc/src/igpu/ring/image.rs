@@ -11,6 +11,10 @@ pub(in crate::igpu) struct Image {
     pub(in crate::igpu) full: bool,
     #[cfg(feature = "native-session")]
     pub(super) thread_limit: Option<u32>,
+    #[cfg(feature = "native-stream")]
+    pub(in crate::igpu) policy: head::weights::Policy,
+    #[cfg(feature = "native-share")]
+    pub(in crate::igpu) sharing: head::share::Mode,
     dma: u64,
     prior: [u64; PAGES + 2],
     pub(in crate::igpu) words: Vec<u32>,
@@ -145,6 +149,10 @@ impl Image {
             full: false,
             #[cfg(feature = "native-session")]
             thread_limit: None,
+            #[cfg(feature = "native-stream")]
+            policy: head::weights::Policy::default(),
+            #[cfg(feature = "native-share")]
+            sharing: head::share::Mode::default(),
             dma,
             words,
             tail,

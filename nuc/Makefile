@@ -45,6 +45,19 @@ nuc-lanboot: $(NUC_TARGET)
 	cp $(NUC_LANBOOT_DIR)/target/x64-sse2/release/pillm-lanboot.efi "$(NUC_LANBOOT_ESP)/EFI/BOOT/BOOTX64.EFI"
 	printf '%s\n' 'ram tcp 10.0.2.15 10.0.2.100 24041' > "$(NUC_LANBOOT_ESP)/nuc.cfg"
 
+# The reset-capable lab is a signed RAM app, not a replacement USB loader.
+NUC_RESTART_ESP ?= $(NUC_DIR)/igpu-restart/esp
+NUC_RESTART_TARGET ?= $(NUC_DIR)/target
+.PHONY: nuc-gpu-restart
+nuc-gpu-restart: $(NUC_TARGET) $(QW)/assets/index.rs
+	test -r "$(NUC_LANBOOT_PUBLIC)"
+	PILLM_LAN_PUBKEY="$(NUC_LANBOOT_PUBLIC)" RUSTFLAGS='--cfg curve25519_dalek_backend="serial"' \
+	  $(NUC_CARGO) build --locked -j1 -Zjson-target-spec -Zbuild-std=core,alloc \
+	  -Zbuild-std-features=compiler-builtins-mem --target $(NUC_TARGET) \
+	  --manifest-path nuc/Cargo.toml --release --target-dir "$(NUC_RESTART_TARGET)" --features native-restart
+	mkdir -p "$(NUC_RESTART_ESP)/EFI/BOOT"
+	cp "$(NUC_RESTART_TARGET)/x64-sse2/release/pillm-nuc.efi" "$(NUC_RESTART_ESP)/EFI/BOOT/BOOTX64.EFI"
+
 # Large weights are optional, and never go onto the USB boot volume.
 NUC_CODER15 := $(NUC_DIR)/qwen-1.5b
 NUC_SRC15 := build/asm-comparison/qwen-1.5b

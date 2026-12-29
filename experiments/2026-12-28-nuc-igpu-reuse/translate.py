@@ -81,7 +81,8 @@ def alu(op, dst, src, width, cond):
     return " ".join(body)
 
 
-def translate(lines, name):
+def translate(lines, name, *, iterations=64):
+    check(iterations in (32, 64), "iteration bound")
     branches = [k for k,s in enumerate(lines) if "jmpi" in s]
     check(len(branches)==1,name)
     jump = branches[0]
@@ -92,12 +93,15 @@ def translate(lines, name):
     fenced = cleared = False
     for pc, line in enumerate(lines):
         if pc == start:
-            out.append("do { require(++iteration<=64,\"loop overrun\");")
+            out.append("do { require(++iteration<=" + str(iterations) + ",\"loop overrun\");")
         if pc == jump:
             check(line.startswith("(W&f0.0) jmpi "),line)
-            out.append("} while (predicate); require(iteration==64,\"loop count\");")
+            out.append("} while (predicate); require(iteration==" + str(iterations) + ",\"loop count\");")
             continue
         text = line.split(" //")[0].split(" {")[0].strip()
+        if text in ("(W) sync.allrd null", "(W) sync.allwr null"):
+            # Execution is serial here, so these dependencies are already satisfied.
+            continue
         m = audit.INSTR.fullmatch(text)
         check(m,line)
         wide, op, width, args = m.groups()

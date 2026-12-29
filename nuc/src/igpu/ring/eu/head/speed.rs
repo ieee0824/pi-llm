@@ -141,22 +141,40 @@ pub(super) fn payload(image: &mut Image) {
     }
     let state = &mut mem[STATE * PAGE_WORDS..(PROGRAM + 5) * PAGE_WORDS];
     state.fill(0);
-    for k in &KERNELS {
-        let a = (PROGRAM - STATE) * PAGE_WORDS + k.offset / 4;
-        state[a..a + k.code.len()].copy_from_slice(k.code);
+    #[cfg(feature = "native-share")]
+    let panels = image.sharing.panels();
+    #[cfg(not(feature = "native-share"))]
+    let panels = [1; 4];
+    #[cfg(feature = "native-share")]
+    let offsets = image.sharing.offsets();
+    #[cfg(not(feature = "native-share"))]
+    let offsets = KERNELS.map(|k| k.offset);
+    for (index, &offset) in offsets.iter().enumerate() {
+        let a = (PROGRAM - STATE) * PAGE_WORDS + offset / 4;
+        #[cfg(feature = "native-share")]
+        let code = image.sharing.code()[index];
+        #[cfg(not(feature = "native-share"))]
+        let code = KERNELS[index].code;
+        #[cfg(feature = "native-stream")]
+        let code = if image.policy.direct() {
+            weights::DIRECT[index]
+        } else {
+            code
+        };
+        state[a..a + code.len()].copy_from_slice(code);
     }
     let mut curbe = 0;
     for slot in 0..DISPATCHES {
         let c = case(slot);
         let id = DESCRIPTORS / 4 + slot * 8;
         state[id..id + 8].copy_from_slice(&[
-            KERNELS[c.kernel].offset as u32,
+            offsets[c.kernel] as u32,
             0,
             1 << 18,
             0,
             0,
             (1 << 16) | curbe as u32,
-            c.threads as u32,
+            c.threads as u32 / panels.get(c.kernel).copied().unwrap_or(1),
             0,
         ]);
         for thread in 0..c.threads {
@@ -202,7 +220,11 @@ fn front_end(p: &mut Vec<u32>, threads: u32) {
     p.extend_from_slice(&[0x7002_0002, 0, 32 * DISPATCHES as u32, DESCRIPTORS as u32]);
 }
 
-pub(in crate::igpu::ring::eu) fn walkers(p: &mut Vec<u32>, session_limit: Option<u32>) {
+pub(in crate::igpu::ring::eu) fn walkers(
+    p: &mut Vec<u32>,
+    session_limit: Option<u32>,
+    panels: [u32; 4],
+) {
     // Packet stream starts on a page boundary. Keep whole dispatches on
     // one page, including any state reload, stamps and the trailing epilogue.
     let mut limit = 0;
@@ -221,7 +243,10 @@ pub(in crate::igpu::ring::eu) fn walkers(p: &mut Vec<u32>, session_limit: Option
         }
         let mask = (1u32 << c.simd) - 1;
         let groups = ROWS as u32 / (c.threads as u32 * c.simd * c.panels);
-        let ctrl = (u32::from(c.simd == 16) << 30) | (c.threads as u32 - 1);
+        // Workgroup size in rows is unchanged. Use only the first local
+        // IDs from the original eight CURBE entries for a shared kernel.
+        let threads = c.threads as u32 / panels.get(c.kernel).copied().unwrap_or(1);
+        let ctrl = (u32::from(c.simd == 16) << 30) | (threads - 1);
         stamp(p, 2 * step);
         p.extend_from_slice(&[
             0x7105_000d,

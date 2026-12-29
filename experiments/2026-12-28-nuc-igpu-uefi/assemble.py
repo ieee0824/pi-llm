@@ -118,7 +118,7 @@ def program(name):
     return "\n".join(code)+"\n"
 
 
-def assemble(iga, tmp, name, *, source=None, counts=None, messages=None):
+def assemble(iga, tmp, name, *, source=None, counts=None, messages=None, max_bytes=4096):
     src = tmp / "dot.asm"
     src.write_text(program(name) if source is None else source)
     binary = tmp / "dot.bin"
@@ -133,7 +133,7 @@ def assemble(iga, tmp, name, *, source=None, counts=None, messages=None):
     raw = binary.read_bytes()
     decoded = run("-d", str(binary))
     lines = [" ".join(s.split()) for s in decoded.splitlines() if s.strip() and not re.match(r"^L[0-9]+:$", s)]
-    if not 0 < len(raw) <= 4096 or len(raw) % 16 or len(lines) != len(raw)//16:
+    if not 0 < len(raw) <= max_bytes or len(raw) % 16 or len(lines) != len(raw)//16:
         raise SystemExit("unexpected instruction size or mark\n" + decoded[-520:])
     mul, stores, loads = counts or {"TILE": (34, 2, 8), "SUM": (0, 1, 64)}.get(name, (32, 5, 4))
     if messages is None:

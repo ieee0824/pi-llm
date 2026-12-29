@@ -1,0 +1,18 @@
+bins 5168985 2572894 3929165 5984682 8673190 11860803 14984421 17454036 18420774 17389578 14946747 11812007 8659821 5955165 3890120 3880076
+bins 5171041 2573540 3927527 5983626 8666290 11854943 14995920 17462463 18420706 17390702 14945217 11815008 8652594 5954289 3889173 3879425
+codec=A split=even panels=4748 raw=4712 logical_code_bits=661603784 aligned_codes=77775424 scale_bytes=19447808 groups_no_index=97239040 total=97242304 verified_bytes=77791232
+codec=B split=even panels=4748 raw=0 logical_code_bits=594121955 aligned_codes=74414784 scale_bytes=19447808 groups_no_index=97239040 total=93881664 verified_bytes=77791232
+chosen=B
+codec=A split=odd panels=4748 raw=4712 logical_code_bits=661537412 aligned_codes=77774784 scale_bytes=19447808 groups_no_index=97239040 total=97241664 verified_bytes=77791232
+codec=B split=odd panels=4748 raw=0 logical_code_bits=594091280 aligned_codes=74411648 scale_bytes=19447808 groups_no_index=97239040 total=93878528 verified_bytes=77791232
+codec=A split=all panels=9496 raw=9424 logical_code_bits=1323141196 aligned_codes=155550208 scale_bytes=38895616 groups_no_index=194478080 total=194483904 verified_bytes=155582464
+codec=B split=all panels=9496 raw=0 logical_code_bits=1188213235 aligned_codes=148826432 scale_bytes=38895616 groups_no_index=194478080 total=187760128 verified_bytes=155582464
+code_bits_H0 even=3.773276 odd=3.773159 all=3.773218
+selected=B held_out_reduction_pct=3.45593 meets_5pct=0
+width=1 CPU4_ms=4.79730 GPU_ms=27.44789 target_bytes_lt=33990585.6 target_bits_per_weight_lt=0.87389 target_reduction_pct_gt=82.52215
+width=4 CPU4_ms=7.38627 GPU_ms=27.60663 target_bytes_lt=52033433.5 target_bits_per_weight_lt=1.33777 target_reduction_pct_gt=73.24458
+case=raw B=194478080.0 saved_pct=0.00000 zero_decode_estimate_ms_1,4=27.44789,27.60663 needed_GB_s_1,4=40.53906,26.32967
+case=A B=194483904.0 saved_pct=-0.00299 zero_decode_estimate_ms_1,4=27.44871,27.60746 needed_GB_s_1,4=40.54028,26.33046
+case=B B=187760128.0 saved_pct=3.45435 zero_decode_estimate_ms_1,4=26.49974,26.65300 needed_GB_s_1,4=39.13870,25.42015
+case=H0_with_FP32 B=185657237.9 saved_pct=4.53565 zero_decode_estimate_ms_1,4=26.20295,26.35449 needed_GB_s_1,4=38.70035,25.13545
+case=H0_free_scales B=146761621.9 saved_pct=24.53565 zero_decode_estimate_ms_1,4=20.71337,20.83317 needed_GB_s_1,4=30.59254,19.86951

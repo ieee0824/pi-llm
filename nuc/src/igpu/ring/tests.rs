@@ -4,6 +4,26 @@ use super::*;
 mod surface;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
+#[cfg(feature = "native-stream")]
+#[test]
+fn stream_samples_cannot_write_global_cache_policy() {
+    use head::weights::{Cache, REGS};
+    let mut b = Mock::cold();
+    for (i, reg) in REGS.into_iter().enumerate() {
+        assert!(allowed_read(reg) && !allowed_write(reg));
+        b.regs.insert(reg, 0x1100 + i as u32);
+    }
+    assert_eq!(
+        Cache::sample(&mut b).0,
+        core::array::from_fn(|i| 0x1100 + i as u32)
+    );
+    assert!(b.writes.is_empty());
+    for reg in head::weights::RPS {
+        assert!(allowed_read(reg) && !allowed_write(reg));
+    }
+    assert!(!allowed_read(0x4004) && !allowed_read(0xb02c));
+}
+
 struct Mem(RefCell<Vec<u32>>);
 impl Buffer for Mem {
     fn word(&self, i: usize) -> u32 {
@@ -49,6 +69,12 @@ impl Mock {
     }
 }
 impl Bus for Mock {
+    #[cfg(feature = "native-rated")]
+    fn issue_rate(&mut self, request: rated::Request) -> Result<()> {
+        let value = request.word();
+        self.regs.insert(rated::REQUEST, value);
+        self.record(rated::REQUEST, u64::from(value))
+    }
     fn pte(&mut self, r: u64) -> Result<u64> {
         assert!(pte_access(r, false));
         Ok(self.pt.get(&r).copied().unwrap_or(0))

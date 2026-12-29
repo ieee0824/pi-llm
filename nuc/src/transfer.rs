@@ -53,6 +53,10 @@ pub struct Store {
 }
 
 impl Store {
+    #[cfg(feature = "native-restart")]
+    pub(crate) fn empty(&self) -> bool {
+        self.current.is_none() && self.previous.is_none()
+    }
     fn status(&self, link: &mut impl Link) -> Check<()> {
         let kernel = self
             .current

@@ -36,6 +36,19 @@ native-stripe = ["native-reuse"]
 native-footprint = ["native-stripe"]
 # Hold one projection on the same boot. Fixed, bounded RCS0 submissions.
 native-session = ["native-reuse"]
+# Local memory policy comparison on the same retained QW41 projection.
+native-stream = ["native-session"]
+# Opt in separately to two bounded, reversible RPNSWREQ trials on this TGL.
+native-rated = ["native-stream"]
+# Optional, fixed in-register input reuse experiments on the same output layer.
+native-share = ["native-rated"]
+# On dedicated LAN-boot benches only. Require the paired Mac's signature.
+native-restart = ["native-share", "dep:ed25519-dalek", "dep:sha2"]
+
+[dependencies]
+ed25519-dalek = { version = "=2.2.0", optional = true, default-features = false }
+# Same portable implementation as the UEFI LAN loader.
+sha2 = { version = "=0.10.9", optional = true, default-features = false, features = ["force-soft"] }
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.37", features = ["alloc", "global_allocator"] }

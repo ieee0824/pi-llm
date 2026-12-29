@@ -1,0 +1,68 @@
+submissions=24 dispatches=672 scores=189616128 restores=22
+CPU4_ms_1..4 4.7928[4.7781,4.8055] 4.9819[4.9687,5.0085] 5.9102[5.9076,5.9109] 7.3927[7.3768,7.4049]
+Required_weight_GB_s 40.5771 39.0368 32.9054 26.3068
+base MHz=200.00,200.00,200.00 samples=332 missing=0
+rated MHz=1100.00,1100.00,1100.00 samples=1171 missing=0
+mode=base ids=1,24 panels=1,1,1,1 MHz=200.00,200.00,200.00 samples=332 missing=0
+  width=1 ms=25.8632[25.7006,25.9180] first=25.9106 second=25.7170 weight_GB_s=7.519 vs_rated_pct=-203.2705,-200.4949 cpu_ms_saved=-21.0704 cpu_time_over_gpu=0.1853 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=2 ms=18.9306[18.8126,19.0452] first=18.8675 second=19.0313 weight_GB_s=10.273 vs_rated_pct=-140.7220,-146.9568 cpu_ms_saved=-13.9487 cpu_time_over_gpu=0.2632 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=24.1684[24.1500,24.4112] first=24.1585 second=24.3168 weight_GB_s=8.047 vs_rated_pct=-151.0177,-155.4913 cpu_ms_saved=-18.2582 cpu_time_over_gpu=0.2445 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=4 ms=27.0935[26.7254,27.3408] first=26.9172 second=27.1368 weight_GB_s=7.178 vs_rated_pct=-155.2576,-160.4921 cpu_ms_saved=-19.7008 cpu_time_over_gpu=0.2729 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+mode=rated ids=2,23 panels=1,1,1,1 MHz=1100.00,1100.00,1100.00 samples=130 missing=0
+  width=1 ms=8.5510[8.5173,8.6053] first=8.5437 second=8.5582 weight_GB_s=22.743 vs_rated_pct=0.0000,0.0000 cpu_ms_saved=-3.7582 cpu_time_over_gpu=0.5605 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=2 ms=7.7737[7.6666,7.8646] first=7.8379 second=7.7063 weight_GB_s=25.017 vs_rated_pct=0.0000,0.0000 cpu_ms_saved=-2.7918 cpu_time_over_gpu=0.6409 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=9.5654[9.5176,9.6683] first=9.6242 second=9.5176 weight_GB_s=20.331 vs_rated_pct=0.0000,0.0000 cpu_ms_saved=-3.6551 cpu_time_over_gpu=0.6179 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=4 ms=10.4900[10.4127,10.5490] first=10.5451 second=10.4175 weight_GB_s=18.539 vs_rated_pct=0.0000,0.0000 cpu_ms_saved=-3.0973 cpu_time_over_gpu=0.7047 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+mode=ratedcompact ids=3,22 panels=1,1,1,1 MHz=1100.00,1100.00,1100.00 samples=111 missing=0
+  width=1 ms=6.8580[6.8355,6.8761] first=6.8645 second=6.8434 weight_GB_s=28.358 vs_rated_pct=19.6545,20.0367 cpu_ms_saved=-2.0652 cpu_time_over_gpu=0.6989 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=7.6193[7.5648,7.6615] first=7.6013 second=7.6442 weight_GB_s=25.524 vs_rated_pct=3.0181,0.8059 cpu_ms_saved=-2.6374 cpu_time_over_gpu=0.6539 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=8.5859[8.5705,8.6467] first=8.5794 second=8.6028 weight_GB_s=22.651 vs_rated_pct=10.8565,9.6126 cpu_ms_saved=-2.6757 cpu_time_over_gpu=0.6884 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=9.5537[9.5088,9.6138] first=9.5210 second=9.6059 weight_GB_s=20.356 vs_rated_pct=9.7119,7.7905 cpu_ms_saved=-2.1610 cpu_time_over_gpu=0.7738 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+mode=ratedpair ids=4,21 panels=2,2,2,2 MHz=1100.00,1100.00,1100.00 samples=98 missing=0
+  width=1 ms=6.3810[6.3753,6.4220] first=6.3811 second=6.3809 weight_GB_s=30.478 vs_rated_pct=25.3126,25.4413 cpu_ms_saved=-1.5882 cpu_time_over_gpu=0.7511 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=6.2249[6.2176,6.2490] first=6.2366 second=6.2177 weight_GB_s=31.242 vs_rated_pct=20.4295,19.3166 cpu_ms_saved=-1.2430 cpu_time_over_gpu=0.8003 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=7.1734[7.1522,7.1889] first=7.1879 second=7.1645 weight_GB_s=27.111 vs_rated_pct=25.3149,24.7241 cpu_ms_saved=-1.2632 cpu_time_over_gpu=0.8239 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=7.6841[7.6672,7.7475] first=7.7147 second=7.6776 weight_GB_s=25.309 vs_rated_pct=26.8407,26.3006 cpu_ms_saved=-0.2914 cpu_time_over_gpu=0.9621 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+mode=ratedboth ids=5,20 panels=2,2,2,2 MHz=1100.00,1100.00,1100.00 samples=90 missing=0
+  width=1 ms=5.8708[5.8429,5.8855] first=5.8610 second=5.8816 weight_GB_s=33.126 vs_rated_pct=31.3995,31.2751 cpu_ms_saved=-1.0780 cpu_time_over_gpu=0.8164 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=6.1892[6.1718,6.2020] first=6.1868 second=6.1917 weight_GB_s=31.422 vs_rated_pct=21.0658,19.6542 cpu_ms_saved=-1.2073 cpu_time_over_gpu=0.8049 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=6.6411[6.6308,6.6487] first=6.6451 second=6.6372 weight_GB_s=29.284 vs_rated_pct=30.9550,30.2644 cpu_ms_saved=-0.7309 cpu_time_over_gpu=0.8899 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=7.1176[7.0909,7.1553] first=7.1412 second=7.0950 weight_GB_s=27.324 vs_rated_pct=32.2793,31.8939 cpu_ms_saved=0.2751 cpu_time_over_gpu=1.0386 eligible=1 both_ge_3pct=1 both_faster_CPU4=1
+mode=ratedboth112 ids=6,19 panels=2,2,2,2 MHz=1100.00,1100.00,1100.00 samples=90 missing=0
+  width=1 ms=5.8701[5.8433,5.8911] first=5.8677 second=5.8725 weight_GB_s=33.130 vs_rated_pct=31.3215,31.3822 cpu_ms_saved=-1.0773 cpu_time_over_gpu=0.8165 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=6.2010[6.1810,6.2283] first=6.2037 second=6.1834 weight_GB_s=31.363 vs_rated_pct=20.8492,19.7623 cpu_ms_saved=-1.2191 cpu_time_over_gpu=0.8034 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=6.6638[6.6419,6.6838] first=6.6807 second=6.6442 weight_GB_s=29.184 vs_rated_pct=30.5843,30.1909 cpu_ms_saved=-0.7535 cpu_time_over_gpu=0.8869 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=7.1597[7.1321,7.1884] first=7.1831 second=7.1413 weight_GB_s=27.163 vs_rated_pct=31.8822,31.4487 cpu_ms_saved=0.2329 cpu_time_over_gpu=1.0325 eligible=1 both_ge_3pct=1 both_faster_CPU4=1
+mode=ratedjoin ids=7,18 panels=1,1,1,1 MHz=1100.00,1100.00,1100.00 samples=110 missing=0
+  width=1 ms=6.2664[6.2583,6.3105] first=6.2673 second=6.2654 weight_GB_s=31.035 vs_rated_pct=26.6447,26.7905 cpu_ms_saved=-1.4735 cpu_time_over_gpu=0.7648 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=7.6238[7.6145,7.6554] first=7.6327 second=7.6162 weight_GB_s=25.509 vs_rated_pct=2.6170,1.1696 cpu_ms_saved=-2.6419 cpu_time_over_gpu=0.6535 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=9.4958[9.4839,9.5261] first=9.4941 second=9.4975 weight_GB_s=20.480 vs_rated_pct=1.3525,0.2120 cpu_ms_saved=-3.5856 cpu_time_over_gpu=0.6224 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+  width=4 ms=10.4479[10.4043,10.5020] first=10.4814 second=10.4161 weight_GB_s=18.614 vs_rated_pct=0.6045,0.0137 cpu_ms_saved=-3.0552 cpu_time_over_gpu=0.7076 eligible=1 both_ge_3pct=0 both_faster_CPU4=0
+mode=ratedjoinx ids=8,17 panels=1,1,1,1 MHz=1100.00,1100.00,1100.00 samples=108 missing=0
+  width=1 ms=6.7319[6.7176,6.7441] first=6.7201 second=6.7375 weight_GB_s=28.889 vs_rated_pct=21.3444,21.2740 cpu_ms_saved=-1.9391 cpu_time_over_gpu=0.7120 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=7.4371[7.3920,7.5026] first=7.4687 second=7.4046 weight_GB_s=26.150 vs_rated_pct=4.7100,3.9153 cpu_ms_saved=-2.4552 cpu_time_over_gpu=0.6699 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=8.3817[8.3535,8.4259] first=8.4210 second=8.3571 weight_GB_s=23.203 vs_rated_pct=12.5023,12.1937 cpu_ms_saved=-2.4715 cpu_time_over_gpu=0.7051 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=9.3386[9.3264,9.4000] first=9.3683 second=9.3345 weight_GB_s=20.825 vs_rated_pct=11.1602,10.3957 cpu_ms_saved=-1.9459 cpu_time_over_gpu=0.7916 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+mode=ratedouter ids=9,16 panels=4,1,1,4 MHz=1100.00,1100.00,1100.00 samples=100 missing=0
+  width=1 ms=6.0136[5.9929,6.0240] first=6.0088 second=6.0237 weight_GB_s=32.340 vs_rated_pct=29.6706,29.6147 cpu_ms_saved=-1.2208 cpu_time_over_gpu=0.7970 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=7.8192[7.7960,7.8748] first=7.7964 second=7.8559 weight_GB_s=24.872 vs_rated_pct=0.5295,-1.9406 cpu_ms_saved=-2.8373 cpu_time_over_gpu=0.6371 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=9.6703[9.5753,9.7296] first=9.6156 second=9.7212 weight_GB_s=20.111 vs_rated_pct=0.0899,-2.1383 cpu_ms_saved=-3.7601 cpu_time_over_gpu=0.6112 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=4 ms=6.4686[6.4395,6.4984] first=6.4506 second=6.4951 weight_GB_s=30.065 vs_rated_pct=38.8286,37.6521 cpu_ms_saved=0.9241 cpu_time_over_gpu=1.1429 eligible=1 both_ge_3pct=1 both_faster_CPU4=1
+mode=ratedouterx ids=10,15 panels=4,1,1,4 MHz=1100.00,1100.00,1100.00 samples=98 missing=0
+  width=1 ms=5.8225[5.8124,5.8395] first=5.8204 second=5.8290 weight_GB_s=33.401 vs_rated_pct=31.8752,31.8905 cpu_ms_saved=-1.0297 cpu_time_over_gpu=0.8232 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=2 ms=7.8747[7.8522,7.8991] first=7.8704 second=7.8789 weight_GB_s=24.697 vs_rated_pct=-0.4155,-2.2399 cpu_ms_saved=-2.8928 cpu_time_over_gpu=0.6326 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=3 ms=9.7896[9.7650,9.8027] first=9.7809 second=9.7984 weight_GB_s=19.866 vs_rated_pct=-1.6276,-2.9495 cpu_ms_saved=-3.8794 cpu_time_over_gpu=0.6037 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=4 ms=6.2550[6.2443,6.2638] first=6.2561 second=6.2539 weight_GB_s=31.092 vs_rated_pct=40.6726,39.9678 cpu_ms_saved=1.1377 cpu_time_over_gpu=1.1819 eligible=1 both_ge_3pct=1 both_faster_CPU4=1
+mode=ratedinner ids=11,14 panels=1,4,4,1 MHz=1100.00,1100.00,1100.00 samples=118 missing=0
+  width=1 ms=8.4755[8.3311,8.5773] first=8.3837 second=8.5661 weight_GB_s=22.946 vs_rated_pct=1.8735,-0.0922 cpu_ms_saved=-3.6827 cpu_time_over_gpu=0.5655 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=2 ms=5.9229[5.9206,5.9317] first=5.9271 second=5.9220 weight_GB_s=32.835 vs_rated_pct=24.3791,23.1545 cpu_ms_saved=-0.9410 cpu_time_over_gpu=0.8411 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=6.2511[6.2340,6.2675] first=6.2503 second=6.2518 weight_GB_s=31.111 vs_rated_pct=35.0569,34.3131 cpu_ms_saved=-0.3408 cpu_time_over_gpu=0.9455 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=10.6492[10.6245,10.6754] first=10.6268 second=10.6729 weight_GB_s=18.262 vs_rated_pct=-0.7744,-2.4518 cpu_ms_saved=-3.2565 cpu_time_over_gpu=0.6942 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+mode=ratedinnerx ids=12,13 panels=1,4,4,1 MHz=1100.00,1100.00,1100.00 samples=118 missing=0
+  width=1 ms=8.5095[8.4628,8.5578] first=8.5236 second=8.4877 weight_GB_s=22.854 vs_rated_pct=0.2362,0.8244 cpu_ms_saved=-3.7167 cpu_time_over_gpu=0.5632 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+  width=2 ms=5.9180[5.8943,5.9307] first=5.9191 second=5.9169 weight_GB_s=32.862 vs_rated_pct=24.4805,23.2204 cpu_ms_saved=-0.9361 cpu_time_over_gpu=0.8418 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=3 ms=6.0348[6.0273,6.0524] first=6.0309 second=6.0386 weight_GB_s=32.226 vs_rated_pct=37.3361,36.5538 cpu_ms_saved=-0.1245 cpu_time_over_gpu=0.9794 eligible=1 both_ge_3pct=1 both_faster_CPU4=0
+  width=4 ms=10.6075[10.5861,10.6621] first=10.5868 second=10.6556 weight_GB_s=18.334 vs_rated_pct=-0.3954,-2.2853 cpu_ms_saved=-3.2148 cpu_time_over_gpu=0.6969 eligible=0 both_ge_3pct=0 both_faster_CPU4=0
+first_direction_picks ratedouterx,ratedinnerx,ratedinnerx,ratedouterx
+mix=coding widths=229,259,11,17 calls=516 cpu_ms=4.997205 gpu_repeat_ms=5.891564 offload_widths=4 gpu_calls=17 mixed_ms=4.959686 saved_total_ms=19.36003 per_offload_ms=1.138825
+mix=history widths=52,176,17,25 calls=270 cpu_ms=5.227165 gpu_repeat_ms=5.938818 offload_widths=4 gpu_calls=25 mixed_ms=5.121719 saved_total_ms=28.47063 per_offload_ms=1.138825

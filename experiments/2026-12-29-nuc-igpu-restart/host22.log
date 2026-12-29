@@ -1,0 +1,24 @@
+cargo +nightly-2026-02-12 test --locked --offline --release -j1 --lib --manifest-path nuc/Cargo.toml --features native-restart -- --test-threads=1
+test restart::tests::observed_auto_boot_binds_both_numbers_and_no_boot_next ... ok
+test restart::tests::only_clean_ram_or_completed_lab ... ok
+test restart::tests::read_only_boot_policy_is_fail_closed ... ok
+test restart::tests::valid_signature_is_single_action_single_nonce_single_session ... ok
+test result: ok. 112 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 0.38s
+python3 -I -B experiments/2026-12-29-nuc-igpu-restart/test_reset.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.009s
+
+OK
+python3 -I -B experiments/2026-12-29-nuc-igpu-session/test_session.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.160s
+
+OK
+python3 -I -B experiments/2026-12-28-nuc-efi-lan/test_serve.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.120s
+
+OK

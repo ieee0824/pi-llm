@@ -3,12 +3,16 @@
 use super::*;
 use alloc::vec;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub(crate) const ROWS: usize = 151936;
 pub(crate) const COLS: usize = 2048;
 pub(crate) const PACKED: usize = ROWS * 1280;
-pub(crate) const INPUT_BYTES: usize = 8 * 8192;
+pub(crate) const INPUT_BYTES: usize = if cfg!(feature = "native-share") {
+    131072
+} else {
+    65536
+};
 pub(crate) const POSITIONS: usize = 4;
 const _: () = assert!(PACKED + POSITIONS * COLS * 4 == crate::igpu::HEAD_BYTES);
 
@@ -67,6 +71,15 @@ pub(crate) fn mirror_inputs(x: &mut [u8]) {
             for j in 0..4 {
                 let a = j * 8192 + g * 96;
                 x.copy_within(a..a + 96, 32768 + (4 * g + j) * 96);
+                #[cfg(feature = "native-share")]
+                {
+                    // Alternate read-only views, made once before any launch.
+                    // Retain the two byte planes and both metadata dwords.
+                    x.copy_within(a..a + 72, 65536 + j * 8192 + g * 128);
+                    let dense = 98304 + g * 512;
+                    x.copy_within(a..a + 64, dense + j * 64);
+                    x.copy_within(a + 64..a + 72, dense + 256 + j * 8);
+                }
             }
         }
     }
