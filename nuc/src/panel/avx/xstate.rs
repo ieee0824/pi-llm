@@ -8,6 +8,23 @@ const WIDE: u32 = 0xe0;
 const SIZES: [usize; 4] = [256, 64, 512, 1024];
 const BITS: [u32; 4] = [2, 5, 6, 7];
 
+// Standard-layout subleaves only. No CPUID.0xd.0:EBX (dynamic).
+pub(super) struct Layout([(u32, u32, u32); 4]);
+
+impl Layout {
+    pub fn read(get: impl FnMut(u32) -> (u32, u32, u32)) -> Self {
+        Self(BITS.map(get))
+    }
+
+    pub fn plan(&self, old: u64, supported: u32) -> Option<Plan> {
+        Plan::for_worker(old, supported, true, |bit| match bit {
+            2 => self.0[0],
+            5..=7 => self.0[bit as usize - 4],
+            _ => (0, 0, 0),
+        })
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Plan {
     pub active: u64,
@@ -141,6 +158,26 @@ mod tests {
             component(i)
         })
         .is_none());
+    }
+    #[test]
+    fn local_layout_caches_no_enabled_bits() {
+        let mut reads = 0;
+        let layout = Layout::read(|bit| {
+            reads += 1;
+            component(bit)
+        });
+        for old in 0..=0x400 {
+            for mask in [7, 0x67, 0xe7, 0x2ff] {
+                let fields = |p: Plan| (p.mask, p.active, p.offsets);
+                assert_eq!(
+                    layout.plan(old, mask).map(fields),
+                    Plan::for_worker(old, mask, true, component).map(fields)
+                );
+            }
+        }
+        assert_eq!(reads, 4);
+        let invalid = Layout::read(|n| if n == 5 { (64, 700, 0) } else { component(n) });
+        assert!(invalid.plan(1, 0xe7).is_none());
     }
     #[test]
     fn user_state_never_drops_enabled_bits() {

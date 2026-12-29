@@ -5,8 +5,14 @@ use crate::CTX;
 mod kernels;
 #[cfg(all(target_arch = "x86_64", any(test, target_os = "uefi")))]
 mod micro;
+#[cfg(any(test, target_os = "uefi"))]
+mod paired;
 #[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
 pub use micro::bench;
+#[cfg(all(target_os = "uefi", target_arch = "x86_64"))]
+pub fn pair_check(name: &str) -> Result<alloc::string::String, &'static str> {
+    paired::run(name)
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
@@ -59,6 +65,10 @@ impl State {
 
     pub(crate) fn enabled(&self) -> bool {
         self.mode != Mode::Reference
+    }
+
+    pub(crate) fn soft(&self) -> bool {
+        self.mode == Mode::Soft
     }
 
     pub(crate) fn checking(&self) -> bool {

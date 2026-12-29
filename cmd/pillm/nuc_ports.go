@@ -10,19 +10,48 @@ import (
 )
 
 const nucAVX2Ports = "stock|gpr|direct|pipe|shuffle|fold|split|mix|split1"
-const nucVNNIPorts = "yword|ybyte|zword|zbyte|zwordpf|zbytepf|zword3|zswap"
+const nucTriplesPorts = "zword3|zswap|zvbmi|zlocal|zpair|ztable|zgrain|znext"
+const nucVNNIPorts = "yword|ybyte|zword|zbyte|zwordpf|zbytepf|" + nucTriplesPorts
 const nucPorts = nucAVX2Ports + "|" + nucVNNIPorts
 const nucVNNILegacy = "VNNICHECK 54 46368"
 const nucVNNITriple = "VNNICHECK 63 54096"
 const nucVNNIOK = "VNNICHECK 72 61824"
 
-func nucTriples(port string) bool { return port == "zword3" || port == "zswap" }
+func nucTriples(port string) bool {
+	return slices.Contains(strings.Split(nucTriplesPorts, "|"), port)
+}
 
 const nucMicroOK = "MICROCHECK 80 27440 90"
 
 func nucValidPort(name string) bool { return slices.Contains(strings.Split(nucPorts, "|"), name) }
 
+const nucFastAux = "plain-mix+tx+quick+decl+cores"
+const nucFastDraft = "3:40:dep-80-70-70"
+
+func (r *nucRAM) cpuDefaults() {
+	if r.kernel == "" {
+		r.kernel = "pi-block-guide-avx2-pool4"
+	}
+	if r.port == "" {
+		r.port = "znext"
+	}
+	if r.attention == "" {
+		r.attention = "soft"
+	}
+	if r.swiglu == "" {
+		r.swiglu = "wide"
+	}
+	if r.draft == "" {
+		r.draft = nucFastDraft
+	}
+}
+
 func (r nucRAM) checkPort() error {
+	if r.cpuFast && (r.sim || r.fourGroups != 0 || r.kernel != "pi-block-guide-avx2-pool4" ||
+		r.port != "znext" || r.attention != "soft" || r.swiglu != "wide" || r.draft != nucFastDraft ||
+		(r.residentCRC != "" && r.residentCRC != "1ef377ed")) {
+		return errors.New("--cpu-fast requires CPU-only QW41 3B with pool4, znext, soft, wide and --draft " + nucFastDraft)
+	}
 	if r.fourGroups != 0 && (!nucFourGroups(r.fourGroups) || r.residentCRC != "1ef377ed" ||
 		r.kernel != "pi-block-guide-avx2-pool4" || r.port != "zswap" || r.attention != "soft" ||
 		r.swiglu != "wide" || r.draft != "3:40:dep-80-70-70") {
@@ -155,7 +184,7 @@ func (l *nucLink) micro(arg string, status io.Writer) error {
 	if len(f) != 3 || (!nucValidPort(f[0]) && f[0] != "expanded") ||
 		(f[1] != "1" && f[1] != "2" && f[1] != "4" && !(f[1] == "3" && (nucTriples(f[0]) || f[0] == "zwordpf"))) ||
 		(f[2] != "hot" && f[2] != "mid" && f[2] != "stream") {
-		return fmt.Errorf("%w: /micro %s|expanded 1|2|4 hot|mid|stream (also 3 for zwordpf, zword3 and zswap)", errNucRAM, nucPorts)
+		return fmt.Errorf("%w: /micro %s|expanded 1|2|4 hot|mid|stream (also 3 for zwordpf|%s)", errNucRAM, nucPorts, nucTriplesPorts)
 	}
 	request := "MICRO " + arg
 	if err := l.send(request + "\n"); err != nil {

@@ -67,24 +67,35 @@ func (c *corpus) appendRequest(rows []sample, offset int, conditioned bool) {
 	}
 }
 
-func (c *corpus) collect(dir string, offset int, conditioned bool) {
-	buf, err := os.ReadFile(dir + "/ids.json")
-	must(err)
-	var ids [][]int
-	must(json.Unmarshal(buf, &ids))
-	require(len(ids) == 320)
+// Preallocate once across manifests so the 8,192-column corpus has a
+// single allocation. The original one-directory mode keeps the same order.
+func (c *corpus) collect(dirs []string, offset int, conditioned bool) {
+	groups := make([][][]int, len(dirs))
 	count := 0
-	for _, seq := range ids {
-		require(len(seq) > 0 && len(seq) <= 112)
-		count += max(0, len(seq)-1-offset)
+	for i, dir := range dirs {
+		buf, err := os.ReadFile(dir + "/ids.json")
+		must(err)
+		must(json.Unmarshal(buf, &groups[i]))
+		require(len(groups[i]) == []int{320, 512}[i])
+		for _, seq := range groups[i] {
+			require(len(seq) > 0 && len(seq) <= 112)
+			count += max(0, len(seq)-1-offset)
+		}
 	}
 	c.x = make([]float32, 0, in*count)
+	for i, ids := range groups {
+		c.readBatch(dirs[i], ids, offset, conditioned)
+	}
+	require(count == len(c.y) && len(c.x) == in*count)
+}
+
+func (c *corpus) readBatch(dir string, ids [][]int, offset int, conditioned bool) {
 	f, err := os.Open(dir + "/records.bin")
 	must(err)
 	defer f.Close()
 	b := bufio.NewReaderSize(f, 1<<20)
 	u32 := func(data []byte) int { return int(binary.LittleEndian.Uint32(data)) }
-	var seen [320]bool
+	seen := make([]bool, len(ids))
 	var header [12]byte
 	var raw [4 * (2*width + 2)]byte
 	for range ids {
@@ -113,7 +124,7 @@ func (c *corpus) collect(dir string, offset int, conditioned bool) {
 		c.appendRequest(rows, offset, conditioned)
 	}
 	_, err = b.ReadByte()
-	require(err == io.EOF && count == len(c.y) && len(c.x) == in*count)
+	require(err == io.EOF)
 }
 
 func selfTest() {
@@ -153,8 +164,14 @@ func main() {
 		selfTest()
 		return
 	}
-	require(len(os.Args) == 3)
+	// fit old_dir mode [python_dir output_dir]
+	require(len(os.Args) == 3 || len(os.Args) == 5)
 	dir, mode := os.Args[1], os.Args[2]
+	sources := []string{dir}
+	if len(os.Args) == 5 {
+		sources = append(sources, os.Args[3])
+		dir = os.Args[4]
+	}
 	require(slices.Contains([]string{"ind2", "ind3", "dep2", "dep3"}, mode))
 	offset, cond := int(mode[3]-'1'), mode[:3] == "dep"
 	in = 2 * width
@@ -166,7 +183,7 @@ func main() {
 	require(os.IsNotExist(err))
 	start := time.Now()
 	var c corpus
-	c.collect(dir, offset, cond)
+	c.collect(sources, offset, cond)
 	fmt.Printf("head=%s features=%d hidden=%d rows=%d epochs=16 seed=42,15\n", mode, in, hidden, len(c.y))
 	data := c.fit()
 	require(len(data) == (in+out)*hidden*5/8+out*4)

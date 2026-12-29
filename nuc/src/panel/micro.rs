@@ -4,7 +4,27 @@ use super::{avx, Input, Job, MatrixJob, Port, Trial, Vectors};
 use alloc::{format, string::String, vec::Vec};
 use core::sync::atomic::{AtomicU32, Ordering};
 
-mod smt;
+mod isa;
+pub(super) mod smt;
+
+pub fn capabilities() -> String {
+    isa::report()
+}
+
+pub fn conversion_check() -> Check<String> {
+    if !avx::wide_available() {
+        return Err("ERROR input unavailable");
+    }
+    let mut pass = false;
+    if !avx::with_wide_state(|| {
+        // SAFETY: AVX512F/BW and XSAVE guard verified on this CPU.
+        pass = unsafe { super::quant512::self_check() };
+    }) || !pass
+    {
+        return Err("ERROR input check");
+    }
+    Ok(String::from("INPUTCHECK 24"))
+}
 pub use smt::{clock, contend, topology};
 
 type Check<T> = Result<T, &'static str>;
@@ -114,6 +134,7 @@ fn expand(packed: &[u8]) -> Check<Vec<u8>> {
 struct Case {
     x: Vec<Input>,
     split: Vec<Input>,
+    leading: Vec<super::Leading>,
     planes: Vec<Input>,
     w: Vec<u8>,
     reference: Vec<u32>,
@@ -133,7 +154,10 @@ impl Case {
         split.extend(x.iter().map(super::bytes::separate));
         let mut planes = reserve(x.len())?;
         planes.extend(x.iter().map(super::bytes::planes));
+        let mut leading = Vec::new();
+        super::Leading::prepare(&mut leading, &x, groups);
         let mut case = Self {
+            leading,
             x,
             split,
             planes,
@@ -178,6 +202,7 @@ impl Case {
             }),
             block: true,
             inputs: &self.x,
+            leading: &self.leading,
             split: if trial.is_some_and(|t| t.port.byte_dot()) {
                 &self.planes
             } else {
@@ -380,7 +405,25 @@ pub fn check() -> Check<String> {
     Ok(format!("MICROCHECK {tests} {values} {restores}"))
 }
 
+pub fn ffn_check() -> Check<String> {
+    if !avx::vbmi_supported() {
+        return Err("ERROR vbmi unavailable");
+    }
+    check_list("FFNCHECK", &Port::FFN)
+}
+
+pub fn pair_check() -> Check<String> {
+    if !avx::vbmi_supported() {
+        return Err("ERROR vbmi unavailable");
+    }
+    check_list("PAIRCHECK", &Port::PAIR)
+}
+
 pub fn vnni_check() -> Check<String> {
+    check_list("VNNICHECK", &Port::VNNI)
+}
+
+fn check_list(tag: &str, ports: &[Port]) -> Check<String> {
     if !avx::vnni_supported() {
         return Err("ERROR vnni unavailable");
     }
@@ -398,7 +441,7 @@ pub fn vnni_check() -> Check<String> {
         (16, 16, 344, true),
     ] {
         let case = Case::new(n, rows, groups, pair)?;
-        for port in Port::VNNI {
+        for &port in ports {
             case.run(port, 0)?;
             tests += 1;
             values += case.output.len();
@@ -406,14 +449,22 @@ pub fn vnni_check() -> Check<String> {
     }
     // Every lane gets a distinct block before competing for work. This
     // also checks AP capability and state handling before model upload.
-    {
+    // Include the 64-row reservations, partial last blocks, the two
+    // input tables, and the dynamic tail of the long dot products.
+    let shapes: &[(usize, usize, usize, bool)] = if ports == Port::FFN {
+        &[(2, 336, 64, true), (2, 336, 344, false)]
+    } else {
+        &[(7, 320, 64, true)]
+    };
+    for &(n, rows, groups, pair) in shapes {
         use super::{boot, pool::Pool, MpServices};
-        let case = Case::new(7, 320, 64, true)?;
+        let case = Case::new(n, rows, groups, pair)?;
+        let total = rows * (1 + pair as usize);
         let joined = case.join()?;
         let h = boot::get_handle_for_protocol::<MpServices>().map_err(|_| "ERROR mp")?;
         let mp = boot::open_protocol_exclusive::<MpServices>(h).map_err(|_| "ERROR mp")?;
         let pool = Pool::start(&mp, 4)?;
-        for port in Port::VNNI {
+        for &port in ports {
             let mut trial = Trial::new(port, false);
             trial.shadow = true;
             let job = case.job(if port.zmm() { &joined } else { &case.w }, Some(&trial));
@@ -426,12 +477,14 @@ pub fn vnni_check() -> Check<String> {
             {
                 return Err("ERROR vnni shadow");
             }
-            let counts = if port.triples() {
+            let counts = if n == 2 {
+                [0, 1, 0, 0]
+            } else if port.triples() {
                 [0, 0, 1, 1]
             } else {
                 [1, 1, 0, 1]
             };
-            if trial.snapshot() != counts.map(|n| n * 2 * 320 / 8 * 64) {
+            if trial.snapshot() != counts.map(|w| w * total / 8 * groups) {
                 return Err("ERROR vnni count");
             }
             tests += 1;
@@ -440,8 +493,8 @@ pub fn vnni_check() -> Check<String> {
         let v = pool.vectors();
         if v.restored != v.entered
             || v.skipped != 0
-            || v.rows != 2 * 320 * Port::VNNI.len()
-            || pool.stats().rows.iter().any(|&r| r < 64 * Port::VNNI.len())
+            || v.rows != total * ports.len()
+            || pool.stats().rows.iter().any(|&r| r < 64 * ports.len())
         {
             return Err("ERROR vnni state");
         }
@@ -449,7 +502,7 @@ pub fn vnni_check() -> Check<String> {
     if avx::status()? != original {
         return Err("ERROR vnni state");
     }
-    Ok(format!("VNNICHECK {tests} {values}"))
+    Ok(format!("{tag} {tests} {values}"))
 }
 
 pub fn bench(args: &str) -> Check<String> {

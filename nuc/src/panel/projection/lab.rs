@@ -50,6 +50,7 @@ fn prefix(w: &Workers, packed: &[u8], x: &[Input], out: &mut [f32]) -> Result<()
         second: None,
         inputs: x,
         split: &[],
+        leading: &[],
         wide: &[],
         bytesplit: false,
         block: cfg!(nuc_gpu_lab),

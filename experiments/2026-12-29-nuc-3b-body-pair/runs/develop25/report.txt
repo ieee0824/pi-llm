@@ -1,0 +1,22 @@
+zswap     2812 displayed / 119.19382 s = 23.59183 tok/s | device 23.59128 | full 15.98855 | TTFT 1.7160s | two 53.86515s | non-MM 11.5854s
+zvbmi     2812 displayed / 118.75894 s = 23.67822 tok/s | device 23.67762 | full 16.18375 | TTFT 1.6804s | two 53.71899s | non-MM 11.7019s
+zlocal    2812 displayed / 118.87937 s = 23.65423 tok/s | device 23.65327 | full 15.98668 | TTFT 1.7492s | two 53.59245s | non-MM 11.8373s
+zpair     2812 displayed / 118.19160 s = 23.79188 tok/s | device 23.79262 | full 16.21959 | TTFT 1.6830s | two 53.41729s | non-MM 11.6529s
+B/A tps     pooled  +0.366% median  +0.457% wins 3/4 -0.356 +0.431 +0.897 +0.483
+B/A two     pooled  +0.271% median  +0.241% wins 3/4 -0.620 +0.314 +1.205 +0.168
+B/A total   pooled  +1.206% median  +1.415% wins 4/4 +0.274 +1.567 +1.695 +1.264
+B/A short2  pooled  +0.257% median  +0.185% wins 3/4 -0.655 +0.247 +1.294 +0.124
+B/A down    pooled  +0.527% median  +0.530% wins 3/4 -0.251 +0.680 +1.285 +0.380
+B/A both    pooled  +0.284% median  +0.151% wins 3/4 -0.455 +0.229 +1.278 +0.072
+C/A tps     pooled  +0.265% median  +0.210% wins 3/4 -0.510 +0.418 +1.156 +0.002
+C/A two     pooled  +0.506% median  +0.433% wins 3/4 -0.551 +0.469 +1.687 +0.396
+C/A total   pooled  -0.012% median  +0.144% wins 2/4 -1.295 +0.359 +0.927 -0.070
+C/A short2  pooled  +0.616% median  +0.488% wins 3/4 -0.466 +0.506 +1.929 +0.470
+C/A down    pooled  +0.337% median  +0.328% wins 3/4 -0.604 +0.508 +1.279 +0.148
+C/A both    pooled  +0.585% median  +0.407% wins 3/4 -0.275 +0.475 +1.787 +0.338
+D/A tps     pooled  +0.848% median  +0.869% wins 4/4 +0.092 +0.467 +1.542 +1.272
+D/A two     pooled  +0.831% median  +0.939% wins 3/4 -0.423 +0.521 +1.819 +1.358
+D/A total   pooled  +1.424% median  +1.524% wins 4/4 +0.439 +1.192 +2.170 +1.857
+D/A short2  pooled  +0.920% median  +1.005% wins 3/4 -0.385 +0.515 +1.997 +1.494
+D/A down    pooled  +0.848% median  +0.887% wins 3/4 -0.171 +0.700 +1.759 +1.074
+D/A both    pooled  +0.809% median  +0.766% wins 3/4 -0.218 +0.451 +1.885 +1.080

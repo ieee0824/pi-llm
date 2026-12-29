@@ -1,0 +1,24 @@
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=0 xcr0=0x0 signature=00000663
+NUC MEMORY conventional_mib=1474
+NUC PROTO snp=3 tcp4_binding=1 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+NUC RAM waiting for model
+NUC SNP 52-54-00-12-34-56 10.0.2.15 -> 10.0.2.100:24041
+NUC TCP connected
+READY pillm-nuc/1
+PONG
+NUC PONG
+RAM 1
+MODEL none scalar
+NUC MODEL none scalar
+1行ごとに独立した質問を送信します。/quit で終了します。
+/load PATH   /status   /swap   /kernel scalar|tile|fast|pi|pi-mp|pi-twin|pi-route|pi-trio|pi-wide|pi-trio-wide|pi-trio-mp|pi-byte|pi-wide-ffn|pi-byte-ffn|pi-wide-mp|pi-trio-ffn|pi-trio-wide-mp|pi-avx2-mp|pi-trio-avx2-mp|pi-fused-avx2-mp|pi-stream-avx2-mp|pi-block-avx2-mp|pi-copy-avx2-mp|pi-block-copy-avx2-mp|pi-guide-avx2-mp|pi-block-guide-avx2-mp|pi-block-guide-avx2-pool3|pi-block-guide-avx2-pool4   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /attention NAME   /attnstats   /attnmicro NAME KEYS   /swiglu NAME   /glustats   /glumicro NAME   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON
+> VSTATE 1 0 1 0 1 543 4 832
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0x1 supported=0x21f mask=0x4 bytes=832
+> POOL OK
+NUC pool check OK
+> VSTATE 1 0 1 0 1 543 4 832
+NUC state hw=1 ts_em=0 osfxsr=1 osxsave=0 xcr0=0x1 supported=0x21f mask=0x4 bytes=832
+> BYE
+NUC PASS

@@ -18,12 +18,25 @@ fn fields(pred: Option<(usize, f32)>) -> String {
 #[test]
 #[ignore = "requires teacher heads, verified NUC_DEV_FEATURES, NUC_CHOICES, NUC_CODER3"]
 fn predict() {
+    replay(None);
+}
+
+#[test]
+#[ignore = "scores an alternate proposal head on the verified development states"]
+fn alternative() {
+    replay(Some(PathBuf::from(env::var_os("NUC_TEST_GUIDE").unwrap())));
+}
+
+fn replay(alternative: Option<PathBuf>) {
     let dir = PathBuf::from(env::var_os("NUC_STEP_HEADS").unwrap());
     let load = |name: &str, k| {
         let bytes = fs::read(dir.join(format!("{name}.bin"))).unwrap();
         Head::new(&bytes, k).unwrap()
     };
-    let mut first = Head::new(&fs::read(env::var_os("NUC_GUIDE3").unwrap()).unwrap(), 0).unwrap();
+    let path = alternative
+        .clone()
+        .unwrap_or_else(|| PathBuf::from(env::var_os("NUC_GUIDE3").unwrap()));
+    let mut first = Head::new(&fs::read(path).unwrap(), 0).unwrap();
     let mut ind2 = load("ind2", 0);
     let mut ind3 = load("ind3", 0);
     let mut dep2 = load("dep2", 1);
@@ -78,6 +91,21 @@ fn predict() {
             continue;
         }
         let top = first.predict(&last, embed, current, &[]);
+        if alternative.is_some() {
+            // Compute successors only for this head's own proposal. No gold ID,
+            // copy candidate, or original confidence enters the calculation.
+            let second = top.and_then(|(id, _)| dep2.predict(&last, embed, current, &[id]));
+            let third = top
+                .zip(second)
+                .and_then(|((id, _), (next, _))| dep3.predict(&last, embed, current, &[id, next]));
+            println!(
+                "OPTION {q} {j} {current} {} {} {}",
+                fields(top),
+                fields(second),
+                fields(third)
+            );
+            continue;
+        }
         let confidence = [10, 20, 30, 35, 40, 50, 60, 70, 80, 90]
             .into_iter()
             .filter(|&cut| top.is_some_and(|v| v.1 >= cut as f32 / 100.))

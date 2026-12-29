@@ -1,0 +1,22 @@
+zpair     2812 displayed / 118.73856 s = 23.68228 tok/s | device 23.68905 | full 16.17891 | TTFT 1.6694s | two 53.62533s | non-MM 11.7662s
+ztable    2812 displayed / 120.35735 s = 23.36376 tok/s | device 23.36413 | full 16.02950 | TTFT 1.6857s | two 55.18187s | non-MM 11.9409s
+zgrain    2812 displayed / 118.13246 s = 23.80379 tok/s | device 23.80351 | full 16.22796 | TTFT 1.6905s | two 53.49872s | non-MM 11.5746s
+znext     2812 displayed / 117.53829 s = 23.92412 tok/s | device 23.92234 | full 16.28000 | TTFT 1.6844s | two 53.02938s | non-MM 11.5690s
+T/D tps     pooled  -1.345% median  -1.286% wins 0/4 -1.343 -1.127 -1.229 -1.666
+T/D two     pooled  -2.903% median  -3.054% wins 0/4 -3.354 -2.872 -2.144 -3.235
+T/D total   pooled  -0.932% median  -0.953% wins 0/4 -1.312 -0.511 -0.792 -1.114
+T/D short2  pooled  -4.010% median  -4.173% wins 0/4 -4.440 -3.906 -3.124 -4.555
+T/D down    pooled  +0.083% median  +0.026% wins 2/4 -0.443 -0.053 +0.714 +0.104
+T/D both    pooled  -1.476% median  -1.684% wins 0/4 -1.881 -1.561 -0.652 -1.806
+G/D tps     pooled  +0.513% median  +0.362% wins 4/4 +0.006 +0.366 +1.327 +0.358
+G/D two     pooled  +0.236% median  +0.108% wins 2/4 -0.371 +0.221 +1.098 -0.004
+G/D total   pooled  +0.302% median  +0.376% wins 3/4 -0.571 +0.405 +1.009 +0.347
+G/D short2  pooled  +0.037% median  -0.082% wins 1/4 -0.632 -0.032 +0.938 -0.131
+G/D down    pooled  +1.050% median  +0.880% wins 4/4 +0.602 +1.157 +1.971 +0.477
+G/D both    pooled  +0.401% median  +0.187% wins 3/4 -0.085 +0.314 +1.319 +0.060
+N/D tps     pooled  +1.021% median  +0.912% wins 4/4 +0.207 +0.359 +1.465 +2.024
+N/D two     pooled  +1.111% median  +0.988% wins 4/4 +0.096 +0.493 +1.484 +2.310
+N/D total   pooled  +0.621% median  +0.617% wins 3/4 -0.352 +0.173 +1.060 +1.553
+N/D short2  pooled  +1.382% median  +1.255% wins 4/4 +0.277 +0.717 +1.794 +2.664
+N/D down    pooled  +0.446% median  +0.389% wins 2/4 -0.341 -0.089 +0.867 +1.308
+N/D both    pooled  +0.960% median  +0.901% wins 4/4 +0.114 +0.352 +1.449 +1.875

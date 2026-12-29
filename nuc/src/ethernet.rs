@@ -9,7 +9,9 @@ use smoltcp::{
     phy::{Device, DeviceCapabilities, Medium, RxToken, TxToken},
     socket::tcp::{Socket, SocketBuffer, State},
     time::Instant,
-    wire::{EthernetAddress, IpCidr},
+    wire::{
+        EthernetAddress, EthernetFrame, EthernetProtocol, IpCidr, IpProtocol, Ipv4Packet, TcpPacket,
+    },
 };
 use uefi::proto::network::snp::{NetworkState, ReceiveFlags, SimpleNetwork};
 use uefi::{boot, println, Status};
@@ -18,6 +20,8 @@ struct Nic {
     snp: boot::ScopedProtocol<SimpleNetwork>,
     rx: [u8; 2048],
     error: Option<&'static str>,
+    // Only set for a single egress poll on an otherwise empty stream.
+    watch: Option<usize>,
 }
 
 impl Nic {
@@ -28,6 +32,7 @@ impl Nic {
             snp,
             rx: [0; 2048],
             error: None,
+            watch: None,
         };
         if nic.snp.mode().state == NetworkState::STOPPED {
             nic.snp.start().map_err(|_| "SNP start")?;
@@ -67,7 +72,23 @@ impl Drop for Nic {
 }
 
 struct Rx<'a>(&'a [u8]);
-struct Tx<'a>(&'a SimpleNetwork, &'a mut Option<&'static str>);
+struct Tx<'a>(
+    &'a SimpleNetwork,
+    &'a mut Option<&'static str>,
+    &'a mut Option<usize>,
+);
+
+fn payload_len(frame: &[u8]) -> Option<usize> {
+    let link = EthernetFrame::new_checked(frame).ok()?;
+    if link.ethertype() != EthernetProtocol::Ipv4 {
+        return None;
+    }
+    let ip = Ipv4Packet::new_checked(link.payload()).ok()?;
+    if ip.next_header() != IpProtocol::Tcp {
+        return None;
+    }
+    Some(TcpPacket::new_checked(ip.payload()).ok()?.payload().len())
+}
 
 impl RxToken for Rx<'_> {
     fn consume<R, F: FnOnce(&[u8]) -> R>(self, f: F) -> R {
@@ -80,7 +101,13 @@ impl TxToken for Tx<'_> {
         let mut frame = vec![0u8; len];
         let result = f(&mut frame);
         if self.1.is_none() {
+            let full = self
+                .2
+                .is_some_and(|n| n > 0 && payload_len(&frame) == Some(n));
             *self.1 = transmit(self.0, frame).err();
+            if full && self.1.is_none() {
+                *self.2 = Some(0);
+            }
         }
         result
     }
@@ -121,7 +148,10 @@ impl Device for Nic {
     type TxToken<'a> = Tx<'a>;
     fn receive(&mut self, _: Instant) -> Option<(Rx<'_>, Tx<'_>)> {
         match self.snp.receive(&mut self.rx, None, None, None, None) {
-            Ok(n) => Some((Rx(&self.rx[..n]), Tx(&self.snp, &mut self.error))),
+            Ok(n) => Some((
+                Rx(&self.rx[..n]),
+                Tx(&self.snp, &mut self.error, &mut self.watch),
+            )),
             Err(e) if e.status() == Status::NOT_READY => None,
             Err(_) => {
                 self.error = Some("SNP rx");
@@ -130,7 +160,7 @@ impl Device for Nic {
         }
     }
     fn transmit(&mut self, _: Instant) -> Option<Tx<'_>> {
-        Some(Tx(&self.snp, &mut self.error))
+        Some(Tx(&self.snp, &mut self.error, &mut self.watch))
     }
     fn capabilities(&self) -> DeviceCapabilities {
         let mut c = DeviceCapabilities::default();
@@ -147,6 +177,8 @@ pub(crate) struct Lan<'a> {
     handle: SocketHandle,
     base: u64,
     ticks_per_ms: u64,
+    pending: Option<(Deadline, bool)>,
+    pending_ticks: u64,
 }
 impl<'a> Lan<'a> {
     fn tcp(&mut self) -> &mut Socket<'a> {
@@ -175,6 +207,7 @@ impl<'a> Lan<'a> {
 
 impl Link for Lan<'_> {
     fn read(&mut self, buf: &mut [u8], deadline: &Deadline) -> Check<usize> {
+        self.finish_pending()?;
         loop {
             self.pump(deadline)?;
             if self.tcp().can_recv() {
@@ -192,6 +225,34 @@ impl Link for Lan<'_> {
     }
 
     fn send(&mut self, line: &str) -> Check<()> {
+        self.write_line(line, false, false).map(|_| ())
+    }
+
+    fn token(&mut self, line: &str, pipeline: bool, quick: bool) -> Check<bool> {
+        self.write_line(line, pipeline, quick)
+    }
+    fn pending_ticks(&self) -> u64 {
+        self.pending_ticks
+    }
+}
+
+impl Lan<'_> {
+    fn finish_pending(&mut self) -> Check<()> {
+        if let Some((timer, quick)) = self.pending.take() {
+            // Reuse the original 15-second deadline. At most one short
+            // transmission can be pending. Acknowledgements may be delayed.
+            // SAFETY: x64 BSP only; elapsed time includes the final poll.
+            let start = unsafe { _rdtsc() };
+            self.drain(&timer, quick)?;
+            self.pending_ticks = self
+                .pending_ticks
+                .wrapping_add(unsafe { _rdtsc() }.wrapping_sub(start));
+        }
+        Ok(())
+    }
+
+    fn write_line(&mut self, line: &str, pipeline: bool, quick: bool) -> Check<bool> {
+        self.finish_pending()?;
         let deadline = Deadline::new(15)?;
         for mut data in [line.as_bytes(), b"\n"] {
             while !data.is_empty() {
@@ -202,10 +263,31 @@ impl Link for Lan<'_> {
                 }
             }
         }
-        // Long CPU loops follow progress reports. Do not leave bytes queued.
+        // The only TCP socket started empty and Nagle is disabled.
+        // Return early only on proof the complete payload was sent and
+        // the firmware recycled its original buffer. ARP, pure ACKs, a
+        // closed window or a partial segment fall back to the full drain.
+        let count = line.len() + 1;
+        if pipeline && count <= 1024 && self.tcp().send_queue() == count {
+            self.dev.watch = Some(count);
+            let sent = self.pump(&deadline);
+            let delivered = self.dev.watch.take() == Some(0);
+            sent?;
+            if delivered {
+                self.pending = Some((deadline, quick));
+                return Ok(true);
+            }
+        }
+        self.drain(&deadline, quick)?;
+        Ok(false)
+    }
+
+    fn drain(&mut self, deadline: &Deadline, quick: bool) -> Check<()> {
         while self.tcp().send_queue() != 0 {
-            self.pump(&deadline)?;
-            boot::stall(Duration::from_micros(100));
+            self.pump(deadline)?;
+            if !quick || self.tcp().send_queue() != 0 {
+                boot::stall(Duration::from_micros(100));
+            }
         }
         Ok(())
     }
@@ -261,6 +343,8 @@ pub fn run(
         handle,
         base,
         ticks_per_ms,
+        pending: None,
+        pending_ticks: 0,
     };
     let mut wait = Deadline::new(if ram { 1800 } else { 30 })?;
     let mut local = (base % 16384) as u16;
@@ -281,6 +365,7 @@ pub fn run(
             println!("NUC TCP connected");
             session(&mut link)
         })();
+        link.pending = None;
         link.tcp().close();
         let _ = link.pump(&Deadline::new(2)?);
         if stop() {

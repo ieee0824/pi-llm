@@ -1,0 +1,88 @@
+CPU tigerlake EFI ccfc9e0d2a859fb8295f240b2d5a10ff31555fbb7f1b9cd9049682ac10f200fd
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=710
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+ISA -> ISA max=0000001b 01.acd=000806c1,77faf3bf,bfebfbff 06.ac=0017eff7,00000009 07.0.abcd=00000000,f1bf27eb,18405f46,fc000510 07.1.ad=00000000,00000000 0a.abd=08300805,00000000,00008604 0d.0.ad=000000e7,00000000 0d.1.a=0000000f
+AUX head -> ERROR aux
+AUXSTATS -> AUXSTATS 0 0 0 0 0 0 0 0 0 0 0 0 0
+INPUTCHECK -> INPUTCHECK 24
+HEADCHECK -> HEADCHECK 4 5120 20
+PAIRSTATS -> PAIRTIME 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PAIRTIME on -> ERROR pair time
+PAIRCHECK -> PAIRCHECK 27 23184
+FFNCHECK -> FFNCHECK 30 15792
+MICRO zvbmi 1 hot -> MICRO zvbmi 1 hot 148928 4096 33
+MICRO zvbmi 2 hot -> MICRO zvbmi 2 hot 213536 4096 33
+MICRO zvbmi 3 hot -> MICRO zvbmi 3 hot 253760 4096 33
+MICRO zvbmi 4 hot -> MICRO zvbmi 4 hot 366008 4096 33
+MICRO zlocal 1 hot -> MICRO zlocal 1 hot 148544 4096 33
+MICRO zlocal 2 hot -> MICRO zlocal 2 hot 214664 4096 33
+MICRO zlocal 3 hot -> MICRO zlocal 3 hot 281616 4096 33
+MICRO zlocal 4 hot -> MICRO zlocal 4 hot 347232 4096 33
+MICRO zpair 1 hot -> MICRO zpair 1 hot 148952 4096 33
+MICRO zpair 2 hot -> MICRO zpair 2 hot 213544 4096 33
+MICRO zpair 3 hot -> MICRO zpair 3 hot 253760 4096 33
+MICRO zpair 4 hot -> MICRO zpair 4 hot 366016 4096 33
+MICRO zgrain 1 hot -> MICRO zgrain 1 hot 148952 4096 33
+MICRO zgrain 2 hot -> MICRO zgrain 2 hot 213544 4096 33
+MICRO zgrain 3 hot -> MICRO zgrain 3 hot 253760 4096 33
+MICRO zgrain 4 hot -> MICRO zgrain 4 hot 366016 4096 33
+MICRO znext 1 hot -> MICRO znext 1 hot 148952 4096 33
+MICRO znext 2 hot -> MICRO znext 2 hot 213544 4096 33
+MICRO znext 3 hot -> MICRO znext 3 hot 253760 4096 33
+MICRO znext 4 hot -> MICRO znext 4 hot 366016 4096 33
+MICRO ztable 1 hot -> MICRO ztable 1 hot 148968 4096 33
+MICRO ztable 2 hot -> MICRO ztable 2 hot 211320 4096 33
+MICRO ztable 3 hot -> MICRO ztable 3 hot 253776 4096 33
+MICRO ztable 4 hot -> MICRO ztable 4 hot 366016 4096 33
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO yword 2 hot -> MICRO yword 2 hot 205504 2048 33
+MICRO ybyte 2 hot -> MICRO ybyte 2 hot 210992 2048 33
+MICRO zword 2 hot -> MICRO zword 2 hot 210592 4096 33
+MICRO zbyte 2 hot -> MICRO zbyte 2 hot 215296 4096 33
+MICRO zwordpf 2 hot -> MICRO zwordpf 2 hot 214064 4096 33
+MICRO zbytepf 2 hot -> MICRO zbytepf 2 hot 267536 4096 33
+MICRO zwordpf 3 hot -> MICRO zwordpf 3 hot 348704 4096 33
+MICRO zword3 3 hot -> MICRO zword3 3 hot 281504 4096 33
+MICRO zswap 1 hot -> MICRO zswap 1 hot 148544 4096 33
+MICRO zswap 2 hot -> MICRO zswap 2 hot 214640 4096 33
+MICRO zswap 3 hot -> MICRO zswap 3 hot 281600 4096 33
+MICRO zswap 4 hot -> MICRO zswap 4 hot 347224 4096 33
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS
+CPU corei7_skylake_x EFI ccfc9e0d2a859fb8295f240b2d5a10ff31555fbb7f1b9cd9049682ac10f200fd
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=00050654
+NUC MEMORY conventional_mib=710
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> ERROR vnni unavailable
+ISA -> ISA max=00000016 01.acd=00050654,77faf3bf,bfebfbff 06.ac=00000075,00000009 07.0.abcd=00000000,d19f27eb,00000000,00000000 07.1.ad=00000000,00000000 0a.abd=07300404,00000000,00000603 0d.0.ad=000000e7,00000000 0d.1.a=0000000f
+AUX head -> ERROR aux
+AUXSTATS -> AUXSTATS 0 0 0 0 0 0 0 0 0 0 0 0 0
+INPUTCHECK -> ERROR input unavailable
+HEADCHECK -> ERROR head unavailable
+PAIRSTATS -> PAIRTIME 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PAIRTIME on -> ERROR pair time
+PAIRCHECK -> ERROR vbmi unavailable
+FFNCHECK -> ERROR vbmi unavailable
+MICRO zpair 2 hot -> ERROR micro vector
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO zword 1 hot -> ERROR micro vector
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS

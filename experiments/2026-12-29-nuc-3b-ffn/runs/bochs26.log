@@ -1,0 +1,78 @@
+CPU tigerlake EFI d9cac8220fbc8e2bbb00e9b39ead79c60301ea2970f0c17de888d5caf0c19f5e
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=711
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+PAIRSTATS -> PAIRTIME 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PAIRTIME on -> ERROR pair time
+PAIRCHECK -> PAIRCHECK 27 23184
+FFNCHECK -> FFNCHECK 30 15792
+MICRO zvbmi 1 hot -> MICRO zvbmi 1 hot 149728 4096 33
+MICRO zvbmi 2 hot -> MICRO zvbmi 2 hot 214304 4096 33
+MICRO zvbmi 3 hot -> MICRO zvbmi 3 hot 254144 4096 33
+MICRO zvbmi 4 hot -> MICRO zvbmi 4 hot 317624 4096 33
+MICRO zlocal 1 hot -> MICRO zlocal 1 hot 149312 4096 33
+MICRO zlocal 2 hot -> MICRO zlocal 2 hot 215432 4096 33
+MICRO zlocal 3 hot -> MICRO zlocal 3 hot 306192 4096 33
+MICRO zlocal 4 hot -> MICRO zlocal 4 hot 348000 4096 33
+MICRO zpair 1 hot -> MICRO zpair 1 hot 149720 4096 33
+MICRO zpair 2 hot -> MICRO zpair 2 hot 214312 4096 33
+MICRO zpair 3 hot -> MICRO zpair 3 hot 254144 4096 33
+MICRO zpair 4 hot -> MICRO zpair 4 hot 317616 4096 33
+MICRO zgrain 1 hot -> MICRO zgrain 1 hot 149720 4096 33
+MICRO zgrain 2 hot -> MICRO zgrain 2 hot 214312 4096 33
+MICRO zgrain 3 hot -> MICRO zgrain 3 hot 254144 4096 33
+MICRO zgrain 4 hot -> MICRO zgrain 4 hot 317616 4096 33
+MICRO znext 1 hot -> MICRO znext 1 hot 149720 4096 33
+MICRO znext 2 hot -> MICRO znext 2 hot 214312 4096 33
+MICRO znext 3 hot -> MICRO znext 3 hot 254144 4096 33
+MICRO znext 4 hot -> MICRO znext 4 hot 317616 4096 33
+MICRO ztable 1 hot -> MICRO ztable 1 hot 149736 4096 33
+MICRO ztable 2 hot -> MICRO ztable 2 hot 237048 4096 33
+MICRO ztable 3 hot -> MICRO ztable 3 hot 254160 4096 33
+MICRO ztable 4 hot -> MICRO ztable 4 hot 317664 4096 33
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO yword 2 hot -> MICRO yword 2 hot 205504 2048 33
+MICRO ybyte 2 hot -> MICRO ybyte 2 hot 210992 2048 33
+MICRO zword 2 hot -> MICRO zword 2 hot 211360 4096 33
+MICRO zbyte 2 hot -> MICRO zbyte 2 hot 216480 4096 33
+MICRO zwordpf 2 hot -> MICRO zwordpf 2 hot 214832 4096 33
+MICRO zbytepf 2 hot -> MICRO zbytepf 2 hot 244112 4096 33
+MICRO zwordpf 3 hot -> MICRO zwordpf 3 hot 350240 4096 33
+MICRO zword3 3 hot -> MICRO zword3 3 hot 281888 4096 33
+MICRO zswap 1 hot -> MICRO zswap 1 hot 149312 4096 33
+MICRO zswap 2 hot -> MICRO zswap 2 hot 215408 4096 33
+MICRO zswap 3 hot -> MICRO zswap 3 hot 306176 4096 33
+MICRO zswap 4 hot -> MICRO zswap 4 hot 347992 4096 33
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS
+CPU corei7_skylake_x EFI d9cac8220fbc8e2bbb00e9b39ead79c60301ea2970f0c17de888d5caf0c19f5e
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=00050654
+NUC MEMORY conventional_mib=711
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> ERROR vnni unavailable
+PAIRSTATS -> PAIRTIME 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PAIRTIME on -> ERROR pair time
+PAIRCHECK -> ERROR vbmi unavailable
+FFNCHECK -> ERROR vbmi unavailable
+MICRO zpair 2 hot -> ERROR micro vector
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO zword 1 hot -> ERROR micro vector
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS

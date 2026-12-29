@@ -495,7 +495,6 @@ impl Network {
         let tmp = &mut self.tmp[..n * D];
         let qkv = &mut self.qkv[..n * QKV];
         let gate = &mut self.gate[..n * F];
-        let up = &mut self.up[..n * F];
         for (&id, row) in ids.iter().zip(x.chunks_exact_mut(D)) {
             embed.extract(id, row)
         }
@@ -537,6 +536,10 @@ impl Network {
             let overlap = false;
             if !overlap {
                 project.apply(a, qkv);
+                #[cfg(all(pillm_nuc, target_os = "uefi"))]
+                if project.aux_failed() {
+                    return None;
+                }
             }
             self.clock.mark(1);
             if interrupted() {
@@ -589,10 +592,61 @@ impl Network {
             };
             #[cfg(not(all(feature = "qwen-online", target_os = "none")))]
             let gpu_attn = false;
+            #[cfg(all(pillm_nuc, target_os = "uefi"))]
+            let workers = project.attention_workers();
+            #[cfg(all(pillm_nuc, target_os = "uefi"))]
+            let gqa_start = workers.and_then(|w| w.aux_start());
+            #[cfg(all(pillm_nuc, target_os = "uefi"))]
+            let handled = if let Some(w) = workers.filter(|w| w.aux.gqa().is_some()) {
+                let cache = &mut self.cache[l];
+                for (i, row) in qkv.chunks_exact_mut(QKV).enumerate() {
+                    Attn::prepare(row, bias, past + i, D + KV);
+                }
+                if !self.attn.trial.pair(
+                    w,
+                    past,
+                    qkv,
+                    &mut cache.k,
+                    &mut cache.v,
+                    tmp,
+                    &mut self.attn.scores,
+                    &mut self.up,
+                    bf,
+                ) {
+                    return None;
+                }
+                // Check only after both groups have joined. Reuse the
+                // scalar implementation without writing speculative KV.
+                if self.attn.trial.checking() {
+                    for (i, row) in qkv.chunks_exact(QKV).enumerate() {
+                        for h in 0..KV / HEAD {
+                            let a = h * HEAD * REPEAT;
+                            let queries = row[a..a + HEAD * REPEAT].as_chunks::<HEAD>().0;
+                            let mut expected = [[0.; HEAD]; REPEAT];
+                            self.attn.scalar(
+                                &cache.k[h][..=past + i],
+                                &cache.v[h][..=past + i],
+                                queries,
+                                &mut expected,
+                            );
+                            let dest = &tmp[i * D + a..][..HEAD * REPEAT];
+                            self.attn.trial.compare(dest.as_chunks::<HEAD>().0, &expected);
+                            if self.attn.trial.failed {
+                                return None;
+                            }
+                        }
+                    }
+                }
+                true
+            } else {
+                gpu_attn
+            };
+            #[cfg(not(all(pillm_nuc, target_os = "uefi")))]
+            let handled = gpu_attn;
             if overlap {
                 Attn::prepare(&mut qkv[..CUT], &bias[..CUT], past, CUT);
                 self.attn.group(&mut self.cache[l], past, qkv, 0, tmp);
-            } else if !gpu_attn {
+            } else if !handled {
                 for i in 0..n {
                     self.attn.run(
                         &mut self.cache[l],
@@ -606,6 +660,10 @@ impl Network {
             #[cfg(pillm_nuc)]
             if self.attn.trial.failed {
                 return None;
+            }
+            #[cfg(all(pillm_nuc, target_os = "uefi"))]
+            if let Some(w) = workers {
+                w.gqa_end(gqa_start);
             }
             self.clock.mark(2);
             let output = matrix(&mut b, D, D);
@@ -626,6 +684,10 @@ impl Network {
             }
             if !added && !direct {
                 output.apply(tmp, a);
+                #[cfg(all(pillm_nuc, target_os = "uefi"))]
+                if output.aux_failed() {
+                    return None;
+                }
             }
             self.clock.mark(3);
             if !added {
@@ -635,6 +697,7 @@ impl Network {
             let gate_matrix = matrix(&mut b, F, D);
             let up_matrix = matrix(&mut b, F, D);
             self.clock.mark(0);
+            let up = &mut self.up[..n * F];
             let fused = gate_matrix.gate_up(
                 up_matrix,
                 a,
@@ -668,6 +731,10 @@ impl Network {
                 down.after_gate(gate, tmp, fused);
                 #[cfg(not(all(target_os = "none", feature = "qwen-feed")))]
                 down.apply(gate, tmp);
+                #[cfg(all(pillm_nuc, target_os = "uefi"))]
+                if down.aux_failed() {
+                    return None;
+                }
             }
             self.clock.mark(5);
             if interrupted() {
@@ -753,6 +820,10 @@ impl Network {
         let merged: Option<Prediction> = None;
         if merged.is_none() && !interrupted() {
             embed.apply(&a[..D], &mut self.logits);
+            #[cfg(all(pillm_nuc, target_os = "uefi"))]
+            if embed.aux_failed() {
+                return None;
+            }
             #[cfg(feature = "qwen-penalty")]
             self.index.penalty[0].dense(0, &mut self.logits[..crate::text::PIECES]);
         }

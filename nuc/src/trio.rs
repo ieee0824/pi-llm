@@ -133,6 +133,15 @@ const LARGE_GUIDE: &[u8; LARGE_N] =
 const THREE_D: usize = crate::coder3::shape::D;
 const THREE_N: usize = (2 * THREE_D + CLASSES) * LARGE_H * 5 / 8 + 4 * CLASSES;
 const THREE_GUIDE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/guide-3b.bin"));
+pub(super) fn alternate(plan: crate::aux::Plan, check: bool) -> Option<extend::Head> {
+    let src = if plan.mixed() {
+        crate::aux::MIX
+    } else {
+        THREE_GUIDE
+    };
+    extend::Head::prepare(src, 0, plan.head(), check)
+}
+
 pub(super) const HAS_GUIDE3: bool = !THREE_GUIDE.is_empty();
 const _: () = assert!(!HAS_GUIDE3 || THREE_GUIDE.len() == THREE_N);
 

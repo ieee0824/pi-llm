@@ -1,0 +1,67 @@
+{
+  "1N": {
+    "args": [
+      "--ram",
+      "--addr",
+      "10.0.2.100:24041",
+      "--peer",
+      "10.0.2.15",
+      "--resident-crc",
+      "1ef377ed",
+      "--code",
+      "--timing",
+      "--trace",
+      "--reuse",
+      "--length",
+      "192",
+      "--timeout",
+      "8m",
+      "--cpu-fast"
+    ],
+    "printed": "5e07c71e174f76e7869d9fc76762f537748a7ea77c77618f9a348a32eaa0ce03",
+    "profile": {
+      "aux": "plain-mix+tx+quick+decl+cores",
+      "draft": "3:40:dep-80-70-70",
+      "sha256": "114067833cbbfcd6c4d2ed4ea49cab348801e72b98adc88405ef9ae0676e719e"
+    },
+    "received": "623d77185481c5d53ee4c04b2a456523adb89d7b2ab014c98e9e6dd83c1d0afb",
+    "stdin": "4ebba1ee72057489635a5fcdba1eb9992edb8ec9a0d6971c8cce3349fcc9fc1b"
+  },
+  "1Z": {
+    "args": [
+      "--ram",
+      "--addr",
+      "10.0.2.100:24041",
+      "--peer",
+      "10.0.2.15",
+      "--resident-crc",
+      "1ef377ed",
+      "--code",
+      "--timing",
+      "--trace",
+      "--reuse",
+      "--length",
+      "192",
+      "--timeout",
+      "8m",
+      "--kernel",
+      "pi-block-guide-avx2-pool4",
+      "--port",
+      "zswap",
+      "--attention",
+      "soft",
+      "--swiglu",
+      "wide",
+      "--draft",
+      "3:40:dep-80-70-70"
+    ],
+    "printed": "5e07c71e174f76e7869d9fc76762f537748a7ea77c77618f9a348a32eaa0ce03",
+    "profile": {
+      "aux": "plain-mix+tx+quick+decl+cores",
+      "draft": "3:40:dep-80-70-70",
+      "sha256": "114067833cbbfcd6c4d2ed4ea49cab348801e72b98adc88405ef9ae0676e719e"
+    },
+    "received": "a9fbc9f0a4f0b3576e839ea65235f947520522a8e95edbb0c9bb575c188f1150",
+    "stdin": "4ebba1ee72057489635a5fcdba1eb9992edb8ec9a0d6971c8cce3349fcc9fc1b"
+  }
+}

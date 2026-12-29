@@ -1,0 +1,33 @@
+M 4218 displayed / 159.20040 s = 26.49491 tok/s | device 26.49426 | full 17.54071 | TTFT 1.6266s | non-MM 17.1623s | accept 1512/2274 | aux 0.72662 inputs 3.26217 rank 0.51001 send 3.62871
+M early 0/4314 | all sends 3.69535 ACK poll 0.00000s | end 0.411ms | gap median, p95, p99, max ms 52.189, 69.878, 89.888, 100.114 | <100us 1 | MM 142.04200s
+M GQA APIC 0 | prefill 4.00338s | continuation 8.82872s across 99144 layers
+K 4218 displayed / 155.67108 s = 27.09559 tok/s | device 27.09432 | full 17.89177 | TTFT 1.6204s | non-MM 13.1719s | accept 1512/2274 | aux 0.73202 inputs 3.28225 rank 0.50362 send 3.62344
+K early 0/4314 | all sends 3.68726 ACK poll 0.00000s | end 0.439ms | gap median, p95, p99, max ms 51.672, 68.204, 87.157, 101.346 | <100us 1 | MM 142.50654s
+K GQA APIC 2 | prefill 2.22853s | continuation 4.82750s across 99144 layers
+N 4218 displayed / 158.10336 s = 26.67875 tok/s | device 26.67731 | full 17.64352 | TTFT 1.6474s | non-MM 15.8099s | accept 1512/2274 | aux 0.73092 inputs 3.26257 rank 0.51336 send 3.61395
+N early 0/4314 | all sends 3.67494 ACK poll 0.00000s | end 0.419ms | gap median, p95, p99, max ms 51.959, 69.224, 89.177, 91.583 | <100us 0 | MM 142.30204s
+N GQA APIC 1 | prefill 3.19331s | continuation 7.49142s across 99144 layers
+K/M tps     pooled  +2.267% median  +2.409% wins 6/6 +1.241 +2.471 +2.514 +2.347 +2.141 +2.885
+K/M total   pooled  +1.962% median  +2.162% wins 6/6 +0.649 +2.369 +2.193 +2.131 +1.989 +2.407
+K/M guide   pooled  -0.744% median  -0.385% wins 2/6 -2.405 -0.546 -0.223 +0.394 +0.508 -2.289
+K/M inputs  pooled  -0.615% median  -0.038% wins 3/6 -3.747 -0.605 +0.101 +0.482 +0.076 -0.153
+K/M rank    pooled  +1.251% median  +1.635% wins 5/6 -0.668 +1.627 +1.643 +2.397 +1.880 +0.526
+K/M send    pooled  +0.145% median  -1.125% wins 3/6 -12.820 +2.510 +5.348 -4.760 -13.866 +21.734
+K/M remainder pooled +23.251% median +22.953% wins 6/6 +20.250 +23.793 +24.274 +22.112 +21.138 +27.751
+K/M sending pooled  +0.219% median  -1.377% wins 3/6 -12.842 +2.489 +6.371 -5.243 -13.868 +21.603
+K/M all_mm  pooled  -0.327% median  -0.206% wins 0/6 -0.999 -0.185 -0.227 -0.149 -0.178 -0.235
+K/M gap95_ms pooled  +2.394% median  +2.417% wins 6/6 +0.286 +2.410 +2.016 +2.425 +2.621 +2.655
+K/M gqa     pooled +45.321% median +45.285% wins 6/6 +45.196 +45.511 +45.259 +45.446 +45.196 +45.312
+K/M gqa_pre pooled +44.334% median +44.365% wins 6/6 +43.660 +44.157 +43.797 +44.574 +44.655 +45.130
+N/M tps     pooled  +0.694% median  +0.922% wins 5/6 -0.555 +0.883 +1.008 +1.129 +0.734 +0.960
+N/M total   pooled  +0.583% median  +0.876% wins 5/6 -1.122 +0.922 +0.986 +1.051 +0.783 +0.830
+N/M guide   pooled  -0.592% median  -0.206% wins 2/6 -3.477 -1.105 -0.213 +0.553 +0.729 -0.199
+N/M inputs  pooled  -0.012% median  +0.293% wins 5/6 -2.393 +0.129 +0.895 +0.457 +0.671 +0.054
+N/M rank    pooled  -0.658% median  -0.298% wins 3/6 -2.852 -1.964 +0.317 +0.569 +0.763 -0.912
+N/M send    pooled  +0.407% median  +4.070% wins 4/6 -16.992 +2.705 +5.434 +9.192 -8.183 +7.077
+N/M remainder pooled  +7.880% median  +8.834% wins 6/6 +3.062 +8.571 +9.097 +10.131 +6.793 +9.329
+N/M sending pooled  +0.552% median  +4.597% wins 4/6 -17.205 +2.710 +6.483 +9.137 -8.193 +7.055
+N/M all_mm  pooled  -0.183% median  -0.032% wins 2/6 -0.980 -0.058 -0.006 +0.003 +0.005 -0.073
+N/M gap95_ms pooled  +0.936% median  +0.805% wins 5/6 -2.277 +0.821 +0.789 +1.411 +0.903 +0.759
+N/M gqa     pooled +15.147% median +15.423% wins 6/6 +13.454 +15.666 +15.245 +15.611 +15.511 +15.334
+N/M gqa_pre pooled +20.235% median +20.516% wins 6/6 +18.657 +20.455 +20.577 +20.639 +20.607 +20.418

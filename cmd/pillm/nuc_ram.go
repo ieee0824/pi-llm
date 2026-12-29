@@ -23,6 +23,7 @@ type nucRAM struct {
 	model, kernel, instructions, draft, port, attention, swiglu string
 	residentCRC                                                 string
 	fourGroups                                                  int
+	cpuFast                                                     bool
 	peer                                                        net.IP
 }
 
@@ -168,6 +169,13 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 			return fmt.Errorf("--draft requires a 1.5B or 3B model and the corresponding guide in the EFI: %w", err)
 		}
 	}
+	if r.cpuFast {
+		cmd := "AUX " + nucFastAux
+		if err := l.exchange(cmd, cmd); err != nil {
+			return fmt.Errorf("--cpu-fast needs the matching CPU EFI and proposal weights: %w", err)
+		}
+		fmt.Fprintln(status, "NUC CPU", nucFastAux)
+	}
 	if r.fourGroups != 0 {
 		if err := l.enableFour(r.fourGroups, status); err != nil {
 			return err
@@ -307,6 +315,12 @@ func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
 		}
 	}
 	cmd, arg, _ := strings.Cut(line, " ")
+	if r.cpuFast {
+		switch cmd {
+		case "/load", "/swap", "/port", "/kernel", "/attention", "/swiglu":
+			return fmt.Errorf("%w: --cpu-fast の設定を変更するには /detach で切断してください", errNucRAM)
+		}
+	}
 	switch cmd {
 	case "/load":
 		if arg != "" {

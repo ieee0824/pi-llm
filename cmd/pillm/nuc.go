@@ -17,7 +17,7 @@ import (
 )
 
 const nucUsage = `pillm nuc sim [--usb] [--memory MiB] [--serial] [--probe | --info | --layout | --ping] [--audit] [--split bit6|xor8] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
-pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
+pillm nuc listen --addr PRIVATE_IP:PORT [--info | --ping | --cpu-fast] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
 pillm nuc {listen --addr PRIVATE_IP:PORT [--peer NUC_IP] | sim} --ram [--model PATH] [--kernel ` + nucKernels + `] [--port ` + nucPorts + `] [--attention ` + nucAttentionModes + `] [--swiglu ` + nucGates + `] [--draft MAX:PERCENT[:MODE]] [--reuse] [--trace] [--timing] [--code] [--instructions TEXT] [--length N] [--] [PROMPT]
 pillm nuc pack --out NEW.sfm [QW41.sfm]`
 
@@ -81,6 +81,9 @@ func (ram nucRAM) talk(ctx context.Context, in io.Reader, out, status io.Writer,
 			if ram.fourGroups != 0 {
 				fmt.Fprintln(status, "/status   /stats   /avx   /pool   /ports   /attnstats   /glustats   /clock   /vstate   /ask JSON")
 				fmt.Fprintln(status, "GPU実験中は /detach と /quit のどちらもモデルを保持して切断します。")
+			} else if ram.cpuFast {
+				fmt.Fprintln(status, "/status   /stats   /avx   /pool   /ports   /attnstats   /glustats   /clock   /vstate   /ask JSON")
+				fmt.Fprintln(status, "CPU高速モードです。/detach でモデルを保持したまま切断します。")
 			} else if ram.enabled {
 				fmt.Fprintln(status, "/load PATH   /status   /swap   /kernel "+nucKernels+"   /stats   /avx   /poolcheck   /pool   /port NAME   /ports   /microcheck   /vnnicheck   /shadow on|off   /shadowstats   /attention NAME   /attnstats   /attnmicro NAME KEYS   /swiglu NAME   /glustats   /glumicro NAME   /micro NAME N SIZE   /topo   /clock   /vstate   /contend NAME SIZE GROUP   /info   /ask JSON")
 				if !ram.sim {
@@ -173,6 +176,7 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 	set.StringVar(&ram.kernel, "kernel", "", nucKernels+" (implies --ram, defaults to tile with --model)")
 	if !sim {
 		set.StringVar(&ram.residentCRC, "resident-crc", "", "require this resident 3B QW41 CRC32 and --kernel, preserve prepared panels with --port")
+		set.BoolVar(&ram.cpuFast, "cpu-fast", false, "opt-in CPU-only QW41 3B profile with the code proposal heads")
 		set.IntVar(&ram.fourGroups, "four-groups", 0, "prequalified NUC 3B only, GPU groups of 128 rows for width 4 (0 disables)")
 	}
 	set.StringVar(&ram.swiglu, "swiglu", "", "3B QW41 SwiGLU with --port: "+nucGates)
@@ -204,6 +208,9 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		}
 		return err
 	}
+	if ram.cpuFast && (*ping || *info) {
+		return errors.New("--cpu-fast requires inference")
+	}
 	if (ram.code || ram.instructions != "") && (*ping || probe || layout || *info) {
 		return errors.New("--code and --instructions require inference")
 	}
@@ -219,6 +226,9 @@ func nucCommand(args []string, in io.Reader, out, status io.Writer) error {
 		}
 	}
 	prompt := set.Arg(0)
+	if ram.cpuFast {
+		ram.cpuDefaults()
+	}
 	if err := ram.checkPort(); err != nil {
 		return err
 	}

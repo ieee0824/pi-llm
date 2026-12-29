@@ -38,4 +38,17 @@ impl Drop for Deadline {
 pub trait Link {
     fn read(&mut self, buf: &mut [u8], deadline: &Deadline) -> Check<usize>;
     fn send(&mut self, line: &str) -> Check<()>;
+
+    /// A token may return after device transmission, with its ACK pending.
+    /// All other calls retain their synchronous behaviour.
+    #[allow(dead_code)] // The signed launcher only uses ordinary send.
+    fn token(&mut self, line: &str, _pipeline: bool, _quick: bool) -> Check<bool> {
+        self.send(line)?;
+        Ok(false)
+    }
+
+    #[allow(dead_code)]
+    fn pending_ticks(&self) -> u64 {
+        0
+    }
 }

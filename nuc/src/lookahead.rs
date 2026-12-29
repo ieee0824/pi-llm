@@ -90,6 +90,7 @@ impl Window {
         embed: Matrix<'_>,
         norm: &[f32],
         guesses: &[usize],
+        rank: impl FnMut(&[f32]) -> Prediction,
     ) -> Result<Prediction, &'static str> {
         let n = (guesses.len() + 1) * VOCAB;
         if self.scores.len() < n {
@@ -99,12 +100,25 @@ impl Window {
             self.scores.resize(n, 0.);
         }
         target.score_rows(embed, norm, &mut self.scores[..n]);
-        Ok(self.verify(guesses))
+        #[cfg(target_os = "uefi")]
+        if embed.aux_failed() {
+            return Err("ERROR aux matrix");
+        }
+        Ok(self.verify_by(guesses, rank))
     }
 
+    #[cfg(test)]
     fn verify(&mut self, guesses: &[usize]) -> Prediction {
+        self.verify_by(guesses, Prediction::reference)
+    }
+
+    fn verify_by(
+        &mut self,
+        guesses: &[usize],
+        mut rank: impl FnMut(&[f32]) -> Prediction,
+    ) -> Prediction {
         self.reset();
-        let first = Prediction::reference(&self.scores[..PIECES]);
+        let first = rank(&self.scores[..PIECES]);
         let mut winner = first.best;
         for (j, &id) in guesses.iter().enumerate() {
             // Never inspect an output from a rejected KV row, even if that
@@ -113,7 +127,7 @@ impl Window {
                 break;
             }
             let row = j + 1;
-            let p = Prediction::reference(&self.scores[row * VOCAB..][..PIECES]);
+            let p = rank(&self.scores[row * VOCAB..][..PIECES]);
             winner = p.best;
             self.ready[row] = Some(p);
             self.verified = row;
