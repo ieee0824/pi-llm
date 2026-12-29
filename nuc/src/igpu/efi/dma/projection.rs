@@ -45,7 +45,8 @@ pub(super) fn calibrate(hw: &mut Pci, r: &mut Trial) -> Result<()> {
 }
 
 impl Common {
-    // Construction only, before publishing a single pointer to this buffer.
+    // At construction or while every GGTT control page is detached and
+    // the previous submission is confirmed drained.
     fn initialize(&mut self, offset: usize, bytes: &[u8]) {
         assert!(offset <= self.bytes && bytes.len() <= self.bytes - offset);
         // SAFETY: checked live UEFI allocation, CPU-owned, disjoint source.
@@ -305,6 +306,103 @@ impl Session {
             guard &= (bytes.len() / 4..part.bytes / 4).all(|j| part.word(j) == 0);
         }
         Ok(guard)
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn reference_mut(&mut self) -> &mut [f32] {
+        &mut self.cpu.reference
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn enable(&self, im: &mut Image) -> Result<()> {
+        im.enable_head(self.layout.as_ref().ok_or("four-layout")?)
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn validate(&self, packed: &[u8]) -> Result<()> {
+        if packed != self.cpu.packed || !self.read_only_ok()? {
+            return Err("four-resident");
+        }
+        for slot in 0..4 {
+            let output = &self.regions[OUTPUT_START + slot / 2];
+            let start = slot % 2 * SCORE_WORDS;
+            if (ROWS..SCORE_WORDS).any(|r| output.word(start + r) != EMPTY) {
+                return Err("four-guard");
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn stage(&mut self, inputs: &[crate::panel::Input]) -> Result<()> {
+        cpu::dense(inputs, &mut self.cpu.inputs)?;
+        let aux = &mut self.regions[AUX];
+        let map = self.layout.as_ref().ok_or("four-layout")?;
+        if !map.pages.iter().enumerate().all(|(j, &v)| aux.word(j) == v) {
+            return Err("four-pages");
+        }
+        let dense = &self.cpu.inputs[cpu::DENSE..];
+        let offset = CHUNKS * PAGE + cpu::DENSE;
+        aux.initialize(offset, dense);
+        if !aux.same(offset, dense) {
+            return Err("four-input-copy");
+        }
+        // Poison all destinations before each new input, including the
+        // positions the verifier might reject. Partial writes cannot reuse
+        // scores from a previous request.
+        for slot in 0..4 {
+            let output = &mut self.regions[OUTPUT_START + slot / 2];
+            let start = slot % 2 * SCORE_WORDS;
+            // SAFETY: no live mapping, bounded CPU write to this allocation.
+            unsafe {
+                core::slice::from_raw_parts_mut(output.host.as_ptr().add(start), ROWS).fill(EMPTY);
+            }
+        }
+        fence(Ordering::SeqCst);
+        Ok(())
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn untouched(&self, prefix: usize) -> Result<()> {
+        for slot in 0..4 {
+            let output = &self.regions[OUTPUT_START + slot / 2];
+            let start = slot % 2 * SCORE_WORDS;
+            if (prefix..ROWS).any(|i| output.word(start + i) != EMPTY) {
+                return Err("four-crossed-boundary");
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "native-generate")]
+    pub(super) fn collect(&self, scores: &mut [f32], prefix: usize) -> Result<()> {
+        if scores.len() != ROWS * 4 || prefix > ROWS || prefix == 0 {
+            return Err("four-output");
+        }
+        for (slot, dst) in scores.chunks_exact_mut(ROWS).enumerate() {
+            let output = &self.regions[OUTPUT_START + slot / 2];
+            let start = slot % 2 * SCORE_WORDS;
+            if output.word(start + prefix) != EMPTY
+                || output.word(start + ROWS) != EMPTY
+                || output.word(start + SCORE_WORDS - 1) != EMPTY
+            {
+                return Err("four-overrun");
+            }
+            // SAFETY: the command has drained, the pages are detached,
+            // every f32 bit pattern is valid, and the CPU destination is
+            // independent of all GPU buffers. Reject poison/nonfinite words.
+            unsafe {
+                ptr::copy_nonoverlapping(
+                    output.host.as_ptr().add(start).cast::<f32>(),
+                    dst.as_mut_ptr(),
+                    prefix,
+                );
+            }
+            if dst.iter().any(|v| !v.is_finite()) {
+                return Err("four-unwritten");
+            }
+        }
+        Ok(())
     }
 
     fn verify(&self, out: &mut String, r: &Trial) -> Result<()> {

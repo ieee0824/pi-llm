@@ -85,6 +85,32 @@ pub(crate) fn mirror_inputs(x: &mut [u8]) {
     }
 }
 
+// The S4P4T shader reads exactly this interleaved view. Use the same
+// i16 rounding, group scale and correction as the Zswap CPU projection.
+#[cfg(feature = "native-generate")]
+pub(crate) fn dense(groups: &[Input], x: &mut [u8]) -> Result<(), &'static str> {
+    if groups.len() != POSITIONS * COLS / 32 || x.len() != INPUT_BYTES {
+        return Err("four-input");
+    }
+    let mut plane = [0u8; 72];
+    for (j, position) in groups.chunks_exact(COLS / 32).enumerate() {
+        for (g, group) in position.iter().enumerate() {
+            if !group.factor.is_finite() {
+                return Err("four-factor");
+            }
+            activation(group, true, &mut plane);
+            let base = DENSE + g * 512;
+            let data = base + j * 64;
+            let meta = base + 256 + j * 8;
+            x[data..data + 64].copy_from_slice(&plane[..64]);
+            x[meta..meta + 8].copy_from_slice(&plane[64..]);
+        }
+    }
+    Ok(())
+}
+#[cfg(feature = "native-generate")]
+pub(crate) const DENSE: usize = 98304;
+
 // Lay out 8 hardware threads' 128 + 128 + 64 byte messages side by side.
 // Emit just one DMA chunk at a time. 2 MiB boundaries can bisect a group.
 #[cfg(feature = "native-stripe")]

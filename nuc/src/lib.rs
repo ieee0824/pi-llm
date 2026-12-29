@@ -87,6 +87,8 @@ pub struct Engine {
     ids: [usize; CTX],
     networks: target::Networks,
     pub stats: Stats,
+    #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+    pub(crate) four: Option<Box<igpu::Four>>,
     #[cfg(all(feature = "host-gpu", not(target_os = "uefi")))]
     pub lab: Option<Box<panel::projection::Request>>,
     prefix: prefix::Prefix,
@@ -249,6 +251,10 @@ impl Engine {
         mut send: impl FnMut(&str) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
         self.stats = Stats::default();
+        #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+        if let Some(device) = &self.four {
+            device.begin();
+        }
         let old = self.prefix.begin();
         let (session, count, hex) = match parse(line) {
             Ok(v) => v,
@@ -282,6 +288,19 @@ impl Engine {
                 "ERROR mp"
             });
         };
+        #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+        if let Some(device) = self.four.as_deref() {
+            if options.format != model::Format::QW41Coder3
+                || options.kernel != model::Kernel::PiBlockGuidePool4
+                || self.port != panel::Port::Zswap
+                || !self.report_port
+                || self.check_vnni
+                || !device.matches(file)
+            {
+                return send("ERROR four-configuration");
+            }
+            workers.four = Some(device.clone());
+        }
         if self.report_port {
             let mut trial = panel::Trial::new(self.port, false);
             trial.shadow = self.check_vnni;
@@ -529,7 +548,19 @@ impl Engine {
                         #[cfg(target_os = "uefi")]
                         check.result?;
                         self.stats.proposed += guesses;
-                        best = Some(window.score(&mut target, embed, norm, &batch[1..=guesses])?);
+                        #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+                        if let Some(device) = &workers.four {
+                            device.expect(guesses + 1);
+                        }
+                        let prediction =
+                            window.score(&mut target, embed, norm, &batch[1..=guesses]);
+                        #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+                        if let Some(device) = &workers.four {
+                            if let Some(reason) = device.error() {
+                                return send(&alloc::format!("ERROR {reason}"));
+                            }
+                        }
+                        best = Some(prediction?);
                     }
                 }
                 #[cfg(target_os = "uefi")]
@@ -596,6 +627,10 @@ impl Engine {
                 out.push('-');
             } else {
                 text::emit(&[p.best], |b| write!(out, "{b:02x}").unwrap());
+            }
+            #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+            if let Some(device) = &workers.four {
+                device.emitted();
             }
             send(&out)?;
             if eos {

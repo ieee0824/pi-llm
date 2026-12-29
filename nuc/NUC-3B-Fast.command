@@ -5,6 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 model=build/nuc/qwen-3b/boot/model.sfm
 client=./build/pillm
+gpu4=0
+if [[ "${1-}" == --gpu4 ]]; then
+    gpu4=1
+    shift
+    if [[ -x ./build/nuc/igpu-generate/pillm ]]; then
+        client=./build/nuc/igpu-generate/pillm
+    fi
+fi
 port=zswap
 draft=3:40:dep-80-70-70
 attention=soft
@@ -17,10 +25,11 @@ check_image() {
     fi
     printf '%s  %s\n' b8d9a64357de5a2f39d398cad24d84077a937b0061f1f963c0cc0bde12af07b7 "$model" | shasum -a 256 -c -
 }
-case "$#,${1-}" in
-    0,|1,--code|1,--check) ;;
-    1,--help) echo 'NUC-3B-Fast.command [--code|--check]　通常は一般用。--code はコード専用、--check はMac側の検査のみ。'; exit 0 ;;
-    *) echo '使い方　NUC-3B-Fast.command [--code|--check]' >&2; exit 2 ;;
+case "$gpu4,$#,${1-}" in
+    ?,0,|?,1,--code|0,1,--check) ;;
+    0,1,--help) printf '%s\n' 'NUC-3B-Fast.command [--gpu4] [--code]  または  --check' \
+        '--gpu4 は検査済みの3B常駐時のみ4入力の出力層をGPUと分担します。--code はコード専用、--check はMac側の検査のみ。'; exit 0 ;;
+    *) echo '使い方　NUC-3B-Fast.command [--gpu4] [--code]  または  --check' >&2; exit 2 ;;
 esac
 if [[ ! -x "$client" ]]; then
     echo 'pi-llmのルートで make cli を実行してください。' >&2
@@ -28,6 +37,7 @@ if [[ ! -x "$client" ]]; then
 fi
 usage=$("$client" nuc listen --help 2>&1 || :)
 if [[ "$usage" != *"$port"* || "$usage" != *3:P:dep-A-B-C* ||
+      ( "$gpu4" == 1 && ( "$usage" != *-four-groups* || "$usage" != *-resident-crc* ) ) ||
       "$usage" != *"check-$attention"* || "$usage" != *"check-$swiglu"* ||
       "$usage" != *pi-block-guide-avx2-pool4* ]]; then
     echo 'Macのクライアントに必要な設定がありません。この版のソースで make cli を実行してください。' >&2
@@ -38,7 +48,7 @@ if [[ "${1-}" == --check ]]; then
     exit 0
 fi
 printf '%s\n' 'Qwen2.5-Coder 3B  /  4スレッド  /  VNNI  /  先読み最大3個' \
-    '直結LANでNUCを待っています。再起動するときはF10からPILLMを選んでください。'
+    '直結LANでNUCを待っています。'
 resident='MODEL QW41 1929527360 1ef377ed pi-block-guide-avx2-pool4'
 if [[ "$usage" == *-resident-crc* && "${PILLM_LAN_STATUS-}" == "$resident" ]]; then
     state="NUC $resident"
@@ -47,6 +57,13 @@ elif ! state=$("$client" "${link[@]}" --ping --timeout 10m 2>&1); then
     exit 1
 fi
 unset PILLM_LAN_STATUS
+if [[ "$gpu4" == 1 ]]; then
+    if [[ "$state" != *"NUC $resident"* ]]; then
+        echo 'GPU実験用の3Bが準備されていません。モデルの転送は行いません。' >&2
+        exit 1
+    fi
+    set -- "$@" --four-groups 640
+fi
 case "$state" in
     *'NUC MODEL QW41 1929527360 1ef377ed '*)
         echo 'RAMにある3Bを使います。'
@@ -57,6 +74,6 @@ case "$state" in
     *) printf '%s\n' "$state" '別のモデルが動いているため、そのまま切断しました。' >&2; exit 1 ;;
 esac
 printf '%s\n' '1行ずつ独立した質問を入力します。上限は192予測です。' \
-    '一時切断は /detach 、NUCのアプリを終了する場合は /quit を入力してください。'
+    'モデルを保持したまま切断するには /detach を入力してください。'
 exec "$client" "${link[@]}" --kernel pi-block-guide-avx2-pool4 --port "$port" --draft "$draft" \
     --attention "$attention" --swiglu "$swiglu" --length 192 --reuse --timing --timeout 2h "$@"

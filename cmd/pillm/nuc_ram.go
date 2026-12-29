@@ -22,6 +22,7 @@ type nucRAM struct {
 	enabled, sim, reuse, timing, code                           bool
 	model, kernel, instructions, draft, port, attention, swiglu string
 	residentCRC                                                 string
+	fourGroups                                                  int
 	peer                                                        net.IP
 }
 
@@ -167,11 +168,16 @@ func (r nucRAM) start(l *nucLink, status io.Writer) error {
 			return fmt.Errorf("--draft requires a 1.5B or 3B model and the corresponding guide in the EFI: %w", err)
 		}
 	}
+	if r.fourGroups != 0 {
+		if err := l.enableFour(r.fourGroups, status); err != nil {
+			return err
+		}
+	}
 	return l.modelStatus("STATUS", status)
 }
 
 func (r nucRAM) end(l *nucLink, quit bool) error {
-	if !quit && r.enabled && !r.sim {
+	if r.fourGroups != 0 || !quit && r.enabled && !r.sim {
 		return l.exchange("DETACH", "DETACHED")
 	}
 	return l.exchange("QUIT", "BYE")
@@ -293,6 +299,13 @@ func (l *nucLink) modelStatus(cmd string, status io.Writer) error {
 }
 
 func (r nucRAM) command(l *nucLink, line string, out, status io.Writer) error {
+	if r.fourGroups != 0 {
+		switch line {
+		case "/status", "/stats", "/avx", "/pool", "/ports", "/attnstats", "/glustats", "/clock", "/vstate":
+		default:
+			return fmt.Errorf("%w: GPU実験中は設定とモデルを変更できません", errNucRAM)
+		}
+	}
 	cmd, arg, _ := strings.Cut(line, " ")
 	switch cmd {
 	case "/load":

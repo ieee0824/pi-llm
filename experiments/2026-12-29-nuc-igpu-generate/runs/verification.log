@@ -1,0 +1,37 @@
+qwen test result: ok. 53 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.31s
+native-surface test result: ok. 75 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.37s
+native-restart test result: ok. 112 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 0.37s
+native-generate test result: ok. 115 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test panel::eu_head::tests::full_cpu_reference ... pos=0 rows=151936 crc=be348dd9 top=2374 second=3241 bits=41e4eb15,41932424
+pos=1 rows=151936 crc=67884b30 top=62 second=47207 bits=41c4c70c,419025b2
+pos=2 rows=151936 crc=639b3169 top=982 second=25 bits=41babcf5,41890b7d
+pos=3 rows=151936 crc=c52b0bab top=750 second=1499 bits=41a93c2e,419baad6
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 131 filtered out; finished in 2.45s
+x64-sse2 qwen  Finished `release` profile [optimized] target(s) in 6.39s
+x64-sse2 native-igpu  Finished `release` profile [optimized] target(s) in 1.56s
+x64-sse2 native-ring  Finished `release` profile [optimized] target(s) in 1.52s
+x64-sse2 native-surface  Finished `release` profile [optimized] target(s) in 1.34s
+x64-sse2 native-head  Finished `release` profile [optimized] target(s) in 1.59s
+x64-sse2 native-reuse  Finished `release` profile [optimized] target(s) in 1.68s
+x64-sse2 native-session  Finished `release` profile [optimized] target(s) in 1.70s
+x64-sse2 native-restart  Finished `release` profile [optimized] target(s) in 3.18s
+x64-sse2 native-generate  Finished `release` profile [optimized] target(s) in 1.28s
+ok  	github.com/ieee0824/pi-llm/cmd/pillm	4.351s
+experiments/2026-12-29-nuc-igpu-restart/test_reset.py
+Ran 8 tests in 0.010s
+OK
+experiments/2026-12-29-nuc-igpu-session/test_session.py
+Ran 12 tests in 0.169s
+OK
+experiments/2026-12-28-nuc-efi-lan/test_serve.py
+Ran 7 tests in 0.090s
+OK
+experiments/2026-12-29-nuc-igpu-generate/test_replay.py
+Ran 5 tests in 0.179s
+OK
+experiments/2026-12-29-nuc-igpu-generate/test_four_launcher.py
+Ran 3 tests in 0.541s
+OK
+experiments/2026-12-28-nuc-3b-code/test_launcher.py
+Ran 4 tests in 1.430s
+OK

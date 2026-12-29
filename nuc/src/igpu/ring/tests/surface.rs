@@ -204,6 +204,34 @@ mod session {
         (bus, im, view, Idle::completed(&prior, END).unwrap())
     }
 
+    #[cfg(feature = "native-generate")]
+    #[test]
+    fn generation_never_reuses_a_context_id_or_accepts_an_unfinished_launch() {
+        let prior = Idle::default();
+        assert!(Idle::generated(&complete(prior, 0x1001), END).is_err());
+        let mut receipt = Idle::completed(&complete(prior, 0x1001), END).unwrap();
+        let im = surface().1;
+        for id in 2..=0x7ff {
+            let mut r = complete(receipt, if id % 2 == 0 { 0x2002 } else { 0x1001 });
+            assert_eq!(
+                (receipt.descriptor(&im) >> 37) & 0x7ff,
+                u64::from(id as u16)
+            );
+            r.status_hi = (id - 1) << 5;
+            assert!(Idle::generated(&r, END).is_err());
+            r.status_hi = id << 5;
+            r.pinned = true;
+            assert!(Idle::generated(&r, END).is_err());
+            r.pinned = false;
+            receipt = Idle::generated(&r, END).unwrap();
+            assert_eq!(receipt.serial(), id as u16);
+            assert_eq!(receipt.count(), 1);
+        }
+        let mut illegal = complete(receipt, 0x2002);
+        illegal.status_hi = 0;
+        assert!(Idle::generated(&illegal, END).is_err());
+    }
+
     #[test]
     fn session_compares_each_register_and_the_entire_queue() {
         let (mut bus, im, view, receipt) = ready();

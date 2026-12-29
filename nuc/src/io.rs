@@ -144,6 +144,11 @@ fn serve_inner(
                 #[cfg(feature = "native-restart")]
                 Some(cmd) if cmd.starts_with("RESTART ") => {
                     let clean = matches!(task, Task::Ram(_,store) if store.empty());
+                    // Only a completed, quiescent four-column session or an
+                    // untouched GPU may retain this specific RAM-only model.
+                    #[cfg(feature = "native-generate")]
+                    let clean = clean
+                        || matches!(task,Task::Ram(_,store) if store.four_model() && (lab.count()==0 || lab.generating()));
                     if let Some(slot) = reset.as_deref_mut().filter(|_| clean && i + 1 == count) {
                         if let Some(permit) = crate::restart_efi::request(cmd, lab, link)? {
                             *slot = Some(permit);
@@ -166,6 +171,44 @@ fn serve_inner(
                 Some("IGPU DETACH") if pillm_nuc::igpu::can_resume() => {
                     link.send("DETACHED")?;
                     return Err("gpu session detached");
+                }
+                #[cfg(feature = "native-generate")]
+                Some(cmd) if lab.generating() => {
+                    let (Some(engine), Task::Ram(_, store)) = (generate.as_mut(), &mut *task)
+                    else {
+                        return Err("four-mode");
+                    };
+                    if cmd.starts_with("FOUR ") {
+                        let packed = if engine.active_port() == pillm_nuc::panel::Port::Zswap {
+                            store.four_head(true)
+                        } else {
+                            None
+                        };
+                        link.send(&lab.four_command(engine, cmd, packed))?;
+                    } else if matches!(
+                        cmd,
+                        "CAPS"
+                            | "STATUS"
+                            | "STATS"
+                            | "VSTATS"
+                            | "PSTATS"
+                            | "PORTSTATS"
+                            | "CLOCK"
+                            | "VSTATE"
+                            | "ATTNSTATS"
+                            | "GLUSTATS"
+                            | "REUSE"
+                            | "PORT zswap"
+                            | "DRAFT 3 40 dep-80-70-70"
+                            | "ATTENTION soft"
+                            | "SWIGLU wide"
+                            | "DETACH"
+                    ) || cmd.starts_with(':')
+                    {
+                        store.command(link, engine, cmd)?;
+                    } else {
+                        link.send("ERROR four-resident")?;
+                    }
                 }
                 #[cfg(feature = "native-session")]
                 Some(cmd) if pillm_nuc::igpu::can_resume() && cmd.starts_with("IGPU NEXT ") => {
@@ -226,8 +269,23 @@ fn serve_inner(
                             raw.try_reserve_exact(size).map_err(|_| "gpu-data-ram")?;
                             raw.resize(size, 0u8);
                             let limit = Deadline::new(seconds)?;
-                            link.send(&alloc::format!("SEND {name} {}", raw.len()))?;
+                            // In the generation image, source the fixed head from
+                            // the validated full model. Only the pinned 4x2048
+                            // FP32 qualification inputs need to cross the LAN.
+                            #[cfg(feature = "native-generate")]
+                            let (name, mut pos) = if cmd == "IGPU HEAD" {
+                                let Task::Ram(_, store) = &mut *task else {
+                                    return Err("four-mode");
+                                };
+                                let head = store.four_head(false).ok_or("four-model")?;
+                                raw[..head.len()].copy_from_slice(head);
+                                ("four", head.len())
+                            } else {
+                                (name, 0)
+                            };
+                            #[cfg(not(feature = "native-generate"))]
                             let mut pos = 0;
+                            link.send(&alloc::format!("SEND {name} {}", raw.len() - pos))?;
                             while pos < raw.len() {
                                 let got = link.read(&mut raw[pos..], &limit)?;
                                 if got == 0 {

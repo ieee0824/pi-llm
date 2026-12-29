@@ -56,8 +56,23 @@ pub(super) fn survey(
 struct Alias<'a, 'b> {
     fb: &'a FrameBuffer<'b>,
     ram: &'a Common,
+    cached: bool,
 }
 impl Alias<'_, '_> {
+    // Every PTE and every command word is still checked on a hot launch.
+    // The linear aperture is read-only. Sample both ends of every page
+    // instead of issuing 98k uncached MMIO reads for each alias check.
+    fn same_pixels(&self, words: &[u32]) -> bool {
+        if self.cached {
+            (0..ring::PAGES).all(|p| {
+                [p * 1024, p * 1024 + 1023]
+                    .into_iter()
+                    .all(|i| self.pixel(i) == words[i])
+            })
+        } else {
+            words.iter().enumerate().all(|(i, &w)| self.pixel(i) == w)
+        }
+    }
     fn pixel(&self, i: usize) -> u32 {
         assert!(i < BYTES / 4);
         // SAFETY: a 32-bit linear GOP mode, checked stride, size and
@@ -75,10 +90,8 @@ impl Buffer for Alias<'_, '_> {
         }
         // Observe all pages through GMADR before a possible submission.
         // No writes to the original scanout backing store, even on error.
-        for (i, &expected) in image.words.iter().enumerate() {
-            if self.pixel(i) != expected {
-                return Err("aperture-mismatch");
-            }
+        if !self.same_pixels(&image.words) {
+            return Err("aperture-mismatch");
         }
         Ok(())
     }
@@ -92,6 +105,7 @@ pub(super) fn run(
     image: &Image,
     execute: bool,
     r: &mut Trial,
+    #[cfg(feature = "native-generate")] backup: Option<&mut [u32]>,
 ) -> Result<()> {
     #[cfg(feature = "native-session")]
     let prior = r.previous.count();
@@ -106,7 +120,19 @@ pub(super) fn run(
     if image.window.addr() != STRIP {
         return Err("wrong-strip");
     }
-    let mut original = vec![0u32; BYTES / 4];
+    #[cfg(not(feature = "native-generate"))]
+    let backup: Option<&mut [u32]> = None;
+    let cached = backup.is_some();
+    if cached && (!execute || prior != 1 || backup.as_deref().unwrap().len() != BYTES / 4) {
+        return Err("pixel-cache");
+    }
+    let mut cold;
+    let original = if let Some(saved) = backup {
+        saved
+    } else {
+        cold = vec![0u32; BYTES / 4];
+        &mut cold[..]
+    };
     for h in boot::find_handles::<GraphicsOutput>().unwrap_or_default() {
         // SAFETY: the same single GOP was validated in inspect(). It is
         // held throughout this operation and no mode change is requested.
@@ -126,12 +152,18 @@ pub(super) fn run(
         if fb.size() != 8294400 || fb.as_mut_ptr() as usize != 0x4000000000 {
             continue;
         }
-        let view = Alias { fb: &fb, ram: mem };
+        let view = Alias {
+            fb: &fb,
+            ram: mem,
+            cached,
+        };
         let mut restored = false;
         let run = critical(hw, cfg, out, r.previous, |hw| {
             #[cfg(feature = "native-head")]
             if image.full {
-                super::projection::calibrate(hw, r)?;
+                if !cached {
+                    super::projection::calibrate(hw, r)?;
+                }
                 #[cfg(feature = "native-stream")]
                 {
                     r.cache = ring::head::weights::Cache::sample(hw);
@@ -152,15 +184,14 @@ pub(super) fn run(
                     }
                 }
             }
-            for (i, v) in original.iter_mut().enumerate() {
-                *v = view.pixel(i);
+            if !cached || !view.same_pixels(original) {
+                for (i, v) in original.iter_mut().enumerate() {
+                    *v = view.pixel(i);
+                }
             }
             let trial = ring::run(hw, &view, image, execute, r);
             if !r.pinned {
-                restored = original
-                    .iter()
-                    .enumerate()
-                    .all(|(i, &v)| view.pixel(i) == v);
+                restored = view.same_pixels(original);
                 // Any in-flight display fetch still directed to our reserved
                 // pages should see the old pixels even if its TLB is stale.
                 // Never overwrite potentially live command or context data.

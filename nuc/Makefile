@@ -48,13 +48,16 @@ nuc-lanboot: $(NUC_TARGET)
 # The reset-capable lab is a signed RAM app, not a replacement USB loader.
 NUC_RESTART_ESP ?= $(NUC_DIR)/igpu-restart/esp
 NUC_RESTART_TARGET ?= $(NUC_DIR)/target
-.PHONY: nuc-gpu-restart
-nuc-gpu-restart: $(NUC_TARGET) $(QW)/assets/index.rs
+.PHONY: nuc-gpu-restart nuc-gpu-generate
+nuc-gpu-restart: NUC_GPU_FEATURE := native-restart
+nuc-gpu-generate: NUC_GPU_FEATURE := native-generate
+nuc-gpu-generate: NUC_RESTART_ESP := $(NUC_DIR)/igpu-generate/esp
+nuc-gpu-restart nuc-gpu-generate: $(NUC_TARGET) $(QW)/assets/index.rs
 	test -r "$(NUC_LANBOOT_PUBLIC)"
 	PILLM_LAN_PUBKEY="$(NUC_LANBOOT_PUBLIC)" RUSTFLAGS='--cfg curve25519_dalek_backend="serial"' \
 	  $(NUC_CARGO) build --locked -j1 -Zjson-target-spec -Zbuild-std=core,alloc \
 	  -Zbuild-std-features=compiler-builtins-mem --target $(NUC_TARGET) \
-	  --manifest-path nuc/Cargo.toml --release --target-dir "$(NUC_RESTART_TARGET)" --features native-restart
+	  --manifest-path nuc/Cargo.toml --release --target-dir "$(NUC_RESTART_TARGET)" --features $(NUC_GPU_FEATURE)
 	mkdir -p "$(NUC_RESTART_ESP)/EFI/BOOT"
 	cp "$(NUC_RESTART_TARGET)/x64-sse2/release/pillm-nuc.efi" "$(NUC_RESTART_ESP)/EFI/BOOT/BOOTX64.EFI"
 

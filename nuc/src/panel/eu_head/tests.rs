@@ -2,6 +2,34 @@ use super::*;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 
+#[cfg(feature = "native-generate")]
+#[test]
+fn dense_only_refreshes_all_four_columns_without_losing_a_bit() {
+    let mut data = vec![0u8; INPUT_BYTES];
+    let mut staged = vec![0u8; INPUT_BYTES];
+    for seed in [17, 511, 0] {
+        data.fill(0);
+        let mut groups = Vec::new();
+        for i in 0..256 {
+            let x = core::array::from_fn::<_, 32, _>(|j| {
+                ((i * 37 + j * 19 + 5) as i32 * seed) as i16 as f32
+            });
+            let group = Input::new(&x);
+            let a = (2 * (i / 64) + 1) * 8192 + (i % 64) * 96;
+            activation(&group, true, &mut data[a..a + 96]);
+            groups.push(group);
+        }
+        mirror_inputs(&mut data);
+        dense(&groups, &mut staged).unwrap();
+        assert_eq!(&data[DENSE..], &staged[DENSE..]);
+        assert!(staged[..DENSE].iter().all(|&v| v == 0));
+        assert!(dense(&groups[..255], &mut staged).is_err());
+        assert!(dense(&groups, &mut staged[1..]).is_err());
+        groups[102].factor = f32::NAN;
+        assert!(dense(&groups, &mut staged).is_err());
+    }
+}
+
 #[test]
 fn input_split_is_signed_and_lossless() {
     let mut x = [0f32; 32];

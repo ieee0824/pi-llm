@@ -14,6 +14,8 @@ use core::{
     sync::atomic::{AtomicU8, Ordering},
     time::Duration,
 };
+#[cfg(feature = "native-generate")]
+pub(crate) use dma::Four;
 #[cfg(feature = "native-session")]
 pub use dma::Lab;
 use uefi::{
@@ -237,6 +239,34 @@ fn inspect(
     _data: Option<&[u8]>,
     #[cfg(feature = "native-session")] lab: &mut Lab,
 ) -> Result<()> {
+    on_device(
+        out,
+        cmd,
+        #[cfg(feature = "native-restart")]
+        lab.count(),
+        #[cfg(feature = "native-ring")]
+        |hw, cfg, log| {
+            dma::trial(
+                hw,
+                cfg,
+                log,
+                cmd,
+                _data,
+                #[cfg(feature = "native-session")]
+                lab,
+            )
+        },
+    )
+}
+
+// The hot path reopens firmware protocols on the BSP and goes through
+// the same PCI, host bridge, mode and aperture checks as the cold path.
+fn on_device(
+    out: &mut String,
+    cmd: &str,
+    #[cfg(feature = "native-restart")] prior: u8,
+    #[cfg(feature = "native-ring")] mapped: impl FnOnce(&mut Pci, &Config, &mut String) -> Result<()>,
+) -> Result<()> {
     let wake = cmd != "IGPU PROBE";
     let mapping = !matches!(cmd, "IGPU PROBE" | "IGPU WAKE");
     let sig = core::arch::x86_64::__cpuid(1).eax;
@@ -326,7 +356,7 @@ fn inspect(
         #[cfg(feature = "native-restart")]
         let _surface = if cmd == "IGPU SCAN"
             && _surface == Some((video::BASE, 800 * 600 * 4))
-            && lab.count() == 0
+            && prior == 0
             && !power_off_only()
         {
             video::select_full_hd(out)?;
@@ -337,15 +367,7 @@ fn inspect(
         if _surface != Some(((aperture & !15) as usize, 8294400)) {
             return Err("configuration-changed");
         }
-        return dma::trial(
-            &mut d,
-            &cfg,
-            out,
-            cmd,
-            _data,
-            #[cfg(feature = "native-session")]
-            lab,
-        );
+        return mapped(&mut d, &cfg, out);
     }
     let result = measure(&mut *d, &cfg, wake, &mut s);
     writeln!(

@@ -23,6 +23,11 @@ const nucMicroOK = "MICROCHECK 80 27440 90"
 func nucValidPort(name string) bool { return slices.Contains(strings.Split(nucPorts, "|"), name) }
 
 func (r nucRAM) checkPort() error {
+	if r.fourGroups != 0 && (!nucFourGroups(r.fourGroups) || r.residentCRC != "1ef377ed" ||
+		r.kernel != "pi-block-guide-avx2-pool4" || r.port != "zswap" || r.attention != "soft" ||
+		r.swiglu != "wide" || r.draft != "3:40:dep-80-70-70") {
+		return errors.New("--four-groups requires the prequalified QW41 3B resident profile and a tested partition")
+	}
 	if crc := r.residentCRC; crc != "" {
 		if r.sim || r.model != "" || r.port == "" || len(crc) != 8 || strings.Trim(crc, "0123456789abcdef") != "" {
 			return errors.New("--resident-crc requires 8 lowercase hex digits, --port, --kernel and no --model")

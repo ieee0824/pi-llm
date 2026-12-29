@@ -22,6 +22,8 @@ struct Shared {
     arrived: AtomicUsize,
     generation: AtomicUsize,
     job: AtomicPtr<c_void>,
+    #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+    ap_offset: AtomicUsize,
     done: AtomicUsize,
     active: AtomicUsize,
     overlap: AtomicUsize,
@@ -36,6 +38,8 @@ impl Shared {
             arrived: 0.into(),
             generation: 0.into(),
             job: AtomicPtr::new(ptr::null_mut()),
+            #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+            ap_offset: 0.into(),
             done: 0.into(),
             active: 0.into(),
             overlap: 0.into(),
@@ -82,7 +86,11 @@ impl Shared {
         if self.active.fetch_add(1, AcqRel) + 1 == self.width {
             self.overlap.fetch_add(1, Relaxed);
         }
-        let mut first = Some(lane * 64);
+        #[cfg(all(feature = "native-generate", target_os = "uefi"))]
+        let offset = self.ap_offset.load(Relaxed);
+        #[cfg(not(all(feature = "native-generate", target_os = "uefi")))]
+        let offset = 0;
+        let mut first = Some(offset + lane * 64);
         let limit = if lane == BSP { 256 } else { usize::MAX };
         let end = if job.second.is_some() {
             job.rows.next_multiple_of(64) + job.rows
@@ -107,23 +115,29 @@ impl Shared {
     fn dispatch(&self, job: &Job<'_>) -> bool {
         // Each lane gets one distinct 64-row unit before competing for
         // the rest. The output tail and padding are handled by chunk_at.
-        job.next.store(64 * self.width, Relaxed);
+        self.publish(job, 64 * self.width);
+        if self.width == APS + 1 {
+            self.compute(BSP, job);
+        }
+        self.join() && job.complete()
+    }
+
+    fn publish(&self, job: &Job<'_>, first_unclaimed: usize) {
+        job.next.store(first_unclaimed, Relaxed);
         self.done.store(0, Relaxed);
         self.job
             .store(ptr::from_ref(job).cast_mut().cast(), Relaxed);
         self.generation.fetch_add(1, Release);
-        if self.width == APS + 1 {
-            self.compute(BSP, job);
-        }
+    }
+
+    fn join(&self) -> bool {
         while self.done.load(Acquire) != APS {
             spin_loop();
         }
         self.job.store(ptr::null_mut(), Relaxed);
-        job.complete()
-            && self
-                .lanes
-                .iter()
-                .all(|lane| !lane.0.broken.load(Relaxed) && lane.0.skipped.load(Relaxed) == 0)
+        self.lanes
+            .iter()
+            .all(|lane| !lane.0.broken.load(Relaxed) && lane.0.skipped.load(Relaxed) == 0)
     }
 
     fn stats(&self) -> PoolStats {
@@ -225,6 +239,40 @@ mod firmware {
             self.shared.dispatch(job)
         }
 
+        // Reserve the leading rows for the GPU. APs alone own the
+        // remaining disjoint chunks. The BSP only touches private DMA
+        // buffers in its callback. Join even if the GPU path fails.
+        #[cfg(feature = "native-generate")]
+        pub(crate) fn alongside(
+            &self,
+            job: &Job<'_>,
+            prefix: usize,
+            gpu: impl FnOnce() -> Result<(), &'static str>,
+        ) -> Result<(), &'static str> {
+            let s = &self.shared;
+            if s.width != 4
+                || job.second.is_some()
+                || prefix == 0
+                || prefix % 64 != 0
+                || job.rows % 64 != 0
+                || job.rows.saturating_sub(prefix) < 64 * APS
+                || job.finished.load(Relaxed) != 0
+                || !s.job.load(Relaxed).is_null()
+            {
+                return Err("four-pool-shape");
+            }
+            s.ap_offset.store(prefix, Relaxed);
+            s.publish(job, prefix + 64 * APS);
+            let result = gpu();
+            let good = s.join();
+            s.ap_offset.store(0, Relaxed);
+            result?;
+            if !good || job.finished.load(Acquire) != job.rows - prefix {
+                return Err("four-pool");
+            }
+            Ok(())
+        }
+
         pub(crate) fn stats(&self) -> PoolStats {
             self.shared.stats()
         }
@@ -285,6 +333,32 @@ mod firmware {
             || out.iter().any(|x| x.load(Relaxed) != 32f32.to_bits())
         {
             return Err("ERROR pool vector");
+        }
+        #[cfg(feature = "native-generate")]
+        {
+            // Exercise offset, error cleanup and restoration of four CPU
+            // lanes without a GPU, including on the 4-vCPU VM.
+            for fail in [true, false] {
+                for v in &out {
+                    v.store(0, Relaxed);
+                }
+                job.restart();
+                let want = if fail { Err("simulated") } else { Ok(()) };
+                let got = pool.alongside(&job, 64, || want);
+                if got != want
+                    || out[..64].iter().any(|v| v.load(Relaxed) != 0)
+                    || out[64..].iter().any(|v| v.load(Relaxed) != 32f32.to_bits())
+                {
+                    return Err("ERROR pool split");
+                }
+            }
+            job.restart();
+            if !pool.run(&job)
+                || out.iter().any(|v| v.load(Relaxed) != 32f32.to_bits())
+                || pool.stats().rows != [256, 256, 256, 128]
+            {
+                return Err("ERROR pool resumed");
+            }
         }
         #[cfg(feature = "pool-check")]
         {

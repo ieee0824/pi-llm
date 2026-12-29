@@ -1,0 +1,80 @@
+EFI 23 7cdb88af1c8bba25ec89d4dbcc5d4613f3a417da94e9a64fd83327a924081ba2 GPU/TSC=0.006408278
+check23
+aborted Mac row check, corrected replay passed, not timed
+check23b
+check answers=8 tokens=719 eos=8 pred=711 out=703 seconds=29.222784 tok_s=24.056572 pred_s=24.330331 board_tok_s=24.056324 ttft_median_s=1.587900 full_s=42.831584 all_tok_s=16.599900 w4=17 w1=229 w2=259 w3=11 steps=516 proposed=332 hits=195 calls=17 checked=10331648 cpu_ms=7.411602 combined_ms=8.630822 stage_ms=0.332843 queue_ms=6.473139 render_ms=6.363812 read_ms=0.317060 join_ms=0.000000 other_ms=1.507779 samples=17 sampled_mhz=1100.000000
+coding23
+pair 1 cpu=24.024060 gpu=23.858391 change_pct=-0.689595 cpu_ms=7.735975 combined_ms=8.657738 cpu_board=24.023083 gpu_board=23.858472 queue_ms=6.469813 join_ms=0.000000 samples=17 mhz=1100.000000
+pair 2 cpu=23.709855 gpu=23.773133 change_pct=0.266886 cpu_ms=8.077473 combined_ms=8.683858 cpu_board=23.709794 gpu_board=23.773134 queue_ms=6.488377 join_ms=0.000000 samples=17 mhz=1100.000000
+cpu answers=16 tokens=1438 eos=16 pred=1422 out=1406 seconds=58.912450 tok_s=23.865923 pred_s=24.137513 board_tok_s=23.865410 ttft_median_s=1.676353 full_s=87.449346 all_tok_s=16.260842 w4=34 w1=458 w2=518 w3=22 steps=1032 proposed=664 hits=390 calls=0 checked=0 cpu_ms=7.906724 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=16 tokens=1438 eos=16 pred=1422 out=1406 seconds=59.036721 tok_s=23.815686 pred_s=24.086704 board_tok_s=23.815727 ttft_median_s=1.704863 full_s=87.879427 all_tok_s=16.181262 w4=34 w1=458 w2=518 w3=22 steps=1032 proposed=664 hits=390 calls=34 checked=0 cpu_ms=0.000000 combined_ms=8.670798 stage_ms=0.344934 queue_ms=6.479095 render_ms=6.370455 read_ms=0.317388 join_ms=0.000000 other_ms=1.529381 samples=34 sampled_mhz=1100.000000
+delta tok_s=-0.050237 change_pct=-0.210499 low_pct=-0.689595 high_pct=0.266886 head_pct=9.663599 head_s_saved=-0.025979 wall_s_saved=-0.124272
+budget head_pct=0.456319 projected_pct=-0.044077 ideal_zero_cost_pct=0.458411 other_s_saved=-0.098293
+history23
+pair 1 cpu=27.775728 gpu=27.741182 change_pct=-0.124374 cpu_ms=8.058578 combined_ms=8.672086 cpu_board=27.774556 gpu_board=27.738361 queue_ms=6.473840 join_ms=0.000000 samples=25 mhz=1100.000000
+pair 2 cpu=27.681130 gpu=27.785812 change_pct=0.378170 cpu_ms=8.075482 combined_ms=8.675888 cpu_board=27.679262 gpu_board=27.783543 queue_ms=6.483453 join_ms=0.000000 samples=25 mhz=1100.000000
+cpu answers=24 tokens=972 eos=24 pred=948 out=924 seconds=33.323297 tok_s=27.728348 pred_s=28.448565 board_tok_s=27.726827 ttft_median_s=2.320269 full_s=91.288603 all_tok_s=10.384648 w4=50 w1=104 w2=352 w3=34 steps=540 proposed=570 hits=408 calls=0 checked=0 cpu_ms=8.067030 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=24 tokens=972 eos=24 pred=948 out=924 seconds=33.281132 tok_s=27.763479 pred_s=28.484608 board_tok_s=27.760933 ttft_median_s=2.319598 full_s=91.272726 all_tok_s=10.386454 w4=50 w1=104 w2=352 w3=34 steps=540 proposed=570 hits=408 calls=50 checked=0 cpu_ms=0.000000 combined_ms=8.673987 stage_ms=0.345492 queue_ms=6.478647 render_ms=6.373296 read_ms=0.317322 join_ms=0.000000 other_ms=1.532526 samples=50 sampled_mhz=1100.000000
+delta tok_s=0.035131 change_pct=0.126696 low_pct=-0.124374 high_pct=0.378170 head_pct=7.523918 head_s_saved=-0.030348 wall_s_saved=0.042166
+budget head_pct=1.210419 projected_pct=-0.090988 ideal_zero_cost_pct=1.225250 other_s_saved=0.072514
+final serial 102 dynamic scores checked 10331648
+EFI 24 b5c14182de67989d8f109d5050b27f201efc07feedaf4a9bdc9d0d5480221e4d GPU/TSC=0.006408274
+grid24
+gpu_rows 151936 cpu_rows 0 ms_1_2 8.63458 8.68904 gpu_ms=8.66181 cpu_ms=7.44431 stage_ms=0.33577 queue_ms=6.46680 join_ms=0.00000 read_ms=0.34210
+gpu_rows 131072 cpu_rows 20864 ms_1_2 8.04116 8.06976 gpu_ms=8.05546 cpu_ms=7.48092 stage_ms=0.47445 queue_ms=5.59839 join_ms=0.00020 read_ms=0.33861
+gpu_rows 114688 cpu_rows 37248 ms_1_2 7.5792 7.63835 gpu_ms=7.60878 cpu_ms=7.48670 stage_ms=0.50648 queue_ms=5.07968 join_ms=0.00023 read_ms=0.34035
+gpu_rows 98304 cpu_rows 53632 ms_1_2 7.3823 7.42545 gpu_ms=7.40387 cpu_ms=7.59156 stage_ms=0.48356 queue_ms=4.91231 join_ms=0.00024 read_ms=0.32081
+gpu_rows 81920 cpu_rows 70016 ms_1_2 6.95156 7.00573 gpu_ms=6.97864 cpu_ms=7.71716 stage_ms=0.48448 queue_ms=4.21965 join_ms=0.18073 read_ms=0.27808
+gpu_rows 65536 cpu_rows 86400 ms_1_2 7.27474 7.29315 gpu_ms=7.28395 cpu_ms=7.76135 stage_ms=0.48759 queue_ms=3.44375 join_ms=1.28143 read_ms=0.26432
+selected 640 groups checked 43757568
+coding24
+pair 1 cpu=23.887359 gpu=23.723581 change_pct=-0.685625 cpu_ms=7.922500 combined_ms=7.046475 cpu_board=23.887481 gpu_board=23.723719 queue_ms=4.231600 join_ms=0.215136 samples=17 mhz=1100.000000
+pair 2 cpu=23.645220 gpu=23.693185 change_pct=0.202855 cpu_ms=8.107855 combined_ms=7.043928 cpu_board=23.645654 gpu_board=23.693688 queue_ms=4.215016 join_ms=0.239573 samples=17 mhz=1100.000000
+cpu answers=16 tokens=1438 eos=16 pred=1422 out=1406 seconds=59.160960 tok_s=23.765672 pred_s=24.036121 board_tok_s=23.765952 ttft_median_s=1.705742 full_s=88.092390 all_tok_s=16.142144 w4=34 w1=458 w2=518 w3=22 steps=1032 proposed=664 hits=390 calls=0 checked=0 cpu_ms=8.015177 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=16 tokens=1438 eos=16 pred=1422 out=1406 seconds=59.303943 tok_s=23.708373 pred_s=23.978170 board_tok_s=23.708694 ttft_median_s=1.732939 full_s=88.555752 all_tok_s=16.057681 w4=34 w1=458 w2=518 w3=22 steps=1032 proposed=664 hits=390 calls=34 checked=0 cpu_ms=0.000000 combined_ms=7.045202 stage_ms=0.482946 queue_ms=4.223308 render_ms=4.110568 read_ms=0.294120 join_ms=0.227354 other_ms=1.817474 samples=34 sampled_mhz=1100.000000
+delta tok_s=-0.057299 change_pct=-0.241100 low_pct=-0.685625 high_pct=0.202855 head_pct=-12.101736 head_s_saved=0.032979 wall_s_saved=-0.142982
+budget head_pct=0.460635 projected_pct=0.055776 ideal_zero_cost_pct=0.462767 other_s_saved=-0.175961
+history24
+pair 1 cpu=27.696188 gpu=27.721482 change_pct=0.091330 cpu_ms=8.097729 combined_ms=7.033583 cpu_board=27.693591 gpu_board=27.719136 queue_ms=4.235259 join_ms=0.194352 samples=25 mhz=1100.000000
+pair 2 cpu=27.664866 gpu=27.703171 change_pct=0.138460 cpu_ms=8.093773 combined_ms=7.035880 cpu_board=27.663598 gpu_board=27.693594 queue_ms=4.231444 join_ms=0.203153 samples=25 mhz=1100.000000
+cpu answers=24 tokens=972 eos=24 pred=948 out=924 seconds=33.380878 tok_s=27.680518 pred_s=28.399492 board_tok_s=27.678586 ttft_median_s=2.329608 full_s=91.618729 all_tok_s=10.347229 w4=50 w1=104 w2=352 w3=34 steps=540 proposed=570 hits=408 calls=0 checked=0 cpu_ms=8.095751 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=24 tokens=972 eos=24 pred=948 out=924 seconds=33.342567 tok_s=27.712324 pred_s=28.432124 board_tok_s=27.706359 ttft_median_s=2.331545 full_s=91.592684 all_tok_s=10.350172 w4=50 w1=104 w2=352 w3=34 steps=540 proposed=570 hits=408 calls=50 checked=0 cpu_ms=0.000000 combined_ms=7.034731 stage_ms=0.487132 queue_ms=4.233352 render_ms=4.121169 read_ms=0.292756 join_ms=0.198753 other_ms=1.822739 samples=50 sampled_mhz=1100.000000
+delta tok_s=0.031806 change_pct=0.114903 low_pct=0.091330 high_pct=0.138460 head_pct=-13.105879 head_s_saved=0.053051 wall_s_saved=0.038312
+budget head_pct=1.212633 projected_pct=0.159179 ideal_zero_cost_pct=1.227518 other_s_saved=-0.014739
+held24
+pair 1 cpu=25.761799 gpu=25.467646 change_pct=-1.141816 cpu_ms=7.878224 combined_ms=7.023505 cpu_board=25.761162 gpu_board=25.458137 queue_ms=4.219593 join_ms=0.183220 samples=23 mhz=1100.000000
+pair 2 cpu=25.332130 gpu=25.449483 change_pct=0.463255 cpu_ms=8.158498 combined_ms=7.043010 cpu_board=25.331622 gpu_board=25.448945 queue_ms=4.229175 join_ms=0.215142 samples=23 mhz=1100.000000
+pair 3 cpu=25.280192 gpu=25.330572 change_pct=0.199285 cpu_ms=8.202593 combined_ms=7.066556 cpu_board=25.280296 gpu_board=25.329636 queue_ms=4.210675 join_ms=0.241271 samples=23 mhz=1100.000000
+pair 4 cpu=25.286778 gpu=25.298723 change_pct=0.047240 cpu_ms=8.256275 combined_ms=7.087918 cpu_board=25.286322 gpu_board=25.298539 queue_ms=4.225914 join_ms=0.231168 samples=23 mhz=1100.000000
+cpu answers=32 tokens=2704 eos=28 pred=2672 out=2644 seconds=104.038587 tok_s=25.413648 pred_s=25.682779 board_tok_s=25.413276 ttft_median_s=1.533465 full_s=157.190146 all_tok_s=17.023968 w4=92 w1=624 w2=976 w3=72 steps=1764 proposed=1396 hits=908 calls=0 checked=0 cpu_ms=8.123898 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=32 tokens=2704 eos=28 pred=2672 out=2644 seconds=104.150272 tok_s=25.386395 pred_s=25.655238 board_tok_s=25.383617 ttft_median_s=1.553096 full_s=157.674382 all_tok_s=16.971685 w4=92 w1=624 w2=976 w3=72 steps=1764 proposed=1396 hits=908 calls=92 checked=0 cpu_ms=0.000000 combined_ms=7.055247 stage_ms=0.495545 queue_ms=4.221339 render_ms=4.113851 read_ms=0.287332 join_ms=0.217700 other_ms=1.833330 samples=92 sampled_mhz=1100.000000
+delta tok_s=-0.027252 change_pct=-0.107235 low_pct=-1.141816 high_pct=0.463255 head_pct=-13.154407 head_s_saved=0.098316 wall_s_saved=-0.111685
+budget head_pct=0.718386 projected_pct=0.094589 ideal_zero_cost_pct=0.723584 other_s_saved=-0.210001
+confirmation inconclusive
+codingCheck24
+check answers=8 tokens=719 eos=8 pred=711 out=703 seconds=29.712487 tok_s=23.660086 pred_s=23.929333 board_tok_s=23.660091 ttft_median_s=1.695608 full_s=44.149179 all_tok_s=16.104490 w4=17 w1=229 w2=259 w3=11 steps=516 proposed=332 hits=195 calls=17 checked=10331648 cpu_ms=7.817851 combined_ms=7.018366 stage_ms=0.492216 queue_ms=4.238710 render_ms=4.128311 read_ms=0.286888 join_ms=0.180588 other_ms=1.819964 samples=17 sampled_mhz=1100.000000
+historyCheck24
+check answers=12 tokens=486 eos=12 pred=474 out=462 seconds=16.898252 tok_s=27.340106 pred_s=28.050238 board_tok_s=27.339108 ttft_median_s=2.337529 full_s=46.073850 all_tok_s=10.287831 w4=25 w1=52 w2=176 w3=17 steps=270 proposed=285 hits=204 calls=25 checked=15193600 cpu_ms=7.850085 combined_ms=7.035584 stage_ms=0.488221 queue_ms=4.230317 render_ms=4.118274 read_ms=0.287531 join_ms=0.209509 other_ms=1.820006 samples=25 sampled_mhz=1100.000000
+heldCheck24
+check answers=8 tokens=676 eos=7 pred=668 out=661 seconds=26.253227 tok_s=25.177857 pred_s=25.444491 board_tok_s=25.178162 ttft_median_s=1.556277 full_s=39.606944 all_tok_s=16.890977 w4=23 w1=156 w2=244 w3=18 steps=441 proposed=349 hits=227 calls=23 checked=13978112 cpu_ms=7.906383 combined_ms=7.076588 stage_ms=0.480428 queue_ms=4.235866 render_ms=4.128359 read_ms=0.293158 join_ms=0.227547 other_ms=1.839590 samples=23 sampled_mhz=1100.000000
+warm24
+preload, not in measured sample
+pair 1 cpu=25.505955 gpu=25.379559 change_pct=-0.495556 cpu_ms=8.046392 combined_ms=7.067031 cpu_board=25.505804 gpu_board=25.379670 queue_ms=4.247377 join_ms=0.208471 samples=23 mhz=1100.000000
+pair 2 cpu=25.280552 gpu=25.334125 change_pct=0.211912 cpu_ms=8.255372 combined_ms=7.079956 cpu_board=25.280412 gpu_board=25.334056 queue_ms=4.222285 join_ms=0.232095 samples=23 mhz=1100.000000
+cpu answers=16 tokens=1352 eos=14 pred=1336 out=1322 seconds=52.062097 tok_s=25.392754 pred_s=25.661663 board_tok_s=25.392608 ttft_median_s=1.550651 full_s=78.703672 all_tok_s=17.000477 w4=46 w1=312 w2=488 w3=36 steps=882 proposed=698 hits=454 calls=0 checked=0 cpu_ms=8.150882 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=16 tokens=1352 eos=14 pred=1336 out=1322 seconds=52.135872 tok_s=25.356821 pred_s=25.625351 board_tok_s=25.356842 ttft_median_s=1.559396 full_s=78.994426 all_tok_s=16.937904 w4=46 w1=312 w2=488 w3=36 steps=882 proposed=698 hits=454 calls=46 checked=0 cpu_ms=0.000000 combined_ms=7.073493 stage_ms=0.489730 queue_ms=4.234831 render_ms=4.125028 read_ms=0.295394 join_ms=0.220283 other_ms=1.833255 samples=46 sampled_mhz=1100.000000
+delta tok_s=-0.035932 change_pct=-0.141505 low_pct=-0.495556 high_pct=0.211912 head_pct=-13.218063 head_s_saved=0.049560 wall_s_saved=-0.073775
+budget head_pct=0.720180 projected_pct=0.095284 ideal_zero_cost_pct=0.725404 other_s_saved=-0.123335
+exploratory, measured after preload
+pair 3 cpu=25.051620 gpu=24.433133 change_pct=-2.468853 cpu_ms=8.314360 combined_ms=7.437610 cpu_board=25.051283 gpu_board=24.432987 queue_ms=4.501345 join_ms=0.287161 samples=23 mhz=1100.000000
+pair 4 cpu=24.347426 gpu=24.372437 change_pct=0.102725 cpu_ms=8.478799 combined_ms=7.493772 cpu_board=24.347579 gpu_board=24.372451 queue_ms=4.536279 join_ms=0.313429 samples=23 mhz=1100.000000
+pair 5 cpu=24.322140 gpu=24.360498 change_pct=0.157708 cpu_ms=8.500796 combined_ms=7.481299 cpu_board=24.313848 gpu_board=24.360701 queue_ms=4.510745 join_ms=0.316528 samples=23 mhz=1100.000000
+pair 6 cpu=24.267726 gpu=24.353829 change_pct=0.354807 cpu_ms=8.513781 combined_ms=7.488970 cpu_board=24.267911 gpu_board=24.354511 queue_ms=4.513805 join_ms=0.302461 samples=23 mhz=1100.000000
+cpu answers=32 tokens=2704 eos=28 pred=2672 out=2644 seconds=107.948887 tok_s=24.493073 pred_s=24.752455 board_tok_s=24.490976 ttft_median_s=1.582005 full_s=162.610604 all_tok_s=16.456491 w4=92 w1=624 w2=976 w3=72 steps=1764 proposed=1396 hits=908 calls=0 checked=0 cpu_ms=8.451934 combined_ms=0.000000 stage_ms=0.000000 queue_ms=0.000000 render_ms=0.000000 read_ms=0.000000 join_ms=0.000000 other_ms=0.000000 samples=0 sampled_mhz=0.000000
+gpu answers=32 tokens=2704 eos=28 pred=2672 out=2644 seconds=108.449843 tok_s=24.379934 pred_s=24.638118 board_tok_s=24.380123 ttft_median_s=1.582774 full_s=163.062772 all_tok_s=16.410858 w4=92 w1=624 w2=976 w3=72 steps=1764 proposed=1396 hits=908 calls=92 checked=0 cpu_ms=0.000000 combined_ms=7.475413 stage_ms=0.501064 queue_ms=4.515544 render_ms=4.404763 read_ms=0.301746 join_ms=0.304895 other_ms=1.852165 samples=92 sampled_mhz=1100.000000
+delta tok_s=-0.113140 change_pct=-0.461925 low_pct=-2.468853 high_pct=0.354807 head_pct=-11.553822 head_s_saved=0.089840 wall_s_saved=-0.500957
+budget head_pct=0.720320 projected_pct=0.083294 ideal_zero_cost_pct=0.725547 other_s_saved=-0.590797
+range primary_pp=1.605070 warm_pp=2.823659 spread_ratio=1.759213
+final serial 452 dynamic scores checked 83260928
+interactive CLI verified, CPU idle, last serial 458
+PASS 28 distinct tasks across timed and CPU-oracle passes
