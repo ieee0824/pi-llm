@@ -21,7 +21,8 @@ def run(a):
                 lab.serve.transfer(conn,key,previous)
             print("Origin",a.old_sha,"loader",before,file=log,flush=True)
             switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
-                          from_prefix=a.from_prefix)
+                          from_prefix=a.from_prefix, from_batch=a.from_batch, from_q8=a.from_q8,
+                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert)
             with connect(app,log) as q:
                 n,state,wide=q.hello(vm=True)
                 require(n==0,"unexpected pages")
@@ -29,13 +30,41 @@ def run(a):
                 q.ask("Q4 PACKED","Q4 PACKED 0 0")
                 q.ask("Q4 PACK","ERROR Q4 incomplete")
                 q.ask("Q4 MODE pall 4 1","ERROR Q4 pack required")
-                if a.from_prefix:
+                if a.from_expert:
+                    q.ask("Q4 MIXER", "Q4 MIXER 1")
+                    q.ask("Q4 MIXER LAST", "ERROR Q4 no stats")
+                    q.ask("Q4 TEST tvfast 4 hc-lite", "ERROR Q4 config")
+                    for op in ("mixq4", "mixb4", "mix4"):
+                        q.ask("Q4 PREFILL " + op, "ERROR Q4 prefill")
+                if a.from_block or a.from_expert:
+                    q.ask("Q4 EXPERT", "Q4 EXPERT 1")
+                    q.ask("Q4 EXPERT LAST", "ERROR Q4 no stats")
+                    q.ask("Q4 TEST kp-tvfast 4 q8k", "ERROR Q4 config")
+                    q.ask("Q4 MODE kp-tvfast 4 0", "ERROR Q4 config")
+                if a.from_joint or a.from_block or a.from_expert:
+                    q.ask("Q4 BLOCK4", "Q4 BLOCK4 1")
+                    for op in ("share4", "quad4", "both4"):
+                        q.ask("Q4 PREFILL " + op, "ERROR Q4 prefill")
+                    q.ask("Q4 TEST tvfast 4 block4", "ERROR Q4 config")
+                if a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                    q.ask("Q4 JOINT","Q4 JOINT 1")
+                    q.ask("Q4 JOINT LAST","ERROR Q4 no stats")
+                    q.ask("Q4 TEST j-tvfast 4 joint","ERROR Q4 config")
+                    q.ask("Q4 MODE j-pfast 2 0","ERROR Q4 config")
+                    q.ask("Q4 MODE r-vfast 4 0","ERROR Q4 pack required")
+                if a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                    q.ask("Q4 Q8","Q4 Q8 1")
+                    q.ask("Q4 PHASE","ERROR Q4 no stats")
+                    q.ask("Q4 TEST tvfast 4 q8","ERROR Q4 config")
+                    q.ask("Q4 PREFILL proj4","ERROR Q4 prefill")
+                    q.ask("Q4 MODE vfast 4 0","ERROR Q4 pack required")
+                if a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
                     q.ask("Q4 PREFILL","Q4 PREFILL off 0 0")
                     q.ask("Q4 PREFILL off","Q4 PREFILL off 0 0")
                     q.ask("Q4 PREFILL pair4","ERROR Q4 prefill")
                     q.ask("Q4 PREFILL pair8","ERROR Q4 prefill")
                     q.ask("Q4 TEST pfast 4 prefill","ERROR Q4 config")
-                if a.from_smp2 or a.from_prefix:
+                if a.from_smp2 or a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
                     q.ask("Q4 PREFIX", "Q4 PREFIX 0 0 0 0")
                     q.ask("Q4 PREFIX ON", "Q4 PREFIX 1 0 0 0")
                     q.ask("Q4 PREFIX on", "ERROR Q4 prefix")
@@ -81,4 +110,9 @@ if __name__=="__main__":
     source.add_argument("--from-smp1",action="store_true")
     source.add_argument("--from-smp2",action="store_true")
     source.add_argument("--from-prefix",action="store_true")
+    source.add_argument("--from-batch",action="store_true")
+    source.add_argument("--from-q8",action="store_true")
+    source.add_argument("--from-joint",action="store_true")
+    source.add_argument("--from-block",action="store_true")
+    source.add_argument("--from-expert",action="store_true")
     run(p.parse_args())

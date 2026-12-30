@@ -9,8 +9,9 @@ mod tiled;
 const HEAD: usize = 256;
 const HEADS: usize = 16;
 const KV_HEADS: usize = 2;
-const Q: usize = HEAD * HEADS;
-const KV: usize = HEAD * KV_HEADS;
+use super::decoder::prefill::{gather, Destination, Tile};
+pub(super) const Q: usize = HEAD * HEADS;
+pub(super) const KV: usize = HEAD * KV_HEADS;
 const _: () = assert!(MAX_CTX <= 2048);
 
 pub(super) struct Attention {
@@ -64,7 +65,19 @@ impl Attention {
         x: &[f32],
         out: &mut [f32],
     ) -> Result<()> {
-        if pos >= MAX_CTX || pos != self.next || l % 4 != 3 || x.len() != D || out.len() != D {
+        self.projected(w, l, pos, x, Destination::Output(out), None)
+    }
+
+    pub(super) fn projected(
+        &mut self,
+        w: &mut impl Weights,
+        l: usize,
+        pos: usize,
+        x: &[f32],
+        out: Destination<'_>,
+        projected: Option<(&[Tile], usize)>,
+    ) -> Result<()> {
+        if pos >= MAX_CTX || pos != self.next || l % 4 != 3 || x.len() != D || !out.valid() {
             return Err("attention bounds");
         }
         let tiled = w.work().is_some_and(|r| r.kv());
@@ -75,16 +88,33 @@ impl Attention {
         let mut kscale = [0.; HEAD];
         w.read(l, "attn_q_norm.weight", 0, &mut qscale)?;
         w.read(l, "attn_k_norm.weight", 0, &mut kscale)?;
-        w.mv(l, "attn_q.weight", 0, x, &mut self.qg)?;
         let k = &mut self.keys[pos * KV..][..KV];
-        w.mv(l, "attn_k.weight", 0, x, k)?;
         let v = if tiled {
             // Staged until the timed scatter, before Q replaces this scratch.
             &mut self.pooled[..KV]
         } else {
             &mut self.values[pos * KV..][..KV]
         };
-        w.mv(l, "attn_v.weight", 0, x, v)?;
+        if let Some((tiles, i)) = projected {
+            if tiles.len() != (2 * Q + 2 * KV) / 8 {
+                return Err("Q4 attention tiles");
+            }
+            let (qg, kv) = tiles.split_at(2 * Q / 8);
+            let (kt, vt) = kv.split_at(KV / 8);
+            gather(qg, i, &mut self.qg)?;
+            gather(kt, i, k)?;
+            gather(vt, i, v)?;
+        } else {
+            w.projections(
+                l,
+                x,
+                [
+                    ("attn_q.weight", &mut self.qg),
+                    ("attn_k.weight", k),
+                    ("attn_v.weight", v),
+                ],
+            )?;
+        }
         w.trace(l, "Qcur_full", &self.qg);
         w.trace(l, "Kcur", k);
         let run = w.work();
@@ -94,7 +124,10 @@ impl Attention {
             r.record_kv(t0);
         }
         w.trace(l, "attn_gated", &self.pooled);
-        w.mv(l, "attn_output.weight", 0, &self.pooled, out)?;
+        match out {
+            Destination::Output(dst) => w.mv(l, "attn_output.weight", 0, &self.pooled, dst)?,
+            Destination::Heads(dst) => dst.copy_from_slice(&self.pooled),
+        }
         self.tiled = tiled;
         self.next += 1;
         Ok(())

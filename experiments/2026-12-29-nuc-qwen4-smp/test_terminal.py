@@ -41,6 +41,20 @@ class TerminalTest(unittest.TestCase):
             terminal.main()
         return out.getvalue(), err.getvalue()
 
+    def test_help_lists_all_modes_without_contacting_the_guest(self):
+        out = io.StringIO()
+        with patch.object(sys, "argv", ["terminal.py", "--help"]), redirect_stdout(out):
+            with self.assertRaises(SystemExit) as end:
+                terminal.main()
+        self.assertEqual(end.exception.code, 0)
+        listing = out.getvalue()
+        self.assertIn("--q8 kp-tvfast --prefill mix4", listing)
+        self.assertIn("--q8 pfast --prefill pair4", listing)
+        for value in (*terminal.Q8_PLANS, *terminal.PREFILL):
+            self.assertIn(value, listing.split())
+        self.client.assert_not_called()
+        self.vocabulary.assert_not_called()
+
     def test_pre_smp_never_sends_mode(self):
         for kwargs in ({}, {"threads": 1}, {"baseline": True}):
             self.q.ask.side_effect = [LEGACY]
@@ -85,12 +99,14 @@ class TerminalTest(unittest.TestCase):
         for plan in ("p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"):
             with self.subTest(plan=plan), patch.object(terminal, "DEFAULT_PLAN", plan):
                 mode = f"Q4 MODE {plan} 4 0"
-                self.q.ask.side_effect = ["Q4 SMP 2", BASE, PACK, mode]
+                response = [LEGACY] if plan == "pfast" else []
+                probe = ["Q4 Q8"] if plan == "pfast" else []
+                self.q.ask.side_effect = ["Q4 SMP 2", BASE, *response, PACK, mode]
                 terminal.configure(self.q)
-                self.commands("Q4 SMP", "Q4 MODE", "Q4 PACK", mode)
-                self.q.ask.side_effect = ["Q4 SMP 2", mode, PACK]
+                self.commands("Q4 SMP", "Q4 MODE", *probe, "Q4 PACK", mode)
+                self.q.ask.side_effect = ["Q4 SMP 2", mode, *response, PACK]
                 terminal.configure(self.q)
-                self.commands("Q4 SMP", "Q4 MODE", "Q4 PACK")
+                self.commands("Q4 SMP", "Q4 MODE", *probe, "Q4 PACK")
                 self.q.ask.side_effect = ["Q4 SMP 2", mode, BASE]
                 terminal.configure(self.q, baseline=True)
                 self.commands("Q4 SMP", "Q4 MODE", BASE)
@@ -266,18 +282,18 @@ class TerminalTest(unittest.TestCase):
     def test_grouped_prompt_after_a_hit(self):
         self.replace("DEFAULT_PLAN","pfast")
         mode="Q4 MODE pfast 4 0"
-        self.q.ask.side_effect=["Q4 SMP 2",mode,PACK,"Q4 PREFIX 1 1 0 66813952","Q4 PREFILL pair4 0 0",
+        self.q.ask.side_effect=["Q4 SMP 2",mode,LEGACY,PACK,"Q4 PREFIX 1 1 0 66813952","Q4 PREFILL pair4 0 0",
                                 "Q4 PREFIX 1 1 16 66813952","Q4 PREFILL pair4 1 5"]
         terminal.vocab.return_value=b'123 '*40
         self.q.decode.return_value=(dict(tokens=[(0,1,"0","0")],eog=False,received_s=[.4],total_s=.5),b"")
         self.cli("--prefill","pair4","hello")
-        self.commands("Q4 SMP","Q4 MODE","Q4 PACK","Q4 PREFIX ON","Q4 PREFILL pair4","Q4 PREFIX","Q4 PREFILL")
+        self.commands("Q4 SMP","Q4 MODE","Q4 Q8","Q4 PACK","Q4 PREFIX ON","Q4 PREFILL pair4","Q4 PREFIX","Q4 PREFILL")
 
     def test_selected_four_thread_defaults_and_cold_header(self):
         self.assertEqual((DEPLOYED_PLAN, terminal.DEFAULT_PREFILL), ("pfast", "pair4"))
         self.replace("DEFAULT_PLAN", DEPLOYED_PLAN)
         mode = "Q4 MODE pfast 4 0"
-        self.q.ask.side_effect = ["Q4 SMP 2", BASE, PACK, mode, "Q4 PREFIX 1 0 0 0",
+        self.q.ask.side_effect = ["Q4 SMP 2", BASE, LEGACY, PACK, mode, "Q4 PREFIX 1 0 0 0",
                                   "Q4 PREFILL pair4 0 0", "Q4 PREFIX 1 1 0 66813952",
                                   "Q4 PREFILL pair4 1 9"]
         terminal.vocab.return_value = b"123 " * 40
@@ -285,12 +301,12 @@ class TerminalTest(unittest.TestCase):
                                            received_s=[.4], total_s=.5), b"")
         _, err = self.cli("hello")
         self.assertNotIn("再利用", err)
-        self.commands("Q4 SMP", "Q4 MODE", "Q4 PACK", mode, "Q4 PREFIX ON",
+        self.commands("Q4 SMP", "Q4 MODE", "Q4 Q8", "Q4 PACK", mode, "Q4 PREFIX ON",
                       "Q4 PREFILL pair4", "Q4 PREFIX", "Q4 PREFILL")
 
     def test_bad_group_count_after_successful_prediction_fails_closed(self):
         self.replace("DEFAULT_PLAN", DEPLOYED_PLAN)
-        self.q.ask.side_effect = ["Q4 SMP 2", "Q4 MODE pfast 4 0", PACK, "Q4 PREFIX 1 1 0 66813952",
+        self.q.ask.side_effect = ["Q4 SMP 2", "Q4 MODE pfast 4 0", LEGACY, PACK, "Q4 PREFIX 1 1 0 66813952",
                                   "Q4 PREFILL pair4 0 0", "Q4 PREFIX 1 1 16 66813952",
                                   "Q4 PREFILL pair4 1 9"]
         terminal.vocab.return_value = b"123 " * 40
@@ -305,10 +321,173 @@ class TerminalTest(unittest.TestCase):
             self.cli("--prefill","order2","hello")
         self.q.decode.assert_not_called()
 
+    def test_block_setting_matches_the_independent_measurement(self):
+        self.assertEqual(terminal.BLOCK_DEFAULT, ("tvfast", "both4"))
+        self.assertEqual(terminal.JOINT_DEFAULT, ("tvfast", "proj4"))
+
+    def test_expert_setting_matches_the_independent_measurement(self):
+        self.assertEqual(terminal.EXPERT_DEFAULT, ("kp-tvfast", "both4"))
+
+    def test_mixer_setting_matches_the_independent_measurement(self):
+        self.assertEqual(terminal.MIX_DEFAULT, ("kp-tvfast", "mix4"))
+
+    def test_q8_capability_before_changing_state(self):
+        self.replace("DEFAULT_PLAN", "pfast")
+        for replies, defaults in (([LEGACY], ("pfast", "pair4")),
+                                  (["Q4 Q8 1", LEGACY], terminal.Q8_DEFAULT),
+                                  (["Q4 Q8 1", "Q4 JOINT 1", LEGACY], terminal.JOINT_DEFAULT),
+                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", LEGACY], terminal.BLOCK_DEFAULT),
+                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", LEGACY],
+                                   terminal.EXPERT_DEFAULT),
+                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", "Q4 MIXER 1"],
+                                   terminal.MIX_DEFAULT)):
+            self.q.ask.side_effect = replies
+            self.assertEqual(terminal.q8_selection(self.q), defaults)
+        self.q.ask.side_effect = ["Q4 Q8 1", "Q4 JOINT 1", LEGACY]
+        self.assertEqual(terminal.q8_selection(self.q, "j-vfast", "proj4"),
+                         ("j-vfast", "proj4"))
+        self.q.ask.reset_mock()
+        for replies in ([LEGACY], ["Q4 Q8 0"], ["Q4 Q8 1", LEGACY], ["Q4 Q8 1", "Q4 JOINT 2"]):
+            self.q.ask.side_effect = ["Q4 SMP 2", BASE, *replies]
+            with self.assertRaises(ValueError):
+                self.cli("--q8", "j-tvfast", "hello")
+            self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
+        self.q.decode.assert_not_called()
+
+    def test_block_prefill_requires_an_explicit_capability_before_packing(self):
+        for method in ("share4", "quad4", "both4"):
+            self.q.ask.side_effect = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", LEGACY]
+            self.assertEqual(terminal.q8_selection(self.q, "tvfast", method), ("tvfast", method))
+            for responses in ([LEGACY], ["Q4 Q8 1", LEGACY], ["Q4 Q8 1", "Q4 JOINT 1", LEGACY],
+                              ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 2"]):
+                self.q.ask.side_effect = ["Q4 SMP 2", BASE, *responses]
+                with self.assertRaises(ValueError):
+                    self.cli("--prefill", method, "hello")
+        self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
+        self.q.decode.assert_not_called()
+
+    def test_expert_selection_needs_new_firmware_and_shared_prefill(self):
+        caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1"]
+        for name in terminal.EXPERT_PLANS:
+            for reply in (LEGACY, "Q4 EXPERT 2"):
+                self.q.ask.side_effect = [*caps, reply]
+                with self.assertRaises(ValueError):
+                    terminal.q8_selection(self.q, name, "both4")
+            self.q.ask.side_effect = [*caps, "Q4 EXPERT 1", LEGACY]
+            self.assertEqual(terminal.q8_selection(self.q, name, "share4"), (name, "share4"))
+        for name in terminal.EXPERT_GROUPS:
+            self.q.ask.side_effect = [*caps, "Q4 EXPERT 1", LEGACY]
+            with self.assertRaises(ValueError):
+                terminal.q8_selection(self.q, name, "proj4")
+        self.replace("EXPERT_DEFAULT", ("kp-tvfast", "both4"))
+        self.q.ask.side_effect = [*caps, "Q4 EXPERT 1", LEGACY]
+        self.assertEqual(terminal.q8_selection(self.q, method="off"), ("tvfast", "off"))
+        self.q.ask.side_effect = [*caps, "Q4 EXPERT 1", LEGACY]
+        self.assertEqual(terminal.q8_selection(self.q, "k-tvfast", "off"), ("k-tvfast", "off"))
+
+    def test_mixer_needs_explicit_support_before_changing_the_guest(self):
+        caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1"]
+        for method in ("mixq4", "mixb4", "mix4"):
+            for replies in ([LEGACY], [*caps[:2], LEGACY], [*caps[:3], LEGACY],
+                            [*caps, LEGACY], [*caps, "Q4 MIXER 2"]):
+                self.q.ask.side_effect = ["Q4 SMP 2", BASE, *replies]
+                with self.assertRaises(ValueError):
+                    self.cli("--prefill", method, "hello")
+            for mode in terminal.Q8_PLANS:
+                self.q.ask.side_effect = [*caps, "Q4 MIXER 1"]
+                self.assertEqual(terminal.q8_selection(self.q, mode, method), (mode, method))
+        self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
+        self.q.decode.assert_not_called()
+
+    def test_mixer_defaults_preserve_expert_fallbacks(self):
+        caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1"]
+        self.replace("MIX_DEFAULT", ("kp-tvfast", "mix4"))
+        self.q.ask.side_effect = [*caps, LEGACY]
+        self.assertEqual(terminal.q8_selection(self.q), terminal.EXPERT_DEFAULT)
+        for method, chosen in ((None, ("kp-tvfast", "mix4")), ("both4", ("kp-tvfast", "both4")),
+                               ("mixq4", ("kp-tvfast", "mixq4")), ("off", ("tvfast", "off"))):
+            self.q.ask.side_effect = [*caps, "Q4 MIXER 1"]
+            self.assertEqual(terminal.q8_selection(self.q, method=method), chosen)
+
+    def test_new_q8_generation_checks_method_and_mode(self):
+        m = "Q4 MODE j-tvfast 4 0"
+        self.q.ask.side_effect = ["Q4 SMP 2", BASE, "Q4 Q8 1", "Q4 JOINT 1", LEGACY, PACK, m,
+                                  "Q4 PREFIX 1 1 0 66813952", "Q4 PREFILL proj4 0 0",
+                                  "Q4 PREFIX 1 1 16 66813952", "Q4 PREFILL proj4 1 5"]
+        terminal.vocab.return_value = b"123 " * 40
+        self.q.decode.return_value = (dict(tokens=[(0,1,"0","0")],eog=False,
+                                           received_s=[.4],total_s=.5), b"")
+        self.cli("--q8", "j-tvfast", "--prefill", "proj4", "hello")
+        self.commands("Q4 SMP", "Q4 MODE", "Q4 Q8", "Q4 JOINT", "Q4 BLOCK4", "Q4 PACK", m,
+                      "Q4 PREFIX ON", "Q4 PREFILL proj4", "Q4 PREFIX", "Q4 PREFILL")
+        self.q.state.assert_called_once_with("cpu-state")
+
+    def test_q8_requires_four_lanes_and_bounded_names(self):
+        for flags in (("--threads","2"), ("--baseline",), ("--status",), ("--clear-prefix",)):
+            with self.assertRaises(SystemExit):
+                self.cli("--q8", "tvfast", *flags)
+        self.client.assert_not_called()
+        for bad in ("j-r-vfast 4", "j-base 4", "j-tvfast 2", "r-sfast 4", "k-tvfast 2", "r-kp-tvfast 4"):
+            self.q.ask.side_effect = ["Q4 SMP 2", f"Q4 MODE {bad} 0"]
+            with self.assertRaises(ValueError):
+                terminal.cpu_mode(self.q)
+
+    def test_new_q8_status_only_reads(self):
+        self.q.ask.side_effect = ["Q4 SMP 2", "Q4 MODE r-vfast 4 0",
+                                  "Q4 PACKED 2585591808 415", "Q4 PREFIX 1 1 16 66813952",
+                                  "Q4 PREFILL qkv4 1 5", "Q4 JOINT LAST 10097 1820 2000"]
+        out, _ = self.cli("--status")
+        self.assertIn("r-vfast", out)
+        self.assertIn("qkv4", out)
+        self.assertIn("1,820 組で入力を共用", out)
+        self.assertIn("2,000 回削減", out)
+        self.commands("Q4 SMP", "Q4 MODE", "Q4 PACKED", "Q4 PREFIX", "Q4 PREFILL",
+                      "Q4 JOINT LAST")
+
+    def test_status_identifies_pairing_and_mixer_calls(self):
+        self.q.ask.side_effect = ["Q4 SMP 2", "Q4 MODE kp-tvfast 4 0",
+                                  "Q4 PACKED 2585591808 415", "Q4 PREFIX 1 1 16 66813952",
+                                  "Q4 PREFILL mix4 1 5", "Q4 EXPERT LAST 240 880 1729",
+                                  "Q4 MIXER LAST 480 1760 480 1760"]
+        out, _ = self.cli("--status")
+        self.assertIn("1,729 組を 2 位置ずつ同時に計算", out)
+        self.assertIn("Q8 で 480 回、BF16 で 480 回", out)
+        self.commands("Q4 SMP", "Q4 MODE", "Q4 PACKED", "Q4 PREFIX", "Q4 PREFILL",
+                      "Q4 EXPERT LAST", "Q4 MIXER LAST")
+        self.q.decode.assert_not_called()
+        self.vocabulary.assert_not_called()
+
+    def test_status_distinguishes_sequential_and_unsupported(self):
+        self.q.ask.side_effect = ["Q4 EXPERT LAST 240 880 1729", "Q4 MIXER LAST 0 0 480 1760",
+                                  "Q4 JOINT LAST 14273 2476 2656", "ERROR Q4 no stats"]
+        lines = terminal.batch_status(self.q, "kg-tvfast", ("mixb4", 1, 5))
+        self.assertIn("同じ CPU で順次", lines[0])
+        self.assertIn("Q8 で 0 回", lines[1])
+        self.assertIn("入力と作業指示", terminal.batch_status(self.q, "j-tvfast", ("proj4", 1, 9))[0])
+        self.assertEqual(terminal.batch_status(self.q, "j-tvfast", ("off", 0, 0)), [])
+        self.assertEqual(terminal.batch_status(self.q, "tvfast", ("both4", 1, 5)), [])
+        self.assertEqual(terminal.batch_status(self.q, "sfast", None), [])
+        self.commands("Q4 EXPERT LAST", "Q4 MIXER LAST", "Q4 JOINT LAST", "Q4 JOINT LAST")
+
+    def test_status_rejects_inconsistent_or_truncated_batch_counts(self):
+        for plan, method, reply in (
+            ("kp-tvfast", "both4", "Q4 EXPERT LAST 240 880 3521"),
+            ("g-tvfast", "both4", "Q4 EXPERT LAST 240 879 22"),
+            ("p-tvfast", "both4", "Q4 EXPERT LAST 240 880"),
+            ("tvfast", "mix4", "Q4 MIXER LAST 480 1760 480 1759"),
+            ("tvfast", "mixq4", "Q4 MIXER LAST 480 1760 480 1760"),
+            ("r-tvfast", "off", "Q4 JOINT LAST 1 20 50"),
+            ("j-tvfast", "off", "Q4 JOINT LAST 999999 2 4"),
+            ("j-tvfast", "off", "Q4 JOINT LAST 203 1 2 extra"),
+        ):
+            self.q.ask.side_effect = [reply]
+            with self.assertRaises(ValueError):
+                terminal.batch_status(self.q, plan, (method, 1, 5))
+
     def test_interactive_baseline_and_detach(self):
         with patch.object(terminal, "ask") as ask, patch("builtins.input", side_effect=["hello", "/detach"]):
             self.cli("--baseline")
-        ask.assert_called_once_with("hello", 64, self.pieces, threads=None, baseline=True, no_prefix=False, prefill=None)
+        ask.assert_called_once_with("hello", 64, self.pieces, threads=None, baseline=True, no_prefix=False, prefill=None, q8=None)
 
 
 if __name__ == "__main__":

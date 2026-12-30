@@ -1,13 +1,17 @@
-//! The only shared projection is GDN's [12_288, 2_048] QKVZ matrix.
+//! Q8 projections across positions. The 512-column down projection, 2048-column
+//! inputs, and 4096-column outputs keep distinct bounds per SIMD guard.
 //! Workers own disjoint groups of 8 rows across all input positions.
 use super::{Cache, Result, Run, Tensor};
-use crate::qwen4::{decoder::prefill::Tile, gdn::QKVZ, quant::Input, store::Kind, D};
+use crate::qwen4::{
+    decoder::prefill::{Batch, Tile},
+    gdn::QKVZ,
+    quant::Input,
+    store::Kind,
+    D,
+};
 
 #[cfg(target_arch = "x86_64")]
 const BLOCK: usize = D / 32;
-const STRIDE: usize = D / 32 * 34;
-#[cfg(target_arch = "x86_64")]
-const BYTES: usize = STRIDE * 8;
 
 impl Cache {
     pub(in crate::qwen4::store) fn project_batch(
@@ -17,10 +21,14 @@ impl Cache {
         x: &[f32],
         q: &mut [Input],
         output: &mut [Tile],
-        pair: bool,
+        op: Batch,
     ) -> Result<()> {
         if t.kind != Kind::Q8
-            || t.cols != D
+            || !match op {
+                Batch::Separate => t.cols == D,
+                Batch::Pair => t.cols == D || (matches!(t.cols, 512 | 4096) && !run.seeded()),
+                Batch::Quad => t.cols == D && q.len() == 4 && !run.seeded(),
+            }
             || t.experts != 1
             || t.rows == 0
             || t.rows > QKVZ
@@ -28,7 +36,7 @@ impl Cache {
             || output.len() != t.rows / 8
             || !run.supports_prefill()
             || !matches!(q.len(), 2 | 4)
-            || x.len() != q.len() * D
+            || x.len() != q.len() * t.cols
         {
             return Err("Q4 batch shape");
         }
@@ -37,15 +45,15 @@ impl Cache {
             .binary_search_by_key(&t.start, |m| m.0.start)
             .map_err(|_| "Q4 batch panel absent")?;
         let (expected, matrix) = &self.matrices[i];
-        if t != *expected || matrix.size() != t.rows * STRIDE {
+        let stride = t.bytes(t.cols)?;
+        if t != *expected || matrix.size() != t.rows * stride {
             return Err("Q4 batch matrix");
         }
-        for (input, values) in q.iter_mut().zip(x.chunks_exact(D)) {
-            input.prepare(values, false)?;
+        for (input, values) in q.iter_mut().zip(x.chunks_exact(t.cols)) {
+            super::super::prepare_q8(Some(run), input, values)?;
         }
         #[cfg(not(target_arch = "x86_64"))]
         {
-            let _ = pair;
             Err("Q4 batch ISA")
         }
         #[cfg(target_arch = "x86_64")]
@@ -69,30 +77,56 @@ impl Cache {
             };
             let q: &[Input] = q;
             // Charge each position a full read, even for the fused variant.
-            // At most 48 row evaluations (2) or 32 (4) per guard.
-            let limit = super::super::group(STRIDE) / (8 * q.len());
+            // A 4096-column tile costs 34,816 bytes. Four such evaluations
+            // would exceed 128 KiB, so start a new guard for the second pair.
+            let positions = if t.cols == 4096 { 2 } else { q.len() };
+            let bytes_per_tile = stride * 8;
+            let limit = super::super::group(stride) / (8 * positions);
+            if limit == 0 {
+                return Err("Q4 batch guard");
+            }
             let mut left = output;
             for slab in matrix.slabs() {
                 let n = slab.rows() / 8;
                 let data = slab.bytes();
-                if n == 0 || slab.rows() % 8 != 0 || n > left.len() || data.len() != n * BYTES {
+                if n == 0
+                    || slab.rows() % 8 != 0
+                    || n > left.len()
+                    || data.len() != n * bytes_per_tile
+                {
                     return Err("Q4 batch slab");
                 }
                 let (dst, rest) = left.split_at_mut(n);
                 left = rest;
                 run.split(dst, 1, |lane, first, rows| {
-                    let bytes = &data[first * BYTES..][..rows.len() * BYTES];
-                    for (ys, bs) in rows.chunks_mut(limit).zip(bytes.chunks(limit * BYTES)) {
-                        let mut ok = false;
-                        lane.guard(|| {
-                            ok = ys.iter_mut().zip(bs.chunks_exact(BYTES)).all(|(y, b)| {
-                                // SAFETY: full tile, independent inputs prepared above,
-                                // supported CPU with local extended state saved.
-                                unsafe { one(q, seeds, b, y, pair) }
-                            });
-                        })?;
-                        if !ok {
-                            return Err("Q4 batch kernel");
+                    let bytes = &data[first * bytes_per_tile..][..rows.len() * bytes_per_tile];
+                    for (ys, bs) in rows
+                        .chunks_mut(limit)
+                        .zip(bytes.chunks(limit * bytes_per_tile))
+                    {
+                        for base in (0..q.len()).step_by(positions) {
+                            let range = base..base + positions;
+                            let mut ok = false;
+                            lane.guard(|| {
+                                ok = ys.iter_mut().zip(bs.chunks_exact(bytes_per_tile)).all(
+                                    |(y, b)| {
+                                        // SAFETY: full tile, corresponding prepared inputs and
+                                        // outputs. Seeded plans only use one 2048-column group.
+                                        unsafe {
+                                            one(
+                                                &q[range.clone()],
+                                                seeds,
+                                                b,
+                                                &mut y[range.clone()],
+                                                op,
+                                            )
+                                        }
+                                    },
+                                );
+                            })?;
+                            if !ok {
+                                return Err("Q4 batch kernel");
+                            }
                         }
                     }
                     Ok(())
@@ -107,7 +141,7 @@ impl Cache {
 }
 
 /// # Safety
-/// Inside a checked AVX-512/VNNI guard for complete 2048-column Q8 tiles.
+/// Inside a checked AVX-512/VNNI guard for full 512-, 2048- or 4096-column tiles.
 /// Two or four prepared inputs and optionally 64 correction vectors each.
 #[cfg(target_arch = "x86_64")]
 #[inline]
@@ -115,16 +149,23 @@ unsafe fn one(
     q: &[Input],
     seeds: Option<&[[i32; 4]]>,
     block: &[u8],
-    y: &mut Tile,
-    pair: bool,
+    y: &mut [[f32; 8]],
+    op: Batch,
 ) -> bool {
-    if pair {
+    if op == Batch::Quad {
+        let (Ok(inputs), Ok(dst)) = (q.try_into(), y.try_into()) else {
+            return false;
+        };
+        // SAFETY: only unseeded 2048-column groups of four reach this arm.
+        return unsafe { Input::panels_q8_quad(inputs, block, dst) };
+    }
+    if op == Batch::Pair {
         for i in (0..q.len()).step_by(2) {
             let s = seeds.map(|all| all[i * BLOCK..][..2 * BLOCK].split_at(BLOCK));
             let Some(dst) = y[i..].first_chunk_mut::<2>() else {
                 return false;
             };
-            // SAFETY: the caller supplies two independent 2048-column inputs.
+            // SAFETY: the caller supplies two equal-width independent inputs.
             if !unsafe { q[i].panels_q8_pair(&q[i + 1], block, dst, s) } {
                 return false;
             }

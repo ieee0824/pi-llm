@@ -60,6 +60,8 @@ struct Data {
     files: Vec<Map>,
     trace: RefCell<Option<BufWriter<File>>>,
     pos: Cell<usize>,
+    trace_pos: Option<usize>,
+    routes_only: bool,
 }
 
 impl Source for Data {
@@ -77,7 +79,10 @@ impl Source for Data {
         None
     }
     fn trace(&self, l: usize, n: &str, v: &[f32]) {
-        if v.len() > 65536 {
+        if self.routes_only && !matches!(n, "ffn_moe_topk" | "ffn_moe_weights_norm") {
+            return;
+        }
+        if v.len() > 65536 || self.trace_pos.is_some_and(|p| p != self.pos.get()) {
             return;
         }
         if let Some(dst) = self.trace.borrow_mut().as_mut() {
@@ -112,11 +117,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let path = dir.join(format!("Qwen4-35B-A3B-Q4_K_M-{:05}-of-00003.gguf", i + 1));
         files.push(Map::open(File::open(path)?, size)?);
     }
+    // Optional host diagnostics. Keep the normal first-row file and full trace
+    // unchanged unless the caller explicitly requests more or less data.
+    let all_scores = env::var_os("Q4_ALL_SCORES").is_some_and(|s| s == "1");
+    let routes_only = env::var_os("Q4_TRACE_ROUTES").is_some_and(|s| s == "1");
+    if routes_only && args.len() != 4 {
+        return Err("Q4_TRACE_ROUTES requires a trace".into());
+    }
+    let trace_pos = env::var_os("Q4_TRACE_POS")
+        .map(|s| s.to_string_lossy().parse::<usize>())
+        .transpose()?;
+    if trace_pos.is_some_and(|p| args.len() != 4 || p >= q.tokens.len() + q.limit - 1) {
+        return Err("Q4_TRACE_POS requires a trace and an in-range position".into());
+    }
     let trace = args.get(3).map(|path| create(path)).transpose()?;
     let data = Data {
         files,
         trace: RefCell::new(trace),
         pos: Cell::new(0),
+        trace_pos,
+        routes_only,
     };
     let mut scores = create(&args[2])?;
     let mut rt = Runtime::new(false)?;
@@ -126,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         data.pos.set(pos);
         let id = q.tokens.get(pos).copied().unwrap_or(next);
         if let Some(y) = rt.forward(&data, id, pos + 1 >= q.tokens.len())? {
-            if pos + 1 == q.tokens.len() {
+            if all_scores || pos + 1 == q.tokens.len() {
                 for &v in y.logits {
                     scores.write_all(&v.to_le_bytes())?;
                 }

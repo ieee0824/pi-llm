@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "hz": 2995354900,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534904832,
+      "largest_bytes": 31454167040
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534904832,
+      "largest_bytes": 31454167040
+    },
+    "requests": 7,
+    "predictions": 29,
+    "detailed": 7,
+    "full_predictions": 29,
+    "full_positions": 2198
+  },
+  "boundaries": [
+    {
+      "case": "edge15",
+      "first_s": 1.045648291008547,
+      "expert": [
+        160,
+        560,
+        1332
+      ],
+      "jobs": 9760
+    },
+    {
+      "case": "edge16",
+      "first_s": 1.143172916956246,
+      "expert": [
+        160,
+        560,
+        1332
+      ],
+      "jobs": 10553
+    },
+    {
+      "case": "edge17",
+      "first_s": 1.162426415947266,
+      "expert": [
+        160,
+        640,
+        1561
+      ],
+      "jobs": 10746
+    },
+    {
+      "case": "edge31",
+      "first_s": 2.09132891590707,
+      "expert": [
+        320,
+        1200,
+        2638
+      ],
+      "jobs": 18848
+    },
+    {
+      "case": "edge32",
+      "first_s": 2.189659666037187,
+      "expert": [
+        320,
+        1200,
+        2638
+      ],
+      "jobs": 19641
+    },
+    {
+      "case": "edge33",
+      "first_s": 2.1963450830662623,
+      "expert": [
+        320,
+        1280,
+        2896
+      ],
+      "jobs": 19834
+    },
+    {
+      "case": "long2032",
+      "first_s": 138.58667541702744,
+      "expert": [
+        20320,
+        81200,
+        171055
+      ],
+      "jobs": 1168076
+    }
+  ]
+}

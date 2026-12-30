@@ -1,6 +1,8 @@
 //! Optional, request-independent views of the matrix-vector tensors.
 //! All allocation and conversion happen on the BSP before any AP runs.
+pub(in crate::qwen4) mod joint;
 mod many;
+mod mixer;
 use super::{lookup, quant, tiles::Matrix, Kind, Result, Run, Scratch, Source, Tensor};
 use alloc::vec::Vec;
 #[cfg(target_arch = "x86_64")]
@@ -165,9 +167,11 @@ impl Cache {
                     unsafe { input.panels_q8_seeded(block, dst, seeds) }
                 })
             } else if t.kind == Kind::Q8 {
+                let kernel = run.q8_kernel();
                 Self::project_tiles(matrix, run, stride, limit, output, |block, dst| {
-                    // SAFETY: complete guarded tiles, original correction.
-                    unsafe { input.panels_q8(block, dst) }
+                    // SAFETY: complete guarded tiles, within the original
+                    // row and byte bounds of this lane.
+                    unsafe { joint::tile(kernel, input, block, dst) }
                 })
             } else {
                 Self::project_tiles(matrix, run, stride, limit, output, |block, dst| {

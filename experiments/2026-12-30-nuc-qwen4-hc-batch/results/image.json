@@ -1,0 +1,96 @@
+{
+  "kernels": {
+    "bf16_2": {
+      "end": "0x1400279f0",
+      "instructions": {
+        "add": 1,
+        "cmp": 1,
+        "inc": 1,
+        "jne": 1,
+        "vaddpd": 2,
+        "vbroadcastss": 2,
+        "vcvtps2pd": 2,
+        "vmulps": 2,
+        "vpmovzxwd": 1,
+        "vpslld": 1
+      },
+      "partial_bytes": 128,
+      "rsp_operands": 0,
+      "start": "0x1400279b0",
+      "static": 14,
+      "weight_bytes_per_step": 16
+    },
+    "bf16_4": {
+      "end": "0x140027b5c",
+      "instructions": {
+        "add": 1,
+        "cmp": 1,
+        "inc": 1,
+        "jne": 1,
+        "vaddpd": 4,
+        "vbroadcastss": 4,
+        "vcvtps2pd": 4,
+        "vmulps": 4,
+        "vpmovzxwd": 1,
+        "vpslld": 1
+      },
+      "partial_bytes": 256,
+      "rsp_operands": 0,
+      "start": "0x140027af0",
+      "static": 22,
+      "weight_bytes_per_step": 16
+    },
+    "q8_2": {
+      "end": "0x140017b48",
+      "instructions": {
+        "add": 2,
+        "dec": 1,
+        "jne": 1,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 8,
+        "vmovdqu64": 12,
+        "vmulps": 4,
+        "vpaddd": 4,
+        "vpdpbusd": 20,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxord": 12,
+        "vshufi64x2": 16
+      },
+      "partial_bytes": 512,
+      "rsp_operands": 0,
+      "start": "0x1400178b0",
+      "static": 106,
+      "weight_bytes_per_step": 544
+    },
+    "q8_4": {
+      "end": "0x140018471",
+      "instructions": {
+        "add": 2,
+        "dec": 1,
+        "jne": 1,
+        "vcvtdq2ps": 16,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 16,
+        "vmovdqu": 3,
+        "vmovdqu64": 13,
+        "vmulps": 8,
+        "vpaddd": 8,
+        "vpdpbusd": 40,
+        "vpermps": 16,
+        "vpsubd": 16,
+        "vpxor": 19,
+        "vpxord": 1,
+        "vshufi64x2": 32,
+        "vxorps": 4
+      },
+      "partial_bytes": 1024,
+      "rsp_operands": 0,
+      "start": "0x140017fb0",
+      "static": 198,
+      "weight_bytes_per_step": 544
+    }
+  },
+  "sha256": "3ed69a0e74697924581e1fa1bf88e505b65ca313035f4d6d9d718133707e5611"
+}

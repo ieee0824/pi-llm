@@ -4,7 +4,8 @@ use core::cell::RefCell;
 #[test]
 fn schedule_covers_only_unprojected_tokens_and_obeys_header_boundary() {
     for name in [
-        "off", "order2", "order4", "reuse2", "reuse4", "pair2", "pair4",
+        "off", "order2", "order4", "reuse2", "reuse4", "pair2", "pair4", "qkv4", "proj4", "share4",
+        "quad4", "both4", "mixq4", "mixb4", "mix4",
     ] {
         let mode = Prefill::parse(name).unwrap();
         assert_eq!(mode.name(), name);
@@ -74,7 +75,11 @@ struct Synthetic {
     run: Run,
     routes: RefCell<Vec<(usize, bool, [u32; 8])>>,
     fail: bool,
+    fail_down: bool,
+    fail_mix: bool,
+    mixed: [usize; 2],
     calls: usize,
+    quads: usize,
 }
 impl Synthetic {
     fn new() -> Self {
@@ -82,7 +87,11 @@ impl Synthetic {
             run: Run::new("pfast", 4, false).unwrap(),
             routes: RefCell::default(),
             fail: false,
+            fail_down: false,
+            fail_mix: false,
+            mixed: [0; 2],
             calls: 0,
+            quads: 0,
         }
     }
     fn project(l: usize, x: &[f32], i: usize) -> f32 {
@@ -109,11 +118,23 @@ impl Weights for Synthetic {
         Ok(())
     }
     fn mv(&mut self, layer: usize, name: &str, _: usize, x: &[f32], y: &mut [f32]) -> Result<()> {
+        if self.fail_down && layer == 16 && name == "ffn_down_shexp.weight" {
+            return Err("interrupted shared projection");
+        }
         if self.fail && layer == 5 && name == "ssm_out.weight" {
             return Err("synthetic interruption");
         }
         for (i, v) in y.iter_mut().enumerate() {
-            *v = Self::project(layer, x, i);
+            // Use distinct maps even when the shapes are the same.
+            let offset = match name {
+                "attn_k.weight" => 7,
+                "attn_v.weight" => 13,
+                "ffn_gate_shexp.weight" => 17,
+                "ffn_up_shexp.weight" => 19,
+                "ffn_down_shexp.weight" => 23,
+                _ => 0,
+            };
+            *v = Self::project(layer + offset, x, i);
         }
         Ok(())
     }
@@ -129,21 +150,60 @@ impl Weights for Synthetic {
         }
         Ok(true)
     }
-    fn qkv_batch(
+    fn hc_batch(
         &mut self,
         layer: usize,
+        name: &str,
+        x: &[f32],
+        q: &mut [quant::Input],
+        work: &mut [Tile],
+    ) -> Result<()> {
+        let ffn = name.starts_with("hc_ffn_");
+        let down = name.ends_with("down_inject.weight");
+        if self.fail_mix && layer == 1 && ffn && !down {
+            return Err("interrupted HC projection");
+        }
+        let (cols, rows) = if down { (4 * D, 260) } else { (256, 4 * D) };
+        assert_eq!(q.len() * cols, x.len());
+        let mut y = vec![0.; rows];
+        for (p, input) in x.chunks_exact(cols).enumerate() {
+            self.mv(layer, name, 0, input, &mut y)?;
+            for (tile, row) in work.iter_mut().zip(y.chunks(8)) {
+                tile[p][..row.len()].copy_from_slice(row);
+            }
+        }
+        self.mixed[ffn as usize] += 1;
+        Ok(())
+    }
+    fn q8_batch(
+        &mut self,
+        layer: usize,
+        name: &str,
         x: &[f32],
         q: &mut [quant::Input],
         out: &mut [Tile],
-        _: bool,
+        op: Batch,
     ) -> Result<()> {
-        assert_eq!(q.len() * D, x.len());
-        assert_eq!(out.len() * 8, QKVZ);
-        for (p, input) in x.chunks_exact(D).enumerate() {
-            for (r, tile) in out.iter_mut().enumerate() {
-                for i in 0..8 {
-                    tile[p][i] = Self::project(layer, input, r * 8 + i);
-                }
+        let (cols, rows) = match name {
+            "attn_qkv_gate.weight" => (D, QKVZ),
+            "attn_q.weight" => (D, 2 * Q),
+            "attn_k.weight" | "attn_v.weight" => (D, KV),
+            "ssm_out.weight" | "attn_output.weight" => (Q, D),
+            "ffn_down_shexp.weight" => (crate::qwen4::moe::INNER, D),
+            "ffn_gate_shexp.weight" | "ffn_up_shexp.weight" => (D, crate::qwen4::moe::INNER),
+            _ => panic!("unexpected projection"),
+        };
+        if op == Batch::Quad {
+            assert_eq!((cols, q.len()), (D, 4));
+            self.quads += 1;
+        }
+        assert_eq!(q.len() * cols, x.len());
+        assert_eq!(out.len() * 8, rows);
+        let mut y = vec![0.; rows];
+        for (p, input) in x.chunks_exact(cols).enumerate() {
+            self.mv(layer, name, 0, input, &mut y)?;
+            for (tile, row) in out.iter_mut().zip(y.chunks_exact(8)) {
+                tile[p].copy_from_slice(row);
             }
         }
         self.calls += 1;
@@ -173,12 +233,37 @@ fn grouped_history_matches_scalar_and_recovers_only_after_reset() {
         Err("synthetic interruption")
     );
     assert!(w.routes.borrow().is_empty());
+    d.reset();
+    assert_eq!(
+        d.prefill(&mut w, &tokens[..4], &mut g, Prefill::Proj4),
+        Err("synthetic interruption")
+    );
+    assert!(w.routes.borrow().is_empty());
     assert!(!d.valid);
     w.fail = false;
+    w.fail_down = true;
+    d.reset();
+    assert_eq!(
+        d.prefill(&mut w, &tokens[..4], &mut g, Prefill::Both4),
+        Err("interrupted shared projection")
+    );
+    assert!(w.routes.borrow().is_empty());
+    assert!(!d.valid);
+    w.fail_down = false;
     assert!(d
         .prefill(&mut w, &tokens[..4], &mut g, Prefill::Pair4)
         .is_err());
     assert!(d.step(&mut w, 1, true).is_err());
+    d.reset();
+    w.fail_mix = true;
+    assert_eq!(
+        d.prefill(&mut w, &tokens[..4], &mut g, Prefill::Mix4),
+        Err("interrupted HC projection")
+    );
+    assert!(!d.valid);
+    assert!(w.routes.borrow().is_empty());
+    assert!(d.step(&mut w, 1, true).is_err());
+    w.fail_mix = false;
     d.reset();
     for t in &tokens[..7] {
         d.step(&mut w, *t, false).unwrap();
@@ -192,12 +277,29 @@ fn grouped_history_matches_scalar_and_recovers_only_after_reset() {
     let routes = w.routes.take();
     assert_eq!(routes.len(), 8 * LAYERS * 2);
     assert_ne!(routes[..80], routes[80..160]);
-    for method in [Prefill::Order4, Prefill::Pair4] {
+    for (method, count, quads) in [
+        (Prefill::Order4, 0, 0),
+        (Prefill::Pair4, 60, 0),
+        (Prefill::Qkv4, 120, 0),
+        (Prefill::Proj4, 200, 0),
+        (Prefill::Share4, 440, 0),
+        (Prefill::Quad4, 200, 60),
+        (Prefill::Both4, 440, 140),
+        (Prefill::MixQ4, 440, 140),
+        (Prefill::MixB4, 440, 140),
+        (Prefill::Mix4, 440, 140),
+    ] {
         d.reset();
+        w.mixed = [0; 2];
         w.calls = 0;
+        w.quads = 0;
         d.prefill(&mut w, &tokens[..4], &mut g, method).unwrap();
         d.prefill(&mut w, &tokens[4..6], &mut g, method).unwrap();
-        assert_eq!(w.calls, if method == Prefill::Order4 { 0 } else { 60 });
+        assert_eq!((w.calls, w.quads), (count, quads));
+        assert_eq!(
+            w.mixed,
+            [false, true].map(|f| if method.mixer(f) { 160 } else { 0 })
+        );
         assert!(!d.is_header);
         d.step(&mut w, tokens[6], false).unwrap();
         let scores = d.step(&mut w, tokens[7], true).unwrap();

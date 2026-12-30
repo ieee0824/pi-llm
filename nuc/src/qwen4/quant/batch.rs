@@ -72,7 +72,7 @@ pub(super) unsafe fn q8(x: &Input, b: &[u8], stride: usize, dst: &mut [f32]) {
 // superblock matters: Q4's main term can be larger than 2^24.
 #[target_feature(enable = "avx2")]
 #[inline]
-fn horizontal(v: [__m128i; 4]) -> __m128 {
+pub(super) fn horizontal(v: [__m128i; 4]) -> __m128 {
     let a = _mm_hadd_epi32(v[0], v[1]);
     let b = _mm_hadd_epi32(v[2], v[3]);
     _mm_cvtepi32_ps(_mm_hadd_epi32(a, b))

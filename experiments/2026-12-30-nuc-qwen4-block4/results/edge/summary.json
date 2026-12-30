@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "hz": 2995384600,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32535973888,
+      "largest_bytes": 31456215040
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32535973888,
+      "largest_bytes": 31456215040
+    },
+    "requests": 26,
+    "predictions": 82,
+    "detailed": 26,
+    "full_predictions": 82,
+    "full_positions": 4696
+  },
+  "boundaries": [
+    {
+      "case": "edge15",
+      "method": "proj4",
+      "first_s": 1.1628427499672398,
+      "jobs": 11360,
+      "positions": 16
+    },
+    {
+      "case": "edge16",
+      "method": "proj4",
+      "first_s": 1.258956667035818,
+      "jobs": 12153,
+      "positions": 17
+    },
+    {
+      "case": "edge17",
+      "method": "proj4",
+      "first_s": 1.2903890000889078,
+      "jobs": 12666,
+      "positions": 18
+    },
+    {
+      "case": "edge31",
+      "method": "proj4",
+      "first_s": 2.330749167012982,
+      "jobs": 22368,
+      "positions": 32
+    },
+    {
+      "case": "edge32",
+      "method": "proj4",
+      "first_s": 2.5061023749876767,
+      "jobs": 23161,
+      "positions": 33
+    },
+    {
+      "case": "edge33",
+      "method": "proj4",
+      "first_s": 2.4631386670516804,
+      "jobs": 23674,
+      "positions": 34
+    },
+    {
+      "case": "edge15",
+      "method": "share4",
+      "first_s": 1.1332180419703946,
+      "jobs": 10160,
+      "positions": 16
+    },
+    {
+      "case": "edge16",
+      "method": "share4",
+      "first_s": 1.2289325830060989,
+      "jobs": 10953,
+      "positions": 17
+    },
+    {
+      "case": "edge17",
+      "method": "share4",
+      "first_s": 1.2576556249987334,
+      "jobs": 11226,
+      "positions": 18
+    },
+    {
+      "case": "edge31",
+      "method": "share4",
+      "first_s": 2.2713207500055432,
+      "jobs": 19728,
+      "positions": 32
+    },
+    {
+      "case": "edge32",
+      "method": "share4",
+      "first_s": 2.3678788340184838,
+      "jobs": 20521,
+      "positions": 33
+    },
+    {
+      "case": "edge33",
+      "method": "share4",
+      "first_s": 2.3930790420854464,
+      "jobs": 20794,
+      "positions": 34
+    },
+    {
+      "case": "edge15",
+      "method": "quad4",
+      "first_s": 1.1437197079649195,
+      "jobs": 11360,
+      "positions": 16
+    },
+    {
+      "case": "edge16",
+      "method": "quad4",
+      "first_s": 1.2428566659800708,
+      "jobs": 12153,
+      "positions": 17
+    },
+    {
+      "case": "edge17",
+      "method": "quad4",
+      "first_s": 1.2678282090928406,
+      "jobs": 12666,
+      "positions": 18
+    },
+    {
+      "case": "edge31",
+      "method": "quad4",
+      "first_s": 2.292507000034675,
+      "jobs": 22368,
+      "positions": 32
+    },
+    {
+      "case": "edge32",
+      "method": "quad4",
+      "first_s": 2.391137999948114,
+      "jobs": 23161,
+      "positions": 33
+    },
+    {
+      "case": "edge33",
+      "method": "quad4",
+      "first_s": 2.4165284999180585,
+      "jobs": 23674,
+      "positions": 34
+    },
+    {
+      "case": "edge15",
+      "method": "both4",
+      "first_s": 1.1159176250221208,
+      "jobs": 10160,
+      "positions": 16
+    },
+    {
+      "case": "edge16",
+      "method": "both4",
+      "first_s": 1.2141784999985248,
+      "jobs": 10953,
+      "positions": 17
+    },
+    {
+      "case": "edge17",
+      "method": "both4",
+      "first_s": 1.2356600409839302,
+      "jobs": 11226,
+      "positions": 18
+    },
+    {
+      "case": "edge31",
+      "method": "both4",
+      "first_s": 2.236360957962461,
+      "jobs": 19728,
+      "positions": 32
+    },
+    {
+      "case": "edge32",
+      "method": "both4",
+      "first_s": 2.3316606250591576,
+      "jobs": 20521,
+      "positions": 33
+    },
+    {
+      "case": "edge33",
+      "method": "both4",
+      "first_s": 2.3499994169687852,
+      "jobs": 20794,
+      "positions": 34
+    },
+    {
+      "case": "long2032",
+      "method": "proj4",
+      "first_s": 154.21277633390855,
+      "jobs": 1411596,
+      "positions": 2048
+    },
+    {
+      "case": "long2032",
+      "method": "both4",
+      "first_s": 148.26263329107314,
+      "jobs": 1228956,
+      "positions": 2048
+    }
+  ]
+}

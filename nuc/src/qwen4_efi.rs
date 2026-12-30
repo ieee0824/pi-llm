@@ -26,6 +26,10 @@ pub(crate) struct Session {
     failed: bool,
     mode: Option<(String, usize, bool)>,
     last: Option<String>,
+    phase: [[u64; 3]; 2],
+    joint: [usize; 3],
+    experts: [usize; 3],
+    mixers: [usize; 4],
     prefix: Prefix,
     prefill: Prefill,
     groups: [usize; 2],
@@ -178,6 +182,49 @@ impl Session {
         if cmd == "SMP" {
             return link.send("Q4 SMP 2");
         }
+        if cmd == "MIXER" {
+            return link.send("Q4 MIXER 1");
+        }
+        if cmd == "MIXER LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [a, b, c, d] = self.mixers;
+            return link.send(&format!("Q4 MIXER LAST {a} {b} {c} {d}"));
+        }
+        if cmd == "EXPERT" {
+            return link.send("Q4 EXPERT 1");
+        }
+        if cmd == "EXPERT LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [jobs, positions, pairs] = self.experts;
+            return link.send(&format!("Q4 EXPERT LAST {jobs} {positions} {pairs}"));
+        }
+        if cmd == "BLOCK4" {
+            return link.send("Q4 BLOCK4 1");
+        }
+        if cmd == "JOINT" {
+            return link.send("Q4 JOINT 1");
+        }
+        if cmd == "JOINT LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [a, b, c] = self.joint;
+            return link.send(&format!("Q4 JOINT LAST {a} {b} {c}"));
+        }
+        if cmd == "Q8" {
+            return link.send("Q4 Q8 1");
+        }
+        if cmd == "PHASE" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [[a, b, c], [d, e, f]] = self.phase;
+            return link.send(&format!("Q4 PHASE {a} {b} {c} {d} {e} {f}"));
+        }
         if cmd == "PACKED" {
             let (bytes, n) = self
                 .runtime
@@ -192,7 +239,10 @@ impl Session {
                     return link.send("ERROR Q4 prefill");
                 };
                 let (name, width, _) = self.current();
-                if method != Prefill::Off && (width != 4 || !matches!(name, "pfast" | "sfast")) {
+                if method != Prefill::Off
+                    && (width != 4
+                        || !(Run::q8_name(name) || (name == "sfast" && !method.extended())))
+                {
                     return link.send("ERROR Q4 prefill");
                 }
                 self.prefill = method;
@@ -255,6 +305,9 @@ impl Session {
             if detail != "0" && detail != "1" {
                 return link.send("ERROR Q4 config");
             }
+            if Run::expert_name(name) && !qwen4::wide_available() {
+                return link.send("ERROR Q4 config");
+            }
             if Run::packed_name(name)
                 && self
                     .runtime
@@ -281,9 +334,38 @@ impl Session {
             let activation = what == "activation" && name == "fast" && width == 4;
             let prefill = what == "prefill"
                 && width == 4
-                && matches!(name, "pfast" | "sfast")
+                && (Run::q8_name(name) || name == "sfast")
                 && qwen4::wide_available();
-            let length = if what == "rows" || pages || activation || prefill {
+            let probe_ready = width == 4
+                && self.chunks.is_empty()
+                && Run::q8_name(name)
+                && qwen4::wide_available();
+            let experts = if probe_ready && (Run::expert_name(name) || name == "tvfast") {
+                match what {
+                    "q8k" if name == "kp-tvfast" => Some(0),
+                    "routes2" => Some(2),
+                    "routes4" => Some(4),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            let block = matches!(what, "block4" | "blocks-pq" | "blocks-qp")
+                && name == "tvfast"
+                && probe_ready;
+            let mixer = matches!(what, "hc-batch" | "hc-lite") && name == "tvfast" && probe_ready;
+            let joint = what == "joint" && probe_ready;
+            let q8 = matches!(what, "q8" | "q8bench") && probe_ready;
+            let length = if what == "rows"
+                || pages
+                || activation
+                || prefill
+                || q8
+                || joint
+                || block
+                || mixer
+                || experts.is_some()
+            {
                 None
             } else if let Ok(len @ 0..=qwen4::MAX_CTX) = what.parse() {
                 Some(len)
@@ -296,7 +378,19 @@ impl Session {
                 Err(e) => return link.send(&format!("ERROR Q4 test {e}")),
             };
             self.failed = true;
-            let result = if prefill {
+            let mut shape = [0u64; 5];
+            let result = if mixer {
+                qwen4::mixer_probe(&run, what == "hc-lite")
+            } else if let Some(positions) = experts {
+                qwen4::expert_probe(&run, positions)
+            } else if block {
+                let reverse = (what != "block4").then_some(what == "blocks-qp");
+                qwen4::block_probe(&run, reverse, &mut shape)
+            } else if joint {
+                qwen4::joint_probe(&run)
+            } else if q8 {
+                qwen4::q8_probe(&run, what == "q8bench", &mut shape)
+            } else if prefill {
                 qwen4::prefill_probe(&run)
             } else if activation {
                 qwen4::activation_probe(&run)
@@ -307,6 +401,11 @@ impl Session {
             };
             let stats = run.stats();
             let ids = run.ids();
+            let extra = if q8 || block {
+                format!(" shape={shape:?} prep={}", run.q8_cost()[2]).replace(", ", ",")
+            } else {
+                String::new()
+            };
             drop(run);
             if micro::state()? != before {
                 return link.send("ERROR Q4 test restore");
@@ -317,7 +416,7 @@ impl Session {
             };
             self.failed = false;
             return link.send(&format!(
-                "Q4 TEST {name} {width} {what} {value} {}",
+                "Q4 TEST {name} {width} {what} {value} {}{extra}",
                 describe(stats, ids, 0)
             ));
         }
@@ -458,6 +557,9 @@ impl Session {
                 return Err("Q4 state");
             }
             self.failed = false;
+            if pos + 1 == input {
+                self.phase[0] = run.q8_cost();
+            }
             match result {
                 None => {
                     if capture && end == Template::POSITIONS {
@@ -512,6 +614,10 @@ impl Session {
         }
         self.failed = true;
         run.validate()?;
+        self.phase[1] = run.q8_cost();
+        self.joint = run.joint_counts();
+        self.experts = run.expert_counts();
+        self.mixers = run.mixer_counts();
         let stats = run.stats();
         let ids = run.ids();
         drop(run);

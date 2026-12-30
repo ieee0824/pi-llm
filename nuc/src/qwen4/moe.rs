@@ -6,8 +6,9 @@ use alloc::{vec, vec::Vec};
 const ROUTES: usize = 256;
 pub(super) const USED: usize = 8;
 pub(super) const INNER: usize = 512;
+pub(super) type Selection = [(usize, f32); USED];
 
-fn local_silu(w: &impl Weights) -> Option<&Lane> {
+pub(super) fn local_silu(w: &impl Weights) -> Option<&Lane> {
     w.work().filter(|r| r.silu()).map(|r| r.local())
 }
 
@@ -105,20 +106,24 @@ impl Moe {
         out: &mut [f32],
         route: impl FnOnce(&W, Route),
     ) -> Result<()> {
+        self.route_traced(w, l, x, out, route)?;
+        self.expert(w, l, None, x)?;
+        Self::add_shared(w, l, x, out, &self.down)
+    }
+
+    pub(super) fn route_traced<W: Weights>(
+        &mut self,
+        w: &mut W,
+        l: usize,
+        x: &[f32],
+        out: &mut [f32],
+        route: impl FnOnce(&W, Route),
+    ) -> Result<()> {
         if x.len() != D || out.len() != D {
             return Err("expert dimensions");
         }
-        let mut scores = [0.0; ROUTES];
-        w.mv(l, "ffn_gate_inp.weight", 0, x, &mut scores)?;
-        w.trace(l, "ffn_moe_logits", &scores);
-        let ids = select(&mut scores, local_silu(w))?;
-        route(
-            w,
-            Route {
-                ids: ids.map(|(id, _)| id as f32),
-                probabilities: ids.map(|(_, p)| p),
-            },
-        );
+        let (ids, event) = Self::choose(w, l, x)?;
+        route(w, event);
         if !w.routed(l, &ids, x, out)? {
             out.fill(0.);
             for (id, p) in ids {
@@ -129,12 +134,36 @@ impl Moe {
             }
         }
         w.trace(l, "ffn_moe_out", out);
-        self.expert(w, l, None, x)?;
-        w.trace(l, "ffn_shexp", &self.down);
+        Ok(())
+    }
+
+    pub(super) fn choose(w: &mut impl Weights, l: usize, x: &[f32]) -> Result<(Selection, Route)> {
+        let mut scores = [0.0; ROUTES];
+        w.mv(l, "ffn_gate_inp.weight", 0, x, &mut scores)?;
+        w.trace(l, "ffn_moe_logits", &scores);
+        let ids = select(&mut scores, local_silu(w))?;
+        Ok((
+            ids,
+            Route {
+                ids: ids.map(|(id, _)| id as f32),
+                probabilities: ids.map(|(_, p)| p),
+            },
+        ))
+    }
+
+    pub(super) fn add_shared(
+        w: &mut impl Weights,
+        l: usize,
+        x: &[f32],
+        out: &mut [f32],
+        down: &[f32],
+    ) -> Result<()> {
+        debug_assert_eq!((x.len(), out.len(), down.len()), (D, D, D));
+        w.trace(l, "ffn_shexp", down);
         let mut shared = [0.0];
         w.mv(l, "ffn_gate_inp_shexp.weight", 0, x, &mut shared)?;
         let gate = math::sigmoid(shared[0]);
-        for (v, &a) in out.iter_mut().zip(&self.down) {
+        for (v, &a) in out.iter_mut().zip(down) {
             *v += gate * a;
         }
         w.trace(l, "ffn_out", out);
@@ -148,6 +177,7 @@ impl Moe {
         id: Option<usize>,
         x: &[f32],
     ) -> Result<()> {
+        let shared = id.is_none();
         let (id, gate, up, down) = match id {
             Some(i) => (
                 i,
@@ -162,8 +192,12 @@ impl Moe {
                 "ffn_down_shexp.weight",
             ),
         };
-        w.mv(l, gate, id, x, &mut self.gate)?;
-        w.mv(l, up, id, x, &mut self.up)?;
+        if shared {
+            w.projections(l, x, [(gate, &mut self.gate), (up, &mut self.up)])?;
+        } else {
+            w.mv(l, gate, id, x, &mut self.gate)?;
+            w.mv(l, up, id, x, &mut self.up)?;
+        }
         silu_up(local_silu(w), &mut self.gate, &self.up)?;
         w.mv(l, down, id, &self.gate, &mut self.down)
     }

@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "hz": 2995357000,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32535973888,
+      "largest_bytes": 31456215040
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32535973888,
+      "largest_bytes": 31456215040
+    },
+    "requests": 6,
+    "predictions": 387,
+    "detailed": 6,
+    "full_predictions": 387,
+    "full_positions": 663
+  },
+  "inputs": 77,
+  "visible": 128,
+  "eog": false,
+  "configs": [
+    "pfast/pair4",
+    "tvfast/both4",
+    "j-tvfast/both4"
+  ],
+  "scope": "prior NUC only; known llama.cpp discrepancy",
+  "logits": "da2881466e4dea409490f78143c29c573073acb6da86323ff64db91ff168bdab",
+  "routes": "ccb3295f834196bbac500693b82c94bbf6b36fad0bc049711a41e5498ae01aba"
+}

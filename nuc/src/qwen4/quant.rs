@@ -11,6 +11,15 @@ mod batch;
 #[cfg(target_arch = "x86_64")]
 #[path = "quant/panel.rs"]
 mod panel;
+#[cfg(target_arch = "x86_64")]
+pub(in crate::qwen4) use panel::MixPartial;
+
+#[cfg(target_arch = "x86_64")]
+#[path = "quant/prepare.rs"]
+mod prepare;
+
+#[cfg(target_arch = "x86_64")]
+mod expert;
 
 const MAX: usize = 8192;
 const Q8: usize = 34; // 32 values
@@ -196,6 +205,33 @@ impl Input {
         self.n = x.len();
         self.k = k;
         Ok(())
+    }
+
+    pub(super) fn same_k(&self, other: &Self) -> bool {
+        let n = self.n;
+        n == other.n
+            && (n == 0
+                || (self.k
+                    && other.k
+                    && self.q[..n] == other.q[..n]
+                    && self.sums[..n / 32] == other.sums[..n / 32]
+                    && self.d[..n / 256]
+                        .iter()
+                        .zip(&other.d)
+                        .all(|(x, y)| x.to_bits() == y.to_bits())))
+    }
+
+    #[inline]
+    pub(super) fn same_activation(&self, other: &Self) -> bool {
+        self.n == other.n
+            && (self.n == 0
+                || (!self.k
+                    && !other.k
+                    && self.q[..self.n] == other.q[..self.n]
+                    && self.d[..self.n / 32]
+                        .iter()
+                        .zip(&other.d)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())))
     }
 
     #[inline]

@@ -51,7 +51,7 @@ impl Matrix {
         Self::pack_with_limit(t, src, MAX_BYTES)
     }
 
-    fn pack_with_limit(t: Tensor, src: &impl Source, limit: usize) -> Result<Self> {
+    pub(super) fn pack_with_limit(t: Tensor, src: &impl Source, limit: usize) -> Result<Self> {
         let rows = if t.rows == 260 { 256 } else { t.rows };
         if t.experts != 1
             || !matches!(t.kind, Kind::Q8 | Kind::Bf16)

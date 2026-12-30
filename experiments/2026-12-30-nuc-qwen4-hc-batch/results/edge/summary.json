@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "hz": 2995352900,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534753280,
+      "largest_bytes": 31454023680
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534753280,
+      "largest_bytes": 31454023680
+    },
+    "requests": 7,
+    "predictions": 29,
+    "detailed": 7,
+    "full_predictions": 29,
+    "full_positions": 2198
+  },
+  "boundaries": [
+    {
+      "case": "edge15",
+      "first_s": 0.9510760840494186,
+      "mixer": [
+        320,
+        1120,
+        320,
+        1120
+      ],
+      "jobs": 8160
+    },
+    {
+      "case": "edge16",
+      "first_s": 1.0493984170025215,
+      "mixer": [
+        320,
+        1120,
+        320,
+        1120
+      ],
+      "jobs": 8953
+    },
+    {
+      "case": "edge17",
+      "first_s": 1.0430452909786254,
+      "mixer": [
+        320,
+        1280,
+        320,
+        1280
+      ],
+      "jobs": 8826
+    },
+    {
+      "case": "edge31",
+      "first_s": 1.886493124999106,
+      "mixer": [
+        640,
+        2400,
+        640,
+        2400
+      ],
+      "jobs": 15328
+    },
+    {
+      "case": "edge32",
+      "first_s": 1.9843602089677006,
+      "mixer": [
+        640,
+        2400,
+        640,
+        2400
+      ],
+      "jobs": 16121
+    },
+    {
+      "case": "edge33",
+      "first_s": 1.9741793751018122,
+      "mixer": [
+        640,
+        2560,
+        640,
+        2560
+      ],
+      "jobs": 15994
+    },
+    {
+      "case": "long2032",
+      "first_s": 124.4823415420251,
+      "mixer": [
+        40640,
+        162400,
+        40640,
+        162400
+      ],
+      "jobs": 924556
+    }
+  ]
+}

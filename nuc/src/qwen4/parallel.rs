@@ -35,13 +35,76 @@ enum Plan {
     SeedFast,
     Seed8,
     SeedRows,
+    Q8 { vector: bool, kernel: Q8Kernel },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Q8Kernel {
+    Single,
+    Twin,
+    Fetch,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Joint {
+    Separate,
+    ShareInput,
+    OneJob,
+}
+
+// These plans keep tvfast for all Q8_0 projections. Q8_K is a different
+// activation format used only by the routed Q4_K experts.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct ExpertPlan {
+    pub vector: bool,
+    pub group: bool,
+    pub paired: bool,
+}
+
+impl ExpertPlan {
+    fn parse(name: &str) -> Option<Self> {
+        let (vector, group, paired) = match name {
+            "k-tvfast" => (true, false, false),
+            "g-tvfast" => (false, true, false),
+            "p-tvfast" => (false, true, true),
+            "kg-tvfast" => (true, true, false),
+            "kp-tvfast" => (true, true, true),
+            _ => return None,
+        };
+        Some(Self {
+            vector,
+            group,
+            paired,
+        })
+    }
 }
 
 impl Plan {
+    // Explicit prefixes apply to the six audited Q8 plans only. In
+    // particular they cannot be nested or combined with seeded offsets.
+    fn configuration(name: &str) -> Result<(Self, Joint)> {
+        if ExpertPlan::parse(name).is_some() {
+            return Ok((Self::parse("tvfast")?, Joint::Separate));
+        }
+        let (base, joint) = if let Some(s) = name.strip_prefix("r-") {
+            (s, Joint::ShareInput)
+        } else if let Some(s) = name.strip_prefix("j-") {
+            (s, Joint::OneJob)
+        } else {
+            (name, Joint::Separate)
+        };
+        let plan = Self::parse(base)?;
+        if joint != Joint::Separate && !matches!(plan, Self::PackedFast | Self::Q8 { .. }) {
+            return Err("Q4 joint plan");
+        }
+        Ok((plan, joint))
+    }
+
     fn panel8(self) -> bool {
         matches!(
             self,
-            Self::SeedFast
+            Self::Q8 { .. }
+                | Self::SeedFast
                 | Self::Seed8
                 | Self::SeedRows
                 | Self::Packed8
@@ -56,7 +119,8 @@ impl Plan {
     fn panel16(self) -> bool {
         matches!(
             self,
-            Self::SeedFast
+            Self::Q8 { .. }
+                | Self::SeedFast
                 | Self::SeedRows
                 | Self::Packed16
                 | Self::Packed
@@ -96,6 +160,18 @@ impl Plan {
             "sfast" => Self::SeedFast,
             "s8fast" => Self::Seed8,
             "srfast" => Self::SeedRows,
+            "vfast" => Self::Q8 {
+                vector: true,
+                kernel: Q8Kernel::Single,
+            },
+            "tfast" | "tvfast" => Self::Q8 {
+                vector: name == "tvfast",
+                kernel: Q8Kernel::Twin,
+            },
+            "ffast" | "fvfast" => Self::Q8 {
+                vector: name == "fvfast",
+                kernel: Q8Kernel::Fetch,
+            },
             _ => return Err("Q4 plan"),
         })
     }
@@ -167,6 +243,7 @@ impl Lane {
 
 pub struct Run {
     plan: Plan,
+    joint: Joint,
     width: usize,
     lanes: [Lane; 4],
     #[cfg(target_os = "uefi")]
@@ -174,6 +251,13 @@ pub struct Run {
     dispatched: Cell<usize>,
     profile: [Cell<u64>; 7],
     total: Cell<u64>,
+    q8prep: Cell<u64>,
+    inputs: Cell<usize>,
+    bundles: Cell<usize>,
+    shared: Cell<usize>,
+    pub(super) expert_plan: ExpertPlan,
+    expert_counts: Cell<[usize; 3]>,
+    mixer_counts: Cell<[usize; 4]>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -189,14 +273,24 @@ pub struct Stats {
 
 impl Run {
     pub fn valid(name: &str, width: usize) -> bool {
-        matches!(width, 1 | 2 | 4) && Plan::parse(name).is_ok() && (name != "base" || width == 1)
+        matches!(width, 1 | 2 | 4)
+            && Plan::configuration(name).is_ok_and(|(plan, joint)| {
+                (plan != Plan::Base || width == 1)
+                    && (width == 4 || (joint == Joint::Separate && !Self::expert_name(name)))
+            })
     }
 
     pub fn new(name: &str, width: usize, wide: bool) -> Result<Self> {
         if !Self::valid(name, width) || (wide && !super::wide_available()) {
             return Err("Q4 worker configuration");
         }
-        let plan = Plan::parse(name)?;
+        let (plan, joint) = Plan::configuration(name)?;
+        if joint != Joint::Separate && !wide {
+            return Err("Q4 joint CPU");
+        }
+        if Self::expert_name(name) && !wide {
+            return Err("Q4 expert CPU");
+        }
         #[cfg(target_os = "uefi")]
         let pool = if width > 1 {
             Some(crate::panel::Q4Pool::start(width)?)
@@ -228,6 +322,7 @@ impl Run {
         }
         Ok(Self {
             plan,
+            joint,
             width,
             lanes,
             #[cfg(target_os = "uefi")]
@@ -235,6 +330,13 @@ impl Run {
             dispatched: Cell::new(0),
             profile: Default::default(),
             total: Cell::new(0),
+            q8prep: Cell::new(0),
+            inputs: Cell::new(0),
+            bundles: Cell::new(0),
+            shared: Cell::new(0),
+            expert_plan: ExpertPlan::parse(name).unwrap_or_default(),
+            expert_counts: Cell::new([0; 3]),
+            mixer_counts: Cell::new([0; 4]),
         })
     }
     pub fn ids(&self) -> [u32; 4] {
@@ -247,7 +349,57 @@ impl Run {
     pub(super) fn supports_prefill(&self) -> bool {
         self.width == 4
             && self.lanes[0].wide
-            && matches!(self.plan, Plan::PackedFast | Plan::SeedFast)
+            && matches!(
+                self.plan,
+                Plan::PackedFast | Plan::SeedFast | Plan::Q8 { .. }
+            )
+    }
+    pub fn q8_name(name: &str) -> bool {
+        matches!(
+            Plan::configuration(name),
+            Ok((Plan::PackedFast | Plan::Q8 { .. }, _))
+        )
+    }
+    pub(super) fn joint(&self) -> Joint {
+        self.joint
+    }
+    pub(super) fn record_joint(&self, n: usize) {
+        self.bundles.set(self.bundles.get() + 1);
+        self.shared.set(self.shared.get() + n - 1);
+    }
+    pub fn expert_name(name: &str) -> bool {
+        ExpertPlan::parse(name).is_some()
+    }
+    pub(super) fn record_experts(&self, positions: usize, pairs: usize) {
+        let [jobs, n, p] = self.expert_counts.get();
+        self.expert_counts.set([jobs + 1, n + positions, p + pairs]);
+    }
+    pub fn expert_counts(&self) -> [usize; 3] {
+        self.expert_counts.get()
+    }
+    pub(super) fn record_mixer(&self, q8: bool, n: usize) {
+        let mut counts = self.mixer_counts.get();
+        let k = if q8 { 0 } else { 2 };
+        counts[k] += 1;
+        counts[k + 1] += n;
+        self.mixer_counts.set(counts);
+    }
+    pub fn mixer_counts(&self) -> [usize; 4] {
+        self.mixer_counts.get()
+    }
+    pub fn joint_counts(&self) -> [usize; 3] {
+        [self.inputs.get(), self.bundles.get(), self.shared.get()]
+    }
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn vector_input(&self) -> bool {
+        self.fast_dense() && matches!(self.plan, Plan::Q8 { vector: true, .. })
+    }
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn q8_kernel(&self) -> Q8Kernel {
+        match self.plan {
+            Plan::Q8 { kernel, .. } => kernel,
+            _ => Q8Kernel::Single,
+        }
     }
     pub(super) fn base(&self) -> bool {
         self.plan == Plan::Base
@@ -268,7 +420,12 @@ impl Run {
         self.seeded()
             || matches!(
                 self.plan,
-                Plan::Fast | Plan::PackedFast | Plan::Fast8 | Plan::Fast16 | Plan::FastRows
+                Plan::Q8 { .. }
+                    | Plan::Fast
+                    | Plan::PackedFast
+                    | Plan::Fast8
+                    | Plan::Fast16
+                    | Plan::FastRows
             )
     }
     pub(super) fn silu(&self) -> bool {
@@ -284,7 +441,7 @@ impl Run {
         self.plan.panel16()
     }
     pub fn packed_name(name: &str) -> bool {
-        Plan::parse(name).is_ok_and(|p| p.panel8() || p.panel16())
+        Plan::configuration(name).is_ok_and(|(p, _)| p.panel8() || p.panel16())
     }
     pub(super) fn gdn(&self) -> bool {
         self.silu()
@@ -336,6 +493,15 @@ impl Run {
     pub(super) fn record_total(&self, start: u64) {
         self.total
             .set(self.total.get().wrapping_add(ticks().wrapping_sub(start)));
+    }
+    pub(super) fn record_prepare(&self, start: u64) {
+        self.inputs.set(self.inputs.get() + 1);
+        self.q8prep
+            .set(self.q8prep.get().wrapping_add(ticks().wrapping_sub(start)));
+    }
+    /// Inclusive model, Q8 projection and activation ticks at the same boundary.
+    pub fn q8_cost(&self) -> [u64; 3] {
+        [self.total.get(), self.profile[1].get(), self.q8prep.get()]
     }
     pub fn stats(&self) -> Stats {
         Stats {

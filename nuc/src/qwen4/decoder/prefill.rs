@@ -1,15 +1,51 @@
-//! Bounded traversal of known, non-projecting input positions. Only the
-//! QKVZ projection can read weights once for more than one position.
+//! Bounded traversal of known, non-projecting input positions. Only
+//! independent projections can share weights between positions.
 //! All mutable histories stay in one Decoder, in causal order.
 use super::{prefix, AttentionLayer, Decoder, Result, Weights, D, LAYERS, MAX_CTX, VOCAB};
+use crate::qwen4::attention::{KV, Q};
 use crate::qwen4::{gdn::QKVZ, hc, moe::Route, parallel::ticks, quant, Run, Runtime, Source};
 use alloc::{vec, vec::Vec};
+const _: () = assert!(2 * Q + 2 * KV <= QKVZ && Q == crate::qwen4::gdn::VALUES);
 
+mod experts;
 #[cfg(test)]
 mod test;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::qwen4) enum Batch {
+    Separate,
+    Pair,
+    Quad,
+}
+
 const MAX: usize = 4;
 pub(in crate::qwen4) type Tile = [[f32; 8]; MAX];
+
+/// A grouped decoder remains invalid until all deferred projections
+/// succeed. A single-token call always uses Output, preserving rollback.
+pub(in crate::qwen4) enum Destination<'a> {
+    Output(&'a mut [f32]),
+    Heads(&'a mut [f32]),
+}
+
+impl Destination<'_> {
+    pub(in crate::qwen4) fn valid(&self) -> bool {
+        match self {
+            Self::Output(x) => x.len() == D,
+            Self::Heads(x) => x.len() == Q,
+        }
+    }
+}
+
+pub(in crate::qwen4) fn gather(tiles: &[Tile], position: usize, dst: &mut [f32]) -> Result<()> {
+    if position >= MAX || tiles.len().checked_mul(8) != Some(dst.len()) {
+        return Err("Q4 projection tiles");
+    }
+    for (row, tile) in dst.chunks_exact_mut(8).zip(tiles) {
+        row.copy_from_slice(&tile[position]);
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum Prefill {
@@ -21,6 +57,14 @@ pub enum Prefill {
     Reuse4,
     Pair2,
     Pair4,
+    Qkv4,
+    Proj4,
+    Share4,
+    Quad4,
+    Both4,
+    MixQ4,
+    MixB4,
+    Mix4,
 }
 
 impl Prefill {
@@ -33,6 +77,14 @@ impl Prefill {
             Self::Reuse4 => "reuse4",
             Self::Pair2 => "pair2",
             Self::Pair4 => "pair4",
+            Self::Qkv4 => "qkv4",
+            Self::Proj4 => "proj4",
+            Self::Share4 => "share4",
+            Self::Quad4 => "quad4",
+            Self::Both4 => "both4",
+            Self::MixQ4 => "mixq4",
+            Self::MixB4 => "mixb4",
+            Self::Mix4 => "mix4",
         }
     }
 
@@ -45,16 +97,71 @@ impl Prefill {
             Self::Reuse4,
             Self::Pair2,
             Self::Pair4,
+            Self::Qkv4,
+            Self::Proj4,
+            Self::Share4,
+            Self::Quad4,
+            Self::Both4,
+            Self::MixQ4,
+            Self::MixB4,
+            Self::Mix4,
         ]
         .into_iter()
         .find(|p| p.name() == name)
+    }
+
+    pub fn extended(self) -> bool {
+        self.deferred() || self == Self::Qkv4
+    }
+
+    fn deferred(self) -> bool {
+        self.shared() || matches!(self, Self::Proj4 | Self::Quad4)
+    }
+
+    fn shared(self) -> bool {
+        matches!(
+            self,
+            Self::Share4 | Self::Both4 | Self::MixQ4 | Self::MixB4 | Self::Mix4
+        )
+    }
+
+    fn mixer(self, ffn: bool) -> bool {
+        matches!(
+            (self, ffn),
+            (Self::MixQ4, false) | (Self::MixB4, true) | (Self::Mix4, _)
+        )
+    }
+
+    fn input_batch(self, n: usize) -> Batch {
+        if n == 4
+            && matches!(
+                self,
+                Self::Quad4 | Self::Both4 | Self::MixQ4 | Self::MixB4 | Self::Mix4
+            )
+        {
+            Batch::Quad
+        } else if self.extended() || matches!(self, Self::Pair2 | Self::Pair4) {
+            Batch::Pair
+        } else {
+            Batch::Separate
+        }
     }
 
     fn width(self) -> usize {
         match self {
             Self::Off => 1,
             Self::Order2 | Self::Reuse2 | Self::Pair2 => 2,
-            Self::Order4 | Self::Reuse4 | Self::Pair4 => 4,
+            Self::Order4
+            | Self::Reuse4
+            | Self::Pair4
+            | Self::Qkv4
+            | Self::Proj4
+            | Self::Share4
+            | Self::Quad4
+            | Self::Both4
+            | Self::MixQ4
+            | Self::MixB4
+            | Self::Mix4 => 4,
         }
     }
 
@@ -80,6 +187,7 @@ pub(in crate::qwen4) struct Group {
     inputs: Vec<f32>,
     q: [quant::Input; MAX],
     tiles: Vec<Tile>,
+    heads: Vec<f32>,
     routes: Vec<Route>,
 }
 
@@ -90,6 +198,8 @@ impl Group {
             inputs: vec![0.; MAX * D],
             q: core::array::from_fn(|_| quant::Input::new()),
             tiles: vec![[[0.; 8]; MAX]; QKVZ / 8],
+            // Between attention steps, double as four full HC norms.
+            heads: vec![0.; MAX * 4 * D],
             routes: Vec::with_capacity(MAX * LAYERS),
         }
     }
@@ -122,7 +232,10 @@ impl Runtime {
         run: &Run,
     ) -> Result<()> {
         let start = ticks();
-        if !run.supports_prefill() || self.panel_info().is_none() {
+        if !run.supports_prefill()
+            || (method.extended() && run.seeded())
+            || self.panel_info().is_none()
+        {
             return Err("Q4 prefill unavailable");
         }
         let workspace = self.group.as_mut().ok_or("Q4 prefill workspace")?;
@@ -158,11 +271,13 @@ impl Decoder {
         self.check_group(ids, method)?;
         self.valid = false;
         let n = ids.len();
-        let residuals = &mut g.residual[..n * 4 * D];
-        let inputs = &mut g.inputs[..n * D];
+        let op = method.input_batch(n);
         let mut gates = [[0.0; 4]; MAX];
         g.routes.clear();
-        for (&id, residual) in ids.iter().zip(residuals.chunks_exact_mut(4 * D)) {
+        for (&id, residual) in ids
+            .iter()
+            .zip(g.residual[..n * 4 * D].chunks_exact_mut(4 * D))
+        {
             w.read(
                 LAYERS,
                 "token_embd.weight",
@@ -175,6 +290,8 @@ impl Decoder {
         }
 
         for (l, a) in self.layers.iter_mut().enumerate() {
+            let residuals = &mut g.residual[..n * 4 * D];
+            let inputs = &mut g.inputs[..n * D];
             for (i, (residual, input)) in residuals
                 .chunks_exact_mut(4 * D)
                 .zip(inputs.chunks_exact_mut(D))
@@ -183,42 +300,108 @@ impl Decoder {
                 if l == 1 {
                     self.mixer.ple(w, self.pos + i, ids[i], residual)?;
                 }
-                gates[i] = self.mixer.mix(w, l, false, residual, input)?;
+                if !method.mixer(false) {
+                    gates[i] = self.mixer.mix(w, l, false, residual, input)?;
+                }
             }
-            let together = matches!(a, AttentionLayer::Linear(_))
-                && !matches!(method, Prefill::Order2 | Prefill::Order4);
-            if together {
-                w.qkv_batch(
+            if method.mixer(false) {
+                self.mixer.mix_many(
+                    w,
                     l,
+                    false,
+                    residuals,
+                    inputs,
+                    &mut gates[..n],
+                    &mut g.heads[..n * 4 * D],
+                    &mut g.q[..n],
+                    &mut g.tiles,
+                )?;
+            }
+            let linear_batch = matches!(a, AttentionLayer::Linear(_))
+                && !matches!(method, Prefill::Order2 | Prefill::Order4);
+            let defer = method.deferred();
+            if linear_batch {
+                w.q8_batch(
+                    l,
+                    "attn_qkv_gate.weight",
                     inputs,
                     &mut g.q[..n],
                     &mut g.tiles,
-                    matches!(method, Prefill::Pair2 | Prefill::Pair4),
+                    op,
                 )?;
+            } else if method.extended() {
+                // Q includes its gate. Keep K and V in separate tile ranges.
+                let mut free = g.tiles.as_mut_slice();
+                for (name, rows) in [
+                    ("attn_q.weight", 2 * Q),
+                    ("attn_k.weight", KV),
+                    ("attn_v.weight", KV),
+                ] {
+                    let (tiles, rest) = free.split_at_mut(rows / 8);
+                    w.q8_batch(l, name, inputs, &mut g.q[..n], tiles, op)?;
+                    free = rest;
+                }
             }
             for (i, (residual, input)) in residuals
                 .chunks_exact_mut(4 * D)
                 .zip(inputs.chunks_exact(D))
                 .enumerate()
             {
+                let dest = if defer {
+                    Destination::Heads(&mut g.heads[i * Q..][..Q])
+                } else {
+                    Destination::Output(&mut self.output)
+                };
                 match a {
-                    AttentionLayer::Linear(linear) if together => linear.projected(
+                    AttentionLayer::Linear(linear) if linear_batch => {
+                        linear.projected(w, l, input, dest, &mut self.proposal, &g.tiles, i)?
+                    }
+                    AttentionLayer::Linear(linear) => {
+                        let Destination::Output(out) = dest else {
+                            return Err("Q4 missing grouped projection");
+                        };
+                        linear.step_with(w, l, input, out, &mut self.proposal)?
+                    }
+                    AttentionLayer::Full(attention) => attention.projected(
                         w,
                         l,
+                        self.pos + i,
                         input,
-                        &mut self.output,
-                        &mut self.proposal,
-                        &g.tiles,
-                        i,
+                        dest,
+                        method
+                            .extended()
+                            .then_some((&g.tiles[..(2 * Q + 2 * KV) / 8], i)),
                     )?,
-                    AttentionLayer::Linear(linear) => {
-                        linear.step_with(w, l, input, &mut self.output, &mut self.proposal)?
-                    }
-                    AttentionLayer::Full(attention) => {
-                        attention.step(w, l, self.pos + i, input, &mut self.output)?
-                    }
                 }
-                hc::combine(residual, &self.output, gates[i]);
+                if !defer {
+                    hc::combine(residual, &self.output, gates[i]);
+                }
+            }
+            if defer {
+                // Histories have advanced in token order. The next mixer
+                // cannot read any position until its output is available.
+                let name = match a {
+                    AttentionLayer::Linear(_) => "ssm_out.weight",
+                    AttentionLayer::Full(_) => "attn_output.weight",
+                };
+                let out = &mut g.tiles[..D / 8];
+                w.q8_batch(l, name, &g.heads[..n * Q], &mut g.q[..n], out, Batch::Pair)?;
+                for (i, residual) in residuals.chunks_exact_mut(4 * D).enumerate() {
+                    gather(out, i, &mut self.output)?;
+                    hc::combine(residual, &self.output, gates[i]);
+                }
+            }
+            if method.shared() {
+                g.shared_layer(
+                    w,
+                    l,
+                    n,
+                    op,
+                    method.mixer(true),
+                    &mut self.mixer,
+                    &mut self.moe,
+                )?;
+                continue;
             }
             for residual in residuals.chunks_exact_mut(4 * D) {
                 let gate = self.mixer.mix(w, l, true, residual, &mut self.input)?;
