@@ -27,6 +27,10 @@ pub(crate) struct Session {
     mode: Option<(String, usize, bool)>,
     last: Option<String>,
     phase: [[u64; 3]; 2],
+    decode: [u64; 9],
+    peak: [usize; 4],
+    stream: [usize; 4],
+    emit: [u64; 4],
     joint: [usize; 3],
     experts: [usize; 3],
     mixers: [usize; 4],
@@ -182,6 +186,118 @@ impl Session {
         if cmd == "SMP" {
             return link.send("Q4 SMP 2");
         }
+        if cmd == "STREAM" {
+            return link.send("Q4 STREAM 1");
+        }
+        if cmd == "STREAM LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [e, r, f, s] = self.stream;
+            return link.send(&format!("Q4 STREAM LAST {e} {r} {f} {s}"));
+        }
+        if cmd == "STRIDE" {
+            return link.send("Q4 STRIDE 1");
+        }
+        if cmd == "EMIT" {
+            return link.send("Q4 EMIT 1");
+        }
+        if cmd == "EMIT LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [n, early, ticks, pending] = self.emit;
+            return link.send(&format!("Q4 EMIT LAST {n} {early} {ticks} {pending}"));
+        }
+        if cmd == "LINE" {
+            return link.send("Q4 LINE 1");
+        }
+        if cmd == "LINE INFO" {
+            let n = self.runtime.as_ref().map_or(0, Runtime::line_bytes);
+            return link.send(&format!("Q4 LINE INFO {n}"));
+        }
+        if cmd == "LINE PACK" {
+            if self.chunks.len() != COUNT {
+                return link.send("ERROR Q4 incomplete");
+            }
+            let Some(rt) = self.runtime.as_mut().filter(|rt| rt.panel_info().is_some()) else {
+                return link.send("ERROR Q4 pack required");
+            };
+            let before = micro::state()?;
+            let info = rt.prepare_line();
+            if micro::state()? != before {
+                self.failed = true;
+                return link.send("ERROR Q4 line state");
+            }
+            return match info {
+                Ok(n) => link.send(&format!("Q4 LINE PACK {n}")),
+                Err(e) => link.send(&format!("ERROR Q4 line {e}")),
+            };
+        }
+        if cmd == "DENSE" {
+            return link.send("Q4 DENSE 1");
+        }
+        if cmd == "DENSE INFO" {
+            let n = self.runtime.as_ref().map_or(0, Runtime::exact_size);
+            return link.send(&format!("Q4 DENSE INFO {n}"));
+        }
+        if cmd == "DENSE PACK" {
+            if self.chunks.len() != COUNT {
+                return link.send("ERROR Q4 incomplete");
+            }
+            let Some(rt) = self.runtime.as_mut().filter(|rt| rt.panel_info().is_some()) else {
+                return link.send("ERROR Q4 pack required");
+            };
+            let before = micro::state()?;
+            let info = rt.prepare_exact();
+            if micro::state()? != before {
+                self.failed = true;
+                return link.send("ERROR Q4 dense state");
+            }
+            return match info {
+                Ok(n) => link.send(&format!("Q4 DENSE PACK {n}")),
+                Err(e) => link.send(&format!("ERROR Q4 dense {e}")),
+            };
+        }
+        if cmd == "STREAM INFO" {
+            let (routers, experts) = self
+                .runtime
+                .as_ref()
+                .map(Runtime::stream_info)
+                .unwrap_or_default();
+            return link.send(&format!("Q4 STREAM INFO {routers} {experts}"));
+        }
+        if matches!(cmd, "STREAM ROUTERS" | "STREAM EXPERTS") {
+            if self.chunks.len() != COUNT {
+                return link.send("ERROR Q4 incomplete");
+            }
+            let Some(rt) = self.runtime.as_mut().filter(|rt| rt.panel_info().is_some()) else {
+                return link.send("ERROR Q4 pack required");
+            };
+            let before = micro::state()?;
+            let info = rt.prepare_stream(&Resident(&self.chunks, None), cmd == "STREAM EXPERTS");
+            if micro::state()? != before {
+                self.failed = true;
+                return link.send("ERROR Q4 stream state");
+            }
+            return match info {
+                Ok((routers, experts)) => link.send(&format!("Q4 {cmd} {routers} {experts}")),
+                Err(e) => link.send(&format!("ERROR Q4 stream {e}")),
+            };
+        }
+        if cmd == "DECODE" {
+            return link.send("Q4 DECODE 1");
+        }
+        if cmd == "DECODE LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [a, b, c, d, e, f, g, j, n] = self.decode;
+            let [p, q, r, s] = self.peak;
+            return link.send(&format!(
+                "Q4 DECODE LAST {a} {b} {c} {d} {e} {f} {g} {j} {n} {p} {q} {r} {s}"
+            ));
+        }
         if cmd == "MIXER" {
             return link.send("Q4 MIXER 1");
         }
@@ -305,7 +421,8 @@ impl Session {
             if detail != "0" && detail != "1" {
                 return link.send("ERROR Q4 config");
             }
-            if Run::expert_name(name) && !qwen4::wide_available() {
+            if Run::expert_name(name) && (!qwen4::wide_available() || !Run::decode_supported(name))
+            {
                 return link.send("ERROR Q4 config");
             }
             if Run::packed_name(name)
@@ -317,6 +434,23 @@ impl Session {
             {
                 return link.send("ERROR Q4 pack required");
             }
+            if Run::line_name(name) && self.runtime.as_ref().map_or(0, Runtime::line_bytes) == 0 {
+                return link.send("ERROR Q4 line required");
+            }
+            if Run::exact_name(name) && self.runtime.as_ref().map_or(0, Runtime::exact_size) == 0 {
+                return link.send("ERROR Q4 dense required");
+            }
+            let (router, expert) = Run::stream_requirements(name);
+            if router || expert {
+                let (r, e) = self
+                    .runtime
+                    .as_ref()
+                    .map(Runtime::stream_info)
+                    .unwrap_or_default();
+                if (router && r == 0) || (expert && e == 0) {
+                    return link.send("ERROR Q4 stream required");
+                }
+            }
             self.mode = Some((name.into(), width, detail == "1"));
             self.prefill = Prefill::Off;
             self.groups = [0; 2];
@@ -327,10 +461,53 @@ impl Session {
             let Some((name, width, what)) = settings(s) else {
                 return link.send("ERROR Q4 config");
             };
+            let line = matches!(what, "line" | "line-lite" | "walk" | "walk-lite")
+                && (matches!(name, "co-x-tvfast" | "x-tvfast")
+                    || (matches!(what, "line" | "line-lite")
+                        && matches!(
+                            name,
+                            "q3-x-tvfast" | "q4-x-tvfast" | "qs-x-tvfast" | "qp-x-tvfast"
+                        )))
+                && width == 4
+                && self.chunks.is_empty()
+                && qwen4::wide_available()
+                && Run::decode_supported(name);
+            let nt = name == "nt-x-tvfast"
+                && width == 4
+                && what == "0"
+                && self.chunks.is_empty()
+                && qwen4::wide_available()
+                && Run::decode_supported(name);
+            if Run::enhanced_name(name) && !line && !nt {
+                return link.send("ERROR Q4 config");
+            }
+            let dense = matches!(what, "dense" | "dense-lite")
+                && width == 4
+                && self.chunks.is_empty()
+                && (Run::exact_name(name) || name == "x-tvfast")
+                && qwen4::wide_available()
+                && Run::decode_supported(name);
+            if Run::exact_name(name) && !dense {
+                return link.send("ERROR Q4 config");
+            }
+            let use_stream = Run::stream_requirements(name) != (false, false);
+            let stream = matches!(what, "stream" | "stream-lite")
+                && width == 4
+                && self.chunks.is_empty()
+                && (use_stream || name == "x-tvfast")
+                && qwen4::wide_available()
+                && Run::decode_supported(name);
+            if use_stream && !stream && !dense {
+                return link.send("ERROR Q4 config");
+            }
             let pages = what == "pages"
                 && width == 4
                 && (name == "experts"
-                    || (matches!(name, "pall" | "pfast" | "sfast") && qwen4::wide_available()));
+                    || ((matches!(name, "pall" | "pfast" | "sfast")
+                        || Run::decode_name(name)
+                        || name == "kp-tvfast")
+                        && qwen4::wide_available()
+                        && Run::decode_supported(name)));
             let activation = what == "activation" && name == "fast" && width == 4;
             let prefill = what == "prefill"
                 && width == 4
@@ -356,7 +533,15 @@ impl Session {
             let mixer = matches!(what, "hc-batch" | "hc-lite") && name == "tvfast" && probe_ready;
             let joint = what == "joint" && probe_ready;
             let q8 = matches!(what, "q8" | "q8bench") && probe_ready;
+            let decode = matches!(what, "decode" | "decode-lite")
+                && probe_ready
+                && (Run::decode_name(name) || name == "kp-tvfast")
+                && Run::decode_supported(name);
             let length = if what == "rows"
+                || line
+                || decode
+                || stream
+                || dense
                 || pages
                 || activation
                 || prefill
@@ -379,7 +564,15 @@ impl Session {
             };
             self.failed = true;
             let mut shape = [0u64; 5];
-            let result = if mixer {
+            let result = if line {
+                qwen4::line_probe(&run, what, &mut shape)
+            } else if dense {
+                qwen4::exact_probe(&run, what == "dense-lite")
+            } else if stream {
+                qwen4::stream_probe(&run, what == "stream-lite")
+            } else if decode {
+                qwen4::decode_probe(&run, what == "decode-lite")
+            } else if mixer {
                 qwen4::mixer_probe(&run, what == "hc-lite")
             } else if let Some(positions) = experts {
                 qwen4::expert_probe(&run, positions)
@@ -401,7 +594,7 @@ impl Session {
             };
             let stats = run.stats();
             let ids = run.ids();
-            let extra = if q8 || block {
+            let extra = if q8 || block || line {
                 format!(" shape={shape:?} prep={}", run.q8_cost()[2]).replace(", ", ",")
             } else {
                 String::new()
@@ -496,10 +689,14 @@ impl Session {
             return link.send("ERROR Q4 logit memory");
         }
         let input = q.tokens.len();
-        let run = match Run::new(&name, width, qwen4::wide_available()) {
+        let mut run = match Run::new(&name, width, qwen4::wide_available()) {
             Ok(r) => r,
             Err(e) => return link.send(&format!("ERROR Q4 start {e}")),
         };
+        if verify {
+            run.monitor_guards();
+        }
+        let mut first = Stats::default();
         // A later audited hit must cover the header even when the initial
         // request was not itself audited.
         self.prefix.skipped = 0;
@@ -533,6 +730,10 @@ impl Session {
         let mut next = 0;
         let mut stop = false;
         let mut predicted = 0;
+        let overlap = Run::overlap_delivery(&name);
+        let pending_start = link.pending_ticks();
+        let mut early = 0;
+        let mut emit_ticks = 0_u64;
         // Keep the original per-position wire contract on cache hits.
         for pos in 0..skip {
             link.send(&format!("Q4 INPUT {pos}"))?;
@@ -559,6 +760,7 @@ impl Session {
             self.failed = false;
             if pos + 1 == input {
                 self.phase[0] = run.q8_cost();
+                first = run.stats();
             }
             match result {
                 None => {
@@ -597,14 +799,24 @@ impl Session {
                         scores.extend_from_slice(y.logits);
                     }
                     let [a, b] = y.ids;
-                    link.send(&format!(
+                    stop = qwen4::end_token(a);
+                    // Keep just one ACK in flight. The final line of every
+                    // question includes the previous and current drains.
+                    let pipeline = overlap && !stop && predicted + 1 < q.limit;
+                    let payload = format!(
                         "Q4 TOKEN {pos} {a} {b} {:08x} {:08x}",
                         y.logits[a as usize].to_bits(),
                         y.logits[b as usize].to_bits()
-                    ))?;
+                    );
+                    let started = emit_clock();
+                    let deferred = link.token(&payload, pipeline, overlap)?;
+                    emit_ticks = emit_ticks.wrapping_add(emit_clock().wrapping_sub(started));
+                    if deferred && !pipeline {
+                        return Err("Q4 unexpected deferred ACK");
+                    }
+                    early += u64::from(deferred);
                     predicted += 1;
                     next = a;
-                    stop = qwen4::end_token(a);
                     if stop {
                         break;
                     }
@@ -618,7 +830,26 @@ impl Session {
         self.joint = run.joint_counts();
         self.experts = run.expert_counts();
         self.mixers = run.mixer_counts();
+        self.stream = run.stream_counts();
+        self.emit = [
+            predicted as u64,
+            early,
+            emit_ticks,
+            link.pending_ticks().wrapping_sub(pending_start),
+        ];
         let stats = run.stats();
+        for (target, (end, start)) in self
+            .decode
+            .iter_mut()
+            .zip(stats.ticks.iter().zip(first.ticks))
+        {
+            *target = end.wrapping_sub(start);
+        }
+        self.decode[7] = (stats.jobs - first.jobs) as u64;
+        self.decode[8] =
+            (stats.entered.iter().sum::<usize>() - first.entered.iter().sum::<usize>()) as u64;
+        // Whole request, not just decode. Normal runs do not instrument individual guards.
+        self.peak = run.peak_guards();
         let ids = run.ids();
         drop(run);
         if micro::state()? != before {
@@ -662,6 +893,17 @@ impl Session {
             link.send(&s)?;
         }
         link.send("Q4 DONE")
+    }
+}
+
+#[inline]
+fn emit_clock() -> u64 {
+    // SAFETY: only built for the x86-64 UEFI BSP. Same TSC as Lan.
+    unsafe {
+        core::arch::x86_64::_mm_lfence();
+        let t = core::arch::x86_64::_rdtsc();
+        core::arch::x86_64::_mm_lfence();
+        t
     }
 }
 

@@ -3,6 +3,8 @@
 use super::Input;
 #[path = "mixer.rs"]
 mod mixer;
+#[path = "stride.rs"]
+mod stride;
 use core::arch::x86_64::*;
 pub(in crate::qwen4) use mixer::Partial as MixPartial;
 
@@ -738,6 +740,48 @@ mod tests {
                         "n={n}, case={case}, row={r}"
                     );
                 }
+            }
+        }
+    }
+}
+
+impl Input {
+    /// Adjacent scales and two adjacent eight-row tiles. Reuse the twin
+    /// kernel's signed correction, floating-point order and reduction tree.
+    ///
+    /// # Safety
+    /// Requires the guarded CPU features of panels_q8_twin on this lane.
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline(never)]
+    pub(in super::super) unsafe fn panels_q8_line(&self, data: &[u8], out: &mut [f32]) {
+        assert!(!self.k && matches!(self.n, 256 | 512 | 2048 | 4096 | 8192));
+        let blocks = self.n / 32;
+        let bytes = blocks * 544;
+        assert!(self.q.len() >= self.n && self.d.len() >= blocks);
+        assert!(out.len() % 16 == 0 && (out.len() / 16).checked_mul(bytes) == Some(data.len()));
+        let first = _mm512_setr_epi32(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3);
+        let last = _mm512_setr_epi32(4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7);
+        for (pair, y) in data.chunks_exact(bytes).zip(out.chunks_exact_mut(16)) {
+            let mut even = [[_mm512_setzero_ps(); 2]; 2];
+            let mut odd = [[_mm512_setzero_ps(); 2]; 2];
+            for (i, b) in pair.chunks_exact(1088).enumerate() {
+                // SAFETY: complete pairs of activation blocks. The leading
+                // 64 bytes hold four scales sets, the remaining 1024 bytes
+                // four unsigned 8 x 32 weight blocks in the same order.
+                unsafe {
+                    let (s, w) = b.split_at(64);
+                    let e = Activation::load::<false>(self, 2 * i, &[]);
+                    Block::load(s, w, 0).accumulate::<false>(e, first, last, &mut even[0]);
+                    Block::load(s, w, 1).accumulate::<false>(e, first, last, &mut even[1]);
+                    let o = Activation::load::<false>(self, 2 * i + 1, &[]);
+                    Block::load(s, w, 2).accumulate::<false>(o, first, last, &mut odd[0]);
+                    Block::load(s, w, 3).accumulate::<false>(o, first, last, &mut odd[1]);
+                }
+            }
+            // SAFETY: nonoverlapping 8-row halves of a 16-row output.
+            unsafe {
+                _mm256_storeu_ps(y.as_mut_ptr(), finish(even[0], odd[0]));
+                _mm256_storeu_ps(y.as_mut_ptr().add(8), finish(even[1], odd[1]));
             }
         }
     }

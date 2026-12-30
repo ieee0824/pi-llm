@@ -1,0 +1,29 @@
+{
+  "stage": "edge",
+  "meta": {
+    "hz": 2995373100,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534724608,
+      "largest_bytes": 31454003200
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534724608,
+      "largest_bytes": 31454003200
+    },
+    "requests": 6,
+    "predictions": 12,
+    "detailed": 6,
+    "full_predictions": 12,
+    "full_positions": 150
+  },
+  "peak_us": 166.68574609286568,
+  "chosen": "x-tvfast"
+}

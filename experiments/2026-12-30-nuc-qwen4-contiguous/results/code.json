@@ -1,0 +1,47 @@
+{
+  "code": {
+    "fences": [
+      "14002ba1a"
+    ],
+    "first": "0x14006a020",
+    "instructions": {
+      "add": 2,
+      "cmp": 1,
+      "jne": 1,
+      "vbroadcastss": 2,
+      "vcvtdq2ps": 8,
+      "vcvtph2ps": 4,
+      "vfmadd231ps": 8,
+      "vmovdqu64": 18,
+      "vmulps": 4,
+      "vpaddd": 2,
+      "vpdpbusd": 18,
+      "vpermps": 8,
+      "vpsubd": 8,
+      "vpxor": 4,
+      "vpxord": 6,
+      "vshufi64x2": 8
+    },
+    "last": "0x14006a293",
+    "static": 102,
+    "stores": [
+      "14002b6e7",
+      "14002b6fb",
+      "14002b71c",
+      "14002b730",
+      "14002b754",
+      "14002b768",
+      "14002b78c",
+      "14002b7a0",
+      "14002b7c4",
+      "14002b7d8",
+      "14002b7fc",
+      "14002b810",
+      "14002b834",
+      "14002b848",
+      "14002b86c",
+      "14002b882"
+    ]
+  },
+  "sha256": "ce9d79590caa67592b7bdf937b5ea7b5ae7aff67bbe76159172533c355eba755"
+}

@@ -79,13 +79,13 @@ class SwitchTests(unittest.TestCase):
         ]
         self.boot.accept.side_effect = [(conn, self.addr) for conn in self.launchers]
 
-    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
+    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
         schedule = [([s] if not isinstance(s, list) else s, [], []) for s in events]
         with patch.object(switch.select, "select", side_effect=schedule), \
                 redirect_stdout(io.StringIO()):
             switch.switch(self.boot, self.app, self.key, self.blob, self.log, vm=self.vm,
                           from_smp1=from_smp1, from_smp2=from_smp2, from_prefix=from_prefix,
-                          from_batch=from_batch, from_q8=from_q8, from_joint=from_joint, from_block=from_block, from_expert=from_expert)
+                          from_batch=from_batch, from_q8=from_q8, from_joint=from_joint, from_block=from_block, from_expert=from_expert, from_mixer=from_mixer, from_decode=from_decode, from_line=from_line)
 
     def test_board_and_vm_handoff_use_one_quit_and_no_weights(self):
         for vm in (False, True):
@@ -257,6 +257,93 @@ class SwitchTests(unittest.TestCase):
             self.handoff(self.app, from_expert=True)
         self.assertEqual(self.old.sent, [])
 
+    def test_only_a_mixer_predecessor_with_a_checked_decode_candidate_quits(self):
+        blob = (b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST "
+                b"Q4 BLOCK4 1 Q4 EXPERT 1 Q4 EXPERT LAST Q4 MIXER 1 Q4 MIXER LAST "
+                b"Q4 DECODE 1 Q4 DECODE LAST ")
+        for answer in ("ERROR Q4 command", "Q4 DECODE 1", "bad"):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 1 1 16 66813952", "Q4 PREFILL mix4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1",
+                                     "Q4 MIXER 1", answer]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1", "Q4 EXPERT 1", "ERROR Q4 no stats",
+                                     "Q4 MIXER 1", "ERROR Q4 no stats",
+                                     "Q4 DECODE 1", "ERROR Q4 no stats"]
+            if answer == "ERROR Q4 command":
+                self.handoff(self.app, self.boot, self.app, from_mixer=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_mixer=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_mixer=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_only_a_decode_predecessor_with_a_checked_stream_candidate_quits(self):
+        blob = (b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST "
+                b"Q4 BLOCK4 1 Q4 EXPERT 1 Q4 EXPERT LAST Q4 MIXER 1 Q4 MIXER LAST "
+                b"Q4 DECODE 1 Q4 DECODE LAST Q4 STREAM 1 Q4 STREAM INFO ")
+        for answer in ("ERROR Q4 command", "Q4 STREAM 1", "bad"):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 1 1 16 66813952", "Q4 PREFILL mix4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1",
+                                     "Q4 MIXER 1", "Q4 DECODE 1", answer]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1", "Q4 EXPERT 1", "ERROR Q4 no stats",
+                                     "Q4 MIXER 1", "ERROR Q4 no stats",
+                                     "Q4 DECODE 1", "ERROR Q4 no stats",
+                                     "Q4 STREAM 1", "Q4 STREAM INFO 0 0"]
+            if answer == "ERROR Q4 command":
+                self.handoff(self.app, self.boot, self.app, from_decode=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_decode=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_decode=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_from_line_checks_both_sides_before_quit(self):
+        base = (b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST "
+                b"Q4 BLOCK4 1 Q4 EXPERT 1 Q4 EXPERT LAST Q4 MIXER 1 Q4 MIXER LAST "
+                b"Q4 DECODE 1 Q4 DECODE LAST Q4 STREAM 1 Q4 STREAM INFO ")
+        blob = base + b"Q4 DENSE 1 Q4 LINE 1 Q4 STRIDE 1"
+        flags = ["Q4 STREAM 1", "Q4 DENSE 1", "Q4 LINE 1", "ERROR Q4 command"]
+        for index in range(5):
+            got = flags.copy()
+            if index < 4:
+                got[index] = "ERROR Q4 command" if index < 3 else "Q4 STRIDE 1"
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 1 1 16 66813952", "Q4 PREFILL mix4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1",
+                                     "Q4 MIXER 1", "Q4 DECODE 1", *got]
+            if index < 4:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_line=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+                continue
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1", "Q4 EXPERT 1", "ERROR Q4 no stats",
+                                     "Q4 MIXER 1", "ERROR Q4 no stats",
+                                     "Q4 DECODE 1", "ERROR Q4 no stats",
+                                     "Q4 STREAM 1", "Q4 STREAM INFO 0 0", "Q4 DENSE 1",
+                                     "Q4 DENSE INFO 0", "Q4 LINE 1", "Q4 LINE INFO 0", "Q4 STRIDE 1"]
+            self.handoff(self.app, self.boot, self.app, from_line=True)
+            self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+        for tag in (b"STREAM", b"DENSE", b"LINE", b"STRIDE"):
+            self.fixture(blob=blob.replace(tag, b"missing"))
+            with self.assertRaises(ValueError):
+                self.handoff(self.app, from_line=True)
+            self.assertEqual(self.old.sent, [])
+
     def test_wrong_old_state_never_quits(self):
         for index, wrong in [
             (3, "VSTATE 1 0 1 0 1 543 4 832"),
@@ -382,8 +469,11 @@ class SwitchTests(unittest.TestCase):
                 read.return_value = invalid
                 with self.assertRaises(ValueError):
                     switch.prepare(None, sha)
+                with self.assertRaises(ValueError):
+                    switch.signed_image(None, sha)
             read.return_value = image
             disk.is_mount.return_value = False
+            self.assertEqual(switch.signed_image(None, sha), ("key", image))
             with self.assertRaises(ValueError):
                 switch.prepare(None, sha)
 

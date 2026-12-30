@@ -1,0 +1,193 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 CHECK
+Q4 CHECK 80 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 SMP
+Q4 SMP 2
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68185993216 66311823360
+> Q4 Q8
+Q4 Q8 1
+> Q4 JOINT
+Q4 JOINT 1
+> Q4 BLOCK4
+Q4 BLOCK4 1
+> Q4 EXPERT
+Q4 EXPERT 1
+> Q4 MIXER
+Q4 MIXER 1
+> Q4 DECODE
+Q4 DECODE 1
+> Q4 DECODE LAST
+ERROR Q4 no stats
+> CLOCK
+CLOCK 59908490 60086214 59906580 59906810 59907322
+> Q4 TEST kp-tvfast 4 decode-lite
+Q4 TEST kp-tvfast 4 decode-lite 56 ids=[0,2,3,1] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,17448,0,0] total=17550
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 pages
+Q4 TEST kp-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[82,80,82,82] restored=[82,80,82,82] ticks=[0,155316,616862,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode-lite
+Q4 TEST z-tvfast 4 decode-lite 56 ids=[0,2,3,1] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,14602,0,0] total=14768
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 pages
+Q4 TEST z-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[82,80,82,82] restored=[82,80,82,82] ticks=[0,152732,722394,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode-lite
+Q4 TEST b-tvfast 4 decode-lite 56 ids=[0,2,3,1] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,14348,0,0] total=14452
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 pages
+Q4 TEST b-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[34,32,34,34] restored=[34,32,34,34] ticks=[0,141856,587360,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode-lite
+Q4 TEST zb-tvfast 4 decode-lite 56 ids=[0,2,3,1] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,13948,0,0] total=14058
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 pages
+Q4 TEST zb-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[34,32,34,34] restored=[34,32,34,34] ticks=[0,148540,576560,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST h-tvfast 4 decode-lite
+Q4 TEST h-tvfast 4 decode-lite 88 ids=[0,2,3,1] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,14134,0,0] total=14464
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST h-tvfast 4 pages
+Q4 TEST h-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[82,80,82,82] restored=[82,80,82,82] ticks=[0,150236,656972,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zh-tvfast 4 decode-lite
+Q4 TEST zh-tvfast 4 decode-lite 88 ids=[0,2,3,1] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,15468,0,0] total=15574
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zh-tvfast 4 pages
+Q4 TEST zh-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[82,80,82,82] restored=[82,80,82,82] ticks=[0,154186,618826,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bh-tvfast 4 decode-lite
+Q4 TEST bh-tvfast 4 decode-lite 88 ids=[0,2,3,1] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,14082,0,0] total=14186
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bh-tvfast 4 pages
+Q4 TEST bh-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[34,32,34,34] restored=[34,32,34,34] ticks=[0,145070,590754,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x2-tvfast 4 decode-lite
+Q4 TEST x2-tvfast 4 decode-lite 88 ids=[0,2,3,1] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,13370,0,0] total=13476
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x2-tvfast 4 pages
+Q4 TEST x2-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[49,47,49,49] restored=[49,47,49,49] ticks=[0,146052,637348,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 decode-lite
+Q4 TEST x-tvfast 4 decode-lite 88 ids=[0,2,3,1] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,13968,0,0] total=14078
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 pages
+Q4 TEST x-tvfast 4 pages 2568 ids=[0,2,3,1] jobs=5 work=[20,20,20,20] entered=[34,32,34,34] restored=[34,32,34,34] ticks=[0,150242,725630,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 decode
+Q4 TEST kp-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,10469296,0,0] total=10470164
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode
+Q4 TEST z-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,9171402,0,0] total=9172266
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode
+Q4 TEST b-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,10064050,0,0] total=10064888
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode
+Q4 TEST zb-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,8727264,0,0] total=8728172
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 decode
+Q4 TEST kp-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,10563342,0,0] total=10565966
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode
+Q4 TEST z-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,9277130,0,0] total=9277992
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode
+Q4 TEST b-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,10194368,0,0] total=10195184
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode
+Q4 TEST zb-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,8881988,0,0] total=8882850
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode
+Q4 TEST zb-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,8916126,0,0] total=8916966
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode
+Q4 TEST b-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,9959944,0,0] total=9960846
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode
+Q4 TEST z-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,9121520,0,0] total=9122392
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 decode
+Q4 TEST kp-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,10507634,0,0] total=10508468
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode
+Q4 TEST b-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,10280444,0,0] total=10281280
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode
+Q4 TEST zb-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,8807178,0,0] total=8808036
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 decode
+Q4 TEST kp-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,10534530,0,0] total=10535358
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode
+Q4 TEST z-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,9063498,0,0] total=9064392
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST z-tvfast 4 decode
+Q4 TEST z-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,9522818,0,0] total=9523678
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST kp-tvfast 4 decode
+Q4 TEST kp-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[280,280,280,280] restored=[280,280,280,280] ticks=[0,0,0,0,10407658,0,0] total=10408580
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST zb-tvfast 4 decode
+Q4 TEST zb-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,8971904,0,0] total=8972746
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST b-tvfast 4 decode
+Q4 TEST b-tvfast 4 decode 131072 ids=[0,2,3,1] jobs=16 work=[32768,32768,32768,32768] entered=[72,72,72,72] restored=[72,72,72,72] ticks=[0,0,0,0,9966350,0,0] total=9967192
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68185993216 66311823360
+> DETACH
+DETACHED

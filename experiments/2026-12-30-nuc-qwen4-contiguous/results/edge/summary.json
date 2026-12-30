@@ -1,0 +1,36 @@
+{
+  "stage": "edge",
+  "meta": {
+    "hz": 2995348700,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 11274170368,
+      "largest_bytes": 10193469440
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 11274170368,
+      "largest_bytes": 10193469440
+    },
+    "requests": 6,
+    "predictions": 12,
+    "detailed": 6,
+    "full_predictions": 12,
+    "full_positions": 150
+  },
+  "chosen": "nt-ar-fc-du16-tvfast",
+  "peak_us": 173.34342408948913,
+  "base": "fc-du16-tvfast",
+  "projections": [
+    13440,
+    6000,
+    5635,
+    9
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "loops": {
+    "d16": {
+      "first": "0x14000e7a0",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vmovdqu64": 4,
+        "vpaddd": 2,
+        "vpandq": 8,
+        "vpdpbusd": 8,
+        "vpmovzxbd": 1,
+        "vpmulld": 1,
+        "vpsrad": 1,
+        "vpxord": 2
+      },
+      "last": "0x14000e869",
+      "static": 31
+    },
+    "u16": {
+      "first": "0x1400b5af0",
+      "instructions": {
+        "add": 1,
+        "cmp": 1,
+        "jne": 1,
+        "vfmadd231ps": 8,
+        "vmovups": 1,
+        "vpmovzxwd": 8,
+        "vpslld": 8
+      },
+      "last": "0x1400b5bbb",
+      "static": 28
+    },
+    "w16": {
+      "first": "0x14000ebb0",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vmovdqu64": 4,
+        "vpaddw": 7,
+        "vpandq": 8,
+        "vpbroadcastd": 8,
+        "vpdpwssd": 1,
+        "vpmaddubsw": 8,
+        "vpmovzxbd": 1,
+        "vpord": 1,
+        "vpslld": 1,
+        "vpsrlw": 4
+      },
+      "last": "0x14000ecdd",
+      "static": 47
+    }
+  },
+  "sha256": "0e52340a36d63b82c9bbddfae76b723a98663bf0f8033dc5e5f6d2d939bb6358"
+}

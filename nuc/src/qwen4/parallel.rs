@@ -1,10 +1,14 @@
 //! Jobs borrow disjoint outputs and immutable inputs. A request owns
 //! the AP pool. All three APs acknowledge even a two-lane comparison.
+mod decode;
 use super::Result;
 use core::{
     cell::Cell,
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
+use decode::Decode;
+#[cfg(target_arch = "x86_64")]
+pub(super) use decode::Stride;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Plan {
@@ -69,6 +73,7 @@ impl ExpertPlan {
             "p-tvfast" => (false, true, true),
             "kg-tvfast" => (true, true, false),
             "kp-tvfast" => (true, true, true),
+            _ if Decode::parse(name).is_some() => (true, true, true),
             _ => return None,
         };
         Some(Self {
@@ -201,6 +206,9 @@ pub(super) struct Lane {
     work: AtomicUsize,
     entered: AtomicUsize,
     restored: AtomicUsize,
+    decode: Decode,
+    profile_guards: bool,
+    peak: AtomicUsize,
 }
 
 impl Lane {
@@ -212,6 +220,7 @@ impl Lane {
             return Err("Q4 unavailable wide state");
         }
         self.entered.fetch_add(1, Relaxed);
+        let start = self.profile_guards.then(ticks);
         #[cfg(target_arch = "x86_64")]
         let ok = {
             #[cfg(target_os = "uefi")]
@@ -236,6 +245,10 @@ impl Lane {
         if !ok {
             return Err("Q4 worker state");
         }
+        if let Some(t) = start {
+            self.peak
+                .fetch_max(ticks().wrapping_sub(t) as usize, Relaxed);
+        }
         self.restored.fetch_add(1, Relaxed);
         Ok(())
     }
@@ -258,6 +271,7 @@ pub struct Run {
     pub(super) expert_plan: ExpertPlan,
     expert_counts: Cell<[usize; 3]>,
     mixer_counts: Cell<[usize; 4]>,
+    stream_counts: Cell<[usize; 4]>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -288,7 +302,7 @@ impl Run {
         if joint != Joint::Separate && !wide {
             return Err("Q4 joint CPU");
         }
-        if Self::expert_name(name) && !wide {
+        if Self::expert_name(name) && (!wide || !Self::decode_supported(name)) {
             return Err("Q4 expert CPU");
         }
         #[cfg(target_os = "uefi")]
@@ -300,10 +314,14 @@ impl Run {
         let mut lanes: [Lane; 4] = core::array::from_fn(|_| Lane::default());
         for l in &mut lanes[..width] {
             l.wide = wide;
+            l.decode = Decode::parse(name).unwrap_or_default();
         }
         #[cfg(target_os = "uefi")]
         {
             let init = |l: &mut Lane| {
+                if l.decode.zmm && !decode::bw() {
+                    return;
+                }
                 l.cpu = crate::panel::Q4Cpu::capture(l.wide);
                 l.cached = !matches!(plan, Plan::Base | Plan::Rows);
             };
@@ -337,6 +355,7 @@ impl Run {
             expert_plan: ExpertPlan::parse(name).unwrap_or_default(),
             expert_counts: Cell::new([0; 3]),
             mixer_counts: Cell::new([0; 4]),
+            stream_counts: Cell::new([0; 4]),
         })
     }
     pub fn ids(&self) -> [u32; 4] {

@@ -18,7 +18,7 @@ pub(in crate::qwen4) unsafe fn panels_bf16(x: &[f32], data: &[u8], out: &mut [f3
     assert_eq!(out.len().checked_mul(2 * x.len()), Some(data.len()));
     let stride = COLUMN * x.len();
     // Up to four independent dependency chains share an input broadcast.
-    // A full 8192-column panel already occupies the entire 128 KiB guard.
+    // A full 8192-column panel occupies 128 KiB per dependency chain.
     for (src, dst) in data
         .chunks(TILES * stride)
         .zip(out.chunks_mut(TILES * ROWS))

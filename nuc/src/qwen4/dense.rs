@@ -3,6 +3,8 @@
 #![cfg(target_arch = "x86_64")]
 
 mod bf16;
+mod exact;
+pub(super) use exact::exact_panels;
 mod mixer;
 use super::math::reduce16;
 pub(super) use bf16::panels_bf16;
@@ -71,28 +73,42 @@ pub(super) unsafe fn batch(bf16: bool, x: &[f32], data: &[u8], stride: usize, ds
             .zip(body.chunks_exact_mut(4))
         {
             // SAFETY: all four rows are complete, checked above.
-            unsafe { f32_rows::<4>(x, b, stride, y) };
+            unsafe { f32_rows::<4, false>(x, b, stride, y) };
         }
         for (b, y) in data[n * stride..]
             .chunks_exact(stride)
             .zip(tail.chunks_exact_mut(1))
         {
             // SAFETY: one complete row, including a one-row shared gate.
-            unsafe { f32_rows::<1>(x, b, stride, y) };
+            unsafe { f32_rows::<1, false>(x, b, stride, y) };
         }
     }
 }
 
 #[target_feature(enable = "avx2,fma,avx512f")]
 #[inline]
-unsafe fn f32_rows<const N: usize>(x: &[f32], data: &[u8], stride: usize, dst: &mut [f32]) {
+unsafe fn f32_rows<const N: usize, const UPPER: bool>(
+    x: &[f32],
+    data: &[u8],
+    stride: usize,
+    dst: &mut [f32],
+) {
     let mut sums = [_mm512_setzero_ps(); N];
     for (i, xs) in x.chunks_exact(16).enumerate() {
         // SAFETY: exactly 16 consecutive inputs per group.
         let v = unsafe { _mm512_loadu_ps(xs.as_ptr()) };
         for (r, s) in sums.iter_mut().enumerate() {
-            // SAFETY: N complete rows, each with x.len()/16 groups of 64 bytes.
-            let w = unsafe { _mm512_loadu_ps(data.as_ptr().add(r * stride + i * 64).cast()) };
+            // SAFETY: exactly N rows. The compact layout was checked
+            // byte for byte, including signed zero, before publication.
+            let w = unsafe {
+                let base = data.as_ptr().add(r * stride);
+                if UPPER {
+                    let words = _mm256_loadu_si256(base.add(i * 32).cast());
+                    _mm512_castsi512_ps(_mm512_slli_epi32::<16>(_mm512_cvtepu16_epi32(words)))
+                } else {
+                    _mm512_loadu_ps(base.add(i * 64).cast())
+                }
+            };
             *s = _mm512_fmadd_ps(v, w, *s);
         }
     }
@@ -102,6 +118,20 @@ unsafe fn f32_rows<const N: usize>(x: &[f32], data: &[u8], stride: usize, dst: &
         // tree, which is different from a generic horizontal FP32 addition.
         unsafe { _mm512_storeu_ps(lanes.as_mut_ptr(), s) };
         *y = reduce16(lanes);
+    }
+}
+
+/// # Safety
+/// AVX2, AVX-512F and FMA must be enabled under this CPU's wide guard.
+#[target_feature(enable = "avx2,fma,avx512f")]
+#[inline(never)]
+pub(super) unsafe fn router16(x: &[f32], data: &[u8], out: &mut [f32]) {
+    assert!(x.len() == super::D && out.len() % 8 == 0);
+    let stride = 2 * super::D;
+    assert_eq!(out.len().checked_mul(stride), Some(data.len()));
+    for (b, y) in data.chunks_exact(8 * stride).zip(out.chunks_exact_mut(8)) {
+        // SAFETY: eight complete rows. Input remains unrounded FP32.
+        unsafe { f32_rows::<8, true>(x, b, stride, y) };
     }
 }
 

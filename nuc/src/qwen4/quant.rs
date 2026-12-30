@@ -21,6 +21,12 @@ mod prepare;
 #[cfg(target_arch = "x86_64")]
 mod expert;
 
+#[cfg(target_arch = "x86_64")]
+mod direct;
+
+#[path = "quant/stream.rs"]
+pub(super) mod stream;
+
 const MAX: usize = 8192;
 const Q8: usize = 34; // 32 values
 const Q4: usize = 144; // 256 values
@@ -235,6 +241,16 @@ impl Input {
     }
 
     #[inline]
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn direct_shape(&self) -> bool {
+        self.k && matches!(self.n, 512 | 2048)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn stream_shape(&self, stride: usize) -> bool {
+        self.k && stream::stride(self.n) == Ok(stride)
+    }
+
     fn check_row(&self, row: &[u8]) {
         let bytes = if self.k {
             self.n / 256 * Q4

@@ -3,7 +3,7 @@
 pub(super) use super::quant::fma;
 mod sigmoid;
 mod silu;
-pub(super) use sigmoid::sigmoid_batch;
+pub(super) use sigmoid::{sigmoid_batch, sigmoid_mix};
 pub(super) use silu::{silu_batch, softmax_batch};
 
 #[inline]

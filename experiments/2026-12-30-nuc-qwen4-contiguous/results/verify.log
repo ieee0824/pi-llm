@@ -1,0 +1,17 @@
+sign=0 all=848606 inside=841381 max=7441815 key=409b38c5 ulp=0.013861460611224174
+hist=[0, 0, 3, 3, 9, 22, 27, 55, 111, 203, 480, 849, 1625, 3148, 6004, 11700, 22028, 41379, 77213, 137835, 228554, 258648, 51485, 0, 0, 0, 0, 0, 0, 0]
+exponents from -5 to +6: [3944815, 4194926, 4768651, 6092282, 7364318, 7292866, 7387337, 7441815, 7302147, 7268280, 7317611, 7253089]
+sign=1 all=1193250 inside=1186777 max=7446345 key=bab1a5c7 ulp=0.01386989839375019
+hist=[0, 2, 1, 3, 9, 12, 26, 65, 117, 206, 452, 844, 1693, 3308, 6328, 11940, 22974, 43679, 81365, 150284, 259630, 382475, 221364, 0, 0, 0, 0, 0, 0, 0]
+exponents from -5 to +6: [7446345, 6947710, 6498830, 5764291, 7361761, 7310061, 7367133, 7260942, 7355492, 7354128, 7358269, 7258368]
+absent midpoint filter 0
+measured-local midpoint filter 1
+near-positive midpoint filter 1
+near-negative midpoint filter 1
+far-positive midpoint filter 0
+far-negative midpoint filter 0
+outer midpoint filter 1
+profile 38ebeb1c5ab42c20ec9066e7c51760a6c474b0cb509c0eb80f79457d6805b9fc
+image ce9d79590caa67592b7bdf937b5ea7b5ae7aff67bbe76159172533c355eba755
+restore/readback sites 35
+sigmoid section {'kmovw': 1, 'vaddpd': 13, 'vbroadcastsd': 1, 'vcvtdq2pd': 1, 'vcvtpd2ps': 1, 'vcvttpd2dq': 1, 'vmulpd': 14, 'vpabsq': 1, 'vpaddq': 2, 'vpandq': 1, 'vpcmpltq': 1, 'vpmovzxdq': 1, 'vpsllq': 1}

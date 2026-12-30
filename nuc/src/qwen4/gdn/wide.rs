@@ -19,7 +19,8 @@ fn reduce(x: &__m512) -> f32 {
 /// Requires FMA, AVX-512F and the full vector state guard on the current CPU.
 #[target_feature(enable = "fma,avx512f")]
 #[inline(never)]
-pub(super) unsafe fn update(
+/// STREAM also requires a full aligned head with exclusive access until the fence.
+pub(super) unsafe fn update<const STREAM: bool>(
     input: &Input<'_>,
     h: usize,
     old: &[f32],
@@ -54,14 +55,20 @@ pub(super) unsafe fn update(
             delta[r] = _mm512_set1_ps((value - reduce(&pred[r])) * input.beta[h]);
         }
         let mut readout = [zero; ROWS];
-        // SAFETY: same full chunks as above. No alignment is assumed.
+        // SAFETY: same full chunks as above. Streaming heads are
+        // 64-byte aligned and all column offsets are multiples of 16.
         unsafe {
             for (b, block) in scaled.iter().enumerate() {
                 let key = _mm512_loadu_ps(k.as_ptr().add(b * LANES));
                 let query = _mm512_loadu_ps(q.as_ptr().add(b * LANES));
                 for r in 0..ROWS {
                     let s = _mm512_fmadd_ps(key, delta[r], block[r]);
-                    _mm512_storeu_ps(dst.as_mut_ptr().add(r * HEAD + b * LANES), s);
+                    let dest = dst.as_mut_ptr().add(r * HEAD + b * LANES);
+                    if STREAM {
+                        _mm512_stream_ps(dest, s);
+                    } else {
+                        _mm512_storeu_ps(dest, s);
+                    }
                     readout[r] = _mm512_fmadd_ps(s, query, readout[r]);
                 }
             }
@@ -69,5 +76,10 @@ pub(super) unsafe fn update(
         for r in 0..ROWS {
             head[pair * ROWS + r] = reduce(&readout[r]) * input.scale;
         }
+    }
+    if STREAM {
+        // All writes are disjoint. Finish on this same logical CPU before
+        // leaving its guard, publishing completion, or accessing next again.
+        _mm_sfence();
     }
 }

@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from probes import COUNT, MODES, client, clock, hello, stats
 from channel import valid_question
+from terminal import SINGLE_PLANS
 from layout import REVISION, require
 from measure import CASES, ids_for, timing, verify
 
@@ -141,7 +142,7 @@ def validate_stats(r):
         require(width == 4 and mode[2:] in ("pfast","vfast","tfast","ffast","tvfast","fvfast"),
                 "invalid grouped projection")
         mode = mode[2:]
-    elif mode in ("k-tvfast", "g-tvfast", "p-tvfast", "kg-tvfast", "kp-tvfast"):
+    elif mode in ("k-tvfast", "g-tvfast", "p-tvfast", "kg-tvfast", "kp-tvfast", *SINGLE_PLANS):
         require(width == 4, "invalid expert projection")
         mode = "tvfast"
     grouped = mode in ("experts", "no-gdn", "no-kv", "p8", "p16", "pall",
