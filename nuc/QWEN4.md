@@ -2,6 +2,57 @@
 
 この実験は [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) の [Q4_K_M の3分割](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/tree/3491e7cd686ae33d406931faf76db98fc6cb9c06) に限定する。Macがトークン化と表示を担当する。実機ではNUCのCPUが全40層を評価し、各層で選ばれた8つの専門家と共有1つを通して、全語彙の中から貪欲に選ぶ。GPU、画像、音声、MTP、外部APIは使わない。文脈は入力と出力を合わせて最大2,048位置を実際に評価する構成で、疎な注意の選択予算内に過去の全位置が収まる。
 
+## OpenAI互換APIとして使う
+
+Mac側で次を起動する。OpenCodeのインストールは不要。終了は Ctrl+C。NUCは直結LANのままで、モデルと[語彙処理](#モデルが実機のramにある場合)は準備済みとする。
+
+```sh
+./nuc/NUC-OpenAI.command
+```
+
+別のターミナルで、リポジトリのルートから次のように呼べる。初回に生成した専用キーはMacのビルド領域に所有者だけが読める権限で保存する。実際のOpenAIの鍵は不要。ポートとキーはサーバー起動時の `NUC_API_PORT` と `NUC_API_KEY` でも指定できる。
+
+```sh
+base=http://127.0.0.1:24042/v1
+key=$(cat build/nuc/opencode/api-key)
+curl -sS -H "Authorization: Bearer $key" "$base/models"
+curl -sS -N -H "Authorization: Bearer $key" -H 'Content-Type: application/json' \
+  "$base/chat/completions" -d '{"model":"qwen4-35b-a3b","stream":true,"messages":[{"role":"user","content":"Pythonで2倍する関数を書いて"}]}'
+```
+
+対応範囲はモデル一覧とChat Completionsのテキスト、SSE、単一の関数呼び出し。Responses API、画像、並列ツール、温度サンプリングには対応しない。生成は貪欲法。会話履歴は毎回クライアントが渡す。system、developer、user、assistant、tool の内容を1つの入力文にまとめるため、ロール間の厳密な分離はない。ツール指定時は引数の一覧を短縮し、1応答を受け終えてから関数名と引数を確認する。完全なJSON Schema検証は行わない。ツールの実行と承認は呼び出し元が管理し、必ず操作内容を確認する。サーバー自身はファイルやシェルを操作しない。
+
+## OpenCodeで読み取りや編集を依頼する
+
+対象プロジェクトのルートでランチャーを呼ぶ。pi-llm 自身なら次のコマンドを使う。外部のプロジェクトではランチャーの絶対パスを指定する。固定APIを別途起動する必要はない。
+
+```sh
+./nuc/NUC-OpenCode.command --agent-mode
+```
+
+このモードだけ、読み取り、検索、編集・作成、シェル実行をOpenCodeに提案できる。許可は毎回尋ねる設定。差分やコマンドを確認してから今回だけ許可する。ファイルの内容やコマンド出力は次の推論でNUCへ送られる。最初は短いファイル1つを指定する。通常の質問よりツールの定義と結果の分だけ文脈を消費する。上限を超えた場合は履歴を短くして再開する。自動修正や長い連続処理の成功は保証しない。
+
+## MacのOpenCodeで相談する
+
+NUCにモデルが常駐し、Macで[語彙処理](#モデルが実機のramにある場合)を準備済みなら、Finderから `nuc/NUC-OpenCode.command` を開く。ターミナルではリポジトリのルートから次のどちらかを実行する。
+
+```sh
+./nuc/NUC-OpenCode.command
+./nuc/NUC-OpenCode.command 'Pythonで整数を2倍にする関数 twice(n) を書いて。コードだけ返して。'
+```
+
+引数なしで対話画面が開き、`Nuc · Qwen4 35B A3B (NUC)` が選択される。前の質問と回答も次の入力に含める。1回答は最大128予測。合計2,048位置を超える場合は履歴を切り捨てずエラーを返す。`/new` で新しい会話を始め、`/exit` で終了する。NUCの重みはRAMに残る。
+
+- 引数なしの既定はテキスト相談モード。短いコードを貼り付けて使う。このモードではファイル操作とコマンド実行は無効。OpenCodeの自動環境説明を短い固定指示に置き換える。
+- [OpenCodeのカスタムプロバイダ](https://opencode.ai/docs/providers/)として起動ごとに専用設定を渡す。Macのループバックに一時的な認証付き接続口を作り、終了時に閉じる。通常のOpenCodeの設定は変更しない。会話の保存先を含む専用環境は `build/nuc/opencode/` 以下。ビルド領域の削除で失われる。
+- MacからNUCには直結LANで平文の入力IDを送る。ほかのNUCクライアントとの同時使用は避ける。接続に失敗したら `./nuc/NUC-Qwen4.command --status` で生成可能か確認する。
+
+このMacでは導入済み。別のApple Silicon Macで同じ版を用意する場合は次を実行する。専用バイナリがない場合はPATH上の `opencode` を使用する。動作確認は1.19.6で行った。
+
+```sh
+npm install --prefix build/nuc/opencode --no-audit --no-fund --ignore-scripts --no-save opencode-darwin-arm64@1.19.6
+```
+
 ## モデルが実機のRAMにある場合
 
 モデルを転送した後は、NUCの電源と直結LANを維持すれば外付けSSDのCacheを外しても対話できる。Macには語彙処理の実行ファイルと、テンソルを含まない先頭ファイル（10,948,032バイト）だけが必要。Cacheがマウントされていない時に限り、`build/nuc/qwen-moe/vocabulary/` に用意したファイルの長さとSHA-256を検査して使う。再起動・EFIの切替後に重みを再転送する場合と、Macでも全層を計算する場合には3分割すべてを使う。

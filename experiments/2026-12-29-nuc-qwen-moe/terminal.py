@@ -292,14 +292,22 @@ def vocabulary():
     return pieces
 
 
-def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None):
+def encode_question(prompt,limit):
     require(prompt.strip() and len(prompt.encode())<=16384,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
+    return ids
+
+
+def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None,timeout=None):
+    valid_question(ids,limit)
     decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
     def render(t):
-        print(display(decoder.decode(pieces[t])),end="",flush=True)
-    with (client() if log is None else client(log=log)) as channel:
+        emit(display(decoder.decode(pieces[t])))
+    kwargs={} if log is None else {"log":log}
+    if timeout is not None:
+        kwargs["timeout"]=timeout
+    with client(**kwargs) as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
         level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill)
@@ -322,7 +330,15 @@ def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefil
             twos = rest//2 if method!="off" else 0
             require(prompt_groups(channel)==(method,twos,fours), "入力の分担数が一致しません")
         channel.state(state)
-    print(display(decoder.decode(b"",final=True)),flush=True)
+    emit(display(decoder.decode(b"",final=True)))
+    return result,header
+
+
+def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None):
+    ids=encode_question(prompt,limit)
+    result,header=generate(ids,limit,pieces,lambda text:print(text,end="",flush=True),
+                           threads=threads,baseline=baseline,no_prefix=no_prefix,prefill=prefill,q8=q8,log=log)
+    print(flush=True)
     t=timing(result)
     speed="—" if t["tps"] is None else f'{t["tps"]:.2f}'
     suffix = f"　共通 {header[2]} 個を再利用" if header and header[2] else ""
