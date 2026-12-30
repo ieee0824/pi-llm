@@ -1,0 +1,134 @@
+{
+  "loops": {
+    "q3": {
+      "end": "0x14000f843",
+      "instructions": {
+        "add": 7,
+        "cmp": 1,
+        "jne": 1,
+        "vbroadcastss": 2,
+        "vcvtdq2ps": 12,
+        "vcvtph2ps": 6,
+        "vfmadd231ps": 12,
+        "vmovdqu64": 26,
+        "vmulps": 6,
+        "vpaddd": 2,
+        "vpdpbusd": 26,
+        "vpermps": 12,
+        "vpsubd": 12,
+        "vpxor": 11,
+        "vpxord": 3,
+        "vshufi64x2": 8
+      },
+      "length": 147,
+      "rbp": [],
+      "start": "0x14000f4b0"
+    },
+    "q4": {
+      "end": "0x14001053a",
+      "instructions": {
+        "add": 9,
+        "cmp": 1,
+        "jne": 1,
+        "vbroadcastss": 2,
+        "vcvtdq2ps": 16,
+        "vcvtph2ps": 8,
+        "vfmadd231ps": 16,
+        "vmovdqu": 1,
+        "vmovdqu64": 33,
+        "vmulps": 8,
+        "vpaddd": 2,
+        "vpdpbusd": 34,
+        "vpermps": 16,
+        "vpsubd": 16,
+        "vpxor": 17,
+        "vshufi64x2": 8,
+        "vxorps": 1
+      },
+      "length": 189,
+      "rbp": [
+        "vbroadcastss ymm6, dword ptr [rbp + rsi]",
+        "vbroadcastss ymm6, dword ptr [rbp + rsi + 0x4]"
+      ],
+      "start": "0x1400100b0"
+    },
+    "qp": {
+      "end": "0x14000ec4f",
+      "instructions": {
+        "add": 11,
+        "and": 3,
+        "cmp": 7,
+        "ja": 2,
+        "je": 1,
+        "jmp": 1,
+        "jne": 2,
+        "lea": 5,
+        "mov": 3,
+        "or": 2,
+        "prefetcht0": 4,
+        "seta": 2,
+        "setae": 2,
+        "vbroadcastss": 2,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 4,
+        "vfmadd213ps": 8,
+        "vmovdqa64": 8,
+        "vmovdqu64": 18,
+        "vmulps": 4,
+        "vpaddd": 2,
+        "vpdpbusd": 18,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxor": 4,
+        "vpxord": 6,
+        "vshufi64x2": 8
+      },
+      "length": 151,
+      "rbp": [
+        "vmovdqu64 zmm19, zmmword ptr [rbp + r9]",
+        "vmovdqu64 zmm30, zmmword ptr [rbp + r9 + 0x40]",
+        "vmovdqu64 zmm31, zmmword ptr [rbp + r9 + 0x80]",
+        "vmovdqu64 zmm6, zmmword ptr [rbp + r9 + 0xc0]",
+        "vmovdqu64 zmm21, zmmword ptr [rbp + r9 + 0x100]",
+        "vmovdqu64 zmm29, zmmword ptr [rbp + r9 + 0x140]",
+        "vmovdqu64 zmm30, zmmword ptr [rbp + r9 + 0x180]",
+        "vmovdqu64 zmm31, zmmword ptr [rbp + r9 + 0x1c0]",
+        "add rcx, rbp"
+      ],
+      "start": "0x14000e8e0"
+    },
+    "qs": {
+      "end": "0x14000f0a6",
+      "instructions": {
+        "add": 3,
+        "cmp": 1,
+        "jne": 1,
+        "vbroadcasti32x4": 2,
+        "vbroadcastss": 2,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 4,
+        "vfmadd231ps": 8,
+        "vmovdqa64": 6,
+        "vmovdqu64": 18,
+        "vmulps": 4,
+        "vpdpbusd": 16,
+        "vpermps": 8,
+        "vshufi64x2": 4
+      },
+      "length": 85,
+      "rbp": [
+        "vmovdqu64 zmm28, zmmword ptr [rcx + rbp - 0x1c0]",
+        "vmovdqu64 zmm29, zmmword ptr [rcx + rbp - 0x180]",
+        "vmovdqu64 zmm30, zmmword ptr [rcx + rbp - 0x140]",
+        "vmovdqu64 zmm31, zmmword ptr [rcx + rbp - 0x100]",
+        "vmovdqu64 zmm27, zmmword ptr [rcx + rbp - 0xc0]",
+        "vmovdqu64 zmm28, zmmword ptr [rcx + rbp - 0x80]",
+        "vmovdqu64 zmm29, zmmword ptr [rcx + rbp - 0x40]",
+        "vmovdqu64 zmm30, zmmword ptr [rcx + rbp]",
+        "add rbp, 0x200"
+      ],
+      "start": "0x14000ee80"
+    }
+  },
+  "sha256": "3a68740282f0d26915fc45ce1de1232edd0f08185598a479215ff15637525697"
+}

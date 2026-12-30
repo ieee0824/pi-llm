@@ -91,6 +91,7 @@ pub(in crate::qwen4) fn check_k(run: &Run) -> Result<usize> {
             last: &data[7 * stride..],
             stride,
             crossed: true,
+            packed: None,
         };
         view.pair(
             lane,

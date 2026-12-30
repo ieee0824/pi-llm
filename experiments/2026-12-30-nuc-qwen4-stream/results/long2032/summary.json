@@ -1,0 +1,36 @@
+{
+  "stage": "long2032",
+  "meta": {
+    "hz": 2995373500,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 13509517312,
+      "largest_bytes": 12428804096
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 13509517312,
+      "largest_bytes": 12428804096
+    },
+    "requests": 4,
+    "predictions": 36,
+    "detailed": 4,
+    "full_predictions": 36,
+    "full_positions": 4130
+  },
+  "chosen": "fc-du16-tvfast",
+  "peak_us": 185.03468766082094,
+  "base": "x-tvfast",
+  "projections": [
+    18240,
+    81960,
+    63024,
+    2
+  ]
+}

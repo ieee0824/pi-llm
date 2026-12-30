@@ -1,0 +1,33 @@
+{
+  "loops": {
+    "bc": {
+      "first": "0x1400ce200",
+      "instructions": {
+        "add": 2,
+        "jne": 1,
+        "vbroadcastsd": 4,
+        "vfmadd213pd": 16,
+        "vpmovsxwq": 16,
+        "vpsllq": 16,
+        "vpternlogq": 16
+      },
+      "last": "0x1400ce3e3",
+      "static": 71
+    },
+    "fc": {
+      "first": "0x1400ce8d0",
+      "instructions": {
+        "add": 2,
+        "jne": 1,
+        "vbroadcastsd": 4,
+        "vcvtps2pd": 16,
+        "vfmadd213pd": 16,
+        "vpmovzxwd": 16,
+        "vpslld": 16
+      },
+      "last": "0x1400cea73",
+      "static": 71
+    }
+  },
+  "sha256": "0e52340a36d63b82c9bbddfae76b723a98663bf0f8033dc5e5f6d2d939bb6358"
+}

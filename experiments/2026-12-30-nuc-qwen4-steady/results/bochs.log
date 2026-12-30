@@ -1,0 +1,611 @@
+CPU tigerlake EFI 93420fa90723b6029ddb5340ef403a345ba4139c69863304da3ccfab0137efc7
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=709
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 0 0
+Q4 CHECK -> Q4 CHECK 80 1
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615 -> ERROR Q4 offset
+Q4 ASK 1 0 123 -> ERROR Q4 incomplete
+Q4 SMP -> Q4 SMP 2
+Q4 MODE -> Q4 MODE base 1 0
+Q4 LAST -> ERROR Q4 no stats
+Q4 PREFIX -> Q4 PREFIX 0 0 0 0
+Q4 PREFIX ON -> Q4 PREFIX 1 0 0 0
+Q4 PREFIX CLEAR -> Q4 PREFIX 0 0 0 0
+Q4 PREFILL -> Q4 PREFILL off 0 0
+Q4 PREFILL off -> Q4 PREFILL off 0 0
+Q4 PREFILL pair2 -> ERROR Q4 prefill
+Q4 PREFILL reuse4 -> ERROR Q4 prefill
+Q4 PREFILL order4 -> ERROR Q4 prefill
+Q4 PREFILL pair8 -> ERROR Q4 prefill
+Q4 PREFILL off 2 -> ERROR Q4 prefill
+Q4 PACKED -> Q4 PACKED 0 0
+Q4 PACK -> ERROR Q4 incomplete
+Q4 MODE pall 4 0 -> ERROR Q4 pack required
+Q4 MODE base 4 0 -> ERROR Q4 config
+Q4 MODE rows 3 1 -> ERROR Q4 config
+Q4 MODE experts 4 2 -> ERROR Q4 config
+Q4 MODE bad 1 0 -> ERROR Q4 config
+Q4 TEST kv 4 2049 -> ERROR Q4 config
+Q4 TEST kv 4 -> ERROR Q4 config
+Q4 TEST kv 4 1 extra -> ERROR Q4 config
+Q4 MODE experts 4 1 -> Q4 MODE experts 4 1
+Q4 MODE -> Q4 MODE experts 4 1
+Q4 TEST rows 2 rows -> ERROR Q4 test Q4 topology
+no physical pairing in this firmware
+Q4 TEST experts 4 rows -> Q4 TEST experts 4 rows 296 ids=[0,1,2,3] jobs=8 work=[80,72,72,72] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 17 -> Q4 TEST experts 4 17 404651 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 0 -> Q4 TEST experts 4 0 125544 ids=[0,1,2,3] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 pages -> Q4 TEST experts 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[134,132,132,130] entered=[75,73,75,75] restored=[75,73,75,75] ticks=[0,462180,606699,0,0,0,0] total=0
+Q4 TEST fast 4 activation -> Q4 TEST fast 4 activation 3084 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST fast 4 17 -> Q4 TEST fast 4 17 137190 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[10,10,10,10] restored=[10,10,10,10] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST pall 4 pages -> Q4 TEST pall 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[76,76,78,78] restored=[76,76,78,78] ticks=[0,238131,566076,0,0,0,0] total=0
+Q4 TEST pfast 4 pages -> Q4 TEST pfast 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[78,78,80,80] restored=[78,78,80,80] ticks=[0,238131,566075,0,0,0,0] total=0
+Q4 TEST sfast 4 pages -> Q4 TEST sfast 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[79,78,80,80] restored=[79,78,80,80] ticks=[0,225476,566075,0,0,0,0] total=0
+Q4 TEST pfast 4 prefill -> Q4 TEST pfast 4 prefill 1536 ids=[0,1,2,3] jobs=4 work=[16,16,16,16] entered=[12,12,12,12] restored=[12,12,12,12] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST sfast 4 prefill -> Q4 TEST sfast 4 prefill 1536 ids=[0,1,2,3] jobs=4 work=[16,16,16,16] entered=[16,12,12,12] restored=[16,12,12,12] ticks=[0,0,0,0,0,0,0] total=0
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 1 0
+Q4 Q8 -> Q4 Q8 1
+Q4 PHASE -> ERROR Q4 no stats
+Q4 TEST tvfast 2 q8 -> ERROR Q4 config
+Q4 TEST fvfast 1 q8bench -> ERROR Q4 config
+Q4 TEST sfast 4 q8 -> ERROR Q4 config
+Q4 TEST bad 4 q8 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 q8 -> Q4 TEST pfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,342565,0,0,0,0,0] total=342599 shape=[7376,12995,46691,91619,183884] prep=1169448
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 q8 -> Q4 TEST vfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,62529,0,0,0,0,0] total=62564 shape=[3047,3881,8867,15515,31219] prep=87483
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 q8 -> Q4 TEST tfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,341526,0,0,0,0,0] total=341557 shape=[7438,12987,46275,90659,184167] prep=1170176
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 q8 -> Q4 TEST ffast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,345954,0,0,0,0,0] total=345988 shape=[7426,13078,47134,92542,185774] prep=1170143
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 q8 -> Q4 TEST tvfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,61456,0,0,0,0,0] total=61490 shape=[3102,3866,8444,14548,31496] prep=87485
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 q8 -> Q4 TEST fvfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,65366,0,0,0,0,0] total=65398 shape=[3091,3939,9232,16288,32816] prep=85669
+Q4 JOINT -> Q4 JOINT 1
+Q4 JOINT LAST -> ERROR Q4 no stats
+Q4 MODE j-sfast 4 0 -> ERROR Q4 config
+Q4 MODE r-vfast 1 0 -> ERROR Q4 config
+Q4 MODE j-pfast 2 0 -> ERROR Q4 config
+Q4 MODE j-r-pfast 4 0 -> ERROR Q4 config
+Q4 MODE r-base 4 0 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 joint -> Q4 TEST pfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-pfast 4 joint -> Q4 TEST r-pfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-pfast 4 joint -> Q4 TEST j-pfast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 joint -> Q4 TEST vfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-vfast 4 joint -> Q4 TEST r-vfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-vfast 4 joint -> Q4 TEST j-vfast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 joint -> Q4 TEST tfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-tfast 4 joint -> Q4 TEST r-tfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-tfast 4 joint -> Q4 TEST j-tfast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 joint -> Q4 TEST ffast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-ffast 4 joint -> Q4 TEST r-ffast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-ffast 4 joint -> Q4 TEST j-ffast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 joint -> Q4 TEST tvfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-tvfast 4 joint -> Q4 TEST r-tvfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-tvfast 4 joint -> Q4 TEST j-tvfast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 joint -> Q4 TEST fvfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE r-fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-fvfast 4 joint -> Q4 TEST r-fvfast 4 joint 800 ids=[0,1,2,3] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+Q4 MODE j-fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-fvfast 4 joint -> Q4 TEST j-fvfast 4 joint 800 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+Q4 BLOCK4 -> Q4 BLOCK4 1
+Q4 TEST tvfast 2 block4 -> ERROR Q4 config
+Q4 TEST pfast 4 block4 -> ERROR Q4 config
+Q4 TEST sfast 4 blocks-pq -> ERROR Q4 config
+Q4 TEST tvfast 4 blocks-xx -> ERROR Q4 config
+Q4 PREFILL share4 -> ERROR Q4 prefill
+Q4 PREFILL quad4 -> ERROR Q4 prefill
+Q4 PREFILL both4 -> ERROR Q4 prefill
+Q4 TEST tvfast 4 block4 -> Q4 TEST tvfast 4 block4 2112 ids=[0,1,2,3] jobs=7 work=[21,21,21,21] entered=[40,18,18,18] restored=[40,18,18,18] ticks=[0,181675,0,0,0,0,0] total=181720 shape=[17234,46529,29530,88382,0] prep=32473
+Q4 EXPERT -> Q4 EXPERT 1
+Q4 EXPERT LAST -> ERROR Q4 no stats
+Q4 TEST kp-tvfast 2 q8k -> ERROR Q4 config
+Q4 TEST kp-tvfast 1 routes4 -> ERROR Q4 config
+Q4 TEST r-k-tvfast 4 q8k -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 routes3 -> ERROR Q4 config
+Q4 TEST j-kp-tvfast 4 routes2 -> ERROR Q4 config
+Q4 TEST pfast 4 routes2 -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 q8k -> Q4 TEST kp-tvfast 4 q8k 52 ids=[0,1,2,3] jobs=0 work=[0,0,0,0] entered=[299,0,0,0] restored=[299,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 EXPERT LAST -> ERROR Q4 no stats
+Q4 MIXER -> Q4 MIXER 1
+Q4 MIXER LAST -> ERROR Q4 no stats
+Q4 TEST tvfast 2 hc-batch -> ERROR Q4 config
+Q4 TEST tvfast 4 hc2 -> ERROR Q4 config
+Q4 TEST j-tvfast 4 hc-lite -> ERROR Q4 config
+Q4 TEST pfast 4 hc-lite -> ERROR Q4 config
+Q4 TEST sfast 4 hc-batch -> ERROR Q4 config
+Q4 TEST tvfast 4 hc-lite -> Q4 TEST tvfast 4 hc-lite 192 ids=[0,1,2,3] jobs=0 work=[8,0,0,0] entered=[28,0,0,0] restored=[28,0,0,0] ticks=[0,56778,254327,0,0,0,0] total=311178
+Q4 MIXER LAST -> ERROR Q4 no stats
+Q4 DECODE -> Q4 DECODE 1
+Q4 DECODE LAST -> ERROR Q4 no stats
+Q4 TEST x-tvfast 1 decode -> ERROR Q4 config
+Q4 TEST z-tvfast 2 decode-lite -> ERROR Q4 config
+Q4 TEST j-x-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 TEST x-tvfast 4 decode2 -> ERROR Q4 config
+Q4 TEST pfast 4 decode-lite -> ERROR Q4 config
+Q4 TEST tvfast 4 decode -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 decode-lite -> Q4 TEST kp-tvfast 4 decode-lite 56 ids=[0,1,2,3] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,13714,0,0] total=13728
+Q4 TEST z-tvfast 4 decode-lite -> Q4 TEST z-tvfast 4 decode-lite 56 ids=[0,1,2,3] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,11060,0,0] total=11075
+Q4 TEST b-tvfast 4 decode-lite -> Q4 TEST b-tvfast 4 decode-lite 56 ids=[0,1,2,3] jobs=2 work=[14,14,14,14] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,13712,0,0] total=13728
+Q4 TEST x-tvfast 4 decode-lite -> Q4 TEST x-tvfast 4 decode-lite 88 ids=[0,1,2,3] jobs=3 work=[15,15,15,15] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,11059,0,0] total=11075
+Q4 DECODE LAST -> ERROR Q4 no stats
+Q4 STREAM -> Q4 STREAM 1
+Q4 STREAM INFO -> Q4 STREAM INFO 0 0
+Q4 STREAM EXPERTS -> ERROR Q4 incomplete
+Q4 STREAM ROUTERS -> ERROR Q4 incomplete
+Q4 TEST du16-tvfast 1 stream -> ERROR Q4 config
+Q4 TEST wu16-tvfast 2 stream-lite -> ERROR Q4 config
+Q4 TEST j-d16-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST w16-tvfast 4 decode -> ERROR Q4 config
+Q4 TEST u16-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 stream -> ERROR Q4 config
+Q4 MODE x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST x-tvfast 4 stream-lite -> Q4 TEST x-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[6,6,6,6] restored=[6,6,6,6] ticks=[0,0,0,23190,10330,0,0] total=33540
+Q4 MODE d16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST d16-tvfast 4 stream-lite -> Q4 TEST d16-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[6,6,6,6] restored=[6,6,6,6] ticks=[0,0,0,23189,6026,0,0] total=29236
+Q4 MODE w16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST w16-tvfast 4 stream-lite -> Q4 TEST w16-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[6,6,6,6] restored=[6,6,6,6] ticks=[0,0,0,23190,7273,0,0] total=30484
+Q4 MODE u16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST u16-tvfast 4 stream-lite -> Q4 TEST u16-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,31491,10330,0,0] total=41841
+Q4 MODE du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST du16-tvfast 4 stream-lite -> Q4 TEST du16-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,31492,6025,0,0] total=37538
+Q4 MODE wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST wu16-tvfast 4 stream-lite -> Q4 TEST wu16-tvfast 4 stream-lite 384 ids=[0,1,2,3] jobs=3 work=[96,96,96,96] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,31491,7274,0,0] total=38786
+Q4 STREAM INFO -> Q4 STREAM INFO 0 0
+Q4 STREAM LAST -> ERROR Q4 no stats
+Q4 DENSE -> Q4 DENSE 1
+Q4 DENSE INFO -> Q4 DENSE INFO 0
+Q4 DENSE PACK -> ERROR Q4 incomplete
+Q4 TEST bc-x-tvfast 1 dense -> ERROR Q4 config
+Q4 TEST fc-x-tvfast 2 dense-lite -> ERROR Q4 config
+Q4 TEST bc-z-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 TEST bc-w16-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST fc-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST bc-x-tvfast 4 pages -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 TEST bc-fc-x-tvfast 4 dense -> ERROR Q4 config
+Q4 MODE x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST x-tvfast 4 dense-lite -> Q4 TEST x-tvfast 4 dense-lite 96 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,80796,0,0,0,0] total=80818
+Q4 MODE fc-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fc-x-tvfast 4 dense-lite -> Q4 TEST fc-x-tvfast 4 dense-lite 96 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,57034,0,0,0,0] total=57057
+Q4 MODE bc-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST bc-x-tvfast 4 dense-lite -> Q4 TEST bc-x-tvfast 4 dense-lite 96 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,57040,0,0,0,0] total=57061
+Q4 MODE bc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST bc-wu16-tvfast 4 dense-lite -> Q4 TEST bc-wu16-tvfast 4 dense-lite 96 ids=[0,1,2,3] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,57039,0,0,0,0] total=57063
+Q4 STREAM LAST -> ERROR Q4 no stats
+Q4 DENSE INFO -> Q4 DENSE INFO 0
+Q4 LINE -> Q4 LINE 1
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 LINE PACK -> ERROR Q4 incomplete
+Q4 TEST nt-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST nt-nt-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST co-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST co-u16-tvfast 4 line -> ERROR Q4 config
+Q4 TEST ar-x-tvfast 4 q8 -> ERROR Q4 config
+Q4 TEST ar-bc-wu16-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST co-co-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 TEST co-q8 4 walk -> ERROR Q4 config
+Q4 TEST x-tvfast 4 line-other -> ERROR Q4 config
+Q4 TEST car-x-tvfast 4 decode -> ERROR Q4 config
+Q4 MODE ar-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE co-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE car-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE co-fc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST nt-x-tvfast 4 0 -> Q4 TEST nt-x-tvfast 4 0 139227 ids=[0,1,2,3] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST x-tvfast 4 line-lite -> Q4 TEST x-tvfast 4 line-lite 320 ids=[0,1,2,3] jobs=5 work=[10,10,10,10] entered=[10,5,5,5] restored=[10,5,5,5] ticks=[0,42051,0,0,0,0,0] total=42082 shape=[2762,3284,6423,10607,18975] prep=9187
+Q4 TEST x-tvfast 4 walk-lite -> Q4 TEST x-tvfast 4 walk-lite 320 ids=[0,1,2,3] jobs=5 work=[10,10,10,10] entered=[5,5,5,5] restored=[5,5,5,5] ticks=[0,13982,0,0,0,0,0] total=14024 shape=[1610,1733,2368,3252,5019] prep=0
+Q4 TEST co-x-tvfast 4 line-lite -> Q4 TEST co-x-tvfast 4 line-lite 320 ids=[0,1,2,3] jobs=5 work=[10,10,10,10] entered=[10,5,5,5] restored=[10,5,5,5] ticks=[0,41826,0,0,0,0,0] total=41856 shape=[2760,3279,6393,10545,18849] prep=9185
+Q4 TEST co-x-tvfast 4 walk-lite -> Q4 TEST co-x-tvfast 4 walk-lite 320 ids=[0,1,2,3] jobs=5 work=[10,10,10,10] entered=[5,5,5,5] restored=[5,5,5,5] ticks=[0,13982,0,0,0,0,0] total=14024 shape=[1610,1734,2368,3251,5019] prep=0
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 STRIDE -> Q4 STRIDE 1
+Q4 MODE q3-q3-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qs-co-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-ar-nt-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-kp-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-nt-car-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-bc-d16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q3-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q3-u16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q3-ar-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q3-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST q3-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 line-lite -> Q4 TEST q3-x-tvfast 4 line-lite 960 ids=[0,1,2,3] jobs=5 work=[30,30,30,30] entered=[10,5,5,5] restored=[10,5,5,5] ticks=[0,87962,0,0,0,0,0] total=87992 shape=[3693,4980,12702,22997,43590] prep=9185
+Q4 MODE q4-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q4-u16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q4-ar-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE q4-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST q4-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 line-lite -> Q4 TEST q4-x-tvfast 4 line-lite 960 ids=[0,1,2,3] jobs=5 work=[30,30,30,30] entered=[10,5,5,5] restored=[10,5,5,5] ticks=[0,88184,0,0,0,0,0] total=88215 shape=[3823,5102,12777,23009,43473] prep=9186
+Q4 MODE qs-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qs-u16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qs-ar-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qs-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST qs-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 line-lite -> Q4 TEST qs-x-tvfast 4 line-lite 960 ids=[0,1,2,3] jobs=5 work=[30,30,30,30] entered=[15,5,5,5] restored=[15,5,5,5] ticks=[0,83229,0,0,0,0,0] total=83260 shape=[4064,5228,12219,21539,40179] prep=9187
+Q4 MODE qp-x-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qp-u16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qp-ar-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE qp-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST qp-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 line-lite -> Q4 TEST qp-x-tvfast 4 line-lite 960 ids=[0,1,2,3] jobs=5 work=[30,30,30,30] entered=[10,5,5,5] restored=[10,5,5,5] ticks=[0,107538,0,0,0,0,0] total=107568 shape=[4032,5656,15360,28301,54189] prep=9185
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 EMIT -> Q4 EMIT 1
+Q4 EMIT LAST -> ERROR Q4 no stats
+Q4 MODE tx-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-tx-fc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-qs-car-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-nt-fc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE tx-ar-fc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-ar-fc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 MODE tx-nt-car-bc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-nt-car-bc-du16-tvfast 4 0 -> ERROR Q4 pack required
+Q4 EMIT LAST -> ERROR Q4 no stats
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO yword 2 hot -> MICRO yword 2 hot 231224 2048 33
+MICRO ybyte 2 hot -> MICRO ybyte 2 hot 211760 2048 33
+MICRO zword 2 hot -> MICRO zword 2 hot 211824 4096 33
+MICRO zbyte 2 hot -> MICRO zbyte 2 hot 216536 4096 33
+MICRO zwordpf 2 hot -> MICRO zwordpf 2 hot 215296 4096 33
+MICRO zbytepf 2 hot -> MICRO zbytepf 2 hot 244192 4096 33
+MICRO zwordpf 3 hot -> MICRO zwordpf 3 hot 349552 4096 33
+MICRO zword3 3 hot -> MICRO zword3 3 hot 282736 4096 33
+MICRO zswap 1 hot -> MICRO zswap 1 hot 149392 4096 33
+MICRO zswap 2 hot -> MICRO zswap 2 hot 215880 4096 33
+MICRO zswap 3 hot -> MICRO zswap 3 hot 331600 4096 33
+MICRO zswap 4 hot -> MICRO zswap 4 hot 348080 4096 33
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS
+CPU corei7_skylake_x EFI 93420fa90723b6029ddb5340ef403a345ba4139c69863304da3ccfab0137efc7
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=00050654
+NUC MEMORY conventional_mib=709
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> ERROR vnni unavailable
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 0 0
+Q4 CHECK -> Q4 CHECK 80 0
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615 -> ERROR Q4 offset
+Q4 ASK 1 0 123 -> ERROR Q4 incomplete
+Q4 SMP -> Q4 SMP 2
+Q4 MODE -> Q4 MODE base 1 0
+Q4 LAST -> ERROR Q4 no stats
+Q4 PREFIX -> Q4 PREFIX 0 0 0 0
+Q4 PREFIX ON -> Q4 PREFIX 1 0 0 0
+Q4 PREFIX CLEAR -> Q4 PREFIX 0 0 0 0
+Q4 PREFILL -> Q4 PREFILL off 0 0
+Q4 PREFILL off -> Q4 PREFILL off 0 0
+Q4 PREFILL pair2 -> ERROR Q4 prefill
+Q4 PREFILL reuse4 -> ERROR Q4 prefill
+Q4 PREFILL order4 -> ERROR Q4 prefill
+Q4 PREFILL pair8 -> ERROR Q4 prefill
+Q4 PREFILL off 2 -> ERROR Q4 prefill
+Q4 PACKED -> Q4 PACKED 0 0
+Q4 PACK -> ERROR Q4 incomplete
+Q4 MODE pall 4 0 -> ERROR Q4 pack required
+Q4 MODE base 4 0 -> ERROR Q4 config
+Q4 MODE rows 3 1 -> ERROR Q4 config
+Q4 MODE experts 4 2 -> ERROR Q4 config
+Q4 MODE bad 1 0 -> ERROR Q4 config
+Q4 TEST kv 4 2049 -> ERROR Q4 config
+Q4 TEST kv 4 -> ERROR Q4 config
+Q4 TEST kv 4 1 extra -> ERROR Q4 config
+Q4 MODE experts 4 1 -> Q4 MODE experts 4 1
+Q4 MODE -> Q4 MODE experts 4 1
+Q4 TEST pall 4 pages -> ERROR Q4 config
+Q4 TEST sfast 4 pages -> ERROR Q4 config
+Q4 TEST pfast 4 prefill -> ERROR Q4 config
+Q4 TEST sfast 4 prefill -> ERROR Q4 config
+Q4 TEST rows 2 rows -> ERROR Q4 test Q4 topology
+no physical pairing in this firmware
+Q4 TEST experts 4 rows -> Q4 TEST experts 4 rows 296 ids=[0,1,2,3] jobs=8 work=[80,72,72,72] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 17 -> Q4 TEST experts 4 17 1494242 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 0 -> Q4 TEST experts 4 0 11855512 ids=[0,1,2,3] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 pages -> Q4 TEST experts 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[134,132,132,130] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,4113096,4041814,0,0,0,0] total=0
+Q4 TEST fast 4 activation -> Q4 TEST fast 4 activation 3084 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST fast 4 17 -> Q4 TEST fast 4 17 1487013 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 Q8 -> Q4 Q8 1
+Q4 PHASE -> ERROR Q4 no stats
+Q4 TEST tvfast 2 q8 -> ERROR Q4 config
+Q4 TEST fvfast 1 q8bench -> ERROR Q4 config
+Q4 TEST sfast 4 q8 -> ERROR Q4 config
+Q4 TEST bad 4 q8 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 q8 -> ERROR Q4 config
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 q8 -> ERROR Q4 config
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 q8 -> ERROR Q4 config
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 q8 -> ERROR Q4 config
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 q8 -> ERROR Q4 config
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 q8 -> ERROR Q4 config
+Q4 JOINT -> Q4 JOINT 1
+Q4 JOINT LAST -> ERROR Q4 no stats
+Q4 MODE j-sfast 4 0 -> ERROR Q4 config
+Q4 MODE r-vfast 1 0 -> ERROR Q4 config
+Q4 MODE j-pfast 2 0 -> ERROR Q4 config
+Q4 MODE j-r-pfast 4 0 -> ERROR Q4 config
+Q4 MODE r-base 4 0 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 joint -> ERROR Q4 config
+Q4 MODE r-pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-pfast 4 joint -> ERROR Q4 config
+Q4 MODE j-pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-pfast 4 joint -> ERROR Q4 config
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 joint -> ERROR Q4 config
+Q4 MODE r-vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-vfast 4 joint -> ERROR Q4 config
+Q4 MODE j-vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-vfast 4 joint -> ERROR Q4 config
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 joint -> ERROR Q4 config
+Q4 MODE r-tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-tfast 4 joint -> ERROR Q4 config
+Q4 MODE j-tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-tfast 4 joint -> ERROR Q4 config
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 joint -> ERROR Q4 config
+Q4 MODE r-ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-ffast 4 joint -> ERROR Q4 config
+Q4 MODE j-ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-ffast 4 joint -> ERROR Q4 config
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 joint -> ERROR Q4 config
+Q4 MODE r-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-tvfast 4 joint -> ERROR Q4 config
+Q4 MODE j-tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-tvfast 4 joint -> ERROR Q4 config
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 joint -> ERROR Q4 config
+Q4 MODE r-fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST r-fvfast 4 joint -> ERROR Q4 config
+Q4 MODE j-fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST j-fvfast 4 joint -> ERROR Q4 config
+Q4 BLOCK4 -> Q4 BLOCK4 1
+Q4 TEST tvfast 2 block4 -> ERROR Q4 config
+Q4 TEST pfast 4 block4 -> ERROR Q4 config
+Q4 TEST sfast 4 blocks-pq -> ERROR Q4 config
+Q4 TEST tvfast 4 blocks-xx -> ERROR Q4 config
+Q4 PREFILL share4 -> ERROR Q4 prefill
+Q4 PREFILL quad4 -> ERROR Q4 prefill
+Q4 PREFILL both4 -> ERROR Q4 prefill
+Q4 TEST tvfast 4 block4 -> ERROR Q4 config
+Q4 EXPERT -> Q4 EXPERT 1
+Q4 EXPERT LAST -> ERROR Q4 no stats
+Q4 TEST kp-tvfast 2 q8k -> ERROR Q4 config
+Q4 TEST kp-tvfast 1 routes4 -> ERROR Q4 config
+Q4 TEST r-k-tvfast 4 q8k -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 routes3 -> ERROR Q4 config
+Q4 TEST j-kp-tvfast 4 routes2 -> ERROR Q4 config
+Q4 TEST pfast 4 routes2 -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 q8k -> ERROR Q4 config
+Q4 MODE kg-tvfast 4 0 -> ERROR Q4 config
+Q4 MIXER -> Q4 MIXER 1
+Q4 MIXER LAST -> ERROR Q4 no stats
+Q4 TEST tvfast 2 hc-batch -> ERROR Q4 config
+Q4 TEST tvfast 4 hc2 -> ERROR Q4 config
+Q4 TEST j-tvfast 4 hc-lite -> ERROR Q4 config
+Q4 TEST pfast 4 hc-lite -> ERROR Q4 config
+Q4 TEST sfast 4 hc-batch -> ERROR Q4 config
+Q4 TEST tvfast 4 hc-lite -> ERROR Q4 config
+Q4 DECODE -> Q4 DECODE 1
+Q4 DECODE LAST -> ERROR Q4 no stats
+Q4 TEST x-tvfast 1 decode -> ERROR Q4 config
+Q4 TEST z-tvfast 2 decode-lite -> ERROR Q4 config
+Q4 TEST j-x-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 TEST x-tvfast 4 decode2 -> ERROR Q4 config
+Q4 TEST pfast 4 decode-lite -> ERROR Q4 config
+Q4 TEST tvfast 4 decode -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 MODE kp-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST z-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 MODE z-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST b-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 MODE b-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST x-tvfast 4 decode-lite -> ERROR Q4 config
+Q4 MODE x-tvfast 4 0 -> ERROR Q4 config
+Q4 DECODE LAST -> ERROR Q4 no stats
+Q4 STREAM -> Q4 STREAM 1
+Q4 STREAM INFO -> Q4 STREAM INFO 0 0
+Q4 STREAM EXPERTS -> ERROR Q4 incomplete
+Q4 STREAM ROUTERS -> ERROR Q4 incomplete
+Q4 TEST du16-tvfast 1 stream -> ERROR Q4 config
+Q4 TEST wu16-tvfast 2 stream-lite -> ERROR Q4 config
+Q4 TEST j-d16-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST w16-tvfast 4 decode -> ERROR Q4 config
+Q4 TEST u16-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST x-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST d16-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE d16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST w16-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE w16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST u16-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE u16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST du16-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE du16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST wu16-tvfast 4 stream-lite -> ERROR Q4 config
+Q4 MODE wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 STREAM INFO -> Q4 STREAM INFO 0 0
+Q4 STREAM LAST -> ERROR Q4 no stats
+Q4 DENSE -> Q4 DENSE 1
+Q4 DENSE INFO -> Q4 DENSE INFO 0
+Q4 DENSE PACK -> ERROR Q4 incomplete
+Q4 TEST bc-x-tvfast 1 dense -> ERROR Q4 config
+Q4 TEST fc-x-tvfast 2 dense-lite -> ERROR Q4 config
+Q4 TEST bc-z-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 TEST bc-w16-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST fc-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST bc-x-tvfast 4 pages -> ERROR Q4 config
+Q4 TEST kp-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 TEST bc-fc-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST x-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 MODE x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST fc-x-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 MODE fc-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST bc-x-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 MODE bc-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST bc-wu16-tvfast 4 dense-lite -> ERROR Q4 config
+Q4 MODE bc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 STREAM LAST -> ERROR Q4 no stats
+Q4 DENSE INFO -> Q4 DENSE INFO 0
+Q4 LINE -> Q4 LINE 1
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 LINE PACK -> ERROR Q4 incomplete
+Q4 TEST nt-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST nt-nt-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST co-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST co-u16-tvfast 4 line -> ERROR Q4 config
+Q4 TEST ar-x-tvfast 4 q8 -> ERROR Q4 config
+Q4 TEST ar-bc-wu16-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST co-co-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 TEST co-q8 4 walk -> ERROR Q4 config
+Q4 TEST x-tvfast 4 line-other -> ERROR Q4 config
+Q4 TEST car-x-tvfast 4 decode -> ERROR Q4 config
+Q4 MODE ar-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE co-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE car-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE co-fc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST nt-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 TEST x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST co-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 TEST co-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 STRIDE -> Q4 STRIDE 1
+Q4 MODE q3-q3-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qs-co-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-ar-nt-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-kp-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-nt-car-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-bc-d16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q3-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q3-u16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q3-ar-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q3-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 MODE q4-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-u16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-ar-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE q4-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 MODE qs-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qs-u16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qs-ar-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qs-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 MODE qp-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-u16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-ar-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE qp-nt-ar-bc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 2 line -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 walk-lite -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 dense -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 stream -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 rows -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 0 -> ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 line-lite -> ERROR Q4 config
+Q4 LINE INFO -> Q4 LINE INFO 0
+Q4 EMIT -> Q4 EMIT 1
+Q4 EMIT LAST -> ERROR Q4 no stats
+Q4 MODE tx-x-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-tx-fc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-qs-car-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-nt-fc-wu16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-ar-fc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-ar-fc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 MODE tx-nt-car-bc-du16-tvfast 2 0 -> ERROR Q4 config
+Q4 MODE tx-nt-car-bc-du16-tvfast 4 0 -> ERROR Q4 config
+Q4 EMIT LAST -> ERROR Q4 no stats
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO zword 1 hot -> ERROR micro vector
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS

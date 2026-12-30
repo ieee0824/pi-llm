@@ -29,14 +29,23 @@ CASES = {
 }
 
 
-def vocab(mode, text=b""):
-    require(mode in ("encode","raw","decode","pieces","eog"), "vocabulary operation")
-    meta=CACHE/name(1)
+def vocab_metadata():
+    # Only the pinned, tensor-free first shard is needed to talk to an
+    # already-resident guest. Never redirect uploads or reference inference.
+    folder = CACHE if DISK.is_mount() else BUILD / "vocabulary"
+    meta = folder / name(1)
     size,sha=FILES[0]
-    require(not meta.is_symlink() and meta.is_file() and meta.stat().st_size==size,
+    require(not folder.is_symlink() and not meta.is_symlink() and
+            meta.is_file() and meta.stat().st_size==size,
             "missing or wrong vocabulary file")
     with meta.open("rb") as f:
         require(hashlib.file_digest(f,"sha256").hexdigest()==sha,"wrong vocabulary digest")
+    return meta
+
+
+def vocab(mode, text=b""):
+    require(mode in ("encode","raw","decode","pieces","eog"), "vocabulary operation")
+    meta = vocab_metadata()
     proc=subprocess.run([REFERENCE,meta,mode],input=text,stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,timeout=90)
     if proc.returncode:

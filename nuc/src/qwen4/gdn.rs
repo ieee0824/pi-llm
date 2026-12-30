@@ -27,9 +27,36 @@ const HEAD_STATE: usize = HEAD * HEAD;
 const STATE: usize = N_VALUE * HEAD_STATE;
 const EPS: f32 = 1e-6;
 
+/// Keep the allocation and the aligned logical view together when
+/// swapping a complete state. Only the logical view enters checkpoints.
+pub(super) struct State {
+    storage: Vec<f32>,
+    skip: usize,
+}
+impl State {
+    fn new(n: usize) -> Self {
+        let mut storage = vec![0.; n + 15];
+        let skip = storage.as_ptr().align_offset(64);
+        assert!(skip <= 15);
+        storage.truncate(n + skip);
+        Self { storage, skip }
+    }
+}
+impl core::ops::Deref for State {
+    type Target = [f32];
+    fn deref(&self) -> &[f32] {
+        &self.storage[self.skip..]
+    }
+}
+impl core::ops::DerefMut for State {
+    fn deref_mut(&mut self) -> &mut [f32] {
+        &mut self.storage[self.skip..]
+    }
+}
+
 /// A single proposal buffer can serve all 30 sequential layers.
-pub(super) fn proposal() -> Vec<f32> {
-    vec![0.0; STATE]
+pub(super) fn proposal() -> State {
+    State::new(STATE)
 }
 
 pub(super) fn probe(run: &Run) -> Result<u64> {
@@ -38,7 +65,7 @@ pub(super) fn probe(run: &Run) -> Result<u64> {
 
 pub(super) struct Gdn {
     // State is indexed [value head][value lane][key lane].
-    state: Vec<f32>,
+    state: State,
     // Per-channel, oldest first. Only raw Q/K/V projections enter the history.
     history: Vec<[f32; 3]>,
 
@@ -186,7 +213,17 @@ impl Input<'_> {
         }
     }
 
-    fn stage(&self, run: &Run, state: &[f32], next: &mut [f32], heads: &mut [f32]) -> Result<()> {
+    fn stage(
+        &self,
+        run: &Run,
+        state: &[f32],
+        next: &mut [f32],
+        heads: &mut [f32],
+        stream: bool,
+    ) -> Result<()> {
+        if stream && (next.as_ptr().align_offset(64) != 0 || !run.simd()) {
+            return Err("GDN streaming state");
+        }
         if state.len() != STATE || next.len() != STATE || heads.len() != VALUES {
             return Err("GDN state dimensions");
         }
@@ -211,7 +248,13 @@ impl Input<'_> {
                     if simd {
                         // SAFETY: Run checks the wide ISA and the guard enables
                         // and restores the vector state on this logical CPU.
-                        _lane.guard(|| unsafe { wide::update(self, h, old, dst, head) })?;
+                        _lane.guard(|| unsafe {
+                            if stream {
+                                wide::update::<true>(self, h, old, dst, head)
+                            } else {
+                                wide::update::<false>(self, h, old, dst, head)
+                            }
+                        })?;
                         continue;
                     }
                     self.scalar_head(h, old, dst, head);
@@ -261,7 +304,7 @@ impl Gdn {
         layer: usize,
         x: &[f32],
         out: &mut [f32],
-        proposal: &mut Vec<f32>,
+        proposal: &mut State,
     ) -> Result<()> {
         if w.work().is_some_and(|run| run.gdn()) {
             self.compute(w, layer, x, out, Some(proposal))
@@ -276,7 +319,7 @@ impl Gdn {
         layer: usize,
         x: &[f32],
         out: &mut [f32],
-        next: Option<&mut Vec<f32>>,
+        next: Option<&mut State>,
     ) -> Result<()> {
         if x.len() != D || out.len() != D {
             return Err("GDN input and output must each have 2048 elements");
@@ -284,7 +327,7 @@ impl Gdn {
 
         // Concatenation is by projection, not by head. Z bypasses convolution.
         w.mv(layer, "attn_qkv_gate.weight", 0, x, &mut self.qkvz)?;
-        self.after_projection(w, layer, x, Destination::Output(out), next)
+        self.after_projection(w, layer, x, Destination::Output(out), next, true)
     }
 
     /// Histories stay sequential even if both projections are batched.
@@ -294,7 +337,7 @@ impl Gdn {
         layer: usize,
         x: &[f32],
         out: Destination<'_>,
-        proposal: &mut Vec<f32>,
+        proposal: &mut State,
         tiles: &[super::decoder::prefill::Tile],
         position: usize,
     ) -> Result<()> {
@@ -302,7 +345,7 @@ impl Gdn {
             return Err("GDN projected input");
         }
         gather(tiles, position, &mut self.qkvz)?;
-        self.after_projection(w, layer, x, out, Some(proposal))
+        self.after_projection(w, layer, x, out, Some(proposal), false)
     }
 
     fn after_projection(
@@ -311,7 +354,8 @@ impl Gdn {
         layer: usize,
         x: &[f32],
         out: Destination<'_>,
-        mut next: Option<&mut Vec<f32>>,
+        mut next: Option<&mut State>,
+        single: bool,
     ) -> Result<()> {
         w.trace(layer, "linear_attn_qkvz", &self.qkvz);
         let (qkv, z) = self.qkvz.split_at(CHANNELS);
@@ -372,6 +416,7 @@ impl Gdn {
                 &self.state,
                 dst,
                 &mut self.heads,
+                single && run.is_some_and(Run::stream_gdn),
             )?;
         } else {
             input.original(&self.state, &mut self.delta, &mut self.heads);
@@ -547,7 +592,8 @@ mod tests {
 
         x[0] = 0.01;
         // A reader without a Run takes the old path even with no scratch.
-        g.step_with(&mut w, 2, &x, &mut y, &mut Vec::new()).unwrap();
+        g.step_with(&mut w, 2, &x, &mut y, &mut State::new(0))
+            .unwrap();
         let t = math::silu(0.002);
         let q = t / math::sqrt(2.0 * t * t + 1e-6);
         let k = t / math::sqrt(t * t + 1e-6);
@@ -632,7 +678,7 @@ mod tests {
         let mut x = vec![0.; D];
         let mut out = vec![0.; D];
         let mut expected = vec![0.; D];
-        let mut short = vec![0.; STATE - 1];
+        let mut short = State::new(STATE - 1);
         assert_eq!(
             staged[0].step_with(&mut w, 2, &x, &mut out, &mut short),
             Err("GDN state dimensions")

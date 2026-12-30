@@ -11,7 +11,9 @@ from verify_boot import lab,connect,require
 
 
 def run(a):
-    key,blob=switch.prepare(a.new,a.sha)
+    require(not a.expect_emit or a.from_line, "EMIT probe requires a LINE predecessor")
+    # Only loopback sockets and empty guests. No resident model is discarded.
+    key,blob=switch.signed_image(a.new,a.sha)
     previous=lab.serve.application(a.old,a.old_sha)
     loader=a.stage/"EFI/BOOT/BOOTX64.EFI"
     before=hashlib.sha256(loader.read_bytes()).hexdigest()
@@ -22,7 +24,7 @@ def run(a):
             print("Origin",a.old_sha,"loader",before,file=log,flush=True)
             switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
                           from_prefix=a.from_prefix, from_batch=a.from_batch, from_q8=a.from_q8,
-                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert)
+                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert, from_mixer=a.from_mixer, from_decode=a.from_decode, from_line=a.from_line)
             with connect(app,log) as q:
                 n,state,wide=q.hello(vm=True)
                 require(n==0,"unexpected pages")
@@ -30,41 +32,66 @@ def run(a):
                 q.ask("Q4 PACKED","Q4 PACKED 0 0")
                 q.ask("Q4 PACK","ERROR Q4 incomplete")
                 q.ask("Q4 MODE pall 4 1","ERROR Q4 pack required")
-                if a.from_expert:
+                has_mixer = a.from_mixer or a.from_decode or a.from_line
+                if a.from_line:
+                    q.ask("Q4 STRIDE", "Q4 STRIDE 1")
+                    if a.expect_emit:
+                        q.ask("Q4 EMIT", "Q4 EMIT 1")
+                        q.ask("Q4 EMIT LAST", "ERROR Q4 no stats")
+                        q.ask("Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 4 0", "ERROR Q4 config")
+                        q.ask("Q4 MODE tx-tx-fc-du16-tvfast 4 0", "ERROR Q4 config")
+                    q.ask("Q4 TEST q3-x-tvfast 4 line-lite", "ERROR Q4 config")
+                    q.ask("Q4 TEST qp-x-tvfast 4 walk-lite", "ERROR Q4 config")
+                    q.ask("Q4 MODE qs-nt-ar-bc-du16-tvfast 4 0", "ERROR Q4 config")
+                    for tag in ("DENSE", "LINE"):
+                        q.ask("Q4 "+tag+" PACK", "ERROR Q4 incomplete")
+                if a.from_decode or a.from_line:
+                    q.ask("Q4 STREAM", "Q4 STREAM 1")
+                    q.ask("Q4 STREAM INFO", "Q4 STREAM INFO 0 0")
+                    for kind in ("EXPERTS", "ROUTERS"):
+                        q.ask("Q4 STREAM "+kind, "ERROR Q4 incomplete")
+                    q.ask("Q4 TEST du16-tvfast 4 stream-lite", "ERROR Q4 config")
+                    q.ask("Q4 MODE wu16-tvfast 4 0", "ERROR Q4 config")
+                if has_mixer:
+                    q.ask("Q4 DECODE", "Q4 DECODE 1")
+                    q.ask("Q4 DECODE LAST", "ERROR Q4 no stats")
+                    q.ask("Q4 TEST x-tvfast 4 decode-lite", "ERROR Q4 config")
+                    q.ask("Q4 MODE x-tvfast 4 0", "ERROR Q4 config")
+                if a.from_expert or has_mixer:
                     q.ask("Q4 MIXER", "Q4 MIXER 1")
                     q.ask("Q4 MIXER LAST", "ERROR Q4 no stats")
                     q.ask("Q4 TEST tvfast 4 hc-lite", "ERROR Q4 config")
                     for op in ("mixq4", "mixb4", "mix4"):
                         q.ask("Q4 PREFILL " + op, "ERROR Q4 prefill")
-                if a.from_block or a.from_expert:
+                if a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 EXPERT", "Q4 EXPERT 1")
                     q.ask("Q4 EXPERT LAST", "ERROR Q4 no stats")
                     q.ask("Q4 TEST kp-tvfast 4 q8k", "ERROR Q4 config")
                     q.ask("Q4 MODE kp-tvfast 4 0", "ERROR Q4 config")
-                if a.from_joint or a.from_block or a.from_expert:
+                if a.from_joint or a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 BLOCK4", "Q4 BLOCK4 1")
                     for op in ("share4", "quad4", "both4"):
                         q.ask("Q4 PREFILL " + op, "ERROR Q4 prefill")
                     q.ask("Q4 TEST tvfast 4 block4", "ERROR Q4 config")
-                if a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                if a.from_q8 or a.from_joint or a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 JOINT","Q4 JOINT 1")
                     q.ask("Q4 JOINT LAST","ERROR Q4 no stats")
                     q.ask("Q4 TEST j-tvfast 4 joint","ERROR Q4 config")
                     q.ask("Q4 MODE j-pfast 2 0","ERROR Q4 config")
                     q.ask("Q4 MODE r-vfast 4 0","ERROR Q4 pack required")
-                if a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                if a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 Q8","Q4 Q8 1")
                     q.ask("Q4 PHASE","ERROR Q4 no stats")
                     q.ask("Q4 TEST tvfast 4 q8","ERROR Q4 config")
                     q.ask("Q4 PREFILL proj4","ERROR Q4 prefill")
                     q.ask("Q4 MODE vfast 4 0","ERROR Q4 pack required")
-                if a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                if a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 PREFILL","Q4 PREFILL off 0 0")
                     q.ask("Q4 PREFILL off","Q4 PREFILL off 0 0")
                     q.ask("Q4 PREFILL pair4","ERROR Q4 prefill")
                     q.ask("Q4 PREFILL pair8","ERROR Q4 prefill")
                     q.ask("Q4 TEST pfast 4 prefill","ERROR Q4 config")
-                if a.from_smp2 or a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert:
+                if a.from_smp2 or a.from_prefix or a.from_batch or a.from_q8 or a.from_joint or a.from_block or a.from_expert or has_mixer:
                     q.ask("Q4 PREFIX", "Q4 PREFIX 0 0 0 0")
                     q.ask("Q4 PREFIX ON", "Q4 PREFIX 1 0 0 0")
                     q.ask("Q4 PREFIX on", "ERROR Q4 prefix")
@@ -115,4 +142,8 @@ if __name__=="__main__":
     source.add_argument("--from-joint",action="store_true")
     source.add_argument("--from-block",action="store_true")
     source.add_argument("--from-expert",action="store_true")
+    source.add_argument("--from-mixer",action="store_true")
+    source.add_argument("--from-decode",action="store_true")
+    source.add_argument("--from-line",action="store_true")
+    p.add_argument("--expect-emit",action="store_true")
     run(p.parse_args())

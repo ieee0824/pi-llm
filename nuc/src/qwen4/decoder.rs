@@ -18,7 +18,7 @@ enum AttentionLayer {
 
 pub(super) struct Decoder {
     mixer: Hc,
-    proposal: Vec<f32>,
+    proposal: super::gdn::State,
     layers: Vec<AttentionLayer>,
     moe: Moe,
     residual: Vec<f32>,
@@ -111,6 +111,14 @@ impl Decoder {
             s.copy_from_slice(&self.input);
         }
         w.trace(LAYERS, "hc_init", &self.residual);
+        let ordered = w.work().is_some_and(|run| run.arith());
+        let finite = |v: &[f32]| {
+            if ordered {
+                super::ordered::finite(v)
+            } else {
+                v.iter().all(|x| x.is_finite())
+            }
+        };
         for (l, a) in self.layers.iter_mut().enumerate() {
             if l == 1 {
                 self.mixer.ple(w, self.pos, token, &mut self.residual)?;
@@ -131,7 +139,7 @@ impl Decoder {
                 .mix(w, l, true, &self.residual, &mut self.input)?;
             self.moe.step(w, l, &self.input, &mut self.output)?;
             hc::combine(&mut self.residual, &self.output, gates);
-            if self.residual.iter().any(|v| !v.is_finite()) {
+            if !finite(&self.residual) {
                 return Err("nonfinite residual");
             }
             w.trace(l, "l_last", &self.residual);
@@ -141,7 +149,7 @@ impl Decoder {
                 .mix(w, LAYERS, false, &self.residual, &mut self.input)?;
             w.mv(LAYERS, "output.weight", 0, &self.input, &mut self.logits)?;
             w.trace(LAYERS, "result_output", &self.logits);
-            if self.logits.iter().any(|v| !v.is_finite()) {
+            if !finite(&self.logits) {
                 return Err("nonfinite logits");
             }
         }

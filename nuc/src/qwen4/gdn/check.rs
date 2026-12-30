@@ -56,7 +56,8 @@ pub(super) fn probe(run: &Run) -> Result<u64> {
     };
     // Use the same allocations and initialization for both measurements.
     // Run the independent check afterwards so it does not warm just one path.
-    let mut expected = state.clone();
+    let mut expected = proposal();
+    expected.copy_from_slice(&state);
     let mut next = proposal();
     next.fill(f32::NAN);
     let mut expected_heads = vec![0.; VALUES];
@@ -64,7 +65,7 @@ pub(super) fn probe(run: &Run) -> Result<u64> {
     let mut delta = vec![0.; VALUES];
     let t0 = ticks();
     if run.gdn() {
-        input.stage(run, &state, &mut next, &mut heads)?;
+        input.stage(run, &state, &mut next, &mut heads, run.stream_gdn())?;
         core::mem::swap(&mut state, &mut next);
     } else {
         input.original(&state, &mut delta, &mut heads);

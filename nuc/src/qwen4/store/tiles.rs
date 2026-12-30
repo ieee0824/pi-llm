@@ -19,7 +19,7 @@ pub(super) struct Slab {
 }
 
 impl Slab {
-    fn new(rows: usize, stride: usize) -> Result<Self> {
+    pub(super) fn new(rows: usize, stride: usize) -> Result<Self> {
         // The payload is bounded by MAX_BYTES. Reserve once, then never
         // grow the allocation or expose the padding to a kernel.
         let len = rows * stride;
@@ -39,6 +39,10 @@ impl Slab {
 
     pub(super) fn bytes(&self) -> &[u8] {
         &self.storage[self.skip..]
+    }
+
+    pub(super) fn bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.storage[self.skip..]
     }
 
     pub(super) fn rows(&self) -> usize {
@@ -102,6 +106,25 @@ impl Matrix {
                 }
                 offset += tile;
             }
+            slabs.push(slab);
+        }
+        Ok(Self { slabs })
+    }
+
+    /// Create another immutable view with exactly the original slab boundaries.
+    pub(super) fn remap(
+        &self,
+        stride: usize,
+        map: impl Fn(&[u8], &mut [u8]) -> Result<()>,
+    ) -> Result<Self> {
+        let mut slabs = Vec::new();
+        slabs.try_reserve_exact(self.slabs.len()).map_err(|_| OOM)?;
+        for old in &self.slabs {
+            if old.rows().checked_mul(stride) != Some(old.bytes().len()) {
+                return Err("Q4 remap tile layout");
+            }
+            let mut slab = Slab::new(old.rows(), stride)?;
+            map(old.bytes(), slab.bytes_mut())?;
             slabs.push(slab);
         }
         Ok(Self { slabs })

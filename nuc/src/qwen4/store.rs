@@ -5,12 +5,15 @@ use super::{
     parallel::{self, Lane, Run},
     quant, Result, Weights,
 };
+pub(super) mod decode_probe;
 pub(super) mod pages;
 mod panels;
+pub(super) use panels::exact::probe as exact_probe;
 pub(super) use panels::joint::check as joint_probe;
 pub(super) mod q8_probe;
 mod routed;
 pub(super) use routed::{fixture::check_group, probe::check_k};
+mod stream;
 mod tiles;
 use alloc::{vec, vec::Vec};
 
@@ -151,6 +154,7 @@ pub(super) struct Scratch {
     crossing: Vec<u8>,
     routed: routed::Scratch,
     panels: Option<panels::Cache>,
+    routers: Option<stream::Routers>,
     wide: bool,
     calls: usize,
 }
@@ -166,9 +170,19 @@ impl Scratch {
             crossing: vec![0; 4 * 8192 * 2], // at most four BF16 injection rows
             routed: routed::Scratch::new(),
             panels: None,
+            routers: None,
             wide,
             calls: 0,
         })
+    }
+    pub(super) fn prepare_exact(&mut self) -> Result<usize> {
+        self.panels
+            .as_mut()
+            .ok_or("Q4 panels not prepared")?
+            .prepare_exact()
+    }
+    pub(super) fn exact_size(&self) -> usize {
+        self.panels.as_ref().map_or(0, panels::Cache::exact_size)
     }
     pub(super) fn calls(&self) -> usize {
         self.calls
@@ -348,6 +362,9 @@ impl<S: Source> Weights for Bound<'_, S> {
         };
         let started = parallel::ticks();
         routed::compute(&mut self.state.routed, self.src, run, layer, ids, x, out)?;
+        if run.stream_q4().is_some() {
+            run.record_stream(0, 24);
+        }
         run.record(4, started);
         Ok(true)
     }
@@ -384,6 +401,19 @@ impl<S: Source> Weights for Bound<'_, S> {
             }
             _ => x,
         };
+        if let Some(run) = self
+            .run
+            .filter(|r| r.router16() && n == "ffn_gate_inp.weight")
+        {
+            state
+                .routers
+                .as_ref()
+                .ok_or("Q4 routers not prepared")?
+                .project(run, l, t, x, out)?;
+            run.record_stream(1, 1);
+            run.record(3, started);
+            return Ok(());
+        }
         let mut left = out;
         if let Some(run) = self.run.filter(|r| panels::enabled(r, t.kind)) {
             let cache = state.panels.as_ref().ok_or("Q4 panels not prepared")?;
@@ -645,8 +675,8 @@ fn group(stride: usize) -> usize {
     128.min((128 << 10) / stride)
 }
 
-// The span can contain thousands of rows. Restore the CPU at least as
-// often as in the old one-lane kernel, independently of AP dispatch.
+// The protected work is bounded independently of AP dispatch. Only
+// explicitly selected single-position expert plans may use the larger cap.
 fn quant_rows(
     lane: &Lane,
     fast: bool,
@@ -660,12 +690,22 @@ fn quant_rows(
     }
     #[cfg(target_arch = "x86_64")]
     if lane.wide() {
-        let n = group(stride);
+        let expert = fast && q.direct_shape();
+        let direct = expert && lane.direct_q4();
+        let n = if expert {
+            lane.single_rows(stride)
+        } else {
+            group(stride)
+        };
         for (v, b) in dst.chunks_mut(n).zip(data.chunks(n * stride)) {
             lane.guard(|| {
                 // SAFETY: each processor checked VNNI, F16C and FMA;
                 // rows are complete and matched to the prepared input.
-                if fast {
+                if direct {
+                    // SAFETY: direct_q4 additionally requires AVX-512BW on
+                    // each worker and the 512/2048-column GGUF layout.
+                    unsafe { q.q4_direct(b, stride, v) }
+                } else if fast {
                     unsafe { q.batch(b, stride, v) }
                 } else {
                     for (a, r) in v.iter_mut().zip(b.chunks_exact(stride)) {

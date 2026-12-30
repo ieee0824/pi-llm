@@ -1,12 +1,40 @@
 """Offline checks with the pinned metadata shard. No inference or NUC use."""
 import codecs
+import hashlib
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure
 import terminal
+
+
+class Metadata(unittest.TestCase):
+    def test_unmounted_uses_only_verified_vocabulary(self):
+        with TemporaryDirectory() as folder, patch.object(measure,"DISK") as disk, \
+                patch.object(measure,"BUILD",Path(folder)), \
+                patch.object(measure,"CACHE",Path(folder)/"external"), \
+                patch.object(measure,"FILES",[(2,hashlib.sha256(b"ok").hexdigest())]):
+            disk.is_mount.return_value = False
+            local = Path(folder)/"vocabulary"/measure.name(1)
+            local.parent.mkdir()
+            local.write_bytes(b"ok")
+            self.assertEqual(measure.vocab_metadata(), local)
+            disk.is_mount.return_value = True
+            with self.assertRaises(ValueError):
+                measure.vocab_metadata()
+            disk.is_mount.return_value = False
+            local.write_bytes(b"no")
+            with self.assertRaises(ValueError):
+                measure.vocab_metadata()
+            real = local.rename(Path(folder)/"metadata")
+            real.write_bytes(b"ok")
+            local.symlink_to(real)
+            with self.assertRaises(ValueError):
+                measure.vocab_metadata()
 
 
 class Vocabulary(unittest.TestCase):

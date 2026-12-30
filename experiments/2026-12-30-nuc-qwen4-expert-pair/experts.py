@@ -18,6 +18,7 @@ import extract
 import reuse
 from q8study import Trial, execute, require, verify_summary
 from score import compare, describe, group, tag
+from terminal import SINGLE_PLANS
 
 HELD = {
     "is_odd": ("Write only a Python function named is_odd(n) that returns True if an integer is odd and False otherwise. Use a single return statement, consider negative numbers, and include no imports, annotations, examples or comments.",
@@ -92,7 +93,7 @@ def reference_pairs():
 def verify_counts(row, counters):
     jobs, positions, pairs = counters
     require(all(type(n) is int and n >= 0 for n in counters), "invalid expert counters")
-    merged = row["mode"] in (G, P, GV, PV) and row["method"] in ("share4", "both4")
+    merged = row["mode"] in (G, P, GV, PV, *SINGLE_PLANS) and row["method"] in ("share4", "both4")
     expected = 40*(row["twos"] + row["fours"]) if merged else 0
     n = 40*(2*row["twos"] + 4*row["fours"]) if merged else 0
     require(jobs == expected and positions == n and pairs <= 4*n, "expert job accounting")

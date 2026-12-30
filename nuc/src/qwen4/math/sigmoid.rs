@@ -23,6 +23,35 @@ fn scalar(x: &mut [f32]) {
     }
 }
 
+// Four consecutive HC streams for at most one quarter of the output.
+// The caller initializes the sums and applies the scale after the last FMA.
+pub(in crate::qwen4) fn sigmoid_mix(
+    lane: &Lane,
+    streams: [(&[f32], &[f32]); 4],
+    out: &mut [f32],
+) -> Result<()> {
+    let n = out.len();
+    if n == 0 || n > 512 || n % 8 != 0 || streams.iter().any(|(z, g)| z.len() != n || g.len() != n)
+    {
+        return Err("Q4 HC gate bounds");
+    }
+    #[cfg(target_arch = "x86_64")]
+    if lane.wide() {
+        // SAFETY: the lane checked AVX2, AVX-512F and FMA. All four
+        // streams, including at most 2048 sigmoid inputs, share one guard.
+        // No other guard is entered until the CPU is restored.
+        return lane.guard(|| unsafe { wide::mix(streams, out) });
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    let _ = lane;
+    for (values, logits) in streams {
+        for ((dst, &x), &g) in out.iter_mut().zip(values).zip(logits) {
+            *dst = super::fma(x, super::sigmoid(g), *dst);
+        }
+    }
+    Ok(())
+}
+
 #[cfg(target_arch = "x86_64")]
 mod wide {
     use crate::qwen4::{math::PROFILE, portable, rounding};
@@ -76,6 +105,9 @@ mod wide {
         _mm512_cmple_epi64_mask(dist, _mm512_set1_epi64(portable::RADIUS))
     }
 
+    // Keep one audited implementation of the polynomial and corrections
+    // for both the ordinary sigmoid and the HC accumulator.
+    #[inline(never)]
     #[target_feature(enable = "avx2,avx512f")]
     pub(super) unsafe fn sigmoid(x: &mut [f32]) {
         let mut chunks = x.chunks_exact_mut(8);
@@ -114,12 +146,132 @@ mod wide {
         }
         super::scalar(chunks.into_remainder());
     }
+
+    #[target_feature(enable = "avx2,avx512f,fma")]
+    pub(super) unsafe fn mix(streams: [(&[f32], &[f32]); 4], out: &mut [f32]) {
+        const BATCH: usize = 256;
+        let mut buf = [0.; BATCH];
+        for (values, logits) in streams {
+            for ((dst, z), gates) in out
+                .chunks_mut(BATCH)
+                .zip(values.chunks(BATCH))
+                .zip(logits.chunks(BATCH))
+            {
+                let tmp = &mut buf[..gates.len()];
+                tmp.copy_from_slice(gates);
+                // SAFETY: the calling CPU's guard is still active. Preserve
+                // the original FP32 gate rounding before the fused update.
+                unsafe { sigmoid(tmp) };
+                for ((v, x), g) in dst
+                    .as_chunks_mut::<8>()
+                    .0
+                    .iter_mut()
+                    .zip(z.as_chunks::<8>().0)
+                    .zip(tmp.as_chunks::<8>().0)
+                {
+                    // SAFETY: these are disjoint full eight-element chunks,
+                    // with no requirement on their starting alignment.
+                    let y = unsafe {
+                        _mm256_fmadd_ps(
+                            _mm256_loadu_ps(x.as_ptr()),
+                            _mm256_loadu_ps(g.as_ptr()),
+                            _mm256_loadu_ps(v.as_ptr()),
+                        )
+                    };
+                    let mag = _mm256_andnot_ps(_mm256_set1_ps(-0.), y);
+                    if _mm256_movemask_ps(_mm256_cmp_ps::<_CMP_LE_OQ>(
+                        mag,
+                        _mm256_set1_ps(f32::MAX),
+                    )) == 255
+                    {
+                        // SAFETY: all eight destinations belong to this lane.
+                        unsafe { _mm256_storeu_ps(v.as_mut_ptr(), y) };
+                    } else {
+                        // Keep reference handling of exceptional operands
+                        // and overflow, using the original accumulator.
+                        for i in 0..8 {
+                            v[i] = crate::qwen4::math::fma(x[i], g[i], v[i]);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::qwen4::{portable, Run};
+    use crate::qwen4::{math, portable, Run};
+
+    #[test]
+    fn mix_matches_scalar_for_unaligned_inputs_corrections_and_cancellation() {
+        let wide = crate::qwen4::wide_available();
+        let run = Run::new("fast", 1, wide).unwrap();
+        let mut norms = alloc::vec![0.; 1 + 4 * 512];
+        let mut gates = norms.clone();
+        for i in 1..norms.len() {
+            norms[i] = (i * 31 % 367) as f32 / 17.0 - 11.;
+            gates[i] = (i * 73 % 293) as f32 / 13.0 - 13.;
+        }
+        // The second stream must retain the nonzero rounding tail of an
+        // FP32 product. Separate multiply/add would instead give zero.
+        let x = f32::from_bits(1.0f32.to_bits() + 1);
+        norms[1] = -(x * math::sigmoid(1.));
+        gates[1] = 100.;
+        norms[513] = x;
+        gates[513] = 1.;
+        norms[1025] = 0.;
+        norms[1537] = 0.;
+        gates[2..8].copy_from_slice(&[f32::INFINITY, f32::NEG_INFINITY, 80., -80., 0., -0.]);
+        gates[9] = -f32::from_bits(0x409b38c5);
+        gates[10] = -f32::from_bits(0xbab1a5c7);
+        norms[3] = f32::INFINITY;
+        norms[4] = -f32::INFINITY;
+        norms[5] = f32::from_bits(1);
+        for n in [8, 16, 248, 256, 264, 512] {
+            let streams: [(&[f32], &[f32]); 4] = core::array::from_fn(|c| {
+                let start = 1 + 512 * c;
+                (&norms[start..start + n], &gates[start..start + n])
+            });
+            let mut got = alloc::vec![0.; n + 2];
+            got[0] = -17.;
+            got[n + 1] = 23.;
+            sigmoid_mix(run.local(), streams, &mut got[1..=n]).unwrap();
+            assert_eq!((got[0], got[n + 1]), (-17., 23.));
+            assert_ne!(got[1], 0.);
+            for i in 0..n {
+                let mut expected = 0.;
+                for (z, g) in streams {
+                    expected = math::fma(z[i], math::sigmoid(g[i]), expected);
+                }
+                if expected.is_nan() {
+                    assert!(got[i + 1].is_nan());
+                } else {
+                    assert_eq!(got[i + 1].to_bits(), expected.to_bits(), "n={n} i={i}");
+                }
+            }
+        }
+        run.validate().unwrap();
+        assert_eq!(run.stats().entered[0], if wide { 6 } else { 0 });
+    }
+
+    #[test]
+    fn mix_rejects_invalid_extents_before_guard_or_update() {
+        let run = Run::new("fast", 1, crate::qwen4::wide_available()).unwrap();
+        let a = [0.; 520];
+        let mut out = [13.; 520];
+        for n in [0, 7, 520] {
+            assert!(sigmoid_mix(run.local(), [(&a[..n], &a[..n]); 4], &mut out[..n]).is_err());
+        }
+        let mut streams = [(&a[..8], &a[..8]); 4];
+        streams[3].1 = &a[..7];
+        assert!(sigmoid_mix(run.local(), streams, &mut out[..8]).is_err());
+        assert!(out.iter().all(|&x| x == 13.));
+        assert_eq!(run.stats().entered, [0; 4]);
+        run.validate().unwrap();
+    }
+
     #[test]
     fn cutoff_rejects_unverified_keys() {
         assert!(!portable::may_correct(0.));

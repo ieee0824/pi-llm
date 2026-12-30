@@ -1,6 +1,8 @@
 //! Optional, request-independent views of the matrix-vector tensors.
 //! All allocation and conversion happen on the BSP before any AP runs.
+pub(super) mod exact;
 pub(in crate::qwen4) mod joint;
+mod line;
 mod many;
 mod mixer;
 use super::{lookup, quant, tiles::Matrix, Kind, Result, Run, Scratch, Source, Tensor};
@@ -44,6 +46,8 @@ pub(super) fn enabled(run: &Run, kind: Kind) -> bool {
 
 pub(super) struct Cache {
     matrices: Vec<(Tensor, Matrix)>,
+    exact: Option<exact::Exact>,
+    line: Option<Vec<Option<Matrix>>>,
     bytes: usize,
     // The BSP alone owns the scratch borrow. Workers get only the
     // initialized, immutable prefix for the current matrix.
@@ -112,6 +116,8 @@ impl Cache {
         };
         Ok(Self {
             matrices,
+            exact: None,
+            line: None,
             bytes,
             #[cfg(target_arch = "x86_64")]
             seeds,
@@ -135,7 +141,7 @@ impl Cache {
             return Err("Q4 panel shape");
         }
         let stride = t.bytes(t.cols)?;
-        let limit = super::group(stride) / 8 * 8;
+        let limit = run.local().single_rows(stride) / 8 * 8;
         if limit == 0 || !run.fast_dense() {
             return Err("Q4 panel CPU");
         }
@@ -146,10 +152,37 @@ impl Cache {
         }
         #[cfg(target_arch = "x86_64")]
         {
+            if t.kind == Kind::Bf16 {
+                if let Some(bits) = run.exact_dense() {
+                    let exact = self.exact.as_ref().ok_or("Q4 exact BF16 unavailable")?;
+                    if exact.project(i, run, x, stride, limit, output, bits)? {
+                        run.record_stream(2, 1);
+                        return Ok(());
+                    }
+                    // Input outside the proven interval. Keep the original
+                    // BF16 product rounding, even on a single tiny value.
+                    run.record_stream(3, 1);
+                }
+            }
             // Select the kernel before dispatch. No worker captures the
             // BSP's Run, RefCell or mutable borrow guard. Each invocation
             // below runs inside project_tiles' per-lane SIMD guard.
-            if t.kind == Kind::Q8 && run.seeded() {
+            if t.kind == Kind::Q8 && run.line_q8() {
+                let view = self.line_matrix(i)?;
+                line::validate(t, view)?;
+                let limit = limit / 16 * 16;
+                if limit == 0 {
+                    return Err("Q4 line limit");
+                }
+                Self::project_tiles(view, run, stride, limit, output, |b, y| {
+                    // SAFETY: each slab holds a multiple of 64 rows, split
+                    // over four CPUs in 8-row units and limited in 16s.
+                    unsafe { input.panels_q8_line(b, y) }
+                })
+            } else if t.kind == Kind::Q8
+                && (run.seeded() || run.stride() == Some(crate::qwen4::parallel::Stride::Seed))
+            {
+                let stride_plan = run.stride();
                 let mut slot = self.seeds.try_borrow_mut().map_err(|_| "Q4 seed busy")?;
                 let seeds = slot.get_mut(..t.cols / 32).ok_or("Q4 seed width")?;
                 let mut ready = false;
@@ -164,9 +197,29 @@ impl Cache {
                 let seeds: &[[i32; 4]] = seeds;
                 Self::project_tiles(matrix, run, stride, limit, output, |block, dst| {
                     // SAFETY: complete guarded tiles, seeds for this input.
-                    unsafe { input.panels_q8_seeded(block, dst, seeds) }
+                    unsafe {
+                        if let Some(s) = stride_plan {
+                            input.panels_q8_stride(s, block, dst, seeds);
+                        } else {
+                            input.panels_q8_seeded(block, dst, seeds);
+                        }
+                    }
                 })
             } else if t.kind == Kind::Q8 {
+                if let Some(plan) = run.stride() {
+                    return Self::project_tiles(
+                        matrix,
+                        run,
+                        stride,
+                        limit,
+                        output,
+                        |block, dst| {
+                            // SAFETY: complete tiles from this slab. Seed is
+                            // handled above, within the same protection limits.
+                            unsafe { input.panels_q8_stride(plan, block, dst, &[]) }
+                        },
+                    );
+                }
                 let kernel = run.q8_kernel();
                 Self::project_tiles(matrix, run, stride, limit, output, |block, dst| {
                     // SAFETY: complete guarded tiles, within the original

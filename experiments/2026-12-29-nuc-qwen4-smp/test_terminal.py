@@ -330,6 +330,7 @@ class TerminalTest(unittest.TestCase):
 
     def test_mixer_setting_matches_the_independent_measurement(self):
         self.assertEqual(terminal.MIX_DEFAULT, ("kp-tvfast", "mix4"))
+        self.assertEqual(terminal.DECODE_DEFAULT, ("x-tvfast", "mix4"))
 
     def test_q8_capability_before_changing_state(self):
         self.replace("DEFAULT_PLAN", "pfast")
@@ -339,8 +340,10 @@ class TerminalTest(unittest.TestCase):
                                   (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", LEGACY], terminal.BLOCK_DEFAULT),
                                   (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", LEGACY],
                                    terminal.EXPERT_DEFAULT),
-                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", "Q4 MIXER 1"],
-                                   terminal.MIX_DEFAULT)):
+                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", "Q4 MIXER 1", LEGACY],
+                                   terminal.MIX_DEFAULT),
+                                  (["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1",
+                                    "Q4 MIXER 1", "Q4 DECODE 1", LEGACY], terminal.DECODE_DEFAULT)):
             self.q.ask.side_effect = replies
             self.assertEqual(terminal.q8_selection(self.q), defaults)
         self.q.ask.side_effect = ["Q4 Q8 1", "Q4 JOINT 1", LEGACY]
@@ -399,6 +402,22 @@ class TerminalTest(unittest.TestCase):
         self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
         self.q.decode.assert_not_called()
 
+    def test_decode_plan_requires_correct_capabilities_and_expert_prefill(self):
+        caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", "Q4 MIXER 1"]
+        for mode in terminal.DECODE_PLANS:
+            for replies in ([*caps[:-1], LEGACY], [*caps, LEGACY], [*caps, "Q4 DECODE 2"]):
+                self.q.ask.side_effect = replies
+                with self.assertRaises(ValueError):
+                    terminal.q8_selection(self.q, mode)
+            for method in ("share4", "both4", "mix4"):
+                self.q.ask.side_effect = [*caps, "Q4 DECODE 1"]
+                self.assertEqual(terminal.q8_selection(self.q, mode, method), (mode, method))
+            self.q.ask.side_effect = [*caps, "Q4 DECODE 1"]
+            with self.assertRaises(ValueError):
+                terminal.q8_selection(self.q, mode, "off")
+        self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
+        self.q.decode.assert_not_called()
+
     def test_mixer_defaults_preserve_expert_fallbacks(self):
         caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1"]
         self.replace("MIX_DEFAULT", ("kp-tvfast", "mix4"))
@@ -406,8 +425,82 @@ class TerminalTest(unittest.TestCase):
         self.assertEqual(terminal.q8_selection(self.q), terminal.EXPERT_DEFAULT)
         for method, chosen in ((None, ("kp-tvfast", "mix4")), ("both4", ("kp-tvfast", "both4")),
                                ("mixq4", ("kp-tvfast", "mixq4")), ("off", ("tvfast", "off"))):
-            self.q.ask.side_effect = [*caps, "Q4 MIXER 1"]
+            self.q.ask.side_effect = [*caps, "Q4 MIXER 1", LEGACY]
             self.assertEqual(terminal.q8_selection(self.q, method=method), chosen)
+
+    def test_decode_fallback_and_explicit_older_control(self):
+        caps = ["Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", "Q4 MIXER 1"]
+        for method, plan in (("off", "tvfast"), ("proj4", "tvfast"), ("both4", "x-tvfast"),
+                             ("mix4", "x-tvfast")):
+            self.q.ask.side_effect = [*caps, "Q4 DECODE 1", LEGACY]
+            self.assertEqual(terminal.q8_selection(self.q, method=method), (plan, method))
+        self.q.ask.side_effect = [*caps, "Q4 DECODE 2"]
+        with self.assertRaises(ValueError):
+            terminal.q8_selection(self.q)
+        self.q.ask.side_effect = caps
+        self.assertEqual(terminal.q8_selection(self.q, "kp-tvfast"), ("kp-tvfast","mix4"))
+        self.assertNotIn(call("Q4 PACK"), self.q.ask.call_args_list)
+
+    def test_automatic_decode_uses_only_resident_weights(self):
+        self.replace("DEFAULT_PLAN", "pfast")
+        self.replace("RESIDENT_PLANS", ("co-bc-du16-tvfast", "bc-du16-tvfast"))
+        caps = ["Q4 " + c + " 1" for c in
+                ("Q8", "JOINT", "BLOCK4", "EXPERT", "MIXER", "DECODE", "STREAM", "DENSE")]
+        stream = f"Q4 STREAM INFO {terminal.ROUTER_BYTES} {terminal.EXPERT_BYTES}"
+        dense = f"Q4 DENSE INFO {terminal.DENSE_BYTES}"
+        line = f"Q4 LINE INFO {terminal.LINE_BYTES}"
+        for info, choice in (([LEGACY, stream, dense], "bc-du16-tvfast"),
+                             (["Q4 LINE 1", stream, dense, "Q4 LINE INFO 0"], "bc-du16-tvfast"),
+                             (["Q4 LINE 1", stream, dense, line], "co-bc-du16-tvfast"),
+                             (["Q4 LINE 1", stream, "Q4 DENSE INFO 0"], "x-tvfast"),
+                             (["Q4 LINE 1", "Q4 STREAM INFO 0 0"], "x-tvfast")):
+            self.q.reset_mock()
+            verify = [stream, dense] if choice != "x-tvfast" else []
+            if choice.startswith("co-"):
+                verify.append(line)
+            self.q.ask.side_effect = ["Q4 SMP 2", BASE, *caps, *info, PACK,
+                                      *verify, f"Q4 MODE {choice} 4 0"]
+            self.assertEqual(terminal.configure(self.q), (2, "mix4"))
+            self.assertEqual(self.q.ask.call_args_list.count(call("Q4 STREAM")), 1)
+            for cmd in ("Q4 STREAM ROUTERS", "Q4 STREAM EXPERTS", "Q4 DENSE PACK", "Q4 LINE PACK"):
+                self.assertNotIn(call(cmd), self.q.ask.call_args_list)
+
+    def test_default_on_p_never_builds_an_optional_panel(self):
+        self.replace("DEFAULT_PLAN", "pfast")
+        chosen = "nt-ar-bc-du16-tvfast"
+        self.assertEqual(terminal.RESIDENT_PLANS, (chosen, "fc-du16-tvfast"))
+        read = {"Q4 " + name: "Q4 " + name + " 1" for name in
+                ("Q8", "JOINT", "BLOCK4", "EXPERT", "MIXER", "DECODE", "STREAM", "DENSE", "LINE")}
+        read.update({"Q4 SMP": "Q4 SMP 2", "Q4 MODE": BASE, "Q4 PACK": PACK,
+                     "Q4 STREAM INFO": f"Q4 STREAM INFO {terminal.ROUTER_BYTES} {terminal.EXPERT_BYTES}",
+                     "Q4 DENSE INFO": f"Q4 DENSE INFO {terminal.DENSE_BYTES}"})
+        # Only the regular PACK and the expected MODE write are allowed.
+        # Reuse this guest across requests to catch stale negotiation.
+        for override, plan in (({}, chosen), ({"Q4 LINE": LEGACY}, "fc-du16-tvfast"),
+                               ({"Q4 STREAM INFO": "Q4 STREAM INFO 0 0"}, "x-tvfast"),
+                               ({"Q4 DENSE INFO": "Q4 DENSE INFO 0"}, "x-tvfast")):
+            self.q.reset_mock()
+            cmd = f"Q4 MODE {plan} 4 0"
+            self.q.ask.side_effect = (read | override | {cmd: cmd}).__getitem__
+            self.assertEqual(terminal.configure(self.q), (2, "mix4"))
+            self.assertEqual(self.q.ask.call_args_list[-1], call(cmd))
+            self.assertEqual(self.q.ask.call_args_list.count(call("Q4 STREAM")), 1)
+            self.assertNotIn(call("Q4 LINE INFO"), self.q.ask.call_args_list)
+
+    def test_automatic_decode_rejects_malformed_and_disappearing_views(self):
+        self.replace("DEFAULT_PLAN", "pfast")
+        self.replace("RESIDENT_PLANS", ("bc-du16-tvfast",))
+        caps = ["Q4 " + c + " 1" for c in
+                ("Q8", "JOINT", "BLOCK4", "EXPERT", "MIXER", "DECODE", "STREAM")]
+        stream = f"Q4 STREAM INFO {terminal.ROUTER_BYTES} {terminal.EXPERT_BYTES}"
+        dense = f"Q4 DENSE INFO {terminal.DENSE_BYTES}"
+        for tail in (["Q4 DENSE 2"], ["Q4 DENSE 1", "Q4 STREAM INFO 123 0"],
+                     ["Q4 DENSE 1", stream, "Q4 DENSE INFO 1"],
+                     ["Q4 DENSE 1", stream, dense, PACK, "Q4 STREAM INFO 0 0"]):
+            self.q.ask.side_effect = ["Q4 SMP 2", BASE, *caps, *tail]
+            with self.assertRaises(ValueError):
+                terminal.configure(self.q)
+        self.assertNotIn(call("Q4 MODE bc-du16-tvfast 4 0"), self.q.ask.call_args_list)
 
     def test_new_q8_generation_checks_method_and_mode(self):
         m = "Q4 MODE j-tvfast 4 0"

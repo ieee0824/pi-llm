@@ -1,0 +1,117 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 CHECK
+Q4 CHECK 80 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 SMP
+Q4 SMP 2
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68185899008 66311823360
+> Q4 Q8
+Q4 Q8 1
+> Q4 JOINT
+Q4 JOINT 1
+> Q4 BLOCK4
+Q4 BLOCK4 1
+> Q4 EXPERT
+Q4 EXPERT 1
+> Q4 MIXER
+Q4 MIXER 1
+> Q4 DECODE
+Q4 DECODE 1
+> Q4 STREAM
+Q4 STREAM 1
+> Q4 DENSE
+Q4 DENSE 1
+> Q4 DENSE INFO
+Q4 DENSE INFO 0
+> Q4 STREAM INFO
+Q4 STREAM INFO 0 0
+> CLOCK
+CLOCK 59907612 59907744 59906734 59906692 59908488
+> Q4 TEST x-tvfast 4 dense-lite
+Q4 TEST x-tvfast 4 dense-lite 96 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,144600,0,0,0,0] total=144800
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense-lite
+Q4 TEST fc-x-tvfast 4 dense-lite 96 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,116646,0,0,0,0] total=116826
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense-lite
+Q4 TEST bc-x-tvfast 4 dense-lite 96 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,104070,0,0,0,0] total=104240
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 dense
+Q4 TEST x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,6831120,0,0,0,0] total=6833076
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense
+Q4 TEST fc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,5290678,0,0,0,0] total=5292692
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense
+Q4 TEST bc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,3853576,0,0,0,0] total=3855686
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 dense
+Q4 TEST x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,7116038,0,0,0,0] total=7118046
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense
+Q4 TEST fc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,5311434,0,0,0,0] total=5313496
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense
+Q4 TEST bc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,3851000,0,0,0,0] total=3853002
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense
+Q4 TEST bc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,3717264,0,0,0,0] total=3719508
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense
+Q4 TEST fc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,5535392,0,0,0,0] total=5537674
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 dense
+Q4 TEST x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,6905172,0,0,0,0] total=6907266
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense
+Q4 TEST fc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,5521442,0,0,0,0] total=5523538
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense
+Q4 TEST bc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,3728382,0,0,0,0] total=3730040
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 dense
+Q4 TEST x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,6968418,0,0,0,0] total=6970570
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST x-tvfast 4 dense
+Q4 TEST x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,7026736,0,0,0,0] total=7028610
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST bc-x-tvfast 4 dense
+Q4 TEST bc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,3706414,0,0,0,0] total=3708274
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fc-x-tvfast 4 dense
+Q4 TEST fc-x-tvfast 4 dense 68096 ids=[0,2,3,1] jobs=24 work=[2128,2128,2128,2128] entered=[56,56,56,56] restored=[56,56,56,56] ticks=[0,0,5287572,0,0,0,0] total=5289722
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> DETACH
+DETACHED

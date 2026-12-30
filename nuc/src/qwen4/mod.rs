@@ -12,6 +12,7 @@ mod gdn;
 mod hc;
 mod math;
 mod moe;
+mod ordered;
 mod portable;
 mod quant;
 mod rounding;
@@ -138,6 +139,27 @@ impl Runtime {
         self.scratch.panel_info()
     }
 
+    /// Cache only weights derived from this runtime's immutable resident shards.
+    pub fn prepare_stream(&mut self, src: &impl Source, experts: bool) -> Result<(usize, usize)> {
+        self.scratch.prepare_stream(src, experts)
+    }
+    pub fn stream_info(&self) -> (usize, usize) {
+        self.scratch.stream_info()
+    }
+
+    pub fn prepare_line(&mut self) -> Result<usize> {
+        self.scratch.prepare_line()
+    }
+    pub fn line_bytes(&self) -> usize {
+        self.scratch.line_bytes()
+    }
+
+    pub fn prepare_exact(&mut self) -> Result<usize> {
+        self.scratch.prepare_exact()
+    }
+    pub fn exact_size(&self) -> usize {
+        self.scratch.exact_size()
+    }
     pub fn vector_calls(&self) -> usize {
         self.scratch.calls()
     }
@@ -167,7 +189,12 @@ impl Runtime {
         }
         if project {
             Ok(Some(Prediction {
-                ids: decoder::best_two(scores)?,
+                ids: if run.is_some_and(Run::arith) {
+                    // step has validated the entire vocab before committing.
+                    ordered::top(scores)?
+                } else {
+                    decoder::best_two(scores)?
+                },
                 logits: scores,
             }))
         } else {
@@ -294,6 +321,35 @@ pub fn wide_available() -> bool {
 }
 pub fn end_token(id: u32) -> bool {
     matches!(id, 248044 | 248046 | 248063..=248065)
+}
+
+/// Verify the two Q8 orders or time a sequential read with the same guards.
+pub fn line_probe(run: &Run, task: &str, shape: &mut [u64; 5]) -> Result<u64> {
+    if task == "line-lite" {
+        ordered::probe()?;
+    }
+    let n = store::q8_probe::check_line(run, task, shape)?;
+    run.validate()?;
+    Ok(n)
+}
+
+/// Compare ordered BF16 accumulation with a scalar, double-sum reference.
+pub fn exact_probe(run: &Run, small: bool) -> Result<u64> {
+    let n = store::exact_probe(run, small)?;
+    run.validate()?;
+    Ok(n)
+}
+
+/// Compare selected expert dots and compact router rows with scalar values.
+pub fn stream_probe(run: &Run, small: bool) -> Result<u64> {
+    let n = store::decode_probe::compare(run, small, true)?;
+    run.validate()?;
+    Ok(n)
+}
+
+/// Check single-position kernels before the model is loaded.
+pub fn decode_probe(run: &Run, small: bool) -> Result<u64> {
+    store::decode_probe::check(run, small)
 }
 
 /// Verify split rows, repeated guard entry, and concurrent routed experts.

@@ -1,6 +1,7 @@
 """Mac text client for the resident CPU-only Qwen4 image. No upload or reset."""
 import argparse
 import codecs
+from functools import cache
 import io
 from pathlib import Path
 import re
@@ -18,26 +19,140 @@ Q8_IMPL = ("pfast", "vfast", "tfast", "ffast", "tvfast", "fvfast")
 JOINT = tuple(prefix + plan for plan in Q8_IMPL for prefix in ("r-", "j-"))
 EXPERT_GROUPS = ("g-tvfast", "p-tvfast", "kg-tvfast", "kp-tvfast")
 EXPERT_PLANS = ("k-tvfast", *EXPERT_GROUPS)
+# Keep the 23 pre-DECODE options explicit for offline replay of older images.
 Q8_PLANS = (*Q8_IMPL, *JOINT, *EXPERT_PLANS)
+DECODE_PLANS = tuple(p+"-tvfast" for p in ("z","b","zb","h","zh","bh","x2","x"))
+STREAM_PLANS = tuple(p+"-tvfast" for p in ("d16","w16","u16","du16","wu16"))
+DENSE_PLANS = tuple(f"{p}-{x}-tvfast" for p in ("fc", "bc")
+                    for x in ("x", "u16", "du16", "wu16"))
+LINE_PREFIXES = ("co", "ar", "car", "nt", "nt-co", "nt-ar", "nt-car")
+LINE_PLANS = {f"{flag}-{base}": (flag, base) for flag in LINE_PREFIXES
+              for base in ("x-tvfast", *STREAM_PLANS, *DENSE_PLANS)}
+STRIDE_PREFIXES = ("q3", "q4", "qs", "qp")
+STRIDE_PLANS = {f"{tag}-{base}": base for tag in STRIDE_PREFIXES
+                for base in ("x-tvfast", *STREAM_PLANS, *DENSE_PLANS, *LINE_PLANS)
+                if LINE_PLANS.get(base, ("",))[0] in ("", "ar", "nt", "nt-ar")}
+EMIT_PLANS = {"tx-"+p: p for p in (*DENSE_PLANS, *LINE_PLANS, *STRIDE_PLANS)
+              if p.endswith(("fc-du16-tvfast", "bc-du16-tvfast"))}
+SINGLE_PLANS = (*DECODE_PLANS, *STREAM_PLANS, *DENSE_PLANS, *LINE_PLANS, *STRIDE_PLANS, *EMIT_PLANS)
+ALL_PLANS = (*Q8_PLANS, *SINGLE_PLANS)
 # Only independent confirmations can change these per-revision defaults.
 Q8_DEFAULT = ("tvfast", "proj4")
 JOINT_DEFAULT = ("tvfast", "proj4")
 BLOCK_DEFAULT = ("tvfast", "both4")
 EXPERT_DEFAULT = ("kp-tvfast", "both4")
 MIX_DEFAULT = ("kp-tvfast", "mix4")
+DECODE_DEFAULT = ("x-tvfast", "mix4")
+# Highest preference first. A mode here may use only already-built views.
+RESIDENT_PLANS = ("nt-ar-bc-du16-tvfast", "fc-du16-tvfast")
 MIX_PREFILL = ("mixq4", "mixb4", "mix4")
 BLOCK_PREFILL = ("share4", "quad4", "both4")
 EXTRA_PREFILL = ("qkv4", "proj4", *BLOCK_PREFILL, *MIX_PREFILL)
 PREFILL = ("off","order2","order4","reuse2","reuse4","pair2","pair4", *EXTRA_PREFILL)
 # Older SMP 2 guests do not have the shared Q8 offset or prefix support.
 SEEDED = {"sfast":"pfast", "s8fast":"p8fast", "srfast":"rfast"}
-PACKED = frozenset((*SEEDED, *Q8_PLANS, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
+PACKED = frozenset((*SEEDED, *ALL_PLANS, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
 ACTIVATIONS = frozenset(("hc", "silu", "gates", "fast"))
 PLANS = frozenset(("base", "rows", "cached", "dense", "swap", "gdn", "kv", "quant",
                    "experts", "no-gdn", "no-kv"))
 PANEL_BYTES = 2_585_591_808
 PANEL_COUNT = 415
 PACK_RECEIPT = f"Q4 PACK {PANEL_BYTES} {PANEL_COUNT}"
+ROUTER_BYTES = 41_943_040
+EXPERT_BYTES = 18_622_709_760
+DENSE_BYTES = 351_797_248
+LINE_BYTES = 2_233_794_560
+
+
+def layouts(plan):
+    """Derived bytes needed by a specific mode. Original weights stay intact."""
+    plan = EMIT_PLANS.get(plan, plan)
+    plan = STRIDE_PLANS.get(plan, plan)
+    plan = LINE_PLANS.get(plan, ("", plan))[1]
+    stem = plan.split("-")[-2] if plan in SINGLE_PLANS else ""
+    return (ROUTER_BYTES if stem in ("u16", "du16", "wu16") else 0,
+            EXPERT_BYTES if stem in ("d16", "w16", "du16", "wu16") else 0,
+            DENSE_BYTES if plan in DENSE_PLANS else 0)
+
+
+def line_size(plan):
+    plan = EMIT_PLANS.get(plan, plan)
+    flags = LINE_PLANS.get(plan, ("", plan))[0]
+    return LINE_BYTES if flags.split("-")[-1] in ("co", "car") else 0
+
+
+def supports_extra(ask, plan):
+    """Accept a missing extension only as a signal to try an older default."""
+    compute = EMIT_PLANS.get(plan, plan)
+    anchor = STRIDE_PLANS.get(compute, compute)
+    layout = LINE_PLANS.get(anchor, ("", anchor))[1]
+    for name, needed in (("STREAM", layout in (*STREAM_PLANS, *DENSE_PLANS)),
+                         ("DENSE", layout in DENSE_PLANS),
+                         ("LINE", anchor in LINE_PLANS),
+                         ("STRIDE", compute in STRIDE_PLANS),
+                         ("EMIT", plan in EMIT_PLANS)):
+        if needed:
+            cmd = "Q4 " + name
+            reply = ask(cmd)
+            if reply == "ERROR Q4 command":
+                return False
+            require(reply == cmd + " 1", f"{name} の機能を確認できません")
+    return True
+
+
+def views_ready(ask, plan):
+    """A zero is a valid cold state. Other unrecognized sizes are errors."""
+    router, expert, dense = layouts(plan)
+    if router or expert:
+        cmd = "Q4 STREAM INFO"
+        match = re.fullmatch(cmd + f" (0|{ROUTER_BYTES}) (0|{EXPERT_BYTES})", ask(cmd))
+        require(match, "専門家の追加配置を確認できません")
+        r, e = map(int, match.groups())
+        if r < router or e < expert:
+            return False
+    for key, size in (("DENSE", dense), ("LINE", line_size(plan))):
+        if size:
+            cmd = f"Q4 {key} INFO"
+            reply = ask(cmd)
+            if reply == cmd + " 0":
+                return False
+            require(reply == f"{cmd} {size}", f"{key} の追加配置を確認できません")
+    return True
+
+
+def preferred_decode(q):
+    # Limit caching to this read-only handshake. Never cache across connections.
+    ask = cache(q.ask)
+    for plan in RESIDENT_PLANS:
+        if supports_extra(ask, plan) and views_ready(ask, plan):
+            return plan, DECODE_DEFAULT[1]
+    return DECODE_DEFAULT
+
+
+def extra_panels(q, plan, prepare):
+    """Never construct an unused view. Also accept already resident views."""
+    router, expert, dense = layouts(plan)
+    size = router + expert + dense + line_size(plan)
+    if not prepare:
+        require(views_ready(q.ask, plan), "継続生成用の重みの配置が不足しています")
+        return size
+    if router or expert:
+        actions = [k for k, v in (("ROUTERS", router), ("EXPERTS", expert)) if v]
+        for key in actions:
+            cmd = "Q4 STREAM " + key
+            match = re.fullmatch(cmd + f" (0|{ROUTER_BYTES}) (0|{EXPERT_BYTES})", q.ask(cmd))
+            require(match, "専門家の追加配置を確認できません")
+            r, e = map(int, match.groups())
+            require((key == "EXPERTS" or r >= router) and (key == "ROUTERS" or e >= expert),
+                    "読み出し用の重みが不足しています")
+        require(r >= router and e >= expert, "専門家の配置が変化しました")
+    if dense:
+        cmd = "Q4 DENSE PACK"
+        require(q.ask(cmd) == f"{cmd} {dense}", "BF16の追加配置を確認できません")
+    if line_size(plan):
+        cmd = "Q4 LINE PACK"
+        require(q.ask(cmd) == f"{cmd} {LINE_BYTES}", "Q8の連続配置を確認できません")
+    return size
 
 
 def cpu_mode(q):
@@ -51,7 +166,7 @@ def cpu_mode(q):
     require(match, "Q4 MODE の応答が不正です")
     plan, width, audit = match.groups()
     require((plan in PLANS or (level == 2 and plan in PACKED | ACTIVATIONS))
-            and (plan != "base" or width == "1") and (plan not in (*JOINT, *EXPERT_PLANS) or width == "4"),
+            and (plan != "base" or width == "1") and (plan not in (*JOINT, *EXPERT_PLANS, *SINGLE_PLANS) or width == "4"),
             "未対応のCPU設定です")
     return level, (plan, int(width), int(audit))
 
@@ -111,12 +226,21 @@ def q8_selection(q, requested=None, method=None):
                 selected, prefill = MIX_DEFAULT if mixer else EXPERT_DEFAULT
     require(mixer or method not in MIX_PREFILL, "HC のまとめ処理には対応するEFIが必要です")
     require(blocks or method not in BLOCK_PREFILL, "この入力方式には4位置対応版のEFIが必要です")
+    if mixer and requested is None:
+        reply = q.ask("Q4 DECODE")
+        require(reply in ("ERROR Q4 command", "Q4 DECODE 1"), "継続生成の機能を確認できません")
+        if reply == "Q4 DECODE 1":
+            selected, prefill = preferred_decode(q)
     plan = requested or selected
-    require(plan in Q8_PLANS and (plan not in JOINT or joint == "Q4 JOINT 1"),
+    if requested and plan in SINGLE_PLANS:
+        require(mixer and q.ask("Q4 DECODE") == "Q4 DECODE 1",
+                "継続生成用の方式には対応するEFIが必要です")
+        require(supports_extra(q.ask, plan), "選択した継続生成方式には対応するEFIが必要です")
+    require(plan in ALL_PLANS and (plan not in JOINT or joint == "Q4 JOINT 1"),
             "行列のまとめ処理には対応するEFIが必要です")
     require(experts or plan not in EXPERT_PLANS, "この方式には専門家のまとめ処理に対応したEFIが必要です")
     prefill = method or prefill
-    if plan in EXPERT_GROUPS and prefill not in ("share4", "both4", *MIX_PREFILL):
+    if plan in (*EXPERT_GROUPS, *SINGLE_PLANS) and prefill not in ("share4", "both4", *MIX_PREFILL):
         require(not requested, "専門家のまとめ処理には share4、both4 または HC の入力方式が必要です")
         plan = BLOCK_DEFAULT[0]
     return plan, prefill
@@ -142,6 +266,7 @@ def configure(q, threads=None, baseline=False, *, q8=None, prefill=None):
     if plan in PACKED:
         # The first request builds the workspace. Later ones verify it cheaply.
         require(q.ask("Q4 PACK") == PACK_RECEIPT, "重みの配置を確認できません")
+        extra_panels(q, plan, prepare=q8 is not None)
     if current != target:
         cmd = f"Q4 MODE {plan} {width} 0"
         require(q.ask(cmd) == cmd, "CPU設定の切り替えを確認できません")
@@ -167,14 +292,14 @@ def vocabulary():
     return pieces
 
 
-def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None):
+def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None):
     require(prompt.strip() and len(prompt.encode())<=16384,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
     decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
     def render(t):
         print(display(decoder.decode(pieces[t])),end="",flush=True)
-    with client() as channel:
+    with (client() if log is None else client(log=log)) as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
         level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill)
@@ -202,6 +327,7 @@ def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefil
     speed="—" if t["tps"] is None else f'{t["tps"]:.2f}'
     suffix = f"　共通 {header[2]} 個を再利用" if header and header[2] else ""
     print(f'初回 {t["first_s"]:.2f} 秒　継続 {speed} tok/s　表示 {t["visible"]} 個{suffix}',file=sys.stderr)
+    return result
 
 
 def clear_prefix():
@@ -242,13 +368,13 @@ def batch_status(q, plan, groups):
                     and prepared > 0 and prepared+saved <= 303*2048, "Q8 の入力変換数が不正です")
             label = "入力と作業指示を共用" if plan.startswith("j-") else "入力を共用"
             info.append(f"前回の複数行列　{bundles:,} 組で{label}　入力変換を {saved:,} 回削減")
-    if plan in EXPERT_GROUPS and method in ("share4", "both4", *MIX_PREFILL):
+    if plan in (*EXPERT_GROUPS, *SINGLE_PLANS) and method in ("share4", "both4", *MIX_PREFILL):
         counts = last_counts(q, "EXPERT", 3)
         if counts is not None:
             jobs, n, pairs = counts
             require(jobs == 40*batches and n == 40*positions and pairs <= 4*n,
                     "専門家の組数が不正です")
-            label = "2 位置ずつ同時" if plan in ("p-tvfast", "kp-tvfast") else "同じ CPU で順次"
+            label = "2 位置ずつ同時" if plan in ("p-tvfast", "kp-tvfast", *SINGLE_PLANS) else "同じ CPU で順次"
             info.append(f"前回の専門家　同じ ID の {pairs:,} 組を {label}に計算")
     if method in MIX_PREFILL:
         counts = last_counts(q, "MIXER", 4)
@@ -273,11 +399,12 @@ def status():
             require(ready or packed == "Q4 PACKED 0 0", "追加配置のサイズが不正です")
             require((not ready or n == COUNT) and (plan not in PACKED or ready),
                     "重みとCPU設定が一致しません")
+            extra = extra_panels(q, plan, False)
             header = header_state(q)
             require(header is not None or plan not in SEEDED, "方式とEFIが一致しません")
             groups = prompt_groups(q) if header is not None else None
             require(not groups or groups[0]=="off" or (width == 4 and (
-                    plan in Q8_PLANS or (plan == "sfast" and groups[0] not in EXTRA_PREFILL))),
+                    plan in ALL_PLANS or (plan == "sfast" and groups[0] not in EXTRA_PREFILL))),
                     "入力方式とCPU設定が一致しません")
             batches = batch_status(q, plan, groups)
     state="生成可能" if n==COUNT else "転送待ち"
@@ -290,6 +417,8 @@ def status():
         if ready:
             active = "使用中" if plan in PACKED else "待機中"
             print(f"重みの追加配置 {PANEL_BYTES/(1<<30):.3f} GiB  {PANEL_COUNT}行列  {active}")
+            if extra:
+                print(f"継続生成用に使用中の追加配置 {extra/(1<<30):.3f} GiB")
         else:
             print("重みの追加配置なし")
         if header is not None:
@@ -312,12 +441,23 @@ def main():
             f"  基本       {' '.join(Q8_IMPL)}\n"
             f"  入力共用   {' '.join(JOINT[::2])}\n"
             f"  指示も共用 {' '.join(JOINT[1::2])}\n"
-            f"  専門家     {' '.join(EXPERT_PLANS)}\n\n"
+            f"  専門家     {' '.join(EXPERT_PLANS)}\n"
+            f"  継続生成   {' '.join(DECODE_PLANS)}\n"
+            f"  専門家配置 {' '.join(STREAM_PLANS)}\n"
+            f"  BF16変換   {' '.join(DENSE_PLANS)}\n"
+            "  16行の専門家配置を選ぶと初回に約17.34 GiBを追加で使用します。\n\n"
+            f"  追加設定   {' '.join(LINE_PREFIXES)} を x-tvfast、専門家配置、BF16変換の前に付けます。\n"
+            "  例は --q8 nt-car-x-tvfast。co と car は連続配置に約2.08 GiBを追加します。\n\n"
+            f"  Q8試験用   {' '.join(STRIDE_PREFIXES)} を先頭に付けます。co や car との併用はできません。\n\n"
+            "  送信試験用 fc-du16-tvfast、bc-du16-tvfast の系統に tx- を前置します。\n\n"
             "入力の処理（--prefill）\n"
             f"  基本       {' '.join(v for v in PREFILL if v not in EXTRA_PREFILL)}\n"
             f"  射影と共有 {' '.join(v for v in EXTRA_PREFILL if v not in MIX_PREFILL)}\n"
             f"  残差の混合 {' '.join(MIX_PREFILL)}\n\n"
-            "省略時はUEFIの対応機能から選びます。\n"
+            "省略時はUEFIの対応機能と準備済みの重み配置から選びます。\n"
+            f"  p 版で追加配置済み  --q8 {RESIDENT_PLANS[0]} --prefill {DECODE_DEFAULT[1]}\n"
+            "  初回に専門家・ルータ・BF16を追加配置するには上の方式を明示します（約17.71 GiB）。\n"
+            f"  n 版の既定   --q8 {DECODE_DEFAULT[0]} --prefill {DECODE_DEFAULT[1]}\n"
             f"  m 版の既定   --q8 {MIX_DEFAULT[0]} --prefill {MIX_DEFAULT[1]}\n"
             "  高速化前     --q8 pfast --prefill pair4\n"
             "専門家を組にするには share4、both4、残差の混合のいずれかが必要です。\n"
@@ -332,7 +472,7 @@ def main():
     cpu.add_argument("--threads",type=int,choices=(1,2,4),help="高速版のスレッド数（SMP 2では既定4）")
     cpu.add_argument("--baseline",action="store_true",help="従来の1スレッド方式を使用")
     p.add_argument("--no-prefix", action="store_true", help="共通の先頭16トークンも毎回計算する")
-    p.add_argument("--q8", metavar="MODE", choices=Q8_PLANS, help="4スレッドのQ8行列の処理方式")
+    p.add_argument("--q8", metavar="MODE", choices=ALL_PLANS, help="4スレッドの行列計算方式。追加配置を要求する方式では初回にRAMを使います")
     p.add_argument("--prefill", metavar="MODE", choices=PREFILL, help="4スレッドでの入力処理（off で逐次）")
     p.add_argument("prompt", nargs="?", help="質問文。対話の終了は /detach")
     a=p.parse_args()

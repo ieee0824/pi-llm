@@ -188,11 +188,28 @@ fn finish_mix(
     norm: &[f32],
     proj: &[f32],
     out: &mut [f32],
+    single: bool,
 ) -> Result<()> {
     if let Some(run) = w.work().filter(|r| r.gates()) {
         let vector = run.vector_gate();
+        let fused = single && run.decode_hc();
         run.split(out, 16, |lane, start, dst| {
-            mix_columns(norm, proj, 16 * start, dst, vector.then_some(lane))
+            let first = 16 * start;
+            if !fused {
+                return mix_columns(norm, proj, first, dst, vector.then_some(lane));
+            }
+            // Each worker owns the same columns of all four streams. Keep
+            // projections read-only, including the gate trace above.
+            let streams = core::array::from_fn(|c| {
+                let at = c * D + first;
+                (&norm[at..at + dst.len()], &proj[at..at + dst.len()])
+            });
+            dst.fill(0.);
+            math::sigmoid_mix(lane, streams, dst)?;
+            for v in dst {
+                *v *= SCALE;
+            }
+            Ok(())
         })?;
     } else {
         mix_columns(norm, proj, 0, out, None)?;
@@ -395,7 +412,7 @@ impl Hc {
             .enumerate()
         {
             gather(&tiles[..WIDE / 8], i, &mut self.proj)?;
-            finish_mix(w, layer, z, &self.proj, y)?;
+            finish_mix(w, layer, z, &self.proj, y, false)?;
         }
         Ok(())
     }
@@ -414,8 +431,13 @@ impl Hc {
             return Err("invalid HC dimensions");
         }
         let (norm, down, up) = names(layer, ffn)?;
-        self.norm.copy_from_slice(x);
-        grouped_rms(w, layer, norm, &mut self.norm, &mut self.scratch)?;
+        if w.work().is_some_and(|run| run.arith()) {
+            w.read(layer, norm, 0, &mut self.scratch)?;
+            super::ordered::rms4(x, &self.scratch, &mut self.norm);
+        } else {
+            self.norm.copy_from_slice(x);
+            grouped_rms(w, layer, norm, &mut self.norm, &mut self.scratch)?;
+        }
         w.trace(layer, "hc_norm", &self.norm);
         // This checkpoint merges down and inject in all 80 block mixers.
         // Its attention matrices are Q8_0, while FFN and head matrices are BF16.
@@ -426,7 +448,7 @@ impl Hc {
         w.mv(layer, up, 0, lo, &mut self.proj)?;
         w.trace(layer, "hc_gate", &self.proj);
         let (norm, proj) = (&self.norm[..], &self.proj[..]);
-        finish_mix(w, layer, norm, proj, out)?;
+        finish_mix(w, layer, norm, proj, out, true)?;
         Ok(gate)
     }
 }
@@ -611,13 +633,44 @@ mod tests {
         }
         let expected = collect(None);
         let wide = crate::qwen4::wide_available();
-        for mode in ["gates", "fast"] {
+        for mode in ["gates", "fast", "h-tvfast", "x-tvfast"] {
+            if !wide && matches!(mode, "h-tvfast" | "x-tvfast") {
+                continue;
+            }
             let run = Run::new(mode, 4, wide).unwrap();
             let got = collect(Some(run));
             assert_eq!(got.len(), expected.len());
             for (i, (&a, &b)) in got.iter().zip(&expected).enumerate() {
                 assert_eq!(a, b, "{mode} at {i}");
             }
+        }
+    }
+
+    #[test]
+    fn decode_mixes_four_streams_in_one_guard_and_leaves_prefill_unchanged() {
+        if !crate::qwen4::wide_available() {
+            return;
+        }
+        let w = Synthetic {
+            run: Some(Run::new("h-tvfast", 4, true).unwrap()),
+            ..Synthetic::default()
+        };
+        let run = w.work().unwrap();
+        let norm: Vec<_> = (0..WIDE)
+            .map(|i| (i * 29 % 101) as f32 / 23.0 - 2.)
+            .collect();
+        let proj: Vec<_> = (0..WIDE)
+            .map(|i| (i * 19 % 257) as f32 / 7.0 - 18.)
+            .collect();
+        let mut expected = vec![f32::NAN; D];
+        let mut got = vec![f32::NAN; D];
+        finish_mix(&w, 0, &norm, &proj, &mut expected, false).unwrap();
+        assert_eq!(run.stats().entered, [8; 4]);
+        finish_mix(&w, 0, &norm, &proj, &mut got, true).unwrap();
+        assert_eq!(run.stats().entered, [9; 4]);
+        run.validate().unwrap();
+        for (i, (a, b)) in got.iter().zip(&expected).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "stream mix at {i}");
         }
     }
 

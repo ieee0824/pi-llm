@@ -25,8 +25,8 @@ OLD_SHA = "59ba304cb825ae6b8116d6d0771302c018cb9e23b114c596b76fea774d4c6f8d"
 PAGE_SHA = "25d21a9846382e1c7f9e03380b77a3f4a8baa74bda668897847528d5e5487ce5"
 
 
-def prepare(path, sha):
-    """Check the local inputs before opening either listener or ending the old app."""
+def signed_image(path, sha):
+    """Check the EFI, signer and manifest, also for a loopback-only VM."""
     blob = serve.application(path, sha)
     require(sha != OLD_SHA and b"Q4 SMP 2" in blob, "expected the guarded SMP v2 candidate")
     key = serve.signer(serve.DEFAULT)
@@ -34,6 +34,12 @@ def prepare(path, sha):
     require(len(manifest) == channel.COUNT * 32
             and hashlib.sha256(manifest).hexdigest() == PAGE_SHA
             and manifest in blob, "different Q4 page manifest")
+    return key, blob
+
+
+def prepare(path, sha):
+    """A physical handoff drops all resident weights. Require the source drive."""
+    key, blob = signed_image(path, sha)
     # Only metadata here. The separate upload checks every byte against the
     # same pinned SHA-256 table at both ends of the cable.
     require(DISK.is_mount() and CACHE.stat().st_dev == DISK.stat().st_dev, "Cache missing")
@@ -87,9 +93,10 @@ class LauncherIO:
         return line  # malformed or truncated lines still fail the normal checks
 
 
-def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
+def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
     """A full store is required on the NUC. The small test VM may own fewer pages."""
-    has_q8 = from_q8 or from_joint or from_block or from_expert
+    has_mixer = from_mixer or from_decode or from_line
+    has_q8 = from_q8 or from_joint or from_block or from_expert or has_mixer
     n, state, wide = q.hello(vm=vm, run_check=False)
     require(vm or n == channel.COUNT, "incomplete old model")
     if not vm:
@@ -105,20 +112,30 @@ def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=F
                 "expected a fixed-header guest")
         if from_batch or has_q8:
             suffix = r"|qkv4|proj4" if has_q8 else ""
-            if from_block or from_expert:
+            if from_block or from_expert or has_mixer:
                 suffix += r"|share4|quad4|both4"
+            if has_mixer:
+                suffix += r"|mixq4|mixb4|mix4"
             require(re.fullmatch(r"Q4 PREFILL (?:off|(?:order|reuse|pair)[24]" + suffix +
                                  r") [0-9]+ [0-9]+", q.ask("Q4 PREFILL")),
                     "expected prompt group guest")
             q.ask("Q4 Q8", "Q4 Q8 1" if has_q8 else "ERROR Q4 command")
             if has_q8:
-                q.ask("Q4 JOINT", "Q4 JOINT 1" if from_joint or from_block or from_expert else "ERROR Q4 command")
-            if from_joint or from_block or from_expert:
-                q.ask("Q4 BLOCK4", "Q4 BLOCK4 1" if from_block or from_expert else "ERROR Q4 command")
-            if from_block or from_expert:
-                q.ask("Q4 EXPERT", "Q4 EXPERT 1" if from_expert else "ERROR Q4 command")
-            if from_expert:
-                q.ask("Q4 MIXER", "ERROR Q4 command")
+                q.ask("Q4 JOINT", "Q4 JOINT 1" if from_joint or from_block or from_expert or has_mixer else "ERROR Q4 command")
+            if from_joint or from_block or from_expert or has_mixer:
+                q.ask("Q4 BLOCK4", "Q4 BLOCK4 1" if from_block or from_expert or has_mixer else "ERROR Q4 command")
+            if from_block or from_expert or has_mixer:
+                q.ask("Q4 EXPERT", "Q4 EXPERT 1" if from_expert or has_mixer else "ERROR Q4 command")
+            if from_expert or has_mixer:
+                q.ask("Q4 MIXER", "Q4 MIXER 1" if has_mixer else "ERROR Q4 command")
+            if has_mixer:
+                q.ask("Q4 DECODE", "Q4 DECODE 1" if from_decode or from_line else "ERROR Q4 command")
+            if from_line:
+                for tag in ("STREAM", "DENSE", "LINE"):
+                    q.ask("Q4 "+tag, "Q4 "+tag+" 1")
+                q.ask("Q4 STRIDE", "ERROR Q4 command")
+            elif from_decode:
+                q.ask("Q4 STREAM", "ERROR Q4 command")
         else:
             q.ask("Q4 PREFILL", "ERROR Q4 command")
     elif from_smp2:
@@ -155,24 +172,25 @@ def offer(launch, app, key, blob, peer, timeout, log):
 
 
 def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=False, from_smp2=False,
-           from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
+           from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
     """With both ports listening, take one old connection and leave the new app detached.
 
     The VM harness can pass its two lab.listen() sockets and vm=True after
     booting the old EFI. No CLI argument enables alternate addresses.
     """
     require(1 <= timeout <= 1800, "listener deadline")
-    require(sum((from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)) <= 1,
+    require(sum((from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)) <= 1,
             "ambiguous predecessor")
-    check_features(blob, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)
-    expects_joint = from_q8 or from_joint or from_block or from_expert
+    check_features(blob, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)
+    has_mixer = from_mixer or from_decode or from_line
+    expects_joint = from_q8 or from_joint or from_block or from_expert or has_mixer
     peer = endpoints(launch, app, vm)
     launch.settimeout(timeout)
     app.settimeout(timeout)
     print("Q4 candidate", hashlib.sha256(blob).hexdigest(), file=log, flush=True)
     require(waiting(launch, app, timeout) is app, "no active Q4 application")
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as old:
-        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)
+        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)
     start = time.monotonic()
     offer(launch, app, key, blob, peer, timeout, log)
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as new:
@@ -188,21 +206,36 @@ def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=Fals
         if expects_joint:
             new.ask("Q4 JOINT", "Q4 JOINT 1")
             new.ask("Q4 JOINT LAST", "ERROR Q4 no stats")
-        if from_joint or from_block or from_expert:
+        if from_joint or from_block or from_expert or has_mixer:
             new.ask("Q4 BLOCK4", "Q4 BLOCK4 1")
-        if from_block or from_expert:
+        if from_block or from_expert or has_mixer:
             new.ask("Q4 EXPERT", "Q4 EXPERT 1")
             new.ask("Q4 EXPERT LAST", "ERROR Q4 no stats")
-        if from_expert:
+        if from_expert or has_mixer:
             new.ask("Q4 MIXER", "Q4 MIXER 1")
             new.ask("Q4 MIXER LAST", "ERROR Q4 no stats")
+        if has_mixer:
+            new.ask("Q4 DECODE", "Q4 DECODE 1")
+            new.ask("Q4 DECODE LAST", "ERROR Q4 no stats")
+        if from_decode or from_line:
+            new.ask("Q4 STREAM", "Q4 STREAM 1")
+            new.ask("Q4 STREAM INFO", "Q4 STREAM INFO 0 0")
+        if from_line:
+            for tag in ("DENSE", "LINE"):
+                new.ask("Q4 "+tag, "Q4 "+tag+" 1")
+                new.ask("Q4 "+tag+" INFO", "Q4 "+tag+" INFO 0")
+            new.ask("Q4 STRIDE", "Q4 STRIDE 1")
+            if b"Q4 EMIT 1" in blob:
+                new.ask("Q4 EMIT", "Q4 EMIT 1")
+                new.ask("Q4 EMIT LAST", "ERROR Q4 no stats")
         new.ask("DETACH", "DETACHED")
     print(f"Q4_SWITCH_OK elapsed_after_bye_s={time.monotonic()-start:.3f}",
           file=log, flush=True)
 
 
-def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
-    expects_joint = from_q8 or from_joint or from_block or from_expert
+def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
+    has_mixer = from_mixer or from_decode or from_line
+    expects_joint = from_q8 or from_joint or from_block or from_expert or has_mixer
     if from_smp2 or from_prefix or from_batch or expects_joint:
         require(b"Q4 PREFIX " in blob, "missing prefix support")
     if from_prefix or from_batch or expects_joint:
@@ -211,12 +244,19 @@ def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False
         require(b"Q4 Q8 1" in blob and b"Q4 PHASE " in blob, "missing Q8 probes")
     if expects_joint:
         require(b"Q4 JOINT 1" in blob and b"Q4 JOINT LAST " in blob, "missing joint counters")
-    if from_joint or from_block or from_expert:
+    if from_joint or from_block or from_expert or has_mixer:
         require(b"Q4 BLOCK4 1" in blob, "missing four-position kernels")
-    if from_block or from_expert:
+    if from_block or from_expert or has_mixer:
         require(b"Q4 EXPERT 1" in blob and b"Q4 EXPERT LAST " in blob, "missing expert kernels")
-    if from_expert:
+    if from_expert or has_mixer:
         require(b"Q4 MIXER 1" in blob and b"Q4 MIXER LAST " in blob, "missing mixer kernels")
+    if has_mixer:
+        require(b"Q4 DECODE 1" in blob and b"Q4 DECODE LAST " in blob, "missing decode kernels")
+    if from_decode or from_line:
+        require(b"Q4 STREAM 1" in blob and b"Q4 STREAM INFO " in blob, "missing stream layouts")
+    if from_line:
+        for marker in (b"Q4 DENSE 1", b"Q4 LINE 1", b"Q4 STRIDE 1"):
+            require(marker in blob, "missing stride feature "+marker.decode())
 
 
 def main():
@@ -233,12 +273,15 @@ def main():
     source.add_argument("--from-joint", action="store_true", help="require JOINT without BLOCK4")
     source.add_argument("--from-block", action="store_true", help="require BLOCK4 without EXPERT")
     source.add_argument("--from-expert", action="store_true", help="require EXPERT without MIXER")
+    source.add_argument("--from-mixer", action="store_true", help="require MIXER without DECODE")
+    source.add_argument("--from-decode", action="store_true", help="require DECODE without STREAM")
+    source.add_argument("--from-line", action="store_true", help="require LINE without STRIDE")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="local preflight only, no LAN")
     mode.add_argument("--log", type=Path, help="new transcript file, perform the switch")
     args = parser.parse_args()
     key, blob = prepare(args.efi, args.sha256)
-    check_features(blob, args.from_smp2, args.from_prefix, args.from_batch, args.from_q8, args.from_joint, args.from_block, args.from_expert)
+    check_features(blob, args.from_smp2, args.from_prefix, args.from_batch, args.from_q8, args.from_joint, args.from_block, args.from_expert, args.from_mixer, args.from_decode, args.from_line)
     if args.check:
         print("Q4 local preflight OK", args.sha256)
         return
@@ -246,7 +289,7 @@ def main():
             serve.listener(channel.ADDRESS) as app:
         switch(boot, app, key, blob, log, timeout=args.timeout,
                from_smp1=args.from_smp1, from_smp2=args.from_smp2, from_prefix=args.from_prefix,
-               from_batch=args.from_batch, from_q8=args.from_q8, from_joint=args.from_joint, from_block=args.from_block, from_expert=args.from_expert)
+               from_batch=args.from_batch, from_q8=args.from_q8, from_joint=args.from_joint, from_block=args.from_block, from_expert=args.from_expert, from_mixer=args.from_mixer, from_decode=args.from_decode, from_line=args.from_line)
     print("Q4 SMP ready and detached, no model uploaded.")
 
 

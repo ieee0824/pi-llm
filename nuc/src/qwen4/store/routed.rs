@@ -38,6 +38,7 @@ pub(super) struct Scratch {
     input: quant::Input,
     grouped_inputs: Vec<quant::Input>,
     slots: Vec<Expert>,
+    pub(super) packed: Option<super::stream::Experts>,
 }
 
 impl Scratch {
@@ -46,6 +47,7 @@ impl Scratch {
             input: quant::Input::new(),
             grouped_inputs: Vec::new(),
             slots: (0..USED).map(|_| Expert::new()).collect(),
+            packed: None,
         }
     }
 }
@@ -59,6 +61,7 @@ struct View<'a> {
     last: &'a [u8],
     stride: usize,
     crossed: bool,
+    packed: Option<bool>,
 }
 
 impl<'a> View<'a> {
@@ -79,6 +82,7 @@ impl<'a> View<'a> {
                 last: &[],
                 stride,
                 crossed: false,
+                packed: None,
             });
         }
         let tail = src
@@ -99,6 +103,7 @@ impl<'a> View<'a> {
             last,
             stride,
             crossed: left != 0,
+            packed: None,
         })
     }
 
@@ -110,6 +115,9 @@ impl<'a> View<'a> {
         crossing: &[u8],
         mut dst: &mut [f32],
     ) -> Result<()> {
+        if let Some(word) = self.packed {
+            return super::stream::expert_rows(lane, q, self.first, self.stride, dst, word);
+        }
         let mid = if self.crossed {
             &crossing[..self.stride]
         } else {
@@ -127,7 +135,7 @@ impl<'a> View<'a> {
     }
 }
 
-fn matrices(layer: usize) -> Result<[Tensor; 3]> {
+pub(super) fn matrices(layer: usize) -> Result<[Tensor; 3]> {
     let get = |name: &str, cols, rows| {
         lookup(layer, name)
             .filter(|t| t.kind == Kind::Q4 && t.cols == cols && t.rows == rows)
@@ -200,12 +208,24 @@ pub(super) fn compute(
     // publishing the job, including any split block and the final matrix.
     let mut views = [[View::default(); 3]; USED];
     for ((slot, view), &(id, _)) in s.slots.iter_mut().zip(&mut views).zip(ids) {
-        for ((v, t), row) in view
-            .iter_mut()
-            .zip(weights)
-            .zip(slot.crossing.chunks_exact_mut(MAX_ROW))
-        {
-            *v = View::bind(src, t, id, row)?;
+        if let Some(word) = run.stream_q4() {
+            let packed = s.packed.as_ref().ok_or("Q4 packed experts missing")?;
+            for (which, (v, t)) in view.iter_mut().zip(weights).enumerate() {
+                *v = View {
+                    first: packed.matrix(layer, which, id)?,
+                    stride: quant::stream::stride(t.cols)?,
+                    packed: Some(word),
+                    ..View::default()
+                };
+            }
+        } else {
+            for ((v, t), row) in view
+                .iter_mut()
+                .zip(weights)
+                .zip(slot.crossing.chunks_exact_mut(MAX_ROW))
+            {
+                *v = View::bind(src, t, id, row)?;
+            }
         }
     }
     let fast = run.fast_quant();
