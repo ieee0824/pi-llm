@@ -1,0 +1,281 @@
+"""Loopback Chat Completions API and OpenCode adapter for the resident Qwen4 guest."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import terminal
+import chat_tools
+from layout import require
+
+HOME = HERE.parents[1] / "build/nuc/opencode"
+MODEL = "qwen4-35b-a3b"
+GUIDE = "Answer the last user briefly in their language. Keep code complete and short. No tools."
+
+
+def prepare(body, *, standalone=False):
+    require(isinstance(body, dict) and body.get("model") == MODEL, "unknown NUC model")
+    require(not body.get("functions") and body.get("n", 1) == 1, "Use tools and n=1.")
+    tools = chat_tools.schema(body)
+    limit = body.get("max_completion_tokens", body.get("max_tokens", 128))
+    require(type(limit) is int and limit > 0, "invalid output limit")
+    messages = body.get("messages")
+    require(isinstance(messages, list), "missing messages")
+    turns = []
+    for msg in messages:
+        require(isinstance(msg, dict), "invalid message")
+        role = msg.get("role")
+        # The dedicated agent's system text also contains local environment
+        # details. Supply its short instruction locally instead.
+        if not standalone and role in ("system", "developer"):
+            continue
+        require(role in ("user","assistant","developer","system","tool"), "Text only.")
+        if role == "assistant" and msg.get("tool_calls"):
+            require(isinstance(msg["tool_calls"],list), "invalid tool history")
+            for entry in msg["tool_calls"]:
+                require(isinstance(entry,dict) and isinstance(entry.get("function"),dict), "invalid call")
+                turns.append(("assistant call", json.dumps(entry["function"], ensure_ascii=False)))
+            continue
+        value = msg.get("content")
+        if isinstance(value, list):
+            require(all(isinstance(p, dict) and p.get("type") == "text"
+                        and isinstance(p.get("text"), str) for p in value), "Text only.")
+            value = "\n".join(p["text"] for p in value)
+        require(isinstance(value, str) and value.strip(), "empty message")
+        turns.append((role, value))
+    require(turns and turns[-1][0] in ("user","tool"), "missing user message")
+    guide = "" if standalone else GUIDE
+    if tools:
+        guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto")
+    prompt = guide + "\n" + "\n".join(f"{role}: {text}" for role, text in turns)
+    return prompt, min(limit, 128)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(15)
+
+    def reply(self, status, data):
+        payload = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def fail(self, status, message):
+        self.reply(status, {"error": {"type": "invalid_request_error", "message": message}})
+
+    def allowed(self, path):
+        if self.path.split("?")[0] != path:
+            self.fail(404, "Unknown endpoint")
+            return False
+        auth = self.headers.get("Authorization", "").encode()
+        if not secrets.compare_digest(auth, self.server.auth):
+            self.fail(401, "Unauthorized")
+            return False
+        return True
+
+    def do_GET(self):
+        if self.allowed("/v1/models"):
+            self.reply(200, dict(object="list", data=[
+                dict(id=MODEL, object="model", owned_by="nuc", created=0)]))
+
+    def do_POST(self):
+        if not self.allowed("/v1/chat/completions"):
+            return
+        if not self.server.busy.acquire(False):
+            return self.fail(409, "NUC is busy")
+        try:
+            self.complete()
+        finally:
+            self.server.busy.release()
+
+    def complete(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            require(0 < size <= 262144, "request size")
+            body = json.loads(self.rfile.read(size))
+            prompt, limit = prepare(body, standalone=getattr(self.server, "standalone", False))
+            tools = chat_tools.schema(body)
+            ids = terminal.encode_question(prompt, limit)
+        except (ValueError, RecursionError) as exc:
+            detail = str(exc)
+            if detail in ("question bounds", "question length", "request size"):
+                detail = "NUCの文脈上限は2,048位置です。/new で新しい会話を開始し、入力を短くしてください。"
+            return self.fail(400, detail)
+        except (RuntimeError, OSError, subprocess.SubprocessError):
+            return self.fail(500, "Macの語彙ファイルを確認してください。")
+
+        stream = body.get("stream") is True
+        ident = dict(id="chatcmpl-" + secrets.token_hex(8), model=MODEL, created=int(time.time()))
+        parts = []
+        started = False
+
+        def event(data):
+            self.wfile.write(b"data: " + json.dumps(data).encode() + b"\n\n")
+            self.wfile.flush()
+
+        def chunk(delta, finish=None):
+            event(dict(**ident, object="chat.completion.chunk",
+                       choices=[dict(index=0, delta=delta, finish_reason=finish)]))
+
+        def emit(text):
+            nonlocal started
+            if not text:
+                return
+            if not stream or tools:
+                parts.append(text)
+                return
+            if not started:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                started = True
+                chunk({"role": "assistant"})
+            chunk({"content": text})
+
+        try:
+            result, _ = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10)
+        except (EOFError, ValueError, RuntimeError, OSError) as exc:
+            message = "NUCとの接続を確認してください。ほかのNUCクライアントは終了してください。"
+            print("NUC:", type(exc).__name__, file=sys.stderr)
+            if not started:
+                return self.fail(503, message)
+            event({"error": {"message": message}})
+            return
+        finish = "stop" if result["eog"] else "length"
+        content = "".join(parts)
+        fn = chat_tools.parse(content, tools) if tools and result["eog"] else None
+        if not fn and body.get("tool_choice", "auto") not in ("auto","none"):
+            return self.fail(400, "NUC did not produce a valid required tool call")
+        msg = {"role": "assistant", "content": content}
+        if fn:
+            finish = "tool_calls"
+            call = dict(id="call_" + secrets.token_hex(8), type="function", function=fn)
+            msg.update(content=None, tool_calls=[call])
+        n = len(result["tokens"])
+        usage = dict(prompt_tokens=len(ids), completion_tokens=n, total_tokens=len(ids)+n)
+        if stream:
+            if tools:
+                tools = {}
+                if fn:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.end_headers()
+                    started = True
+                    chunk({"role":"assistant"})
+                    chunk({"tool_calls":[dict(index=0, **call)]})
+                else:
+                    emit(content)
+            if not started:
+                return self.fail(400, "NUC returned no text")
+            chunk({}, finish)
+            event(dict(**ident, object="chat.completion.chunk", choices=[], usage=usage))
+            self.wfile.write(b"data: [DONE]\n\n")
+        else:
+            self.reply(200, dict(**ident, object="chat.completion", usage=usage,
+                                 choices=[dict(index=0, message=msg, finish_reason=finish)]))
+
+
+def config(port, key, agent=False):
+    model = "nuc/" + MODEL
+    permissions = {"*": "deny"}
+    if agent:
+        permissions.update(read="ask", edit="ask", bash="ask", grep="ask", glob="ask")
+    return {
+        "provider": {"nuc": {
+            "npm": "@ai-sdk/openai-compatible", "name": "Intel NUC",
+            "options": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": key},
+            "models": {MODEL: {"name": "Qwen4 35B A3B (NUC)", "tool_call": agent,
+                               "limit": {"context": 2048, "output": 128}}}
+        }},
+        "model": model, "small_model": model, "enabled_providers": ["nuc"],
+        "agent": {"nuc": {"mode": "primary", "prompt": "Use tools when necessary." if agent else GUIDE,
+                          "permission": permissions},
+                  "title": {"disable": True}, "summary": {"disable": True}},
+        "default_agent": "nuc", "autoupdate": False, "share": "disabled",
+        "snapshot": False, "compaction": {"auto": False}
+    }
+
+
+def serve():
+    port = int(os.environ.get("NUC_API_PORT", "24042"))
+    require(1 <= port <= 65535, "invalid port")
+    key = os.environ.get("NUC_API_KEY")
+    if not key:
+        HOME.mkdir(parents=True, exist_ok=True)
+        path = HOME / "api-key"
+        if not path.exists():
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
+                print(secrets.token_urlsafe(32), file=out)
+        require(path.is_file() and not path.is_symlink() and not path.stat().st_mode & 0o077,
+                "API key file must be private")
+        key = path.read_text().strip()
+        print("API key file", path, flush=True)
+    require(key and key.isascii() and key.isprintable(), "invalid API key")
+    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+        server.standalone = True
+        server.auth = ("Bearer " + key).encode()
+        server.busy = threading.Lock()
+        server.pieces = terminal.vocabulary()
+        print(f"http://127.0.0.1:{port}/v1  {MODEL}  Ctrl+C to stop", flush=True)
+        server.serve_forever()
+
+
+def main(args):
+    if args == ["--serve"]:
+        return serve()
+    agent = args[:1] == ["--agent-mode"]
+    if agent:
+        args = args[1:]
+    binary = HOME / "node_modules/opencode-darwin-arm64/bin/opencode"
+    executable = str(binary) if binary.is_file() else shutil.which("opencode")
+    if not executable:
+        sys.exit("OpenCode がありません。nuc/QWEN4.md の導入手順を確認してください。")
+    work = Path.cwd() if agent else HOME / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    env = {k:v for k,v in os.environ.items() if not k.startswith("OPENCODE_")}
+    for k in ("data", "cache", "state", "config"):
+        env[f"XDG_{k.upper()}_HOME"] = str(HOME / k)
+    env.update(OPENCODE_DISABLE_MODELS_FETCH="1", OPENCODE_DISABLE_AUTOUPDATE="1",
+               OPENCODE_DISABLE_PROJECT_CONFIG="1", OPENCODE_DISABLE_CLAUDE_CODE="1")
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        key = secrets.token_urlsafe(32)
+        server.auth = ("Bearer " + key).encode()
+        server.busy = threading.Lock()
+        server.pieces = terminal.vocabulary()
+        env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        cmd = [executable]
+        if args:
+            cmd.extend(["run", "--title", "NUC"])
+        cmd.extend(["--pure", "--agent", "nuc", "--model", "nuc/" + MODEL])
+        if args:
+            cmd.extend(["--", " ".join(args)])
+        try:
+            return subprocess.run(cmd, cwd=work, env=env).returncode
+        finally:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (OSError, ValueError, RuntimeError) as exc:
+        sys.exit(terminal.display(str(exc)))
