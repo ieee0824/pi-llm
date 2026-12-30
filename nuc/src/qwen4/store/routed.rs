@@ -8,6 +8,10 @@ use crate::qwen4::{
 };
 use alloc::{vec, vec::Vec};
 
+mod group;
+pub(in crate::qwen4) mod probe;
+pub(super) use group::grouped;
+
 const MAX_ROW: usize = D / 256 * 144; // 2048 Q4_K coefficients
 
 struct Expert {
@@ -32,6 +36,7 @@ impl Expert {
 
 pub(super) struct Scratch {
     input: quant::Input,
+    grouped_inputs: Vec<quant::Input>,
     slots: Vec<Expert>,
 }
 
@@ -39,6 +44,7 @@ impl Scratch {
     pub(super) fn new() -> Self {
         Self {
             input: quant::Input::new(),
+            grouped_inputs: Vec::new(),
             slots: (0..USED).map(|_| Expert::new()).collect(),
         }
     }
@@ -134,6 +140,46 @@ fn matrices(layer: usize) -> Result<[Tensor; 3]> {
     ])
 }
 
+fn prepare(lane: &Lane, vector: bool, q: &mut quant::Input, x: &[f32]) -> Result<()> {
+    if !vector {
+        return q.prepare(x, true);
+    }
+    #[cfg(target_arch = "x86_64")]
+    if lane.wide() && matches!(x.len(), D | INNER) {
+        let mut result = Err("Q4 expert conversion");
+        lane.guard(|| {
+            // SAFETY: this worker passed the wide checks. One activation
+            // contains at most 2048 float values.
+            result = unsafe { q.prepare_k_vector(x) };
+        })?;
+        return result;
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    let _ = lane;
+    Err("Q4 expert SIMD")
+}
+
+impl Expert {
+    fn single(
+        &mut self,
+        lane: &Lane,
+        input: &quant::Input,
+        views: [View<'_>; 3],
+        fast: bool,
+        silu: bool,
+        vector: bool,
+    ) -> Result<()> {
+        let [gate, up, down] = views;
+        let (g, rest) = self.crossing.split_at(MAX_ROW);
+        let (u, d) = rest.split_at(MAX_ROW);
+        gate.project(lane, fast, input, g, &mut self.gate)?;
+        up.project(lane, fast, input, u, &mut self.up)?;
+        silu_up(silu.then_some(lane), &mut self.gate, &self.up)?;
+        prepare(lane, vector, &mut self.hidden, &self.gate)?;
+        down.project(lane, fast, &self.hidden, d, &mut self.down)
+    }
+}
+
 pub(super) fn compute(
     s: &mut Scratch,
     src: &impl Source,
@@ -147,7 +193,8 @@ pub(super) fn compute(
         return Err("expert dimensions");
     }
     let weights = matrices(layer)?;
-    s.input.prepare(x, true)?;
+    let vector = run.expert_plan.vector;
+    prepare(run.local(), vector, &mut s.input, x)?;
     let input = &s.input;
     // Source itself may not be Sync. Resolve every read on the BSP before
     // publishing the job, including any split block and the final matrix.
@@ -163,18 +210,9 @@ pub(super) fn compute(
     }
     let fast = run.fast_quant();
     let silu = run.silu();
-    run.split(&mut s.slots, 1, |lane, start, slots| {
+    run.split(&mut s.slots[..USED], 1, |lane, start, slots| {
         for (i, slot) in slots.iter_mut().enumerate() {
-            let [gate, up, down] = views[start + i];
-            let (g, rest) = slot.crossing.split_at(MAX_ROW);
-            let (u, d) = rest.split_at(MAX_ROW);
-            gate.project(lane, fast, input, g, &mut slot.gate)?;
-            up.project(lane, fast, input, u, &mut slot.up)?;
-            // The projection guards have returned. Use this worker's
-            // local state, without dispatching another pool job.
-            silu_up(silu.then_some(lane), &mut slot.gate, &slot.up)?;
-            slot.hidden.prepare(&slot.gate, true)?;
-            down.project(lane, fast, &slot.hidden, d, &mut slot.down)?;
+            slot.single(lane, input, views[start + i], fast, silu, vector)?;
         }
         Ok(())
     })?;
@@ -265,7 +303,7 @@ pub(super) mod fixture {
 
     // Whole contiguous matrices, independent input preparation for each
     // projection, and the scalar row oracle. No view or parallelism involved.
-    fn reference(data: &Data, x: &[f32]) -> (Vec<f32>, Vec<f32>) {
+    fn reference(data: &Data, x: &[f32], ids: [(usize, f32); USED]) -> (Vec<f32>, Vec<f32>) {
         let mut q = quant::Input::new();
         let mut mv = |m, id, src: &[f32], dst: &mut [f32]| {
             q.prepare(src, true).unwrap();
@@ -278,7 +316,7 @@ pub(super) mod fixture {
         let mut up = vec![0.0; INNER];
         let mut down = vec![0.0; D];
         let mut out = vec![0.0; D];
-        for ((id, p), gate) in IDS.into_iter().zip(products.chunks_exact_mut(INNER)) {
+        for ((id, p), gate) in ids.into_iter().zip(products.chunks_exact_mut(INNER)) {
             mv(0, id, x, gate);
             mv(1, id, x, &mut up);
             for i in 0..INNER {
@@ -307,7 +345,7 @@ pub(super) mod fixture {
         let x: Vec<f32> = (0..D)
             .map(|i| ((i * 43 % 127) as f32 - 63.0) / 37.0)
             .collect();
-        let (expected, products) = reference(&data, &x);
+        let (expected, products) = reference(&data, &x, IDS);
         let mut out = vec![f32::NAN; D];
         let mut scratch = Scratch::new();
         compute(&mut scratch, &data, run, LAYER, &IDS, &x, &mut out)?;
@@ -325,6 +363,10 @@ pub(super) mod fixture {
         }
         Ok(D)
     }
+
+    #[path = "pair.rs"]
+    mod pair;
+    pub(in crate::qwen4) use pair::check_group;
 
     #[test]
     fn grouped_projections_match_serial_bits_across_split_rows_and_retry() {
@@ -345,7 +387,7 @@ pub(super) mod fixture {
         assert_eq!(run.stats().jobs, 0);
         assert!(out.iter().all(|&v| v == 77.0));
         data.missing = None;
-        let (expected, products) = reference(&data, &x);
+        let (expected, products) = reference(&data, &x, IDS);
         assert!(expected.iter().all(|v| v.is_finite()));
         assert!(expected.iter().any(|&v| v != 0.0));
         data.reads.set(0);

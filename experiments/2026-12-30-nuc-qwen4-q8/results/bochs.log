@@ -1,0 +1,168 @@
+CPU tigerlake EFI 6d0bc6854a55b3a99c4fb8883db0ed06dd7a8885ae4ec77223c88dd3ca719737
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=000806c1
+NUC MEMORY conventional_mib=710
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> VNNICHECK 72 61824
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 0 0
+Q4 CHECK -> Q4 CHECK 80 1
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615 -> ERROR Q4 offset
+Q4 ASK 1 0 123 -> ERROR Q4 incomplete
+Q4 SMP -> Q4 SMP 2
+Q4 MODE -> Q4 MODE base 1 0
+Q4 LAST -> ERROR Q4 no stats
+Q4 PREFIX -> Q4 PREFIX 0 0 0 0
+Q4 PREFIX ON -> Q4 PREFIX 1 0 0 0
+Q4 PREFIX CLEAR -> Q4 PREFIX 0 0 0 0
+Q4 PREFILL -> Q4 PREFILL off 0 0
+Q4 PREFILL off -> Q4 PREFILL off 0 0
+Q4 PREFILL pair2 -> ERROR Q4 prefill
+Q4 PREFILL reuse4 -> ERROR Q4 prefill
+Q4 PREFILL order4 -> ERROR Q4 prefill
+Q4 PREFILL pair8 -> ERROR Q4 prefill
+Q4 PREFILL off 2 -> ERROR Q4 prefill
+Q4 PACKED -> Q4 PACKED 0 0
+Q4 PACK -> ERROR Q4 incomplete
+Q4 MODE pall 4 0 -> ERROR Q4 pack required
+Q4 MODE base 4 0 -> ERROR Q4 config
+Q4 MODE rows 3 1 -> ERROR Q4 config
+Q4 MODE experts 4 2 -> ERROR Q4 config
+Q4 MODE bad 1 0 -> ERROR Q4 config
+Q4 TEST kv 4 2049 -> ERROR Q4 config
+Q4 TEST kv 4 -> ERROR Q4 config
+Q4 TEST kv 4 1 extra -> ERROR Q4 config
+Q4 MODE experts 4 1 -> Q4 MODE experts 4 1
+Q4 MODE -> Q4 MODE experts 4 1
+Q4 TEST rows 2 rows -> ERROR Q4 test Q4 topology
+no physical pairing in this firmware
+Q4 TEST experts 4 rows -> Q4 TEST experts 4 rows 296 ids=[0,1,2,3] jobs=8 work=[80,72,72,72] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 17 -> Q4 TEST experts 4 17 406053 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[2,2,2,2] restored=[2,2,2,2] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 0 -> Q4 TEST experts 4 0 125339 ids=[0,1,2,3] jobs=1 work=[8,8,8,8] entered=[8,8,8,8] restored=[8,8,8,8] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 pages -> Q4 TEST experts 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[134,132,132,130] entered=[75,73,75,75] restored=[75,73,75,75] ticks=[0,452769,602958,0,0,0,0] total=0
+Q4 TEST fast 4 activation -> Q4 TEST fast 4 activation 3084 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[3,3,3,3] restored=[3,3,3,3] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST fast 4 17 -> Q4 TEST fast 4 17 137422 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[10,10,10,10] restored=[10,10,10,10] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST pall 4 pages -> Q4 TEST pall 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[76,76,78,78] restored=[76,76,78,78] ticks=[0,228785,562037,0,0,0,0] total=0
+Q4 TEST pfast 4 pages -> Q4 TEST pfast 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[78,78,80,80] restored=[78,78,80,80] ticks=[0,228785,562037,0,0,0,0] total=0
+Q4 TEST sfast 4 pages -> Q4 TEST sfast 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[20,20,20,20] entered=[79,78,80,80] restored=[79,78,80,80] ticks=[0,216609,562037,0,0,0,0] total=0
+Q4 TEST pfast 4 prefill -> Q4 TEST pfast 4 prefill 1536 ids=[0,1,2,3] jobs=4 work=[16,16,16,16] entered=[12,12,12,12] restored=[12,12,12,12] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST sfast 4 prefill -> Q4 TEST sfast 4 prefill 1536 ids=[0,1,2,3] jobs=4 work=[16,16,16,16] entered=[16,12,12,12] restored=[16,12,12,12] ticks=[0,0,0,0,0,0,0] total=0
+Q4 STATUS -> Q4 STATUS 1 1 0 491 0 32897838496 1 0
+Q4 Q8 -> Q4 Q8 1
+Q4 PHASE -> ERROR Q4 no stats
+Q4 TEST tvfast 2 q8 -> ERROR Q4 config
+Q4 TEST fvfast 1 q8bench -> ERROR Q4 config
+Q4 TEST sfast 4 q8 -> ERROR Q4 config
+Q4 TEST bad 4 q8 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 q8 -> Q4 TEST pfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,325427,0,0,0,0,0] total=325459 shape=[7066,12393,44362,86986,174620] prep=1100992
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 q8 -> Q4 TEST vfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,61752,0,0,0,0,0] total=61784 shape=[2995,3818,8749,15326,30864] prep=83658
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 q8 -> Q4 TEST tfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,324391,0,0,0,0,0] total=324422 shape=[7127,12387,43947,86027,174903] prep=1101686
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 q8 -> Q4 TEST ffast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[20,20,20,20] restored=[20,20,20,20] ticks=[0,328825,0,0,0,0,0] total=328856 shape=[7115,12479,44807,87911,176513] prep=1101695
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 q8 -> Q4 TEST tvfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,60685,0,0,0,0,0] total=60717 shape=[3051,3805,8328,14361,31140] prep=83648
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 q8 -> Q4 TEST fvfast 4 q8 1632 ids=[0,1,2,3] jobs=9 work=[27,27,27,27] entered=[136,20,20,20] restored=[136,20,20,20] ticks=[0,65120,0,0,0,0,0] total=65152 shape=[3038,3897,9189,16245,32751] prep=83655
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO yword 2 hot -> MICRO yword 2 hot 206264 2048 33
+MICRO ybyte 2 hot -> MICRO ybyte 2 hot 211760 2048 33
+MICRO zword 2 hot -> MICRO zword 2 hot 212592 4096 33
+MICRO zbyte 2 hot -> MICRO zbyte 2 hot 266072 4096 33
+MICRO zwordpf 2 hot -> MICRO zwordpf 2 hot 216064 4096 33
+MICRO zbytepf 2 hot -> MICRO zbytepf 2 hot 244960 4096 33
+MICRO zwordpf 3 hot -> MICRO zwordpf 3 hot 350320 4096 33
+MICRO zword3 3 hot -> MICRO zword3 3 hot 308080 4096 33
+MICRO zswap 1 hot -> MICRO zswap 1 hot 150160 4096 33
+MICRO zswap 2 hot -> MICRO zswap 2 hot 216648 4096 33
+MICRO zswap 3 hot -> MICRO zswap 3 hot 283216 4096 33
+MICRO zswap 4 hot -> MICRO zswap 4 hot 348832 4096 33
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS
+CPU corei7_skylake_x EFI 6d0bc6854a55b3a99c4fb8883db0ed06dd7a8885ae4ec77223c88dd3ca719737
+NUC START x64-uefi
+NUC CPU sse2=1 ssse3=1 avx2_hw=1 avx512f_hw=1 xcr0=0x0 signature=00050654
+NUC MEMORY conventional_mib=710
+NUC PROTO snp=0 tcp4_binding=0 serial=1 mp=1 gop=0
+NUC MP total=4 enabled=4
+PING -> PONG
+CAPS -> RAM 1
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+POOLCHECK -> POOL OK
+VNNICHECK -> ERROR vnni unavailable
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 0 0
+Q4 CHECK -> Q4 CHECK 80 0
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615 -> ERROR Q4 offset
+Q4 ASK 1 0 123 -> ERROR Q4 incomplete
+Q4 SMP -> Q4 SMP 2
+Q4 MODE -> Q4 MODE base 1 0
+Q4 LAST -> ERROR Q4 no stats
+Q4 PREFIX -> Q4 PREFIX 0 0 0 0
+Q4 PREFIX ON -> Q4 PREFIX 1 0 0 0
+Q4 PREFIX CLEAR -> Q4 PREFIX 0 0 0 0
+Q4 PREFILL -> Q4 PREFILL off 0 0
+Q4 PREFILL off -> Q4 PREFILL off 0 0
+Q4 PREFILL pair2 -> ERROR Q4 prefill
+Q4 PREFILL reuse4 -> ERROR Q4 prefill
+Q4 PREFILL order4 -> ERROR Q4 prefill
+Q4 PREFILL pair8 -> ERROR Q4 prefill
+Q4 PREFILL off 2 -> ERROR Q4 prefill
+Q4 PACKED -> Q4 PACKED 0 0
+Q4 PACK -> ERROR Q4 incomplete
+Q4 MODE pall 4 0 -> ERROR Q4 pack required
+Q4 MODE base 4 0 -> ERROR Q4 config
+Q4 MODE rows 3 1 -> ERROR Q4 config
+Q4 MODE experts 4 2 -> ERROR Q4 config
+Q4 MODE bad 1 0 -> ERROR Q4 config
+Q4 TEST kv 4 2049 -> ERROR Q4 config
+Q4 TEST kv 4 -> ERROR Q4 config
+Q4 TEST kv 4 1 extra -> ERROR Q4 config
+Q4 MODE experts 4 1 -> Q4 MODE experts 4 1
+Q4 MODE -> Q4 MODE experts 4 1
+Q4 TEST pall 4 pages -> ERROR Q4 config
+Q4 TEST sfast 4 pages -> ERROR Q4 config
+Q4 TEST pfast 4 prefill -> ERROR Q4 config
+Q4 TEST sfast 4 prefill -> ERROR Q4 config
+Q4 TEST rows 2 rows -> ERROR Q4 test Q4 topology
+no physical pairing in this firmware
+Q4 TEST experts 4 rows -> Q4 TEST experts 4 rows 296 ids=[0,1,2,3] jobs=8 work=[80,72,72,72] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 17 -> Q4 TEST experts 4 17 1495669 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 0 -> Q4 TEST experts 4 0 11855478 ids=[0,1,2,3] jobs=1 work=[8,8,8,8] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST experts 4 pages -> Q4 TEST experts 4 pages 2568 ids=[0,1,2,3] jobs=5 work=[134,132,132,130] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,4099709,4038831,0,0,0,0] total=0
+Q4 TEST fast 4 activation -> Q4 TEST fast 4 activation 3084 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 TEST fast 4 17 -> Q4 TEST fast 4 17 1487033 ids=[0,1,2,3] jobs=1 work=[1,1,1,1] entered=[0,0,0,0] restored=[0,0,0,0] ticks=[0,0,0,0,0,0,0] total=0
+Q4 STATUS -> Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 Q8 -> Q4 Q8 1
+Q4 PHASE -> ERROR Q4 no stats
+Q4 TEST tvfast 2 q8 -> ERROR Q4 config
+Q4 TEST fvfast 1 q8bench -> ERROR Q4 config
+Q4 TEST sfast 4 q8 -> ERROR Q4 config
+Q4 TEST bad 4 q8 -> ERROR Q4 config
+Q4 MODE pfast 4 0 -> ERROR Q4 pack required
+Q4 TEST pfast 4 q8 -> ERROR Q4 config
+Q4 MODE vfast 4 0 -> ERROR Q4 pack required
+Q4 TEST vfast 4 q8 -> ERROR Q4 config
+Q4 MODE tfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tfast 4 q8 -> ERROR Q4 config
+Q4 MODE ffast 4 0 -> ERROR Q4 pack required
+Q4 TEST ffast 4 q8 -> ERROR Q4 config
+Q4 MODE tvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST tvfast 4 q8 -> ERROR Q4 config
+Q4 MODE fvfast 4 0 -> ERROR Q4 pack required
+Q4 TEST fvfast 4 q8 -> ERROR Q4 config
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+MICRO zword 1 hot -> ERROR micro vector
+MICROCHECK -> MICROCHECK 80 27440 90
+VSTATE -> VSTATE 1 0 1 0 1 231 4 832
+QUIT -> BYE
+PASS

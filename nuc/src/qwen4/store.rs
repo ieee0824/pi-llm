@@ -7,7 +7,10 @@ use super::{
 };
 pub(super) mod pages;
 mod panels;
+pub(super) use panels::joint::check as joint_probe;
+pub(super) mod q8_probe;
 mod routed;
+pub(super) use routed::{fixture::check_group, probe::check_k};
 mod tiles;
 use alloc::{vec, vec::Vec};
 
@@ -160,7 +163,7 @@ impl Scratch {
         Ok(Self {
             quant: quant::Input::new(),
             input: vec![0.; 8192],
-            crossing: vec![0; 32768],
+            crossing: vec![0; 4 * 8192 * 2], // at most four BF16 injection rows
             routed: routed::Scratch::new(),
             panels: None,
             wide,
@@ -219,30 +222,118 @@ fn rows(
     Ok(false)
 }
 
+// Preparation on the BSP ends before publishing the input to the APs.
+fn prepare_q8(run: Option<&Run>, input: &mut quant::Input, x: &[f32]) -> Result<()> {
+    let start = parallel::ticks();
+    #[cfg(target_arch = "x86_64")]
+    if let Some(r) = run.filter(|r| r.vector_input() && x.len() % 128 == 0) {
+        let mut result = Err("Q4 input guard");
+        r.local().guard(|| {
+            // SAFETY: checked AVX-512F, AVX2 and F16C with saved wide state.
+            result = unsafe { input.prepare_q8_vector(x) };
+        })?;
+        r.record_prepare(start);
+        return result;
+    }
+    let result = input.prepare(x, false);
+    if let Some(r) = run {
+        r.record_prepare(start);
+    }
+    result
+}
+
 impl<S: Source> Weights for Bound<'_, S> {
     fn work(&self) -> Option<&Run> {
         self.run
     }
-    fn qkv_batch(
+    fn projections<const N: usize>(
         &mut self,
         layer: usize,
         x: &[f32],
+        outputs: [(&str, &mut [f32]); N],
+    ) -> Result<()> {
+        use parallel::Joint;
+        let Some(run) = self.run.filter(|r| r.joint() != Joint::Separate) else {
+            for (name, dst) in outputs {
+                self.mv(layer, name, 0, x, dst)?;
+            }
+            return Ok(());
+        };
+        let start = parallel::ticks();
+        let cache = self.state.panels.as_ref().ok_or("Q4 joint panels")?;
+        let ts = outputs.each_ref().map(|(name, _)| lookup(layer, name));
+        if ts.iter().any(Option::is_none) {
+            return Err("Q4 joint matrix");
+        }
+        let ts = ts.map(Option::unwrap);
+        let targets = outputs.map(|(_, dst)| dst);
+        cache.projections(run, ts, x, &mut self.state.quant, targets)?;
+        run.record(1, start);
+        Ok(())
+    }
+    fn q8_batch(
+        &mut self,
+        layer: usize,
+        name: &str,
+        x: &[f32],
         q: &mut [quant::Input],
         out: &mut [super::decoder::prefill::Tile],
-        pair: bool,
+        op: super::decoder::prefill::Batch,
     ) -> Result<()> {
         let run = self
             .run
             .filter(|r| r.supports_prefill())
             .ok_or("Q4 prefill CPU")?;
-        let t = lookup(layer, "attn_qkv_gate.weight").ok_or("Q4 prefill tensor")?;
+        let t = lookup(layer, name).ok_or("Q4 prefill tensor")?;
         let start = parallel::ticks();
         self.state
             .panels
             .as_ref()
             .ok_or("Q4 missing panels")?
-            .project_batch(run, t, x, q, out, pair)?;
+            .project_batch(run, t, x, q, out, op)?;
         run.record(1, start);
+        Ok(())
+    }
+    fn hc_batch(
+        &mut self,
+        layer: usize,
+        name: &str,
+        x: &[f32],
+        q: &mut [quant::Input],
+        workspace: &mut [super::decoder::prefill::Tile],
+    ) -> Result<()> {
+        let run = self.run.ok_or("Q4 HC workers")?;
+        if !matches!(
+            name,
+            "hc_attn_down_inject.weight"
+                | "hc_attn_up.weight"
+                | "hc_ffn_down_inject.weight"
+                | "hc_ffn_up.weight"
+        ) {
+            return Err("Q4 HC tensor name");
+        }
+        let t = lookup(layer, name).ok_or("Q4 HC tensor")?;
+        let start = parallel::ticks();
+        let cache = self.state.panels.as_ref().ok_or("Q4 HC missing panels")?;
+        cache.mixer(run, self.src, t, x, q, workspace, &mut self.state.crossing)?;
+        run.record(if t.kind == Kind::Q8 { 1 } else { 2 }, start);
+        run.record_mixer(t.kind == Kind::Q8, q.len());
+        Ok(())
+    }
+    fn routed_group(
+        &mut self,
+        layer: usize,
+        ids: &[super::moe::Selection],
+        x: &[f32],
+        out: &mut [f32],
+    ) -> Result<()> {
+        let run = self
+            .run
+            .filter(|r| r.experts() && r.expert_plan.group)
+            .ok_or("Q4 grouped experts")?;
+        let started = parallel::ticks();
+        routed::grouped(&mut self.state.routed, self.src, run, layer, ids, x, out)?;
+        run.record(4, started);
         Ok(())
     }
     fn routed(
@@ -276,8 +367,12 @@ impl<S: Source> Weights for Bound<'_, S> {
         let stride = t.bytes(t.cols)?;
         let mut start = t.start + stride * t.rows * e;
         let x = match t.kind {
-            Kind::Q4 | Kind::Q8 => {
-                state.quant.prepare(x, t.kind == Kind::Q4)?;
+            Kind::Q8 => {
+                prepare_q8(self.run, &mut state.quant, x)?;
+                x
+            }
+            Kind::Q4 => {
+                state.quant.prepare(x, true)?;
                 x
             }
             Kind::Bf16 => {

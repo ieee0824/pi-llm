@@ -131,6 +131,77 @@ pub(super) struct Hc {
     kernel: Vec<f32>,
 }
 
+fn names(layer: usize, ffn: bool) -> Result<(&'static str, &'static str, &'static str)> {
+    let (norm, down, up) = match (layer, ffn) {
+        (LAYERS, false) => (
+            "output_hc_norm.weight",
+            "output_hc_down.weight",
+            "output_hc_up.weight",
+        ),
+        (l, false) if l < LAYERS => (
+            "hc_attn_norm.weight",
+            "hc_attn_down_inject.weight",
+            "hc_attn_up.weight",
+        ),
+        (l, true) if l < LAYERS => (
+            "hc_ffn_norm.weight",
+            "hc_ffn_down_inject.weight",
+            "hc_ffn_up.weight",
+        ),
+        _ => return Err("invalid HC layer"),
+    };
+
+    Ok((norm, down, up))
+}
+
+fn activate(
+    w: &impl Weights,
+    layer: usize,
+    lo: &mut [f32],
+    inject: &mut [f32],
+) -> Result<[f32; C]> {
+    if let Some(run) = w.work().filter(|r| r.silu()) {
+        for v in lo.iter_mut() {
+            *v *= SCALE;
+        }
+        math::silu_batch(run.local(), lo)?;
+    } else {
+        for v in lo.iter_mut() {
+            *v = math::silu(*v * SCALE);
+        }
+    }
+    let mut gate = [0.0; C];
+    if !inject.is_empty() {
+        for (g, v) in gate.iter_mut().zip(inject.iter_mut()) {
+            *v *= SCALE;
+            *g = 2.0 * math::sigmoid(*v);
+        }
+        w.trace(layer, "hc_inject", inject);
+    }
+
+    Ok(gate)
+}
+
+fn finish_mix(
+    w: &impl Weights,
+    layer: usize,
+    norm: &[f32],
+    proj: &[f32],
+    out: &mut [f32],
+) -> Result<()> {
+    if let Some(run) = w.work().filter(|r| r.gates()) {
+        let vector = run.vector_gate();
+        run.split(out, 16, |lane, start, dst| {
+            mix_columns(norm, proj, 16 * start, dst, vector.then_some(lane))
+        })?;
+    } else {
+        mix_columns(norm, proj, 0, out, None)?;
+    }
+    w.trace(layer, "hc_mixed", out);
+
+    Ok(())
+}
+
 impl Hc {
     pub(super) fn new() -> Self {
         Self {
@@ -193,8 +264,14 @@ impl Hc {
             w.read(LAYERS, "per_layer_token_embd.weight", off, dst)?;
         }
         w.trace(LAYERS, "ple_embd", &self.emb);
-        w.mv(PLE, "ple_key.weight", 0, &self.emb, &mut self.proj)?;
-        w.mv(PLE, "ple_value.weight", 0, &self.emb, &mut self.value)?;
+        w.projections(
+            PLE,
+            &self.emb,
+            [
+                ("ple_key.weight", &mut self.proj),
+                ("ple_value.weight", &mut self.value),
+            ],
+        )?;
         grouped_rms(
             w,
             PLE,
@@ -272,6 +349,57 @@ impl Hc {
         Ok(())
     }
 
+    /// Run independent positions together. Down and injection must finish
+    /// before the SiLU, and the up projection consumes its new inputs.
+    pub(super) fn mix_many(
+        &mut self,
+        w: &mut impl Weights,
+        layer: usize,
+        ffn: bool,
+        residual: &[f32],
+        out: &mut [f32],
+        gates: &mut [[f32; C]],
+        norm: &mut [f32],
+        q: &mut [super::quant::Input],
+        tiles: &mut [super::decoder::prefill::Tile],
+    ) -> Result<()> {
+        use super::decoder::prefill::gather;
+        let n = q.len();
+        if !matches!(n, 2 | 4)
+            || layer >= LAYERS
+            || gates.len() != n
+            || residual.len() != n * WIDE
+            || out.len() != n * D
+            || norm.len() != n * WIDE
+            || tiles.len() < WIDE / 8
+        {
+            return Err("invalid HC group dimensions");
+        }
+        let (name, down, up) = names(layer, ffn)?;
+        norm.copy_from_slice(residual);
+        for values in norm.chunks_exact_mut(WIDE) {
+            grouped_rms(w, layer, name, values, &mut self.scratch)?;
+        }
+        w.hc_batch(layer, down, norm, q, tiles)?;
+        // Reuse the output until the final mix writes it.
+        let low = &mut out[..n * RANK];
+        for (i, (lo, gate)) in low.chunks_exact_mut(RANK).zip(gates).enumerate() {
+            gather(&tiles[..RANK / 8], i, lo)?;
+            let inject = &mut tiles[RANK / 8][i][..C];
+            *gate = activate(w, layer, lo, inject)?;
+        }
+        w.hc_batch(layer, up, low, q, tiles)?;
+        for (i, (z, y)) in norm
+            .chunks_exact(WIDE)
+            .zip(out.chunks_exact_mut(D))
+            .enumerate()
+        {
+            gather(&tiles[..WIDE / 8], i, &mut self.proj)?;
+            finish_mix(w, layer, z, &self.proj, y)?;
+        }
+        Ok(())
+    }
+
     /// Returns ready-to-apply injection factors. The output head has no
     /// injection and returns zeros, including after an ordinary block.
     pub(super) fn mix(
@@ -285,24 +413,7 @@ impl Hc {
         if x.len() != WIDE || out.len() != D {
             return Err("invalid HC dimensions");
         }
-        let (norm, down, up) = match (layer, ffn) {
-            (LAYERS, false) => (
-                "output_hc_norm.weight",
-                "output_hc_down.weight",
-                "output_hc_up.weight",
-            ),
-            (l, false) if l < LAYERS => (
-                "hc_attn_norm.weight",
-                "hc_attn_down_inject.weight",
-                "hc_attn_up.weight",
-            ),
-            (l, true) if l < LAYERS => (
-                "hc_ffn_norm.weight",
-                "hc_ffn_down_inject.weight",
-                "hc_ffn_up.weight",
-            ),
-            _ => return Err("invalid HC layer"),
-        };
+        let (norm, down, up) = names(layer, ffn)?;
         self.norm.copy_from_slice(x);
         grouped_rms(w, layer, norm, &mut self.norm, &mut self.scratch)?;
         w.trace(layer, "hc_norm", &self.norm);
@@ -311,36 +422,11 @@ impl Hc {
         let n = if layer == LAYERS { RANK } else { RANK + C };
         w.mv(layer, down, 0, &self.norm, &mut self.low[..n])?;
         let (lo, inject) = self.low[..n].split_at_mut(RANK);
-        if let Some(run) = w.work().filter(|r| r.silu()) {
-            for v in lo.iter_mut() {
-                *v *= SCALE;
-            }
-            math::silu_batch(run.local(), lo)?;
-        } else {
-            for v in lo.iter_mut() {
-                *v = math::silu(*v * SCALE);
-            }
-        }
-        let mut gate = [0.0; C];
-        if !inject.is_empty() {
-            for (g, v) in gate.iter_mut().zip(inject.iter_mut()) {
-                *v *= SCALE;
-                *g = 2.0 * math::sigmoid(*v);
-            }
-            w.trace(layer, "hc_inject", inject);
-        }
+        let gate = activate(w, layer, lo, inject)?;
         w.mv(layer, up, 0, lo, &mut self.proj)?;
         w.trace(layer, "hc_gate", &self.proj);
         let (norm, proj) = (&self.norm[..], &self.proj[..]);
-        if let Some(run) = w.work().filter(|r| r.gates()) {
-            let vector = run.vector_gate();
-            run.split(out, 16, |lane, start, dst| {
-                mix_columns(norm, proj, 16 * start, dst, vector.then_some(lane))
-            })?;
-        } else {
-            mix_columns(norm, proj, 0, out, None)?;
-        }
-        w.trace(layer, "hc_mixed", out);
+        finish_mix(w, layer, norm, proj, out)?;
         Ok(gate)
     }
 }

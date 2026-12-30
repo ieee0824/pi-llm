@@ -19,7 +19,8 @@ const HEAD: usize = 128;
 const N_KEY: usize = 16;
 const N_VALUE: usize = 32;
 const KEYS: usize = N_KEY * HEAD;
-const VALUES: usize = N_VALUE * HEAD;
+pub(super) const VALUES: usize = N_VALUE * HEAD;
+use super::decoder::prefill::{gather, Destination};
 const CHANNELS: usize = 2 * KEYS + VALUES;
 pub(super) const QKVZ: usize = CHANNELS + VALUES;
 const HEAD_STATE: usize = HEAD * HEAD;
@@ -283,32 +284,24 @@ impl Gdn {
 
         // Concatenation is by projection, not by head. Z bypasses convolution.
         w.mv(layer, "attn_qkv_gate.weight", 0, x, &mut self.qkvz)?;
-        self.after_projection(w, layer, x, out, next)
+        self.after_projection(w, layer, x, Destination::Output(out), next)
     }
 
-    /// Projection alone is independent across positions. Keep the complete
-    /// causal path, including commit-on-success, identical to step_with().
+    /// Histories stay sequential even if both projections are batched.
     pub(super) fn projected(
         &mut self,
         w: &mut impl Weights,
         layer: usize,
         x: &[f32],
-        out: &mut [f32],
+        out: Destination<'_>,
         proposal: &mut Vec<f32>,
         tiles: &[super::decoder::prefill::Tile],
         position: usize,
     ) -> Result<()> {
-        if x.len() != D
-            || out.len() != D
-            || tiles.len() != QKVZ / 8
-            || position >= 4
-            || !w.work().is_some_and(Run::gdn)
-        {
+        if x.len() != D || !out.valid() || !w.work().is_some_and(Run::gdn) {
             return Err("GDN projected input");
         }
-        for (row, tile) in self.qkvz.chunks_exact_mut(8).zip(tiles) {
-            row.copy_from_slice(&tile[position]);
-        }
+        gather(tiles, position, &mut self.qkvz)?;
         self.after_projection(w, layer, x, out, Some(proposal))
     }
 
@@ -317,7 +310,7 @@ impl Gdn {
         w: &mut impl Weights,
         layer: usize,
         x: &[f32],
-        out: &mut [f32],
+        out: Destination<'_>,
         mut next: Option<&mut Vec<f32>>,
     ) -> Result<()> {
         w.trace(layer, "linear_attn_qkvz", &self.qkvz);
@@ -397,11 +390,16 @@ impl Gdn {
             gate_heads(&mut self.heads, 0, z, &norm, None)?;
         }
         w.trace(layer, "final_output", &self.heads);
-        w.mv(layer, "ssm_out.weight", 0, &self.heads, out)?;
-        w.trace(layer, "linear_attn_out", out);
+        match out {
+            Destination::Output(out) => {
+                w.mv(layer, "ssm_out.weight", 0, &self.heads, out)?;
+                w.trace(layer, "linear_attn_out", out);
+            }
+            Destination::Heads(dst) => dst.copy_from_slice(&self.heads),
+        }
 
-        // Commit only after projection. Record the two intervals separately
-        // to exclude RMS, gates, traces and the output matrix.
+        // Single positions commit after projection. With deferred output
+        // the enclosing group remains invalid until the projection succeeds.
         let timing = w.work().map(|r| (r, ticks()));
         if let Some(dst) = next {
             core::mem::swap(&mut self.state, dst);

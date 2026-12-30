@@ -1,17 +1,21 @@
 //! Eight Q8_0 rows per tile. Scales come first, then two groups of
 //! eight 16-byte weight vectors per block. Weights are biased by 128.
 use super::Input;
+#[path = "mixer.rs"]
+mod mixer;
 use core::arch::x86_64::*;
+pub(in crate::qwen4) use mixer::Partial as MixPartial;
 
 const ROWS: usize = 8;
 const SCALES: usize = ROWS * 2;
 const WEIGHTS: usize = ROWS * 32;
 const QKV_COLS: usize = 2048;
 const QKV_BLOCKS: usize = QKV_COLS / 32;
+#[cfg(test)]
 const QKV_TILE: usize = QKV_BLOCKS * (SCALES + WEIGHTS);
 
 impl Input {
-    /// A single attn_qkv_gate tile for two independent prompt positions.
+    /// An input or output projection tile for two independent positions.
     /// Invalid extents are rejected before either output is written.
     ///
     /// # Safety
@@ -25,23 +29,35 @@ impl Input {
         out: &mut [[f32; 8]; 2],
         seeds: Option<(&[[i32; 4]], &[[i32; 4]])>,
     ) -> bool {
-        let valid =
-            |x: &Self| !x.k && x.n == QKV_COLS && x.q.len() >= QKV_COLS && x.d.len() >= QKV_BLOCKS;
-        if !valid(self) || !valid(other) || data.len() != QKV_TILE {
+        let blocks = self.n / 32;
+        let valid = |x: &Self| !x.k && x.n == self.n && x.q.len() >= x.n && x.d.len() >= blocks;
+        if !matches!(self.n, 512 | QKV_COLS | 4096)
+            || !valid(self)
+            || !valid(other)
+            || data.len() != blocks * (SCALES + WEIGHTS)
+        {
             return false;
         }
         // Resolve the correction mode once, outside the K loop.
         match seeds {
             Some((a, b)) => {
-                if a.len() != QKV_BLOCKS || b.len() != QKV_BLOCKS {
+                if blocks != QKV_BLOCKS || a.len() != QKV_BLOCKS || b.len() != QKV_BLOCKS {
                     return false;
                 }
                 // SAFETY: two inputs, one full tile and both tables fit.
-                unsafe { self.pair_impl::<true>(other, data, out, [a, b]) };
+                unsafe { self.pair_impl::<true, QKV_BLOCKS>(other, data, out, [a, b]) };
             }
             None => {
                 // SAFETY: same bounds, no seed loads in this specialization.
-                unsafe { self.pair_impl::<false>(other, data, out, [&[], &[]]) };
+                unsafe {
+                    if blocks == 16 {
+                        self.pair_impl::<false, 16>(other, data, out, [&[], &[]])
+                    } else if blocks == QKV_BLOCKS {
+                        self.pair_impl::<false, QKV_BLOCKS>(other, data, out, [&[], &[]])
+                    } else {
+                        self.pair_impl::<false, 128>(other, data, out, [&[], &[]])
+                    }
+                };
             }
         }
         true
@@ -49,20 +65,20 @@ impl Input {
 
     #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
     #[inline(never)]
-    unsafe fn pair_impl<const SEEDED: bool>(
+    unsafe fn pair_impl<const SEEDED: bool, const BLOCKS: usize>(
         &self,
         other: &Self,
         data: &[u8],
         out: &mut [[f32; 8]; 2],
         seeds: [&[[i32; 4]]; 2],
     ) {
-        let (scales, weights) = data.split_at(QKV_BLOCKS * SCALES);
+        let (scales, weights) = data.split_at(BLOCKS * SCALES);
         let first = _mm512_setr_epi32(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3);
         let last = _mm512_setr_epi32(4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7);
         let mut even = [[_mm512_setzero_ps(); 2]; 2];
         let mut odd = [[_mm512_setzero_ps(); 2]; 2];
-        for i in (0..QKV_BLOCKS).step_by(2) {
-            // SAFETY: 64 complete blocks per position, including both
+        for i in (0..BLOCKS).step_by(2) {
+            // SAFETY: 16, 64 or 128 complete blocks per position, including both
             // parities, and (if used) 64 seeds for each.
             unsafe {
                 let e = Block::load(scales, weights, i);
@@ -75,6 +91,58 @@ impl Input {
         }
         for p in 0..2 {
             // SAFETY: each position has its own complete eight-row result.
+            unsafe { _mm256_storeu_ps(out[p].as_mut_ptr(), finish(even[p], odd[p])) };
+        }
+    }
+
+    /// Apply one full eight-row input tile to all four positions.
+    /// Keep the four independent even/odd trees, including their final
+    /// reduction. A 4096-column group would exceed the guard's byte bound.
+    ///
+    /// # Safety
+    /// Requires the checked wide features and a live SIMD state guard.
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    pub(in super::super) unsafe fn panels_q8_quad(
+        inputs: &[Self; 4],
+        data: &[u8],
+        out: &mut [[f32; 8]; 4],
+    ) -> bool {
+        if data.len() != QKV_BLOCKS * (SCALES + WEIGHTS)
+            || inputs
+                .iter()
+                .any(|x| x.k || x.n != QKV_COLS || x.q.len() < QKV_COLS || x.d.len() < QKV_BLOCKS)
+        {
+            return false;
+        }
+        // SAFETY: complete input lanes, scales, weights and output extent.
+        unsafe { Self::quad_impl(inputs, data, out) };
+        true
+    }
+
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline(never)]
+    unsafe fn quad_impl(inputs: &[Self; 4], data: &[u8], out: &mut [[f32; 8]; 4]) {
+        let (scales, weights) = data.split_at(QKV_BLOCKS * SCALES);
+        let first = _mm512_setr_epi32(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3);
+        let last = _mm512_setr_epi32(4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7);
+        let mut even = [[_mm512_setzero_ps(); 2]; 4];
+        let mut odd = even;
+        for i in (0..QKV_BLOCKS).step_by(2) {
+            // SAFETY: each parity has a complete block. The four independent
+            // activation vectors share only their packed matrix block.
+            unsafe {
+                let e = Block::load(scales, weights, i);
+                for p in 0..4 {
+                    e.apply::<false>(&inputs[p], i, first, last, &mut even[p], &[]);
+                }
+                let o = Block::load(scales, weights, i + 1);
+                for p in 0..4 {
+                    o.apply::<false>(&inputs[p], i + 1, first, last, &mut odd[p], &[]);
+                }
+            }
+        }
+        for p in 0..4 {
+            // SAFETY: one contiguous eight-row output per position.
             unsafe { _mm256_storeu_ps(out[p].as_mut_ptr(), finish(even[p], odd[p])) };
         }
     }
@@ -114,7 +182,7 @@ impl Input {
     #[inline]
     pub(in super::super) unsafe fn panels_q8(&self, data: &[u8], out: &mut [f32]) {
         // SAFETY: same requirements, original in-loop correction.
-        unsafe { self.panels_q8_impl::<false>(data, out, &[]) }
+        unsafe { self.panels_q8_impl::<false, false>(data, out, &[]) }
     }
 
     /// # Safety
@@ -128,12 +196,66 @@ impl Input {
         seeds: &[[i32; 4]],
     ) {
         // SAFETY: same requirements, correction prepared on the BSP.
-        unsafe { self.panels_q8_impl::<true>(data, out, seeds) }
+        unsafe { self.panels_q8_impl::<true, false>(data, out, seeds) }
+    }
+
+    /// # Safety
+    /// Same guarded features as panels_q8. Hints never leave this slice.
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline]
+    pub(in super::super) unsafe fn panels_q8_fetch(&self, data: &[u8], out: &mut [f32]) {
+        // SAFETY: same requirements, no correction table.
+        unsafe { self.panels_q8_impl::<false, true>(data, out, &[]) }
+    }
+
+    /// # Safety
+    /// Same guarded features as panels_q8. The caller's row and byte caps
+    /// cover both tiles together. An unpaired tile uses the original path.
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline(never)]
+    pub(in super::super) unsafe fn panels_q8_twin(&self, data: &[u8], out: &mut [f32]) {
+        assert!(!self.k && matches!(self.n, 256 | 512 | 2048 | 4096 | 8192));
+        let blocks = self.n / 32;
+        let bytes = blocks * (SCALES + WEIGHTS);
+        assert!(self.q.len() >= self.n && self.d.len() >= blocks);
+        assert!(out.len() % ROWS == 0 && (out.len() / ROWS).checked_mul(bytes) == Some(data.len()));
+        let first = _mm512_setr_epi32(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3);
+        let last = _mm512_setr_epi32(4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7);
+        let mut tiles = data.chunks_exact(2 * bytes);
+        let mut rows = out.chunks_exact_mut(2 * ROWS);
+        for (tile, y) in tiles.by_ref().zip(rows.by_ref()) {
+            let (a, b) = tile.split_at(bytes);
+            let (sa, wa) = a.split_at(blocks * SCALES);
+            let (sb, wb) = b.split_at(blocks * SCALES);
+            let mut even = [[_mm512_setzero_ps(); 2]; 2];
+            let mut odd = [[_mm512_setzero_ps(); 2]; 2];
+            for i in (0..blocks).step_by(2) {
+                // SAFETY: widths have even block counts and each of the
+                // two full tiles contains that many scale/weight blocks.
+                unsafe {
+                    let x = Activation::load::<false>(self, i, &[]);
+                    Block::load(sa, wa, i).accumulate::<false>(x, first, last, &mut even[0]);
+                    Block::load(sb, wb, i).accumulate::<false>(x, first, last, &mut even[1]);
+                    let x = Activation::load::<false>(self, i + 1, &[]);
+                    Block::load(sa, wa, i + 1).accumulate::<false>(x, first, last, &mut odd[0]);
+                    Block::load(sb, wb, i + 1).accumulate::<false>(x, first, last, &mut odd[1]);
+                }
+            }
+            // SAFETY: two non-overlapping halves of the full 16-row output.
+            unsafe {
+                _mm256_storeu_ps(y.as_mut_ptr(), finish(even[0], odd[0]));
+                _mm256_storeu_ps(y.as_mut_ptr().add(ROWS), finish(even[1], odd[1]));
+            }
+        }
+        if !tiles.remainder().is_empty() {
+            // SAFETY: one complete tile, still inside the same lane guard.
+            unsafe { self.panels_q8(tiles.remainder(), rows.into_remainder()) }
+        }
     }
 
     #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
     #[inline(never)]
-    unsafe fn panels_q8_impl<const SEEDED: bool>(
+    unsafe fn panels_q8_impl<const SEEDED: bool, const FETCH: bool>(
         &self,
         data: &[u8],
         out: &mut [f32],
@@ -152,6 +274,13 @@ impl Input {
             let mut even = [_mm512_setzero_ps(); 2];
             let mut odd = [_mm512_setzero_ps(); 2];
             for i in (0..blocks).step_by(2) {
+                if FETCH {
+                    // One line per two blocks. Use a slice offset to avoid
+                    // issuing hints into the next job or an unrelated page.
+                    if let Some(p) = weights.get(i * WEIGHTS + 4096) {
+                        _mm_prefetch::<_MM_HINT_T0>((p as *const u8).cast());
+                    }
+                }
                 // SAFETY: the supported input widths all have an even
                 // number of blocks. Both blocks lie in this exact tile.
                 unsafe {
@@ -198,6 +327,43 @@ fn pairs(a: __m512, b: __m512) -> __m512 {
     )
 }
 
+// The input and its bias correction are independent of the eight-row tile.
+#[derive(Clone, Copy)]
+struct Activation {
+    lo: __m512i,
+    hi: __m512i,
+    offset: __m512i,
+    dx: __m256,
+}
+
+impl Activation {
+    #[inline]
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    unsafe fn load<const SEEDED: bool>(x: &Input, i: usize, seeds: &[[i32; 4]]) -> Self {
+        // SAFETY: the caller checked x.n, i < x.n / 32 and both input extents.
+        let (q, dx) = unsafe {
+            (
+                _mm256_loadu_si256(x.q.as_ptr().add(32 * i).cast()),
+                _mm256_set1_ps(*x.d.as_ptr().add(i)),
+            )
+        };
+        let lo = _mm512_broadcast_i32x4(_mm256_castsi256_si128(q));
+        let hi = _mm512_broadcast_i32x4(_mm256_extracti128_si256::<1>(q));
+        let offset = if SEEDED {
+            // SAFETY: complete table checked by caller, -128 * sum(q).
+            _mm512_broadcast_i32x4(unsafe { _mm_loadu_si128(seeds.as_ptr().add(i).cast()) })
+        } else {
+            // Positive 128 * sum(q), subtract after both unsigned dots.
+            let p = _mm256_dpbusd_epi32(_mm256_setzero_si256(), _mm256_set1_epi8(-128), q);
+            _mm512_broadcast_i32x4(_mm_add_epi32(
+                _mm256_castsi256_si128(p),
+                _mm256_extracti128_si256::<1>(p),
+            ))
+        };
+        Self { lo, hi, dx, offset }
+    }
+}
+
 // Only the weights and the converted weight scales can be shared between
 // positions. In particular dx and the integer correction depend on x.
 struct Block {
@@ -239,43 +405,35 @@ impl Block {
         acc: &mut [__m512; 2],
         seeds: &[[i32; 4]],
     ) {
-        let (w0, w1, w2, w3) = (self.w0, self.w1, self.w2, self.w3);
-        // SAFETY: the caller checked x.n, i < x.n / 32 and both input extents.
-        let (q, dx) = unsafe {
-            (
-                _mm256_loadu_si256(x.q.as_ptr().add(32 * i).cast()),
-                _mm256_set1_ps(*x.d.as_ptr().add(i)),
-            )
-        };
-        let lo = _mm512_broadcast_i32x4(_mm256_castsi256_si128(q));
-        let hi = _mm512_broadcast_i32x4(_mm256_extracti128_si256::<1>(q));
-        let (a, b) = if SEEDED {
-            // SAFETY: the caller checked a complete seed per block.
-            // Start both chains at -128*sum(q). Even the conservative
-            // (128+255)*8*127 bound fits in i32 before conversion to f32.
-            let seed = unsafe { _mm_loadu_si128(seeds.as_ptr().add(i).cast()) };
-            let init = _mm512_broadcast_i32x4(seed);
-            let a = _mm512_dpbusd_epi32(init, w0, lo);
-            let b = _mm512_dpbusd_epi32(init, w1, lo);
-            (
-                _mm512_dpbusd_epi32(a, w2, hi),
-                _mm512_dpbusd_epi32(b, w3, hi),
-            )
+        // SAFETY: the caller checked the full block and optional seed.
+        let x = unsafe { Activation::load::<SEEDED>(x, i, seeds) };
+        self.accumulate::<SEEDED>(x, first, last, acc);
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    fn accumulate<const SEEDED: bool>(
+        &self,
+        x: Activation,
+        first: __m512i,
+        last: __m512i,
+        acc: &mut [__m512; 2],
+    ) {
+        let Activation { lo, hi, offset, dx } = x;
+        // (128+255)*8*127 still fits exactly in a signed dword.
+        let init = if SEEDED {
+            offset
         } else {
-            // Original correction once for all eight rows, independent of
-            // both weight dot-product chains. 8*255*127 fits in i32.
-            let p = _mm256_dpbusd_epi32(_mm256_setzero_si256(), _mm256_set1_epi8(-128), q);
-            let correction = _mm512_broadcast_i32x4(_mm_add_epi32(
-                _mm256_castsi256_si128(p),
-                _mm256_extracti128_si256::<1>(p),
-            ));
-            let zero = _mm512_setzero_si512();
-            let a = _mm512_dpbusd_epi32(zero, w0, lo);
-            let b = _mm512_dpbusd_epi32(zero, w1, lo);
-            (
-                _mm512_sub_epi32(_mm512_dpbusd_epi32(a, w2, hi), correction),
-                _mm512_sub_epi32(_mm512_dpbusd_epi32(b, w3, hi), correction),
-            )
+            _mm512_setzero_si512()
+        };
+        let a = _mm512_dpbusd_epi32(init, self.w0, lo);
+        let b = _mm512_dpbusd_epi32(init, self.w1, lo);
+        let a = _mm512_dpbusd_epi32(a, self.w2, hi);
+        let b = _mm512_dpbusd_epi32(b, self.w3, hi);
+        let (a, b) = if SEEDED {
+            (a, b)
+        } else {
+            (_mm512_sub_epi32(a, offset), _mm512_sub_epi32(b, offset))
         };
         // Both permute indices use only the low eight initialized lanes.
         let d = _mm512_castps256_ps512(_mm256_mul_ps(self.scales, dx));
@@ -305,6 +463,33 @@ mod tests {
             && std::is_x86_feature_detected!("avx512f")
             && std::is_x86_feature_detected!("avx512vl")
             && std::is_x86_feature_detected!("avx512vnni")
+    }
+
+    #[test]
+    fn four_inputs_validate_the_last_position_and_extent_before_storing() {
+        if !supported() {
+            return;
+        }
+        let storage = vec![0; QKV_TILE + 1];
+        let mut inputs: [Input; 4] = core::array::from_fn(|_| Input::new());
+        let mut out = [[17.; ROWS]; 4];
+        for input in &mut inputs {
+            input.prepare(&[1.; QKV_COLS], false).unwrap();
+        }
+        // SAFETY: supported OS/CPU, all invalid shapes rejected before access.
+        unsafe {
+            for bad in [&storage[..QKV_TILE - 1], &storage] {
+                assert!(!Input::panels_q8_quad(&inputs, bad, &mut out));
+            }
+            for bad in [512, 4096, QKV_COLS] {
+                inputs[3].prepare(&vec![1.; bad], bad == QKV_COLS).unwrap();
+                assert!(!Input::panels_q8_quad(&inputs, &storage[1..], &mut out));
+            }
+            inputs[3].prepare(&[1.; QKV_COLS], false).unwrap();
+            inputs[3].d = vec![0.; QKV_BLOCKS - 1].into_boxed_slice();
+            assert!(!Input::panels_q8_quad(&inputs, &storage[1..], &mut out));
+        }
+        assert_eq!(out, [[17.; ROWS]; 4]);
     }
 
     #[test]

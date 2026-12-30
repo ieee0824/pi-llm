@@ -36,15 +36,50 @@ trait Weights {
     fn work(&self) -> Option<&Run> {
         None
     }
-    fn qkv_batch(
+    /// Independent output matrices with one common input. Only the Q8
+    /// backend can opt into sharing. All other paths keep the same order.
+    fn projections<const N: usize>(
+        &mut self,
+        layer: usize,
+        x: &[f32],
+        outputs: [(&str, &mut [f32]); N],
+    ) -> Result<()> {
+        for (name, dst) in outputs {
+            self.mv(layer, name, 0, x, dst)?;
+        }
+        Ok(())
+    }
+    fn q8_batch(
         &mut self,
         _layer: usize,
+        _name: &str,
         _x: &[f32],
         _q: &mut [quant::Input],
         _out: &mut [decoder::prefill::Tile],
-        _pair: bool,
+        _op: decoder::prefill::Batch,
     ) -> Result<()> {
         Err("Q4 prefill unsupported")
+    }
+    /// One projection from the grouped residual mixer. The workspace
+    /// holds the tile-major output, followed by any BF16 input scratch.
+    fn hc_batch(
+        &mut self,
+        _layer: usize,
+        _name: &str,
+        _x: &[f32],
+        _q: &mut [quant::Input],
+        _workspace: &mut [decoder::prefill::Tile],
+    ) -> Result<()> {
+        Err("Q4 HC batch unavailable")
+    }
+    fn routed_group(
+        &mut self,
+        _layer: usize,
+        _ids: &[moe::Selection],
+        _x: &[f32],
+        _out: &mut [f32],
+    ) -> Result<()> {
+        Err("Q4 grouped expert backend")
     }
     fn routed(
         &mut self,
@@ -269,6 +304,45 @@ pub fn page_probe(run: &Run) -> Result<u64> {
     let n = store::pages::check(run)?;
     run.validate()?;
     Ok(n as u64)
+}
+
+/// Validate different-sized projection groups across split slabs.
+pub fn joint_probe(run: &Run) -> Result<u64> {
+    store::joint_probe(run)
+}
+
+/// Compare every Q8 result to the scalar oracle before model upload.
+pub fn q8_probe(run: &Run, bench: bool, shape: &mut [u64; 5]) -> Result<u64> {
+    let count = store::q8_probe::check(run, bench, shape)?;
+    run.validate()?;
+    Ok(count)
+}
+
+/// Compare signed Q8_K inputs and grouped expert products to the
+/// existing scalar computations. No model data is required.
+pub fn expert_probe(run: &Run, positions: usize) -> Result<u64> {
+    let count = match positions {
+        0 => store::check_k(run)?,
+        2 | 4 => store::check_group(run, positions)?,
+        _ => return Err("Q4 expert probe shape"),
+    };
+    run.validate()?;
+    Ok(count as u64)
+}
+
+/// Verify batched HC columns against the scalar math before model upload.
+pub fn mixer_probe(run: &Run, small: bool) -> Result<u64> {
+    let count = store::pages::check_mixer(run, small)?;
+    run.validate()?;
+    Ok(count as u64)
+}
+
+/// Verify the grouped prompt kernels before model upload. Timed probes
+/// change only the order of the two kernels within each shape.
+pub fn block_probe(run: &Run, reverse: Option<bool>, shape: &mut [u64; 5]) -> Result<u64> {
+    let count = store::q8_probe::check_blocks(run, reverse, shape)?;
+    run.validate()?;
+    Ok(count)
 }
 
 /// Verify the two shared QKVZ projections before accepting model data.

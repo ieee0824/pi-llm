@@ -87,8 +87,9 @@ class LauncherIO:
         return line  # malformed or truncated lines still fail the normal checks
 
 
-def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False):
+def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
     """A full store is required on the NUC. The small test VM may own fewer pages."""
+    has_q8 = from_q8 or from_joint or from_block or from_expert
     n, state, wide = q.hello(vm=vm, run_check=False)
     require(vm or n == channel.COUNT, "incomplete old model")
     if not vm:
@@ -98,11 +99,28 @@ def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False):
     q.state(state)
     require(q.status(vm) == (n, wide, 1), "old Q4 state changed")
     # The predecessor is explicit. An unexpected image must never get QUIT.
-    if from_prefix:
+    if from_prefix or from_batch or has_q8:
         q.ask("Q4 SMP", "Q4 SMP 2")
         require(re.fullmatch(r"Q4 PREFIX [01] (?:0 0 0|1 (?:0|16) 66813952)", q.ask("Q4 PREFIX")),
                 "expected a fixed-header guest")
-        q.ask("Q4 PREFILL", "ERROR Q4 command")
+        if from_batch or has_q8:
+            suffix = r"|qkv4|proj4" if has_q8 else ""
+            if from_block or from_expert:
+                suffix += r"|share4|quad4|both4"
+            require(re.fullmatch(r"Q4 PREFILL (?:off|(?:order|reuse|pair)[24]" + suffix +
+                                 r") [0-9]+ [0-9]+", q.ask("Q4 PREFILL")),
+                    "expected prompt group guest")
+            q.ask("Q4 Q8", "Q4 Q8 1" if has_q8 else "ERROR Q4 command")
+            if has_q8:
+                q.ask("Q4 JOINT", "Q4 JOINT 1" if from_joint or from_block or from_expert else "ERROR Q4 command")
+            if from_joint or from_block or from_expert:
+                q.ask("Q4 BLOCK4", "Q4 BLOCK4 1" if from_block or from_expert else "ERROR Q4 command")
+            if from_block or from_expert:
+                q.ask("Q4 EXPERT", "Q4 EXPERT 1" if from_expert else "ERROR Q4 command")
+            if from_expert:
+                q.ask("Q4 MIXER", "ERROR Q4 command")
+        else:
+            q.ask("Q4 PREFILL", "ERROR Q4 command")
     elif from_smp2:
         q.ask("Q4 SMP", "Q4 SMP 2")
         q.ask("Q4 PREFIX", "ERROR Q4 command")
@@ -137,41 +155,68 @@ def offer(launch, app, key, blob, peer, timeout, log):
 
 
 def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=False, from_smp2=False,
-           from_prefix=False):
+           from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
     """With both ports listening, take one old connection and leave the new app detached.
 
     The VM harness can pass its two lab.listen() sockets and vm=True after
     booting the old EFI. No CLI argument enables alternate addresses.
     """
     require(1 <= timeout <= 1800, "listener deadline")
-    require(sum((from_smp1,from_smp2,from_prefix))<=1, "ambiguous predecessor")
-    check_features(blob, from_smp2, from_prefix)
+    require(sum((from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)) <= 1,
+            "ambiguous predecessor")
+    check_features(blob, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)
+    expects_joint = from_q8 or from_joint or from_block or from_expert
     peer = endpoints(launch, app, vm)
     launch.settimeout(timeout)
     app.settimeout(timeout)
     print("Q4 candidate", hashlib.sha256(blob).hexdigest(), file=log, flush=True)
     require(waiting(launch, app, timeout) is app, "no active Q4 application")
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as old:
-        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix)
+        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert)
     start = time.monotonic()
     offer(launch, app, key, blob, peer, timeout, log)
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as new:
         require(new.hello(vm=vm) == (0, state, wide), "unexpected new application state")
         new.ask("Q4 SMP", "Q4 SMP 2")
-        if from_smp2 or from_prefix:
+        if from_smp2 or from_prefix or from_batch or expects_joint:
             new.ask("Q4 PREFIX", "Q4 PREFIX 0 0 0 0")
-        if from_prefix:
+        if from_prefix or from_batch or expects_joint:
             new.ask("Q4 PREFILL", "Q4 PREFILL off 0 0")
+        if from_batch or expects_joint:
+            new.ask("Q4 Q8", "Q4 Q8 1")
+            new.ask("Q4 PHASE", "ERROR Q4 no stats")
+        if expects_joint:
+            new.ask("Q4 JOINT", "Q4 JOINT 1")
+            new.ask("Q4 JOINT LAST", "ERROR Q4 no stats")
+        if from_joint or from_block or from_expert:
+            new.ask("Q4 BLOCK4", "Q4 BLOCK4 1")
+        if from_block or from_expert:
+            new.ask("Q4 EXPERT", "Q4 EXPERT 1")
+            new.ask("Q4 EXPERT LAST", "ERROR Q4 no stats")
+        if from_expert:
+            new.ask("Q4 MIXER", "Q4 MIXER 1")
+            new.ask("Q4 MIXER LAST", "ERROR Q4 no stats")
         new.ask("DETACH", "DETACHED")
     print(f"Q4_SWITCH_OK elapsed_after_bye_s={time.monotonic()-start:.3f}",
           file=log, flush=True)
 
 
-def check_features(blob, from_smp2, from_prefix):
-    if from_smp2 or from_prefix:
+def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
+    expects_joint = from_q8 or from_joint or from_block or from_expert
+    if from_smp2 or from_prefix or from_batch or expects_joint:
         require(b"Q4 PREFIX " in blob, "missing prefix support")
-    if from_prefix:
+    if from_prefix or from_batch or expects_joint:
         require(b"Q4 PREFILL " in blob, "missing prompt group support")
+    if from_batch or expects_joint:
+        require(b"Q4 Q8 1" in blob and b"Q4 PHASE " in blob, "missing Q8 probes")
+    if expects_joint:
+        require(b"Q4 JOINT 1" in blob and b"Q4 JOINT LAST " in blob, "missing joint counters")
+    if from_joint or from_block or from_expert:
+        require(b"Q4 BLOCK4 1" in blob, "missing four-position kernels")
+    if from_block or from_expert:
+        require(b"Q4 EXPERT 1" in blob and b"Q4 EXPERT LAST " in blob, "missing expert kernels")
+    if from_expert:
+        require(b"Q4 MIXER 1" in blob and b"Q4 MIXER LAST " in blob, "missing mixer kernels")
 
 
 def main():
@@ -183,19 +228,25 @@ def main():
     source.add_argument("--from-smp1", action="store_true", help="require the first SMP guest")
     source.add_argument("--from-smp2", action="store_true", help="require SMP 2 without PREFIX")
     source.add_argument("--from-prefix", action="store_true", help="require PREFIX without PREFILL")
+    source.add_argument("--from-batch", action="store_true", help="require PREFILL without Q8")
+    source.add_argument("--from-q8", action="store_true", help="require Q8 without JOINT")
+    source.add_argument("--from-joint", action="store_true", help="require JOINT without BLOCK4")
+    source.add_argument("--from-block", action="store_true", help="require BLOCK4 without EXPERT")
+    source.add_argument("--from-expert", action="store_true", help="require EXPERT without MIXER")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="local preflight only, no LAN")
     mode.add_argument("--log", type=Path, help="new transcript file, perform the switch")
     args = parser.parse_args()
     key, blob = prepare(args.efi, args.sha256)
-    check_features(blob, args.from_smp2, args.from_prefix)
+    check_features(blob, args.from_smp2, args.from_prefix, args.from_batch, args.from_q8, args.from_joint, args.from_block, args.from_expert)
     if args.check:
         print("Q4 local preflight OK", args.sha256)
         return
     with args.log.open("x") as log, serve.listener(serve.HOST) as boot, \
             serve.listener(channel.ADDRESS) as app:
         switch(boot, app, key, blob, log, timeout=args.timeout,
-               from_smp1=args.from_smp1, from_smp2=args.from_smp2, from_prefix=args.from_prefix)
+               from_smp1=args.from_smp1, from_smp2=args.from_smp2, from_prefix=args.from_prefix,
+               from_batch=args.from_batch, from_q8=args.from_q8, from_joint=args.from_joint, from_block=args.from_block, from_expert=args.from_expert)
     print("Q4 SMP ready and detached, no model uploaded.")
 
 

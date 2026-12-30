@@ -1,0 +1,103 @@
+READY pillm-nuc/1
+> PING
+PONG
+> CAPS
+RAM 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 CHECK
+Q4 CHECK 80 1
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 SMP
+Q4 SMP 2
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68186177536 66311823360
+> Q4 Q8
+Q4 Q8 1
+> Q4 JOINT
+Q4 JOINT 1
+> Q4 JOINT LAST
+ERROR Q4 no stats
+> Q4 TEST pfast 4 joint
+Q4 TEST pfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-pfast 4 joint
+Q4 TEST r-pfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-pfast 4 joint
+Q4 TEST j-pfast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST vfast 4 joint
+Q4 TEST vfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-vfast 4 joint
+Q4 TEST r-vfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-vfast 4 joint
+Q4 TEST j-vfast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST tfast 4 joint
+Q4 TEST tfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-tfast 4 joint
+Q4 TEST r-tfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-tfast 4 joint
+Q4 TEST j-tfast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST ffast 4 joint
+Q4 TEST ffast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-ffast 4 joint
+Q4 TEST r-ffast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[13,13,13,13] restored=[13,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-ffast 4 joint
+Q4 TEST j-ffast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[9,10,9,9] restored=[9,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST tvfast 4 joint
+Q4 TEST tvfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-tvfast 4 joint
+Q4 TEST r-tvfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-tvfast 4 joint
+Q4 TEST j-tvfast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST fvfast 4 joint
+Q4 TEST fvfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[20,13,13,13] restored=[20,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST r-fvfast 4 joint
+Q4 TEST r-fvfast 4 joint 800 ids=[0,2,3,1] jobs=13 work=[25,25,25,25] entered=[16,13,13,13] restored=[16,13,13,13] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 TEST j-fvfast 4 joint
+Q4 TEST j-fvfast 4 joint 800 ids=[0,2,3,1] jobs=3 work=[3,3,3,3] entered=[12,10,9,9] restored=[12,10,9,9] ticks=[0,0,0,0,0,0,0] total=0
+> VSTATE
+VSTATE 1 0 1 0 231 743 228 2688
+> Q4 STATUS
+Q4 STATUS 1 1 0 491 0 32897838496 1 0
+> Q4 MEMORY
+Q4 MEMORY 0 0 0 68186177536 66311823360
+> DETACH
+DETACHED

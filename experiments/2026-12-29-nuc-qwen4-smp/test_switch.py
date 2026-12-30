@@ -79,12 +79,13 @@ class SwitchTests(unittest.TestCase):
         ]
         self.boot.accept.side_effect = [(conn, self.addr) for conn in self.launchers]
 
-    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False):
+    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False):
         schedule = [([s] if not isinstance(s, list) else s, [], []) for s in events]
         with patch.object(switch.select, "select", side_effect=schedule), \
                 redirect_stdout(io.StringIO()):
             switch.switch(self.boot, self.app, self.key, self.blob, self.log, vm=self.vm,
-                          from_smp1=from_smp1, from_smp2=from_smp2, from_prefix=from_prefix)
+                          from_smp1=from_smp1, from_smp2=from_smp2, from_prefix=from_prefix,
+                          from_batch=from_batch, from_q8=from_q8, from_joint=from_joint, from_block=from_block, from_expert=from_expert)
 
     def test_board_and_vm_handoff_use_one_quit_and_no_weights(self):
         for vm in (False, True):
@@ -151,6 +152,110 @@ class SwitchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.handoff(self.app,from_prefix=True)
         self.assertEqual(self.old.sent,[])
+
+    def test_prompt_group_upgrade_requires_both_revisions_before_quit(self):
+        blob = b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE "
+        for mode in ("Q4 PREFILL pair4 1 3", "Q4 PREFILL off 0 0", "Q4 PREFILL bad 0 0"):
+            for version in ("ERROR Q4 command", "Q4 Q8 1"):
+                self.fixture(blob=blob)
+                self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 1 1 16 66813952", mode, version]
+                self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                         "ERROR Q4 no stats"]
+                if version == "ERROR Q4 command" and "bad" not in mode:
+                    self.handoff(self.app, self.boot, self.app, from_batch=True)
+                    self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+                else:
+                    with self.assertRaises(ValueError):
+                        self.handoff(self.app, from_batch=True)
+                    self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_batch=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_q8_revision_precedes_joint_only(self):
+        blob = b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST "
+        for expected in (True, False):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 0 0 0 0", "Q4 PREFILL proj4 0 0",
+                                     "Q4 Q8 1", "ERROR Q4 command" if expected else "Q4 JOINT 1"]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats"]
+            if expected:
+                self.handoff(self.app, self.boot, self.app, from_q8=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_q8=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_q8=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_only_a_joint_predecessor_with_a_verified_block_candidate_quits(self):
+        blob = b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST Q4 BLOCK4 1"
+        for answer in ("ERROR Q4 command", "Q4 BLOCK4 1", "bad"):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 0 0 0 0", "Q4 PREFILL proj4 0 0",
+                                     "Q4 Q8 1", "Q4 JOINT 1", answer]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1"]
+            if answer == "ERROR Q4 command":
+                self.handoff(self.app, self.boot, self.app, from_joint=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_joint=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_joint=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_only_a_block_predecessor_with_a_verified_expert_candidate_quits(self):
+        blob = b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST Q4 BLOCK4 1 Q4 EXPERT 1 Q4 EXPERT LAST "
+        for answer in ("ERROR Q4 command", "Q4 EXPERT 1", "bad"):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 0 0 0 0", "Q4 PREFILL both4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", answer]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1", "Q4 EXPERT 1", "ERROR Q4 no stats"]
+            if answer == "ERROR Q4 command":
+                self.handoff(self.app, self.boot, self.app, from_block=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_block=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_block=True)
+        self.assertEqual(self.old.sent, [])
+
+    def test_only_a_expert_predecessor_with_a_verified_mixer_candidate_quits(self):
+        blob = b"Q4 PREFIX v1 Q4 PREFILL v1 Q4 Q8 1 Q4 PHASE Q4 JOINT 1 Q4 JOINT LAST Q4 BLOCK4 1 Q4 EXPERT 1 Q4 EXPERT LAST Q4 MIXER 1 Q4 MIXER LAST "
+        for answer in ("ERROR Q4 command", "Q4 MIXER 1", "bad"):
+            self.fixture(blob=blob)
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 0 0 0 0", "Q4 PREFILL both4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1", answer]
+            self.new.lines[-1:-1] = ["Q4 PREFIX 0 0 0 0", "Q4 PREFILL off 0 0", "Q4 Q8 1",
+                                     "ERROR Q4 no stats", "Q4 JOINT 1", "ERROR Q4 no stats",
+                                     "Q4 BLOCK4 1", "Q4 EXPERT 1", "ERROR Q4 no stats",
+                                     "Q4 MIXER 1", "ERROR Q4 no stats"]
+            if answer == "ERROR Q4 command":
+                self.handoff(self.app, self.boot, self.app, from_expert=True)
+                self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    self.handoff(self.app, from_expert=True)
+                self.assertNotIn(b"QUIT\n", self.old.sent)
+        self.fixture(blob=blob[:-1])
+        with self.assertRaises(ValueError):
+            self.handoff(self.app, from_expert=True)
+        self.assertEqual(self.old.sent, [])
 
     def test_wrong_old_state_never_quits(self):
         for index, wrong in [

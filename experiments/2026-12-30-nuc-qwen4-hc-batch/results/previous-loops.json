@@ -1,0 +1,202 @@
+{
+  "kernels": {
+    "2x2048": {
+      "end": "0x14000dda1",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 8,
+        "vmovdqu64": 12,
+        "vmulps": 4,
+        "vpaddd": 4,
+        "vpdpbusd": 20,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxord": 12,
+        "vshufi64x2": 16
+      },
+      "start": "0x14000db00",
+      "static": 106,
+      "weight_bytes": 544
+    },
+    "2x4096": {
+      "end": "0x14000e191",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 8,
+        "vmovdqu64": 12,
+        "vmulps": 4,
+        "vpaddd": 4,
+        "vpdpbusd": 20,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxord": 12,
+        "vshufi64x2": 16
+      },
+      "start": "0x14000def0",
+      "static": 106,
+      "weight_bytes": 544
+    },
+    "2x512": {
+      "end": "0x14000d9ae",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 8,
+        "vmovdqu64": 12,
+        "vmulps": 4,
+        "vpaddd": 4,
+        "vpdpbusd": 20,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxord": 12,
+        "vshufi64x2": 16
+      },
+      "start": "0x14000d710",
+      "static": 106,
+      "weight_bytes": 544
+    },
+    "4x2048": {
+      "end": "0x140054a98",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vcvtdq2ps": 16,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 16,
+        "vmovdqu": 3,
+        "vmovdqu64": 13,
+        "vmulps": 8,
+        "vpaddd": 8,
+        "vpdpbusd": 40,
+        "vpermps": 16,
+        "vpsubd": 16,
+        "vpxor": 19,
+        "vpxord": 1,
+        "vshufi64x2": 32,
+        "vxorps": 4
+      },
+      "start": "0x1400545d0",
+      "static": 198,
+      "weight_bytes": 544
+    }
+  },
+  "previous": {
+    "hint": {
+      "first": "0x14000cfa0",
+      "instructions": {
+        "add": 3,
+        "cmp": 2,
+        "jae": 1,
+        "je": 1,
+        "jmp": 1,
+        "prefetcht0": 1,
+        "vcvtdq2ps": 4,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 4,
+        "vmovdqu64": 10,
+        "vmulps": 2,
+        "vpaddd": 2,
+        "vpdpbusd": 10,
+        "vpermps": 4,
+        "vpsubd": 4,
+        "vpxord": 6,
+        "vshufi64x2": 8
+      },
+      "last": "0x14000d13d",
+      "static": 65
+    },
+    "prepare": {
+      "first": "0x140055580",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 4,
+        "vandnps": 1,
+        "vbroadcastss": 4,
+        "vcmpeqps": 1,
+        "vcmpleps": 2,
+        "vcmpunordps": 1,
+        "vcvtph2ps": 1,
+        "vcvtps2dq": 8,
+        "vcvtps2ph": 1,
+        "vdivps": 2,
+        "vmaxps": 1,
+        "vmovaps": 1,
+        "vmovdqu64": 8,
+        "vmovshdup": 1,
+        "vmovups": 1,
+        "vmulps": 8,
+        "vpandd": 8,
+        "vpcmpgtd": 1,
+        "vpermd": 1,
+        "vpmaxsd": 13,
+        "vpmaxud": 4,
+        "vpmovsdb": 8,
+        "vpshufd": 2,
+        "vshufi64x2": 6,
+        "vshufpd": 1,
+        "vshufps": 1,
+        "vtestps": 3
+      },
+      "last": "0x1400557c1",
+      "static": 96
+    },
+    "single": {
+      "first": "0x14000caa0",
+      "instructions": {
+        "add": 2,
+        "cmp": 1,
+        "jne": 1,
+        "vcvtdq2ps": 4,
+        "vcvtph2ps": 2,
+        "vfmadd231ps": 4,
+        "vmovdqu64": 10,
+        "vmulps": 2,
+        "vpaddd": 2,
+        "vpdpbusd": 10,
+        "vpermps": 4,
+        "vpsubd": 4,
+        "vpxord": 6,
+        "vshufi64x2": 8
+      },
+      "last": "0x14000cc1e",
+      "static": 60
+    },
+    "twin": {
+      "first": "0x140053ed0",
+      "instructions": {
+        "add": 3,
+        "cmp": 1,
+        "jne": 1,
+        "vbroadcastss": 2,
+        "vcvtdq2ps": 8,
+        "vcvtph2ps": 4,
+        "vfmadd231ps": 8,
+        "vmovdqu64": 18,
+        "vmulps": 4,
+        "vpaddd": 2,
+        "vpdpbusd": 18,
+        "vpermps": 8,
+        "vpsubd": 8,
+        "vpxor": 4,
+        "vpxord": 6,
+        "vshufi64x2": 8
+      },
+      "last": "0x14005415b",
+      "static": 103
+    }
+  },
+  "sha256": "3ed69a0e74697924581e1fa1bf88e505b65ca313035f4d6d9d718133707e5611"
+}

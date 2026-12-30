@@ -14,10 +14,24 @@ from layout import require
 
 DEFAULT_PLAN = 'pfast'
 DEFAULT_PREFILL = 'pair4'
-PREFILL = ("off","order2","order4","reuse2","reuse4","pair2","pair4")
+Q8_IMPL = ("pfast", "vfast", "tfast", "ffast", "tvfast", "fvfast")
+JOINT = tuple(prefix + plan for plan in Q8_IMPL for prefix in ("r-", "j-"))
+EXPERT_GROUPS = ("g-tvfast", "p-tvfast", "kg-tvfast", "kp-tvfast")
+EXPERT_PLANS = ("k-tvfast", *EXPERT_GROUPS)
+Q8_PLANS = (*Q8_IMPL, *JOINT, *EXPERT_PLANS)
+# Only independent confirmations can change these per-revision defaults.
+Q8_DEFAULT = ("tvfast", "proj4")
+JOINT_DEFAULT = ("tvfast", "proj4")
+BLOCK_DEFAULT = ("tvfast", "both4")
+EXPERT_DEFAULT = ("kp-tvfast", "both4")
+MIX_DEFAULT = ("kp-tvfast", "mix4")
+MIX_PREFILL = ("mixq4", "mixb4", "mix4")
+BLOCK_PREFILL = ("share4", "quad4", "both4")
+EXTRA_PREFILL = ("qkv4", "proj4", *BLOCK_PREFILL, *MIX_PREFILL)
+PREFILL = ("off","order2","order4","reuse2","reuse4","pair2","pair4", *EXTRA_PREFILL)
 # Older SMP 2 guests do not have the shared Q8 offset or prefix support.
 SEEDED = {"sfast":"pfast", "s8fast":"p8fast", "srfast":"rfast"}
-PACKED = frozenset((*SEEDED, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
+PACKED = frozenset((*SEEDED, *Q8_PLANS, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
 ACTIVATIONS = frozenset(("hc", "silu", "gates", "fast"))
 PLANS = frozenset(("base", "rows", "cached", "dense", "swap", "gdn", "kv", "quant",
                    "experts", "no-gdn", "no-kv"))
@@ -37,7 +51,8 @@ def cpu_mode(q):
     require(match, "Q4 MODE の応答が不正です")
     plan, width, audit = match.groups()
     require((plan in PLANS or (level == 2 and plan in PACKED | ACTIVATIONS))
-            and (plan != "base" or width == "1"), "未対応のCPU設定です")
+            and (plan != "base" or width == "1") and (plan not in (*JOINT, *EXPERT_PLANS) or width == "4"),
+            "未対応のCPU設定です")
     return level, (plan, int(width), int(audit))
 
 
@@ -68,15 +83,59 @@ def prompt_groups(q, method=None):
     return name, two, four
 
 
-def configure(q, threads=None, baseline=False):
+def q8_selection(q, requested=None, method=None):
+    """Negotiate capabilities before asking the guest to change any state."""
+    support = q.ask("Q4 Q8")
+    if support == "ERROR Q4 command":
+        require(requested in (None, "pfast") and method not in EXTRA_PREFILL,
+                "新しいQ8方式には対応するEFIが必要です")
+        return DEFAULT_PLAN, method or DEFAULT_PREFILL
+    require(support == "Q4 Q8 1", "Q8機能を確認できません")
+    joint = q.ask("Q4 JOINT")
+    require(joint in ("ERROR Q4 command", "Q4 JOINT 1"), "行列のまとめ処理を確認できません")
+    selected, prefill = Q8_DEFAULT
+    blocks = experts = mixer = False
+    if joint == "Q4 JOINT 1":
+        reply = q.ask("Q4 BLOCK4")
+        require(reply in ("ERROR Q4 command", "Q4 BLOCK4 1"), "4位置のまとめ処理を確認できません")
+        blocks = reply == "Q4 BLOCK4 1"
+        selected, prefill = BLOCK_DEFAULT if blocks else JOINT_DEFAULT
+        if blocks:
+            reply = q.ask("Q4 EXPERT")
+            require(reply in ("ERROR Q4 command", "Q4 EXPERT 1"), "専門家のまとめ処理を確認できません")
+            experts = reply == "Q4 EXPERT 1"
+            if experts:
+                reply = q.ask("Q4 MIXER")
+                require(reply in ("ERROR Q4 command", "Q4 MIXER 1"), "HC のまとめ処理を確認できません")
+                mixer = reply == "Q4 MIXER 1"
+                selected, prefill = MIX_DEFAULT if mixer else EXPERT_DEFAULT
+    require(mixer or method not in MIX_PREFILL, "HC のまとめ処理には対応するEFIが必要です")
+    require(blocks or method not in BLOCK_PREFILL, "この入力方式には4位置対応版のEFIが必要です")
+    plan = requested or selected
+    require(plan in Q8_PLANS and (plan not in JOINT or joint == "Q4 JOINT 1"),
+            "行列のまとめ処理には対応するEFIが必要です")
+    require(experts or plan not in EXPERT_PLANS, "この方式には専門家のまとめ処理に対応したEFIが必要です")
+    prefill = method or prefill
+    if plan in EXPERT_GROUPS and prefill not in ("share4", "both4", *MIX_PREFILL):
+        require(not requested, "専門家のまとめ処理には share4、both4 または HC の入力方式が必要です")
+        plan = BLOCK_DEFAULT[0]
+    return plan, prefill
+
+
+def configure(q, threads=None, baseline=False, *, q8=None, prefill=None):
     """Select a generation mode without disturbing a legacy session by default."""
     level, current = cpu_mode(q)
+    require(not q8 or (level == 2 and not baseline and threads in (None, 4)),
+            "Q8方式の指定には4スレッド対応のEFIが必要です")
     if level < 2:
         require(threads in (None, 1), "2・4スレッドの指定には Q4 SMP 2 が必要です")
         if threads is None and not baseline:
-            return level
+            return level, prefill
     target = ("base", 1, 0) if baseline or level < 2 else (DEFAULT_PLAN, threads or 4, 0)
     plan, width, _ = target
+    if level == 2 and width == 4 and (plan == "pfast" or q8):
+        plan, prefill = q8_selection(q, q8, prefill)
+        target = (plan, width, 0)
     if plan in SEEDED and header_state(q) is None:
         plan = SEEDED[plan]
         target = (plan, width, 0)
@@ -86,7 +145,7 @@ def configure(q, threads=None, baseline=False):
     if current != target:
         cmd = f"Q4 MODE {plan} {width} 0"
         require(q.ask(cmd) == cmd, "CPU設定の切り替えを確認できません")
-    return level
+    return level, prefill
 
 
 def display(text):
@@ -108,7 +167,7 @@ def vocabulary():
     return pieces
 
 
-def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None):
+def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None):
     require(prompt.strip() and len(prompt.encode())<=16384,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
@@ -118,7 +177,7 @@ def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefil
     with client() as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
-        level=configure(channel,threads,baseline)
+        level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill)
         header = groups = None
         if level == 2 and not baseline and threads in (None, 4):
             header = header_state(channel, "OFF" if no_prefix else "ON")
@@ -158,6 +217,51 @@ def clear_prefix():
     print("共通16トークンの保存領域を解放しました。モデルはRAMに残っています。")
 
 
+def last_counts(q, name, size):
+    command = f"Q4 {name} LAST"
+    line = q.ask(command)
+    if line == "ERROR Q4 no stats":
+        return None
+    require(re.fullmatch(command + r"(?: (?:0|[1-9][0-9]{0,5})){" + str(size) + "}", line),
+            f"{name} の集計が不正です")
+    return tuple(map(int, line.split()[3:]))
+
+
+def batch_status(q, plan, groups):
+    """Inspect only the counters supported by the currently active modes."""
+    if not groups:
+        return []
+    method, twos, fours = groups
+    batches, positions = twos + fours, 2*twos + 4*fours
+    info = []
+    if plan in JOINT:
+        counts = last_counts(q, "JOINT", 3)
+        if counts is not None:
+            prepared, bundles, saved = counts
+            require(0 < bundles <= 51*2048 and bundles <= saved <= 2*bundles
+                    and prepared > 0 and prepared+saved <= 303*2048, "Q8 の入力変換数が不正です")
+            label = "入力と作業指示を共用" if plan.startswith("j-") else "入力を共用"
+            info.append(f"前回の複数行列　{bundles:,} 組で{label}　入力変換を {saved:,} 回削減")
+    if plan in EXPERT_GROUPS and method in ("share4", "both4", *MIX_PREFILL):
+        counts = last_counts(q, "EXPERT", 3)
+        if counts is not None:
+            jobs, n, pairs = counts
+            require(jobs == 40*batches and n == 40*positions and pairs <= 4*n,
+                    "専門家の組数が不正です")
+            label = "2 位置ずつ同時" if plan in ("p-tvfast", "kp-tvfast") else "同じ CPU で順次"
+            info.append(f"前回の専門家　同じ ID の {pairs:,} 組を {label}に計算")
+    if method in MIX_PREFILL:
+        counts = last_counts(q, "MIXER", 4)
+        if counts is not None:
+            expected = (80*batches, 80*positions)
+            require(counts[:2] == (expected if method != "mixb4" else (0, 0))
+                    and counts[2:] == (expected if method != "mixq4" else (0, 0)),
+                    "HC の集計が不正です")
+            q8, _, bf16, _ = counts
+            info.append(f"前回の HC　Q8 で {q8:,} 回、BF16 で {bf16:,} 回の行列処理を集約")
+    return info
+
+
 def status():
     with client() as q:
         n,_,wide=q.hello()
@@ -172,8 +276,10 @@ def status():
             header = header_state(q)
             require(header is not None or plan not in SEEDED, "方式とEFIが一致しません")
             groups = prompt_groups(q) if header is not None else None
-            require(not groups or groups[0]=="off" or (width==4 and plan in ("pfast","sfast")),
+            require(not groups or groups[0]=="off" or (width == 4 and (
+                    plan in Q8_PLANS or (plan == "sfast" and groups[0] not in EXTRA_PREFILL))),
                     "入力方式とCPU設定が一致しません")
+            batches = batch_status(q, plan, groups)
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
     version=f"SMP {level}" if level else "従来版"
@@ -192,23 +298,48 @@ def status():
                   f"{size/(1<<20):.2f} MiB  前回 {skipped} 個")
         if groups is not None:
             print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{groups[2]}組")
+        for line in batches:
+            print(line)
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        prog="NUC-Qwen4.command",
+        description="NUCのRAMにあるQwen4に質問します。無指定で対話を開始します。",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "4スレッドの行列計算（--q8）\n"
+            f"  基本       {' '.join(Q8_IMPL)}\n"
+            f"  入力共用   {' '.join(JOINT[::2])}\n"
+            f"  指示も共用 {' '.join(JOINT[1::2])}\n"
+            f"  専門家     {' '.join(EXPERT_PLANS)}\n\n"
+            "入力の処理（--prefill）\n"
+            f"  基本       {' '.join(v for v in PREFILL if v not in EXTRA_PREFILL)}\n"
+            f"  射影と共有 {' '.join(v for v in EXTRA_PREFILL if v not in MIX_PREFILL)}\n"
+            f"  残差の混合 {' '.join(MIX_PREFILL)}\n\n"
+            "省略時はUEFIの対応機能から選びます。\n"
+            f"  m 版の既定   --q8 {MIX_DEFAULT[0]} --prefill {MIX_DEFAULT[1]}\n"
+            "  高速化前     --q8 pfast --prefill pair4\n"
+            "専門家を組にするには share4、both4、残差の混合のいずれかが必要です。\n"
+            "方式の詳細は nuc/QWEN4.md を参照してください。"
+        ),
+    )
     p.add_argument("--limit",type=int,help="最大予測数（既定64、上限128）")
     inspect=p.add_mutually_exclusive_group()
-    inspect.add_argument("--status",action="store_true",help="現在のCPU設定・RAM上の重み・UEFIの空きを確認して終了")
+    inspect.add_argument("--status",action="store_true",help="CPU・メモリ・前回の行列処理を確認して終了")
     inspect.add_argument("--clear-prefix",action="store_true",help="共通16トークンの保存領域だけを解放して終了")
     cpu=p.add_mutually_exclusive_group()
     cpu.add_argument("--threads",type=int,choices=(1,2,4),help="高速版のスレッド数（SMP 2では既定4）")
     cpu.add_argument("--baseline",action="store_true",help="従来の1スレッド方式を使用")
     p.add_argument("--no-prefix", action="store_true", help="共通の先頭16トークンも毎回計算する")
-    p.add_argument("--prefill", choices=PREFILL, help="入力をまとめる方式（4スレッド用、off で逐次）")
-    p.add_argument("prompt",nargs="?")
+    p.add_argument("--q8", metavar="MODE", choices=Q8_PLANS, help="4スレッドのQ8行列の処理方式")
+    p.add_argument("--prefill", metavar="MODE", choices=PREFILL, help="4スレッドでの入力処理（off で逐次）")
+    p.add_argument("prompt", nargs="?", help="質問文。対話の終了は /detach")
     a=p.parse_args()
     if a.limit is not None:
         require(1<=a.limit<=128,"limit 1..128")
+    if a.q8 and (a.baseline or a.threads in (1,2) or a.status or a.clear_prefix):
+        p.error("--q8 は4スレッドの生成に使えます。")
     if a.prefill not in (None, "off") and (a.baseline or a.threads in (1,2)):
         p.error("--prefill のまとめ処理は4スレッドで使えます。")
     if a.clear_prefix:
@@ -226,7 +357,7 @@ def main():
         a.limit = 64
     pieces=vocabulary()
     if a.prompt is not None:
-        ask(a.prompt,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill)
+        ask(a.prompt,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill,q8=a.q8)
         return
     print("Qwen4-35B-A3B　各行が独立した質問です。/detach で終了します。",file=sys.stderr)
     while True:
@@ -238,7 +369,7 @@ def main():
             return
         if text.strip():
             try:
-                ask(text,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill)
+                ask(text,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill,q8=a.q8)
             except ValueError as e:
                 if str(e) not in ("question length", "question bounds"):
                     raise

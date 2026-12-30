@@ -136,9 +136,17 @@ def validate_stats(r):
     else:
         require(all(s["work"][:width]), "idle lane")
     require(all(s["ticks"][i] > 0 for i in (1, 2, 3, 5, 6)), "missing model timing")
-    grouped = r["mode"] in ("experts", "no-gdn", "no-kv", "p8", "p16", "pall",
+    mode = r["mode"]
+    if mode.startswith(("r-", "j-")):
+        require(width == 4 and mode[2:] in ("pfast","vfast","tfast","ffast","tvfast","fvfast"),
+                "invalid grouped projection")
+        mode = mode[2:]
+    elif mode in ("k-tvfast", "g-tvfast", "p-tvfast", "kg-tvfast", "kp-tvfast"):
+        require(width == 4, "invalid expert projection")
+        mode = "tvfast"
+    grouped = mode in ("experts", "no-gdn", "no-kv", "p8", "p16", "pall",
                             "hc", "silu", "gates", "fast", "pgates", "pfast", "p8fast", "p16fast",
-                            "sfast", "s8fast")
+                            "sfast", "s8fast", "vfast", "tfast", "ffast", "tvfast", "fvfast")
     # The only Q4_K tensors here are the 24 routed matrices per layer.
     require((s["ticks"][0] > 0) != grouped, "standalone Q4 work")
     require((s["ticks"][4] > 0) == grouped, "routed work")

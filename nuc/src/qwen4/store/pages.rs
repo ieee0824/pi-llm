@@ -21,10 +21,16 @@ impl Source for Pages {
     }
 }
 
+mod mixer;
+pub(in crate::qwen4) use mixer::check as check_mixer;
+
 const NAMES: [&str; 2] = ["hc_attn_down_inject.weight", "hc_ffn_down_inject.weight"];
 
 fn fixture(name: &str) -> Result<Pages> {
-    let t = lookup(0, name).ok_or("Q4 probe HC")?;
+    fixture_for(lookup(0, name).ok_or("Q4 probe HC")?)
+}
+
+fn fixture_for(t: super::Tensor) -> Result<Pages> {
     let stride = t.bytes(t.cols)?;
     let mut data = vec![0u8; t.rows * stride];
     let mut seed = 123u32;
@@ -47,7 +53,7 @@ fn fixture(name: &str) -> Result<Pages> {
     }
     Ok(Pages {
         start: t.start,
-        cut: 127 * stride + 17,
+        cut: 127.min(t.rows - 1) * stride + 17,
         data,
     })
 }
@@ -119,7 +125,7 @@ fn hc_rejects_a_missing_final_byte_in_both_paths() {
 /// Exercise all four lanes on 2/4 distinct positions, with a split row.
 /// Check tail guards as well as every projected value against scalar Q8.
 pub(in crate::qwen4) fn prefill(run: &Run) -> Result<usize> {
-    use crate::qwen4::{quant::Input, D};
+    use crate::qwen4::{decoder::prefill::Batch, quant::Input, D};
     if !run.supports_prefill() {
         return Err("Q4 prefill probe mode");
     }
@@ -167,9 +173,9 @@ pub(in crate::qwen4) fn prefill(run: &Run) -> Result<usize> {
     let mut got = vec![[[f32::NAN; 8]; 4]; ROWS / 8];
     let mut checked = 0;
     for n in [4, 2] {
-        for pair in [false, true] {
+        for op in [Batch::Separate, Batch::Pair] {
             got.fill([[f32::NAN; 8]; 4]);
-            cache.project_batch(run, t, &xs[..n * D], &mut qs[..n], &mut got, pair)?;
+            cache.project_batch(run, t, &xs[..n * D], &mut qs[..n], &mut got, op)?;
             for i in 0..4 {
                 for r in 0..ROWS {
                     let v = got[r / 8][i][r % 8];

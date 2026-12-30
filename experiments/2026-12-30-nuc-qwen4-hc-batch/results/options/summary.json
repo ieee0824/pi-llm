@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "hz": 2995384600,
+    "before": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534753280,
+      "largest_bytes": 31454023680
+    },
+    "after": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 32534753280,
+      "largest_bytes": 31454023680
+    },
+    "requests": 69,
+    "predictions": 138,
+    "detailed": 69,
+    "full_predictions": 138,
+    "full_positions": 1104
+  },
+  "case": "edge15",
+  "modes": [
+    "pfast",
+    "vfast",
+    "tfast",
+    "ffast",
+    "tvfast",
+    "fvfast",
+    "r-pfast",
+    "j-pfast",
+    "r-vfast",
+    "j-vfast",
+    "r-tfast",
+    "j-tfast",
+    "r-ffast",
+    "j-ffast",
+    "r-tvfast",
+    "j-tvfast",
+    "r-fvfast",
+    "j-fvfast",
+    "k-tvfast",
+    "g-tvfast",
+    "p-tvfast",
+    "kg-tvfast",
+    "kp-tvfast"
+  ],
+  "methods": [
+    "mixq4",
+    "mixb4",
+    "mix4"
+  ],
+  "digests": {
+    "routes": "1dabfbfc54f22935954b9d5e3fb14573f7f9deb673d02d1c69583e1b89bec76a",
+    "logits": "696c8e382a56c02bd17fa62eaff85dc824e9cc6541ab9bf8f116c4bf018761a3"
+  }
+}
