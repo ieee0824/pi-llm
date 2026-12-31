@@ -182,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
         limits = getattr(self.server, "limits", LIMITS)
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            require(0 < size <= 262144, "request size")
+            require(0 < size <= 1048576, "request size")
             body = json.loads(self.rfile.read(size))
             ids, limit = encode_request(body, limits, getattr(self.server, "standalone", False))
             tools = chat_tools.schema(body)
@@ -274,7 +274,7 @@ def config(port, key, agent=False, limits=LIMITS):
     return {
         "provider": {"nuc": {
             "npm": "@ai-sdk/openai-compatible", "name": "Intel NUC",
-            "options": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": key, "timeout": 600000},
+            "options": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": key, "timeout": 7200000 if limits[0] > 4096 else 600000},
             "models": {MODEL: {"name": "Qwen4 35B A3B (NUC)", "tool_call": agent,
                                "limit": {"context": limits[0], "output": limits[1]}}}
         }},

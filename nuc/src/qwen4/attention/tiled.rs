@@ -178,7 +178,16 @@ impl History<'_> {
 fn fast_gates_match_the_oracle_without_nested_jobs() {
     let wide = super::super::wide_available();
     // The probe fills inactive lanes with NaNs and checks all output bits.
-    for (width, len) in [(1, 1), (2, 15), (4, 16), (4, 17), (4, 40), (4, 65)] {
+    for (width, len) in [
+        (1, 1),
+        (2, 15),
+        (4, 16),
+        (4, 17),
+        (4, 40),
+        (4, 65),
+        (4, 8193),
+        (4, MAX_CTX),
+    ] {
         let run = parallel::Run::new("fast", width, wide).unwrap();
         assert!(run.kv());
         if wide {

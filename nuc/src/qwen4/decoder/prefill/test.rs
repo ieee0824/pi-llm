@@ -9,7 +9,7 @@ fn schedule_covers_only_unprojected_tokens_and_obeys_header_boundary() {
     ] {
         let mode = Prefill::parse(name).unwrap();
         assert_eq!(mode.name(), name);
-        for input in (1..=35).chain(2044..=MAX_CTX) {
+        for input in (1..=35).chain(2044..=4097).chain(MAX_CTX - 8..=MAX_CTX) {
             for start in [0, prefix::LEN] {
                 if start >= input {
                     continue;

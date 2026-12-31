@@ -100,6 +100,19 @@ class TestChannel(unittest.TestCase):
             with self.assertRaises(ValueError):
                 channel.Channel(Fake(invalid)).memory(0)
 
+    def test_32k_frames_and_previous_guest(self):
+        self.assertEqual(channel.Channel(Fake("Q4 LIMITS 32768 1024")).limits(), (32768, 1024))
+        old = Fake("Q4 LIMITS 4096 1024")
+        with self.assertRaisesRegex(ValueError, "question bounds"):
+            channel.Channel(old).decode([1]*4097, 1, False)
+        self.assertEqual(old.sent, [b"Q4 LIMITS\n"])
+        c = channel.Channel(Fake())
+        frame = "Q4 ASK 1 0" + " 248319"*32768
+        c.send(frame)
+        for cmd in (frame+" 248319", "x"*32768, frame+"\n"):
+            with self.assertRaisesRegex(ValueError, "outgoing frame"):
+                c.send(cmd)
+
     def test_guest_limits(self):
         self.assertEqual(channel.Channel(Fake("Q4 LIMITS 4096 1024")).limits(), (4096, 1024))
         with self.assertRaises(ValueError):
@@ -111,9 +124,9 @@ class TestChannel(unittest.TestCase):
             self.assertEqual(sock.sent, [b"Q4 LIMITS\n"])
 
     def test_prompt_boundaries(self):
-        for tokens,limit in [([0],128),([0]*2048,1),([0]*4096,1),([0]*3073,1024),([248319],1)]:
+        for tokens,limit in [([0],128),([0]*2048,1),([0]*4096,1),([0]*3073,1024),([0]*31745,1024),([248319]*32768,1),([248319],1)]:
             channel.valid_question(tokens,limit)
-        for tokens,limit in [([],8),([0],0),([0],True),([0],1025),([0]*3074,1024),([248320],1),([-1],2),([0]*4096,2),([False],2)]:
+        for tokens,limit in [([],8),([0],0),([0],True),([0],1025),([0]*31746,1024),([248320],1),([-1],2),([0]*32768,2),([0]*32769,1),([False],2)]:
             with self.assertRaises(ValueError):
                 channel.valid_question(tokens,limit)
 

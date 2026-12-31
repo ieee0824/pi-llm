@@ -20,7 +20,7 @@ pub(in crate::qwen4) fn silu_batch(lane: &Lane, x: &mut [f32]) -> Result<()> {
 }
 
 pub(in crate::qwen4) fn softmax_batch(lane: &Lane, x: &mut [f32]) -> Result<()> {
-    if x.len() > 8192 {
+    if x.len() > crate::qwen4::MAX_CTX {
         return Err("Q4 softmax bounds");
     }
     #[cfg(target_arch = "x86_64")]
@@ -212,6 +212,24 @@ mod tests {
         }
         let mut large = alloc::vec![1.; 8193];
         assert!(silu_batch(lane, &mut large).is_err());
+        assert!(large.iter().all(|&v| v == 1.));
+        for len in [
+            8193,
+            16384,
+            crate::qwen4::MAX_CTX - 1,
+            crate::qwen4::MAX_CTX,
+        ] {
+            let mut scores = alloc::vec![f32::NEG_INFINITY; len];
+            scores[len - 2..].copy_from_slice(&[0., 1.]);
+            let mut expected = scores.clone();
+            math::softmax(&mut expected);
+            softmax_batch(lane, &mut scores).unwrap();
+            assert!(scores
+                .iter()
+                .zip(expected)
+                .all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
+        large.resize(crate::qwen4::MAX_CTX + 1, 1.);
         assert!(softmax_batch(lane, &mut large).is_err());
         assert!(large.iter().all(|&v| v == 1.));
     }

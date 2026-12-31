@@ -19,7 +19,7 @@ def run(a):
     loader=a.stage/"EFI/BOOT/BOOTX64.EFI"
     before=hashlib.sha256(loader.read_bytes()).hexdigest()
     with a.log.open("x") as log,lab.listen() as launch,lab.listen() as app:
-        with lab.vm(a.stage,launch,app,a.console,smt=True):
+        with lab.vm(a.stage,launch,app,a.console,smt=True, memory_mib=2560 if a.from_long else 1024):
             with lab.accepted(launch) as conn:
                 lab.serve.transfer(conn,key,previous)
             print("Origin",a.old_sha,"loader",before,file=log,flush=True)
@@ -112,6 +112,10 @@ def run(a):
                 q.state(state)
                 q.ask("Q4 MODE experts 4 0","Q4 MODE experts 4 0")
                 q.ask("Q4 ASK 1 0 123","ERROR Q4 incomplete")
+                if a.from_long:
+                    q.ask("Q4 LIMITS", "Q4 LIMITS 32768 1024")
+                    q.ask("Q4 ASK 1 0" + " 248319"*32768, "ERROR Q4 incomplete")
+                    q.ask("PING", "PONG")
                 q.ask("DETACH","DETACHED")
             with connect(app,log) as q:
                 require(q.hello(vm=True)==(0,state,wide),"different CPU state")

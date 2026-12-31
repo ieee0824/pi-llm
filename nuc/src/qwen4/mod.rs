@@ -24,7 +24,7 @@ type Result<T> = core::result::Result<T, &'static str>;
 const D: usize = 2048;
 pub const VOCAB: usize = 248320;
 const LAYERS: usize = 40;
-pub const MAX_CTX: usize = 4096;
+pub const MAX_CTX: usize = 32_768;
 pub const MAX_OUTPUT: usize = 1024;
 pub const DENSE_CTX: usize = attention::DENSE_CTX;
 pub const FILES: [usize; 3] = [10948032, 27989660224, 4897230240];
@@ -326,7 +326,7 @@ mod tests {
         assert!(Question::parse(&format!("1024 0{}", " 1".repeat(1029)))
             .unwrap()
             .needs_index());
-        let full = " 1".repeat(MAX_CTX);
+        let full = " 248319".repeat(MAX_CTX);
         assert!(Question::parse(&format!("1 1{full}")).is_some());
         assert!(Question::parse(&format!("2 1{full}")).is_none());
         assert_eq!(check(false), Ok(80));
