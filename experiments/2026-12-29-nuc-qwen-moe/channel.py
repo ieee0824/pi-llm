@@ -20,7 +20,9 @@ STATE = "VSTATE 1 0 1 0 231 743 228 2688"
 MANIFEST = ROOT / "nuc/src/qwen4/pages.sha256"
 VOCAB = 248320
 EOG = frozenset((248044, 248046, 248063, 248064, 248065))
-MAX_CTX = 2048
+MAX_CTX = 4096
+MAX_OUTPUT = 1024
+LEGACY = (2048, 128)
 
 
 def as_float(u):
@@ -41,7 +43,7 @@ def top_two(data):
 
 
 def valid_question(ids, limit):
-    require(1 <= limit <= 128 and 1 <= len(ids) <= MAX_CTX+1-limit, "question bounds")
+    require(type(limit) is int and 1 <= limit <= MAX_OUTPUT and 1 <= len(ids) <= MAX_CTX+1-limit, "question bounds")
     require(all(type(t) is int and 0 <= t < VOCAB for t in ids), "invalid prompt id")
 
 
@@ -128,8 +130,18 @@ class Channel:
             self.line(f"Q4 RECEIVED {total}")
         self.line("ERROR Q4 checksum" if rejected else f"Q4 STORED {index} {total}")
 
+    def limits(self):
+        reply = self.ask("Q4 LIMITS")
+        if reply == "ERROR Q4 command":
+            return LEGACY
+        require(reply == f"Q4 LIMITS {MAX_CTX} {MAX_OUTPUT}", "unsupported Q4 limits")
+        return MAX_CTX, MAX_OUTPUT
+
     def decode(self, ids, limit, scores, *, wide=True, show=None):
         valid_question(ids, limit)
+        if limit > LEGACY[1] or len(ids)+limit-1 > LEGACY[0]:
+            ctx, output = self.limits()
+            require(limit <= output and len(ids)+limit-1 <= ctx, "question bounds")
         cmd = f"Q4 ASK {limit} {int(scores)} " + " ".join(map(str,ids))
         start = time.monotonic()
         self.ask(cmd, f"Q4 START {len(ids)} {limit}")

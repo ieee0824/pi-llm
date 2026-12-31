@@ -100,10 +100,20 @@ class TestChannel(unittest.TestCase):
             with self.assertRaises(ValueError):
                 channel.Channel(Fake(invalid)).memory(0)
 
+    def test_guest_limits(self):
+        self.assertEqual(channel.Channel(Fake("Q4 LIMITS 4096 1024")).limits(), (4096, 1024))
+        with self.assertRaises(ValueError):
+            channel.Channel(Fake("Q4 LIMITS 4096 0")).limits()
+        for ids, limit in (([1],129), ([1]*2048,2)):
+            sock = Fake("ERROR Q4 command")
+            with self.assertRaisesRegex(ValueError, "question bounds"):
+                channel.Channel(sock).decode(ids, limit, False)
+            self.assertEqual(sock.sent, [b"Q4 LIMITS\n"])
+
     def test_prompt_boundaries(self):
-        for tokens,limit in [([0],128),([0]*2048,1),([248319],1)]:
+        for tokens,limit in [([0],128),([0]*2048,1),([0]*4096,1),([0]*3073,1024),([248319],1)]:
             channel.valid_question(tokens,limit)
-        for tokens,limit in [([],8),([0],0),([0],129),([248320],1),([-1],2),([0]*2048,2),([False],2)]:
+        for tokens,limit in [([],8),([0],0),([0],True),([0],1025),([0]*3074,1024),([248320],1),([-1],2),([0]*4096,2),([False],2)]:
             with self.assertRaises(ValueError):
                 channel.valid_question(tokens,limit)
 

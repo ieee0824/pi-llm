@@ -124,7 +124,7 @@ mod tests {
 // Each IMRoPE axis has the same position for text. Only the first
 // 64 elements rotate, arranged as two 32-element halves.
 pub(super) fn rope(x: &mut [f32], pos: usize) {
-    debug_assert!(x.len() == 256 && pos < super::MAX_CTX);
+    debug_assert!(matches!(x.len(), 128 | 256) && pos < super::MAX_CTX);
     let mut theta = pos as f32;
     for i in 0..32 {
         rotate_pair(x, i, next_angle(&mut theta));
@@ -165,7 +165,7 @@ fn rotate_pair(x: &mut [f32], i: usize, (s, c): (f32, f32)) {
 }
 
 fn angle(theta: f32) -> (f32, f32) {
-    // theta in [0,2047]. Reduce to +/- pi/4 and evaluate in binary64.
+    // theta in [0,4095]. Reduce to +/- pi/4 and evaluate in binary64.
     use core::f64::consts::{FRAC_2_PI, FRAC_PI_2};
     let n = (theta as f64 * FRAC_2_PI + 0.5) as usize;
     let r = theta as f64 - (n as f64) * FRAC_PI_2;

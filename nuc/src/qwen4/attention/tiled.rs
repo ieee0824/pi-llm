@@ -42,6 +42,7 @@ impl Attention {
         let keys = &self.keys[..len * KV];
         let values = &self.values[..stride * KV];
         let qg = &self.qg;
+        let index = &self.index;
         let simd = run.simd();
         let batch_softmax = run.silu();
         let vector_gate = run.vector_gate();
@@ -76,6 +77,7 @@ impl Attention {
                     for p in probs.chunks_exact_mut(stride) {
                         // Only live positions participate, even on a partial
                         // final cache line. The score guard has returned.
+                        index.mask(&mut p[..len]);
                         if batch_softmax {
                             math::softmax_batch(lane, &mut p[..len])?;
                         } else {

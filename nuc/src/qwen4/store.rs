@@ -415,7 +415,10 @@ impl<S: Source> Weights for Bound<'_, S> {
             return Ok(());
         }
         let mut left = out;
-        if let Some(run) = self.run.filter(|r| panels::enabled(r, t.kind)) {
+        if let Some(run) = self
+            .run
+            .filter(|r| !n.starts_with("indexer.") && panels::enabled(r, t.kind))
+        {
             let cache = state.panels.as_ref().ok_or("Q4 panels not prepared")?;
             let end = t.rows / 8 * 8;
             let (body, tail) = left.split_at_mut(end);

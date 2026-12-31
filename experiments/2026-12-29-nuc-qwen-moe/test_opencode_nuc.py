@@ -23,7 +23,12 @@ class Adapter(unittest.TestCase):
     def test_text_history_and_ceiling(self):
         prompt, limit = oc.prepare(self.body)
         self.assertEqual(prompt, oc.GUIDE + "\nuser: 314\nassistant: OK\nuser: 何番？")
-        self.assertEqual(limit, 128)
+        self.assertEqual(limit, 1024)
+        self.assertEqual(oc.prepare(self.body, limits=(2048,128))[1], 128)
+        for pair in ((2048,128), (4096,1024)):
+            cfg = oc.config(10000, "dummy", limits=pair)
+            model = cfg["provider"]["nuc"]["models"][oc.MODEL]
+            self.assertEqual(model["limit"], dict(context=pair[0], output=pair[1]))
         self.assertEqual(oc.prepare(dict(self.body, max_completion_tokens=5))[1], 5)
 
     def test_reject_unsupported_inputs(self):
@@ -109,6 +114,16 @@ class Adapter(unittest.TestCase):
             head, body = self.request()
             self.assertIn(b"400", head)
             self.assertIn(b"/new", body)
+
+    def test_remaining_context(self):
+        self.body["stream"] = False
+        with patch.object(oc.terminal, "encode_question", return_value=[7]*4096), \
+                patch.object(oc.terminal, "generate", return_value=({"tokens":[1], "eog":False}, None)) as run:
+            self.assertIn(b"400", self.request()[0])
+            run.assert_not_called()
+            del self.body["max_tokens"]
+            self.assertIn(b"200", self.request()[0])
+            self.assertEqual(run.call_args.args[1], 1)
 
     def test_stream_and_json(self):
         def run(ids, limit, pieces, emit, timeout):

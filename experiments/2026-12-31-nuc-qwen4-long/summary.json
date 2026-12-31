@@ -1,0 +1,121 @@
+{
+  "trials": {
+    "before": {
+      "first_s": 2.3105696669081226,
+      "tps": 9.444530437685286,
+      "visible": 16,
+      "total_s": 3.981832667021081,
+      "eog": true,
+      "sha256": "90e5b2a9b0c3fcfa79d7635587a24419b059356210f205e6b67a2bcad54885db",
+      "prefix": [
+        1,
+        1,
+        0,
+        66813952
+      ],
+      "prefill": [
+        "mix4",
+        1,
+        9
+      ],
+      "positions": 56,
+      "logits": "d0b37a9932657506d61efd8824e2760f4984fcf3dcc45b2fcfb4059e9af9b92b",
+      "routes": "64358029d4f2a822a400211f6ce7b0fb58edcebf93f151ff02c33ee66651bd52"
+    },
+    "batch": {
+      "first_s": 191.16259866708424,
+      "tps": 7.897237372390137,
+      "visible": 1024,
+      "total_s": 320.76900337508414,
+      "eog": false,
+      "sha256": "005f24d5926fdeb98e0905f07787acd12812373d21812dffc2ff52c7f983acb8",
+      "prefix": [
+        1,
+        1,
+        0,
+        66813952
+      ],
+      "prefill": [
+        "mix4",
+        0,
+        768
+      ],
+      "positions": 4096,
+      "logits": "5e49520aa9e333b019bba12b0ae674a1acfb33bd1f6ba4db3be6d76eec7425c4",
+      "routes": "b7da8bfc38fc6151cb756d6dde902268013dec122f9a6c2c4ce85dacbf4f7f51"
+    },
+    "single": {
+      "first_s": 290.36789695802145,
+      "tps": 7.383232251317315,
+      "visible": 1024,
+      "total_s": 429.00542275002226,
+      "eog": false,
+      "sha256": "005f24d5926fdeb98e0905f07787acd12812373d21812dffc2ff52c7f983acb8",
+      "prefix": [
+        1,
+        1,
+        0,
+        66813952
+      ],
+      "prefill": [
+        "off",
+        0,
+        0
+      ],
+      "positions": 4096,
+      "logits": "5e49520aa9e333b019bba12b0ae674a1acfb33bd1f6ba4db3be6d76eec7425c4",
+      "routes": "b7da8bfc38fc6151cb756d6dde902268013dec122f9a6c2c4ce85dacbf4f7f51"
+    },
+    "edge": {
+      "first_s": 295.01497112505604,
+      "tps": null,
+      "visible": 1,
+      "total_s": 295.0219283750048,
+      "eog": false,
+      "sha256": "34d922591b3fd852cfe493f5a48df507c55605be311fcdf25010081d6c4181e5",
+      "prefix": [
+        1,
+        1,
+        0,
+        66813952
+      ],
+      "prefill": [
+        "mix4",
+        1,
+        1023
+      ],
+      "positions": 4096,
+      "logits": "34d922591b3fd852cfe493f5a48df507c55605be311fcdf25010081d6c4181e5",
+      "routes": "c666d5a4084b13a9fa0ff8228a0ca64ebed556d79130723c5d58c8db706252c3"
+    },
+    "after": {
+      "first_s": 1.5140207500662655,
+      "tps": 9.172867040325562,
+      "visible": 16,
+      "total_s": 3.2082392079755664,
+      "eog": true,
+      "sha256": "90e5b2a9b0c3fcfa79d7635587a24419b059356210f205e6b67a2bcad54885db",
+      "prefix": [
+        1,
+        1,
+        16,
+        66813952
+      ],
+      "prefill": [
+        "mix4",
+        1,
+        5
+      ],
+      "positions": 56,
+      "logits": "d0b37a9932657506d61efd8824e2760f4984fcf3dcc45b2fcfb4059e9af9b92b",
+      "routes": "64358029d4f2a822a400211f6ce7b0fb58edcebf93f151ff02c33ee66651bd52"
+    }
+  },
+  "reference": {
+    "seconds": 1967.7740837919991,
+    "sha256": "331c2139be747ab79ae0bf3a73296e1d05ef897b1ea88a7060e493fc9d4f39c0",
+    "same_top_id": true,
+    "same_top_two": false,
+    "same_scores": false
+  }
+}

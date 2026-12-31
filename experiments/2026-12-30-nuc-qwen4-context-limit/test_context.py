@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import context
 from analyze import Replay
-from channel import STATE, valid_question
+from channel import STATE, LEGACY, valid_question
 from paired import SNAP
 
 
@@ -21,8 +21,8 @@ class LimitTest(unittest.TestCase):
     def test_only_one_position_outside_the_context(self):
         ids, limit = self.prompts["ctx2048"]
         valid_question(ids, limit)
-        with self.assertRaises(ValueError):
-            valid_question(ids, 2)
+        self.assertEqual(len(ids)+limit-1, LEGACY[0])
+        self.assertGreater(len(ids)+2-1, LEGACY[0])
         self.assertEqual(len(ids), 2048)
         cmd = context.overflow(ids)
         self.assertEqual(cmd.split()[:4], ["Q4", "ASK", "2", "0"])

@@ -1,8 +1,8 @@
-//! Full-attention layers, one token at a time. At most 2048 text
-//! positions fit in the QSA budget, so no block can be dropped.
+//! Causal attention with QSA block selection for long requests.
 use super::{math, parallel, Result, Weights, D, MAX_CTX};
 use alloc::{vec, vec::Vec};
 
+mod index;
 mod probe;
 mod tiled;
 
@@ -12,9 +12,10 @@ const KV_HEADS: usize = 2;
 use super::decoder::prefill::{gather, Destination, Tile};
 pub(super) const Q: usize = HEAD * HEADS;
 pub(super) const KV: usize = HEAD * KV_HEADS;
-const _: () = assert!(MAX_CTX <= 2048);
+pub(super) const DENSE_CTX: usize = index::DENSE;
 
 pub(super) struct Attention {
+    pub(super) index: index::Index,
     keys: Vec<f32>,
     values: Vec<f32>,
     qg: Vec<f32>,
@@ -27,6 +28,7 @@ pub(super) struct Attention {
 impl Attention {
     pub(super) fn new() -> Self {
         Self {
+            index: index::Index::new(),
             keys: vec![0.0; MAX_CTX * KV],
             values: vec![0.0; MAX_CTX * KV],
             qg: vec![0.0; Q * 2],
@@ -43,6 +45,7 @@ impl Attention {
         // Never save or read a stale tail from an earlier question.
         const _: () = assert!(END % tiled::LANES == 0 && END < MAX_CTX);
         if copy.restoring {
+            self.index.enabled = false;
             self.next = END;
             self.tiled = true;
         } else if self.next != END || !self.tiled {
@@ -55,6 +58,7 @@ impl Attention {
     pub(super) fn reset(&mut self) {
         // All subsequent ranges are bounded by the number of new rows.
         self.next = 0;
+        self.index.enabled = false;
     }
 
     pub(super) fn step(
@@ -84,6 +88,7 @@ impl Attention {
         if pos != 0 && tiled != self.tiled {
             return Err("attention layout");
         }
+        self.index.update(w, l, pos, x)?;
         let mut qscale = [0.; HEAD];
         let mut kscale = [0.; HEAD];
         w.read(l, "attn_q_norm.weight", 0, &mut qscale)?;
@@ -167,6 +172,7 @@ impl Attention {
             for (score, ks) in dots.iter_mut().zip(keys.chunks_exact(KV)) {
                 *score = math::dot(q, &ks[start..][..HEAD]) * (1.0 / 16.0);
             }
+            self.index.mask(dots);
             math::softmax(dots);
             // GGML's cache pad contributes zero. Preserve the 16 FMA
             // lanes, without reading past the live history.
