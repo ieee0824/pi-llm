@@ -15,6 +15,7 @@ mod moe;
 mod ordered;
 mod portable;
 mod quant;
+mod rank;
 mod rounding;
 mod store;
 

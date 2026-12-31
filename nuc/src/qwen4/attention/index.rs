@@ -101,16 +101,14 @@ impl Index {
                 if !dot.is_finite() {
                     return Err("Q4 invalid index dot");
                 }
-                score += dot.max(0.) * scale;
+                score = math::fma(dot.max(0.), scale, score);
             }
             if !score.is_finite() {
                 return Err("Q4 invalid index score");
             }
             self.order.push((score, id));
         }
-        // Deterministic ties. No allocation or worker-side mutation.
-        self.order
-            .select_nth_unstable_by(KEEP, |a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        super::super::rank::blocks(&mut self.order, KEEP);
         self.keep[..count].fill(false);
         for &(_, id) in &self.order[..KEEP] {
             self.keep[id] = true;

@@ -1,0 +1,498 @@
+{
+  "board": "34d922591b3fd852cfe493f5a48df507c55605be311fcdf25010081d6c4181e5",
+  "reference": "331c2139be747ab79ae0bf3a73296e1d05ef897b1ea88a7060e493fc9d4f39c0",
+  "previous": {
+    "changed": 248320,
+    "maximum": 3.161726474761963,
+    "mean": 0.4152422066113957,
+    "worst_id": 88995
+  },
+  "tie": {
+    "digest": "9c3106d55a3e4cdaaeffef109a447a37015fd4e29f934b4251a1a26f0bb80827",
+    "vs_nuc": {
+      "changed": 248320,
+      "maximum": 2.8139824867248535,
+      "mean": 0.4044169161117098,
+      "worst_id": 7946
+    },
+    "vs_mac": {
+      "changed": 248320,
+      "maximum": 2.826095700263977,
+      "mean": 0.3903763983404977,
+      "worst_id": 88422
+    },
+    "sets": 20450,
+    "changed_sets": 2,
+    "first": [
+      [
+        "3604",
+        "swap-indexer_top_k-11",
+        "8.04436"
+      ],
+      [
+        "3949",
+        "swap-indexer_top_k-3",
+        "8.00515"
+      ]
+    ],
+    "layers": {
+      "l_last": {
+        "count": 159745,
+        "different": 114572,
+        "missing": 0,
+        "first": [
+          [
+            442,
+            11
+          ],
+          [
+            442,
+            12
+          ],
+          [
+            442,
+            13
+          ]
+        ]
+      },
+      "indexer_k_raw": {
+        "count": 40960,
+        "different": 30806,
+        "missing": 0,
+        "first": [
+          [
+            442,
+            15
+          ],
+          [
+            442,
+            19
+          ],
+          [
+            442,
+            23
+          ]
+        ]
+      },
+      "indexer_pool_k_new": {
+        "count": 10240,
+        "different": 7734,
+        "missing": 0,
+        "first": [
+          [
+            403,
+            3
+          ],
+          [
+            403,
+            7
+          ],
+          [
+            403,
+            11
+          ]
+        ]
+      },
+      "indexer_q": {
+        "count": 20450,
+        "different": 18442,
+        "missing": 0,
+        "first": [
+          [
+            2051,
+            7
+          ],
+          [
+            2051,
+            11
+          ],
+          [
+            2051,
+            15
+          ]
+        ]
+      }
+    }
+  },
+  "angle": {
+    "digest": "987f436996cbce888d29c3f5d2fa680e606b33c862e3467e2b1fbf0cb3fd303d",
+    "vs_nuc": {
+      "changed": 248320,
+      "maximum": 2.773956298828125,
+      "mean": 0.4329260632590995,
+      "worst_id": 6015
+    },
+    "vs_mac": {
+      "changed": 248320,
+      "maximum": 2.748284339904785,
+      "mean": 0.4025712994518903,
+      "worst_id": 31685
+    },
+    "sets": 20450,
+    "changed_sets": 1,
+    "first": [
+      [
+        "3949",
+        "swap-indexer_top_k-3",
+        "8.00515"
+      ]
+    ],
+    "layers": {
+      "l_last": {
+        "count": 159745,
+        "different": 86830,
+        "missing": 0,
+        "first": [
+          [
+            789,
+            36
+          ],
+          [
+            789,
+            37
+          ],
+          [
+            789,
+            38
+          ]
+        ]
+      },
+      "indexer_k_raw": {
+        "count": 40960,
+        "different": 23526,
+        "missing": 0,
+        "first": [
+          [
+            1482,
+            7
+          ],
+          [
+            1482,
+            11
+          ],
+          [
+            1482,
+            15
+          ]
+        ]
+      },
+      "indexer_pool_k_new": {
+        "count": 10240,
+        "different": 5886,
+        "missing": 0,
+        "first": [
+          [
+            1483,
+            7
+          ],
+          [
+            1483,
+            11
+          ],
+          [
+            1483,
+            15
+          ]
+        ]
+      },
+      "indexer_q": {
+        "count": 20450,
+        "different": 18405,
+        "missing": 0,
+        "first": [
+          [
+            2051,
+            7
+          ],
+          [
+            2051,
+            11
+          ],
+          [
+            2051,
+            15
+          ]
+        ]
+      }
+    }
+  },
+  "route": {
+    "digest": "3a4f975795bb227b9976b766114274d88224db4cd9e9c4081f4bfcca3ec2d9a3",
+    "vs_nuc": {
+      "changed": 248320,
+      "maximum": 2.8430168628692627,
+      "mean": 0.4713006045332373,
+      "worst_id": 97883
+    },
+    "vs_mac": {
+      "changed": 248320,
+      "maximum": 2.7785033583641052,
+      "mean": 0.4785552342566626,
+      "worst_id": 60616
+    },
+    "sets": 20450,
+    "changed_sets": 3,
+    "first": [
+      [
+        "2946",
+        "swap-indexer_top_k-11",
+        "8.36478"
+      ],
+      [
+        "3949",
+        "swap-indexer_top_k-3",
+        "8.00515"
+      ],
+      [
+        "3983",
+        "swap-indexer_top_k-7",
+        "7.31998"
+      ]
+    ],
+    "layers": {
+      "l_last": {
+        "count": 159745,
+        "different": 31909,
+        "missing": 0,
+        "first": [
+          [
+            2946,
+            11
+          ],
+          [
+            2946,
+            12
+          ],
+          [
+            2946,
+            13
+          ]
+        ]
+      },
+      "indexer_k_raw": {
+        "count": 40960,
+        "different": 8344,
+        "missing": 0,
+        "first": [
+          [
+            2946,
+            15
+          ],
+          [
+            2946,
+            19
+          ],
+          [
+            2946,
+            23
+          ]
+        ]
+      },
+      "indexer_pool_k_new": {
+        "count": 10240,
+        "different": 2090,
+        "missing": 0,
+        "first": [
+          [
+            2947,
+            15
+          ],
+          [
+            2947,
+            19
+          ],
+          [
+            2947,
+            23
+          ]
+        ]
+      },
+      "indexer_q": {
+        "count": 20450,
+        "different": 8344,
+        "missing": 0,
+        "first": [
+          [
+            2946,
+            15
+          ],
+          [
+            2946,
+            19
+          ],
+          [
+            2946,
+            23
+          ]
+        ]
+      }
+    },
+    "moe_changes": [
+      {
+        "pos": 789,
+        "layer": 36,
+        "start": 6,
+        "original": [
+          226,
+          118
+        ]
+      },
+      {
+        "pos": 1482,
+        "layer": 2,
+        "start": 6,
+        "original": [
+          85,
+          65
+        ]
+      },
+      {
+        "pos": 3816,
+        "layer": 19,
+        "start": 2,
+        "original": [
+          254,
+          27
+        ]
+      },
+      {
+        "pos": 3834,
+        "layer": 26,
+        "start": 2,
+        "original": [
+          200,
+          142
+        ]
+      }
+    ]
+  },
+  "split": {
+    "digest": "34d922591b3fd852cfe493f5a48df507c55605be311fcdf25010081d6c4181e5",
+    "vs_nuc": {
+      "changed": 0,
+      "maximum": 0.0,
+      "mean": 0.0,
+      "worst_id": 0
+    },
+    "vs_mac": {
+      "changed": 248320,
+      "maximum": 3.161726474761963,
+      "mean": 0.4152422066113957,
+      "worst_id": 88995
+    },
+    "sets": 20450,
+    "changed_sets": 1,
+    "first": [
+      [
+        "4020",
+        "swap-indexer_top_k-15",
+        "11.7735"
+      ]
+    ],
+    "layers": {
+      "l_last": {
+        "count": 159745,
+        "different": 0,
+        "missing": 0,
+        "first": []
+      },
+      "indexer_k_raw": {
+        "count": 40960,
+        "different": 0,
+        "missing": 0,
+        "first": []
+      },
+      "indexer_pool_k_new": {
+        "count": 10240,
+        "different": 0,
+        "missing": 0,
+        "first": []
+      },
+      "indexer_q": {
+        "count": 20450,
+        "different": 0,
+        "missing": 0,
+        "first": []
+      }
+    },
+    "moe_changes": [
+      {
+        "pos": 789,
+        "layer": 36,
+        "start": 6,
+        "original": [
+          226,
+          118
+        ]
+      },
+      {
+        "pos": 1482,
+        "layer": 2,
+        "start": 6,
+        "original": [
+          85,
+          65
+        ]
+      }
+    ]
+  },
+  "host": {
+    "digest": "34d922591b3fd852cfe493f5a48df507c55605be311fcdf25010081d6c4181e5",
+    "vs_nuc": {
+      "changed": 0,
+      "maximum": 0.0,
+      "mean": 0.0,
+      "worst_id": 0
+    }
+  },
+  "arithmetic": {
+    "visible": 736,
+    "scores_changed": 125,
+    "boundary": [
+      {
+        "group": 163,
+        "split_rank": 513,
+        "fma_rank": 512,
+        "split": "4105d623",
+        "fma": "4105d623"
+      },
+      {
+        "group": 200,
+        "split_rank": 512,
+        "fma_rank": 513,
+        "split": "4105d624",
+        "fma": "4105d623"
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "pos": 789,
+      "layer": 36,
+      "ids": [
+        118,
+        226
+      ],
+      "probability": 0.009039046242833138,
+      "changed_moe": 570,
+      "changed_residual": 279,
+      "peak": 2.384185791015625e-07,
+      "original": "9044599257484381303",
+      "stable": "5947786031046923326"
+    },
+    {
+      "pos": 1482,
+      "layer": 2,
+      "ids": [
+        65,
+        85
+      ],
+      "probability": 0.007522779982537031,
+      "changed_moe": 544,
+      "changed_residual": 355,
+      "peak": 1.4901161193847656e-08,
+      "original": "5919315312841264194",
+      "stable": "13378998891542896664"
+    }
+  ]
+}

@@ -190,7 +190,19 @@ fn finish_mix(
     out: &mut [f32],
     single: bool,
 ) -> Result<()> {
-    if let Some(run) = w.work().filter(|r| r.gates()) {
+    if layer == LAYERS {
+        // The reference crops to output rows before the final HC reduction.
+        // Its four weighted streams are rounded before addition (no FMA).
+        out.fill(0.);
+        for (values, gates) in norm.chunks_exact(D).zip(proj.chunks_exact(D)) {
+            for ((y, &x), &g) in out.iter_mut().zip(values).zip(gates) {
+                *y += x * math::sigmoid(g);
+            }
+        }
+        for y in out.iter_mut() {
+            *y *= SCALE;
+        }
+    } else if let Some(run) = w.work().filter(|r| r.gates()) {
         let vector = run.vector_gate();
         let fused = single && run.decode_hc();
         run.split(out, 16, |lane, start, dst| {
@@ -627,7 +639,7 @@ mod tests {
             }
             if let Some(r) = w.work() {
                 r.validate().unwrap();
-                assert_eq!(r.stats().work, [3 * D / 16 / 4; 4]);
+                assert_eq!(r.stats().work, [2 * D / 16 / 4; 4]);
             }
             bits
         }

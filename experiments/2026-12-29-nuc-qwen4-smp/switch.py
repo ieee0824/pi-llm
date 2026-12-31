@@ -93,8 +93,9 @@ class LauncherIO:
         return line  # malformed or truncated lines still fail the normal checks
 
 
-def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
+def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False, from_long=False):
     """A full store is required on the NUC. The small test VM may own fewer pages."""
+    from_line = from_line or from_long
     has_mixer = from_mixer or from_decode or from_line
     has_q8 = from_q8 or from_joint or from_block or from_expert or has_mixer
     n, state, wide = q.hello(vm=vm, run_check=False)
@@ -133,7 +134,12 @@ def leave_old(q, vm, from_smp1, from_smp2=False, from_prefix=False, from_batch=F
             if from_line:
                 for tag in ("STREAM", "DENSE", "LINE"):
                     q.ask("Q4 "+tag, "Q4 "+tag+" 1")
-                q.ask("Q4 STRIDE", "ERROR Q4 command")
+                if from_long:
+                    q.ask("Q4 STRIDE", "Q4 STRIDE 1")
+                    q.ask("Q4 EMIT", "Q4 EMIT 1")
+                    q.ask("Q4 LIMITS", "Q4 LIMITS 4096 1024")
+                else:
+                    q.ask("Q4 STRIDE", "ERROR Q4 command")
             elif from_decode:
                 q.ask("Q4 STREAM", "ERROR Q4 command")
         else:
@@ -172,16 +178,17 @@ def offer(launch, app, key, blob, peer, timeout, log):
 
 
 def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=False, from_smp2=False,
-           from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
+           from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False, from_long=False):
     """With both ports listening, take one old connection and leave the new app detached.
 
     The VM harness can pass its two lab.listen() sockets and vm=True after
     booting the old EFI. No CLI argument enables alternate addresses.
     """
     require(1 <= timeout <= 1800, "listener deadline")
-    require(sum((from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)) <= 1,
+    require(sum((from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line, from_long)) <= 1,
             "ambiguous predecessor")
-    check_features(blob, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)
+    from_line = from_line or from_long
+    check_features(blob, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line, from_long)
     has_mixer = from_mixer or from_decode or from_line
     expects_joint = from_q8 or from_joint or from_block or from_expert or has_mixer
     peer = endpoints(launch, app, vm)
@@ -190,7 +197,7 @@ def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=Fals
     print("Q4 candidate", hashlib.sha256(blob).hexdigest(), file=log, flush=True)
     require(waiting(launch, app, timeout) is app, "no active Q4 application")
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as old:
-        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line)
+        state, wide = leave_old(old, vm, from_smp1, from_smp2, from_prefix, from_batch, from_q8, from_joint, from_block, from_expert, from_mixer, from_decode, from_line, from_long)
     start = time.monotonic()
     offer(launch, app, key, blob, peer, timeout, log)
     with accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as new:
@@ -228,12 +235,14 @@ def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=Fals
             if b"Q4 EMIT 1" in blob:
                 new.ask("Q4 EMIT", "Q4 EMIT 1")
                 new.ask("Q4 EMIT LAST", "ERROR Q4 no stats")
+        if from_long:
+            new.ask("Q4 LIMITS", "Q4 LIMITS 4096 1024")
         new.ask("DETACH", "DETACHED")
     print(f"Q4_SWITCH_OK elapsed_after_bye_s={time.monotonic()-start:.3f}",
           file=log, flush=True)
 
 
-def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
+def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False, from_long=False):
     has_mixer = from_mixer or from_decode or from_line
     expects_joint = from_q8 or from_joint or from_block or from_expert or has_mixer
     if from_smp2 or from_prefix or from_batch or expects_joint:
@@ -257,6 +266,9 @@ def check_features(blob, from_smp2, from_prefix, from_batch=False, from_q8=False
     if from_line:
         for marker in (b"Q4 DENSE 1", b"Q4 LINE 1", b"Q4 STRIDE 1"):
             require(marker in blob, "missing stride feature "+marker.decode())
+    if from_long:
+        for marker in (b"Q4 EMIT 1", b"Q4 EMIT LAST ", b"Q4 LIMITS "):
+            require(marker in blob, "missing long feature "+marker.decode())
 
 
 def main():
@@ -276,12 +288,13 @@ def main():
     source.add_argument("--from-mixer", action="store_true", help="require MIXER without DECODE")
     source.add_argument("--from-decode", action="store_true", help="require DECODE without STREAM")
     source.add_argument("--from-line", action="store_true", help="require LINE without STRIDE")
+    source.add_argument("--from-long", action="store_true", help="require EMIT and the 4096-position guest")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="local preflight only, no LAN")
     mode.add_argument("--log", type=Path, help="new transcript file, perform the switch")
     args = parser.parse_args()
     key, blob = prepare(args.efi, args.sha256)
-    check_features(blob, args.from_smp2, args.from_prefix, args.from_batch, args.from_q8, args.from_joint, args.from_block, args.from_expert, args.from_mixer, args.from_decode, args.from_line)
+    check_features(blob, args.from_smp2, args.from_prefix, args.from_batch, args.from_q8, args.from_joint, args.from_block, args.from_expert, args.from_mixer, args.from_decode, args.from_line or args.from_long, args.from_long)
     if args.check:
         print("Q4 local preflight OK", args.sha256)
         return
@@ -289,7 +302,7 @@ def main():
             serve.listener(channel.ADDRESS) as app:
         switch(boot, app, key, blob, log, timeout=args.timeout,
                from_smp1=args.from_smp1, from_smp2=args.from_smp2, from_prefix=args.from_prefix,
-               from_batch=args.from_batch, from_q8=args.from_q8, from_joint=args.from_joint, from_block=args.from_block, from_expert=args.from_expert, from_mixer=args.from_mixer, from_decode=args.from_decode, from_line=args.from_line)
+               from_batch=args.from_batch, from_q8=args.from_q8, from_joint=args.from_joint, from_block=args.from_block, from_expert=args.from_expert, from_mixer=args.from_mixer, from_decode=args.from_decode, from_line=args.from_line, from_long=args.from_long)
     print("Q4 SMP ready and detached, no model uploaded.")
 
 
