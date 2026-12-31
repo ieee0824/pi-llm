@@ -236,7 +236,7 @@ def switch(launch, app, key, blob, log, *, timeout=180, vm=False, from_smp1=Fals
                 new.ask("Q4 EMIT", "Q4 EMIT 1")
                 new.ask("Q4 EMIT LAST", "ERROR Q4 no stats")
         if from_long:
-            new.ask("Q4 LIMITS", "Q4 LIMITS 4096 1024")
+            new.ask("Q4 LIMITS", "Q4 LIMITS 32768 1024")
         new.ask("DETACH", "DETACHED")
     print(f"Q4_SWITCH_OK elapsed_after_bye_s={time.monotonic()-start:.3f}",
           file=log, flush=True)

@@ -125,7 +125,11 @@ fn serve_inner(
         Task::Info(_) => None,
         _ => Some(Engine::new().ok_or("engine memory")?),
     };
-    let mut line = vec![0u8; MAX_LINE];
+    #[cfg(feature = "qwen4")]
+    let capacity = MAX_LINE.max("Q4 ASK 1024 1".len() + 7 * pillm_nuc::qwen4::MAX_CTX);
+    #[cfg(not(feature = "qwen4"))]
+    let capacity = MAX_LINE;
+    let mut line = vec![0u8; capacity];
     let mut n = 0;
     let mut buf = [0u8; 512];
     link.send("READY pillm-nuc/1")?;
@@ -143,7 +147,10 @@ fn serve_inner(
                 n = (n + 1).min(line.len() + 1);
                 continue;
             }
-            let request = line.get(..n).and_then(|s| core::str::from_utf8(s).ok());
+            let request = line
+                .get(..n)
+                .filter(|s| n <= MAX_LINE || s.starts_with(b"Q4 ASK "))
+                .and_then(|s| core::str::from_utf8(s).ok());
             match request {
                 None => link.send("ERROR frame")?,
                 Some("PING") => link.send("PONG")?,

@@ -45,7 +45,7 @@ class Adapter(unittest.TestCase):
         self.assertEqual(prompt, oc.GUIDE + "\nuser: 314\nassistant: OK\nuser: 何番？")
         self.assertEqual(limit, 1024)
         self.assertEqual(oc.prepare(self.body, limits=(2048,128))[1], 128)
-        for pair in ((2048,128), (4096,1024)):
+        for pair in ((2048,128), (4096,1024), (32768,1024)):
             cfg = oc.config(10000, "dummy", limits=pair)
             model = cfg["provider"]["nuc"]["models"][oc.MODEL]
             self.assertEqual(model["limit"], dict(context=pair[0], output=pair[1]))
@@ -188,7 +188,7 @@ class Adapter(unittest.TestCase):
                 raise ValueError("question bounds")
             return list(map(ord, text))
         with patch.object(oc.terminal, "encode_question", side_effect=encode):
-            ids, n = oc.encode_request(self.body, oc.LIMITS, False)
+            ids, n = oc.encode_request(self.body, (4096, 1024), False)
             prompt = "".join(map(chr, ids))
             self.assertEqual(n, 1024)
             self.assertLessEqual(len(ids) + n - 1, 4096)
@@ -197,22 +197,22 @@ class Adapter(unittest.TestCase):
             self.assertEqual(prompt.count("[tool output truncated]"), 2)
             self.assertGreater(prompt.count("README "), prompt.count("listing "))
             with self.assertRaisesRegex(ValueError, "question bounds"):
-                oc.encode_request(self.body, oc.LIMITS, True)
+                oc.encode_request(self.body, (4096, 1024), True)
             self.body["messages"][0] = dict(role="user", content="x" * 5000)
             with self.assertRaisesRegex(ValueError, "question bounds"):
-                oc.encode_request(self.body, oc.LIMITS, False)
+                oc.encode_request(self.body, (4096, 1024), False)
 
     def test_small_tool_reply_keeps_original_prompt(self):
         self.enable_read()
         self.body["messages"].append(dict(role="tool", content="README.md"))
         prompt, _ = oc.prepare(self.body)
         with patch.object(oc.terminal, "encode_question", return_value=[7]) as encode:
-            self.assertEqual(oc.encode_request(self.body, oc.LIMITS, False), ([7], 1024))
+            self.assertEqual(oc.encode_request(self.body, (4096, 1024), False), ([7], 1024))
             encode.assert_called_once_with(prompt, 1)
 
     def test_remaining_context(self):
         self.body["stream"] = False
-        with patch.object(oc.terminal, "encode_question", return_value=[7]*4096), \
+        with patch.object(oc.terminal, "encode_question", return_value=[7]*32768), \
                 patch.object(oc.terminal, "generate", return_value=({"tokens":[1], "eog":False}, None)) as run:
             self.assertIn(b"400", self.request()[0])
             run.assert_not_called()

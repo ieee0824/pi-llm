@@ -270,7 +270,7 @@ class TerminalTest(unittest.TestCase):
 
     def test_prefill_bounds_and_method_echo(self):
         for response in ("Q4 PREFILL off 1 0", "Q4 PREFILL order4 2 0", "Q4 PREFILL reuse2 0 1",
-                         "Q4 PREFILL pair4 0 1024","Q4 PREFILL order2 -1 0","Q4 PREFILL bad 0 0"):
+                         "Q4 PREFILL pair4 0 8192","Q4 PREFILL order2 -1 0","Q4 PREFILL bad 0 0"):
             self.q.ask.side_effect=[response]
             with self.assertRaises(ValueError):
                 terminal.prompt_groups(self.q)

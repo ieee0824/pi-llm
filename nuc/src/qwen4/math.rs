@@ -194,7 +194,7 @@ fn angle(theta: f32) -> (f32, f32) {
 }
 
 fn portable_angle(theta: f32) -> (f32, f32) {
-    // theta in [0,4095]. Reduce to +/- pi/4 and evaluate in binary64.
+    // theta in [0,32767]. Reduce to +/- pi/4 and evaluate in binary64.
     use core::f64::consts::{FRAC_2_PI, FRAC_PI_2};
     let n = (theta as f64 * FRAC_2_PI + 0.5) as usize;
     let r = theta as f64 - (n as f64) * FRAC_PI_2;

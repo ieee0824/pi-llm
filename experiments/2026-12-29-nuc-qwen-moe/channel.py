@@ -20,7 +20,7 @@ STATE = "VSTATE 1 0 1 0 231 743 228 2688"
 MANIFEST = ROOT / "nuc/src/qwen4/pages.sha256"
 VOCAB = 248320
 EOG = frozenset((248044, 248046, 248063, 248064, 248065))
-MAX_CTX = 4096
+MAX_CTX = 32768
 MAX_OUTPUT = 1024
 LEGACY = (2048, 128)
 
@@ -69,7 +69,8 @@ class Channel:
         return text
 
     def send(self, cmd):
-        require("\n" not in cmd and "\r" not in cmd and len(cmd) < 32768, "outgoing frame")
+        cap = len("Q4 ASK 1024 1") + 7*MAX_CTX if cmd.startswith("Q4 ASK ") else 32767
+        require("\n" not in cmd and "\r" not in cmd and len(cmd) <= cap, "outgoing frame")
         if self.log:
             print(">", cmd, file=self.log, flush=True)
         self.sock.sendall(cmd.encode("ascii")+b"\n")
@@ -134,6 +135,8 @@ class Channel:
         reply = self.ask("Q4 LIMITS")
         if reply == "ERROR Q4 command":
             return LEGACY
+        if reply == "Q4 LIMITS 4096 1024":
+            return 4096, 1024
         require(reply == f"Q4 LIMITS {MAX_CTX} {MAX_OUTPUT}", "unsupported Q4 limits")
         return MAX_CTX, MAX_OUTPUT
 

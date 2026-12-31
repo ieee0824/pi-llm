@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+static constexpr int max_ctx = 32768;
 static constexpr int vocab_size = 248320;
 
 static void check(bool v, const char *s) {
@@ -27,7 +28,7 @@ static std::vector<llama_token> ids(std::istream &f) {
     std::vector<llama_token> v;
     int i;
     while (f >> i) {
-        check(i >= 0 && i < vocab_size && v.size() < 4096, "id out of range");
+        check(i >= 0 && i < vocab_size && v.size() < max_ctx, "id out of range");
         v.push_back(i);
     }
     check(f.eof() && !v.empty(), "missing ids");
@@ -36,10 +37,10 @@ static std::vector<llama_token> ids(std::istream &f) {
 
 static void append(const llama_vocab *v, std::vector<llama_token> &tokens, const std::string &s,
                    bool special) {
-    std::vector<llama_token> t(4096);
-    check(!s.empty() && s.size() < 65536, "prompt bytes");
+    std::vector<llama_token> t(max_ctx);
+    check(!s.empty() && s.size() < 262144, "prompt bytes");
     const int n = llama_tokenize(v, s.data(), s.size(), t.data(), t.size(), false, special);
-    check(n > 0 && tokens.size() + n <= 4096, "prompt length");
+    check(n > 0 && tokens.size() + n <= max_ctx, "prompt length");
     tokens.insert(tokens.end(), t.begin(), t.begin() + n);
 }
 
@@ -148,9 +149,10 @@ static void reference(llama_model *model, const llama_vocab *v, int limit, const
                       const char *trace_path, bool all_scores) {
     Trace trace;
     auto input = ids(std::cin);
-    check(limit >= 1 && limit <= 1024 && input.size() + limit - 1 <= 4096, "context overflow");
+    check(limit >= 1 && limit <= 1024 && input.size() + limit - 1 <= max_ctx, "context overflow");
     auto p = llama_context_default_params();
-    p.n_ctx = input.size() + limit - 1 > 2048 ? 4096 : 2048;
+    const auto positions = input.size() + limit - 1;
+    p.n_ctx = positions > 4096 ? max_ctx : (positions > 2048 ? 4096 : 2048);
     p.n_batch = 32;
     p.n_ubatch = 32;
     p.n_threads = 1;

@@ -1,0 +1,86 @@
+{
+  "short": {
+    "inputs": 77,
+    "predictions": 128,
+    "input_sha256": "3349591e62cfe22aebe39a8f7ad7f468ed9843633d0705dd22e78e3d5f067e8e",
+    "logits": "88f4d4df0a006624c89ccaf786afb9949308414c9f685fe8b1cb6c31cd5bbb4e",
+    "first_s": 4.341850791941397,
+    "memory": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 12120997888,
+      "largest_bytes": 11040329728
+    },
+    "total_s": 17.150637791957706,
+    "first": [
+      71093,
+      12237,
+      "420a73da",
+      "4197b1cc"
+    ],
+    "last": [
+      1404,
+      1089,
+      "4203b200",
+      "419e6cf5"
+    ]
+  },
+  "boundary": {
+    "inputs": 8193,
+    "predictions": 1,
+    "input_sha256": "9aa8aa36b2e6306d8761640d295034cc9b475f1673fbc3b6211740adcbc0fdd2",
+    "logits": "3127ac7a66e4c69c2d3ce9bfc707c9fe3b75f53fe6d38dacb69ac96d3a999d5d",
+    "first_s": 699.8345933749806,
+    "memory": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 12120997888,
+      "largest_bytes": 11040329728
+    },
+    "total_s": 699.8657835839549,
+    "first": [
+      16,
+      96715,
+      "41b6d813",
+      "419ceb14"
+    ],
+    "last": [
+      16,
+      96715,
+      "41b6d813",
+      "419ceb14"
+    ]
+  },
+  "edge": {
+    "inputs": 32767,
+    "predictions": 2,
+    "input_sha256": "8ce9f1622948ac98c91f18fd5134c15da82566fc16954f6b797905730546e207",
+    "logits": "8904eebccbe523945f9d463e89ee3407c7a5d2a79ebd27e044e43a74ab22692b",
+    "first_s": 6255.509047291009,
+    "memory": {
+      "chunks": 491,
+      "model_bytes": 32897838496,
+      "allocated_bytes": 32897839104,
+      "runtime": true,
+      "free_bytes": 12120997888,
+      "largest_bytes": 11040329728
+    },
+    "total_s": 6255.958317624987,
+    "first": [
+      71093,
+      9008,
+      "41f385c4",
+      "418de576"
+    ],
+    "last": [
+      12305,
+      9834,
+      "420c0204",
+      "41b9008a"
+    ]
+  }
+}

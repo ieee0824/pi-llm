@@ -293,7 +293,7 @@ def vocabulary():
 
 
 def encode_question(prompt,limit):
-    require(prompt.strip() and len(prompt.encode())<65536,"question length")
+    require(prompt.strip() and len(prompt.encode())<262144,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
     return ids
@@ -531,7 +531,7 @@ def main():
             except ValueError as e:
                 if str(e) not in ("question length", "question bounds"):
                     raise
-                print("入力と出力が4,096位置に収まるよう、質問を短くしてください。",file=sys.stderr)
+                print("入力と出力が接続先の上限に収まるよう、質問を短くしてください。",file=sys.stderr)
 
 
 if __name__=="__main__":
