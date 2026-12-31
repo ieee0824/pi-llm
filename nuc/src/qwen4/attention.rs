@@ -61,6 +61,27 @@ impl Attention {
         self.index.enabled = false;
     }
 
+    pub(super) fn live_cursor(&self, pos: usize, indexed: bool) -> bool {
+        self.tiled && self.next == pos && self.index.enabled == indexed
+    }
+
+    // The decoder validates ownership of the complete K/V and pooled-index
+    // prefix before rewinding. Tiles and index blocks past end are overwritten
+    // from their first element. rank() rebuilds the per-query selection.
+    pub(super) fn checkpoint(&mut self, end: usize, indexed: bool, restoring: bool) -> Result<()> {
+        if end % tiled::LANES != 0 || end % 4 != 0 || end >= MAX_CTX {
+            return Err("Q4 session tile boundary");
+        }
+        if restoring {
+            self.next = end;
+            self.tiled = true;
+            self.index.enabled = indexed;
+        } else if !self.live_cursor(end, indexed) {
+            return Err("Q4 session KV");
+        }
+        Ok(())
+    }
+
     pub(super) fn step(
         &mut self,
         w: &mut impl Weights,

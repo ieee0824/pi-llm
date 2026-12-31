@@ -1,5 +1,6 @@
 //! Single-sequence, single-token traversal. Every new question must call
-//! reset() or restore a complete, matching fixed-header checkpoint.
+//! reset() or restore a matching fixed-header or session checkpoint.
+pub(super) mod checkpoint;
 pub(super) mod prefill;
 pub(super) mod prefix;
 use super::{
@@ -28,6 +29,9 @@ pub(super) struct Decoder {
     pos: usize,
     valid: bool,
     is_header: bool,
+    // Opaque ownership tags for the in-place attention data. A rewind
+    // retires later checkpoints even if a branch reaches the same length.
+    saved: Vec<u64>,
 }
 
 pub(super) fn best_two(scores: &[f32]) -> Result<[u32; 2]> {
@@ -73,6 +77,7 @@ impl Decoder {
             pos: 0,
             valid: true,
             is_header: true,
+            saved: vec![0; MAX_CTX / checkpoint::ALIGN],
         }
     }
 
@@ -85,6 +90,7 @@ impl Decoder {
     }
 
     pub(super) fn reset(&mut self) {
+        self.saved.fill(0);
         self.pos = 0;
         self.is_header = true;
         self.valid = true;

@@ -127,6 +127,10 @@ fn serve_inner(
     };
     #[cfg(feature = "qwen4")]
     let capacity = MAX_LINE.max("Q4 ASK 1024 1".len() + 7 * pillm_nuc::qwen4::MAX_CTX);
+    // A reservation belongs only to the very next line of this connection.
+    // A completed checkpoint, in contrast, may survive a normal DETACH.
+    #[cfg(feature = "qwen4")]
+    let mut reservation = None;
     #[cfg(not(feature = "qwen4"))]
     let capacity = MAX_LINE;
     let mut line = vec![0u8; capacity];
@@ -151,6 +155,10 @@ fn serve_inner(
                 .get(..n)
                 .filter(|s| n <= MAX_LINE || s.starts_with(b"Q4 ASK "))
                 .and_then(|s| core::str::from_utf8(s).ok());
+            #[cfg(feature = "qwen4")]
+            if !request.is_some_and(|s| s.starts_with("Q4 ASK ")) {
+                reservation = None;
+            }
             match request {
                 None => link.send("ERROR frame")?,
                 Some("PING") => link.send("PONG")?,
@@ -189,7 +197,7 @@ fn serve_inner(
                     }
                     match &mut *task {
                         Task::Ram(_, store) if store.empty() && lab.count() == 0 => {
-                            store.q4.command(link, &cmd[3..])?;
+                            store.q4.command(link, &cmd[3..], &mut reservation)?;
                         }
                         _ => link.send("ERROR Q4 mode")?,
                     }

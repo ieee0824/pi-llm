@@ -123,6 +123,80 @@ class TestChannel(unittest.TestCase):
                 channel.Channel(sock).decode(ids, limit, False)
             self.assertEqual(sock.sent, [b"Q4 LIMITS\n"])
 
+    def test_session_limits_before_reservation_and_stats_after_done(self):
+        scope = "0123456789abcdef"*2
+        n = 4182
+        ids = [248319]*n
+        wire = ["Q4 LIMITS 32768 1024", "Q4 SESSION 1 2", "Q4 SESSION READY",
+                f"Q4 START {n} 1", *(f"Q4 INPUT {i}" for i in range(n-1)),
+                f"Q4 TOKEN {n-1} 3 1 40000000 3f800000", "Q4 END 1 0 5", "Q4 DONE",
+                "Q4 SESSION LAST 4059 4048 4176 4160 132317184 hit"]
+        sock = Fake(*wire)
+        result, _ = channel.Channel(sock).decode(ids, 1, False, session=(scope, 4177, 2))
+        self.assertEqual(sock.sent, [b"Q4 LIMITS\n", b"Q4 SESSION\n",
+                                     f"Q4 SESSION USE {scope} 4177 2\n".encode(),
+                                     b"Q4 ASK 1 0" + b" 248319"*n + b"\n", b"Q4 SESSION LAST\n"])
+        self.assertEqual(result["session"], dict(lcp=4059, skipped=4048, points=[4176,4160],
+                                                 bytes=132317184, reason="hit"))
+        self.assertGreaterEqual(result["done_s"]-result["ask_s"], result["total_s"])
+
+    def test_session_opt_in_legacy_and_bad_reservation(self):
+        session = ("a"*32, 1, 1)
+        reply = ["Q4 START 1 1", "Q4 TOKEN 0 3 1 40000000 3f800000", "Q4 END 1 0 5", "Q4 DONE"]
+        for extras, options in (([], {}), (["ERROR Q4 command"], dict(session=session))):
+            sock = Fake(*extras, *reply)
+            result, _ = channel.Channel(sock).decode([17], 1, False, **options)
+            self.assertNotIn("session", result)
+            self.assertEqual(sock.sent, ([b"Q4 SESSION\n"] if options else []) + [b"Q4 ASK 1 0 17\n"])
+        for replies in (["Q4 SESSION 2 2"], ["Q4 SESSION 1 2", "ERROR Q4 session"],
+                        ["Q4 SESSION 1 2", "Q4 SESSION READY", "ERROR Q4 question"]):
+            sock = Fake(*replies)
+            with self.assertRaises(ValueError):
+                channel.Channel(sock).decode([17], 1, False, session=session)
+            self.assertEqual(len(sock.sent), len(replies))  # no fallback or retry on protocol errors
+
+    def test_invalid_session_never_sends_an_ask_or_logs_identifiers(self):
+        scope = "ab"*16
+        sock = Fake()
+        for session in ((scope, 0, 1), (scope, 2, 2), (scope, True, 1), (scope, 1, True),
+                        (scope, 1, 3), (scope[:31], 1, 1), (scope.upper(), 1, 2),
+                        (scope+"\n", 1, 1), (scope, 1), "unknown"):
+            with self.assertRaisesRegex(ValueError, "invalid session request"):
+                channel.Channel(sock).decode([17], 1, False, session=session)
+        log = io.StringIO()
+        with self.assertRaisesRegex(ValueError, "logging disabled"):
+            channel.Channel(sock, log).decode([17], 1, False, session=(scope, 1, 1))
+        self.assertEqual(log.getvalue(), "")
+        self.assertEqual(sock.sent, [])
+
+    def test_session_slot_alignment_and_miss_receipts(self):
+        for body, slots, line, points in [
+            (32, 2, "0 0 0 0 0 short", []),
+            (33, 2, "0 0 32 0 66158592 cold", [32]),
+            (48, 1, "0 0 32 0 66158592 scope", [32]),
+            (49, 1, "31 0 48 0 66158592 miss", [48]),
+            (49, 2, "32 0 48 32 132317184 config", [48,32]),
+            (49, 2, "32 0 0 0 0 memory", []),
+            (49, 2, "0 0 0 0 0 unsupported", []),
+            (32768, 2, "32768 32752 32752 32736 132317184 hit", [32752,32736]),
+        ]:
+            c = channel.Channel(Fake("Q4 SESSION LAST "+line))
+            self.assertEqual(c.session_last(body, body, slots)["points"], points)
+        for line in ("0 0 0 0 0 short", "32 16 48 32 132317184 hit", "31 32 48 32 132317184 hit",
+                     "33 33 48 32 132317184 hit", "32 32 48 32 132317184 miss", "50 0 48 32 132317184 miss",
+                     "32 0 48 32 132317184 scope", "0 0 48 0 66158592 cold", "0 0 32 48 132317184 cold",
+                     "0 0 48 32 132317184 unknown", "0 0 48 32 0 cold", "00 0 48 32 132317184 cold"):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                channel.Channel(Fake("Q4 SESSION LAST "+line)).session_last(49, 49, 2)
+
+    def test_session_clear_uses_separate_command_and_checks_reply(self):
+        sock = Fake("Q4 SESSION 1 2", "Q4 SESSION CLEARED")
+        self.assertTrue(channel.Channel(sock).clear_session())
+        self.assertEqual(sock.sent, [b"Q4 SESSION\n", b"Q4 SESSION CLEAR\n"])
+        self.assertFalse(channel.Channel(Fake("ERROR Q4 command")).clear_session())
+        with self.assertRaises(ValueError):
+            channel.Channel(Fake("Q4 SESSION 1 2", "ERROR Q4 session")).clear_session()
+
     def test_prompt_boundaries(self):
         for tokens,limit in [([0],128),([0]*2048,1),([0]*4096,1),([0]*3073,1024),([0]*31745,1024),([248319]*32768,1),([248319],1)]:
             channel.valid_question(tokens,limit)

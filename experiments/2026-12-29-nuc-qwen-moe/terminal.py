@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from measure import vocab, timing
-from channel import MAX_CTX, MAX_OUTPUT, client, COUNT, VOCAB, EOG, valid_question
+from channel import MAX_CTX, MAX_OUTPUT, client, COUNT, VOCAB, EOG, valid_question, valid_session
 from layout import require
 
 DEFAULT_PLAN = 'pfast'
@@ -299,8 +299,13 @@ def encode_question(prompt,limit):
     return ids
 
 
-def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None,timeout=None,progress=None):
+def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,
+             q8=None,log=None,timeout=None,progress=None,session=None):
     valid_question(ids,limit)
+    if session is not None:
+        valid_session(session, len(ids))
+        require(log is None and not baseline and not no_prefix and threads in (None, 4),
+                "会話の再利用にはログなしの4スレッド設定が必要です")
     decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
     def render(t):
         emit(display(decoder.decode(pieces[t])))
@@ -318,6 +323,8 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
                 groups = prompt_groups(channel, prefill or DEFAULT_PREFILL)
         require(groups is not None or prefill in (None, "off"), "入力のまとめ処理に対応したEFIが必要です")
         options = {} if progress is None else {"progress": progress}
+        if session is not None:
+            options["session"] = session
         result,_=channel.decode(ids,limit,False,wide=wide,show=render,**options)
         if header is not None:
             header = header_state(channel)
@@ -326,13 +333,29 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
                     "共通部分の設定が変化しました")
         if groups is not None:
             method = groups[0]
-            remaining = len(ids)-1-header[2]
+            # A session reservation replaces, never augments, the fixed header.
+            # On older guests decode falls back to ordinary header accounting.
+            receipt = result.get("session")
+            require(receipt is None or header[2] == 0, "会話と固定部分の重複がありました")
+            skipped = receipt["skipped"] if receipt is not None else header[2]
+            remaining = len(ids)-1-skipped
             fours, rest = divmod(remaining,4) if method.endswith("4") else (0,remaining)
             twos = rest//2 if method!="off" else 0
             require(prompt_groups(channel)==(method,twos,fours), "入力の分担数が一致しません")
         channel.state(state)
     emit(display(decoder.decode(b"",final=True)))
     return result,header
+
+
+def clear_session(timeout=10):
+    """Release only the conversation checkpoints; False means legacy EFI."""
+    with client(timeout=timeout) as q:
+        pages, state, wide = q.hello()
+        require(pages == COUNT, "Qwen4 upload incomplete")
+        cleared = q.clear_session()
+        q.state(state)
+        require(q.status() == (COUNT, wide, 1), "モデルの常駐状態が変わりました")
+        return cleared
 
 
 def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None):

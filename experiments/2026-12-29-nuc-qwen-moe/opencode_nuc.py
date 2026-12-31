@@ -1,8 +1,10 @@
 """Loopback Chat Completions API and OpenCode adapter for the resident Qwen4 guest."""
+from contextlib import ExitStack, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import select
 import shutil
@@ -15,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import terminal
 import chat_tools
+import session_cache
 from layout import require
 
 HOME = HERE.parents[1] / "build/nuc/opencode"
@@ -26,11 +29,14 @@ LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
 KEEPALIVE = 10
 
 
-def guest_limits():
+def guest_limits(tracker=None):
     with terminal.client(timeout=10) as q:
         pages, state, _ = q.hello()
         require(pages == terminal.COUNT, "Qwen4 upload incomplete")
         limits = q.limits()
+        if tracker and tracker.slots and not q.clear_session():
+            # A legacy EFI explicitly declined SESSION. Keep shadow metrics.
+            tracker.slots = 0
         q.state(state)
         return limits
 
@@ -69,7 +75,8 @@ def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None):
     require(turns and turns[-1][0] in ("user","tool"), "missing user message")
     guide = "" if standalone else GUIDE
     if tools:
-        guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto")
+        guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto",
+                                       raw_write=not standalone)
         if not standalone:
             guide += (
                 "\nTools run on macOS in the project root (.). Use project-relative paths."
@@ -174,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed("/v1/chat/completions"):
             return
         self.owns_board = self.server.busy.acquire(False)
+        self.pending_tracker = None
         self.wait_slot = None
         if not self.owns_board:
             slot = getattr(self.server, "waiter", None)
@@ -183,12 +191,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.complete()
         finally:
+            if self.pending_tracker:
+                self.pending_tracker.discard()
             if self.owns_board:
                 self.server.busy.release()
             if self.wait_slot:
                 self.wait_slot.release()
 
     def complete(self):
+        received = time.monotonic()
         limits = getattr(self.server, "limits", LIMITS)
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -204,6 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         except (RuntimeError, OSError, subprocess.SubprocessError):
             return self.fail(500, "Macの語彙ファイルを確認してください。")
 
+        encoded = time.monotonic()
         stream = body.get("stream") is True
         live = stream and not getattr(self.server, "standalone", False)
         if not self.owns_board and not live:
@@ -213,6 +225,7 @@ class Handler(BaseHTTPRequestHandler):
         started = False
         disconnected = False
         last = time.monotonic()
+        displayed = None
 
         def write(data):
             nonlocal disconnected, last
@@ -231,8 +244,11 @@ class Handler(BaseHTTPRequestHandler):
             write(b"data: " + json.dumps(data).encode() + b"\n\n")
 
         def chunk(delta, finish=None):
+            nonlocal displayed
             event(dict(**ident, object="chat.completion.chunk",
                        choices=[dict(index=0, delta=delta, finish_reason=finish)]))
+            if displayed is None and (delta.get("content") or delta.get("tool_calls")):
+                displayed = last
 
         def start():
             nonlocal started
@@ -271,8 +287,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.wait_slot.release()
                 self.wait_slot = None
         options = {"progress": heartbeat} if live else {}
+        ready = time.monotonic()
+        tracker = None if getattr(self.server, "standalone", False) else getattr(self.server, "tracker", None)
         try:
-            result, _ = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10, **options)
+            if tracker:
+                self.pending_tracker = tracker
+                options.update(tracker.begin(self.headers, ids))
+            result, header = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10, **options)
+            if tracker:
+                tracker.accept(ids, result, header)
         except (EOFError, ValueError, RuntimeError, OSError) as exc:
             message = "NUCとの接続を確認してください。ほかのNUCクライアントは終了してください。"
             print("NUC:", type(exc).__name__, file=sys.stderr)
@@ -282,7 +305,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         finish = "stop" if result["eog"] else "length"
         content = "".join(parts)
-        fn = chat_tools.parse(content, tools) if tools and result["eog"] else None
+        fn = None
+        dedicated = not getattr(self.server, "standalone", False)
+        if tools and result["eog"]:
+            fn = chat_tools.parse(content, tools, raw_write=dedicated)
+        if (dedicated and not fn and "write" in tools
+                and re.search(r'(?m)^\s*(?:<write>|{\s*"name"\s*:\s*"write")', content)):
+            content = "書き込み要求を解釈できず、OpenCodeに渡せませんでした。この応答では保存されていません。\n\n" + content
         if not fn and body.get("tool_choice", "auto") not in ("auto","none"):
             if started:
                 return event({"error": {"message": "NUC did not produce a valid required tool call"}})
@@ -310,6 +339,10 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(200, dict(**ident, object="chat.completion", usage=usage,
                                  choices=[dict(index=0, message=msg, finish_reason=finish)]))
+            displayed = time.monotonic()
+        if tracker and not disconnected:
+            tracker.log(result, received, encoded, ready, displayed, time.monotonic())
+            self.pending_tracker = None
 
 
 def config(port, key, agent=False, limits=LIMITS):
@@ -384,6 +417,30 @@ def opencode_cmd(executable, args, version):
     return cmd
 
 
+@contextmanager
+def opencode_server(tracker):
+    """One private OpenCode process with a fresh loopback URL and API key."""
+    with ExitStack() as cleanup, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        key = secrets.token_urlsafe(32)
+        server.auth = ("Bearer " + key).encode()
+        server.busy = threading.Lock()
+        server.waiter = threading.Lock()
+        server.tracker = tracker
+        if server.tracker:
+            # server_close joins active requests before the final guest clear.
+            server.daemon_threads = False
+            cleanup.callback(server.tracker.discard)
+            server.limits = guest_limits(server.tracker)
+        else:
+            server.limits = guest_limits()
+        server.pieces = terminal.vocabulary()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server, key
+        finally:
+            server.shutdown()
+
+
 def main(args):
     if args == ["--serve"]:
         return serve()
@@ -400,19 +457,9 @@ def main(args):
                OPENCODE_DISABLE_PROJECT_CONFIG="1", OPENCODE_DISABLE_CLAUDE_CODE="1")
     version = subprocess.check_output([executable, "--version"], env=env, text=True, timeout=15)
     cmd = opencode_cmd(executable, args, version)
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        key = secrets.token_urlsafe(32)
-        server.auth = ("Bearer " + key).encode()
-        server.busy = threading.Lock()
-        server.waiter = threading.Lock()
-        server.limits = guest_limits()
-        server.pieces = terminal.vocabulary()
+    with opencode_server(session_cache.configured(HOME)) as (server, key):
         env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            return subprocess.run(cmd, cwd=work, env=env).returncode
-        finally:
-            server.shutdown()
+        return subprocess.run(cmd, cwd=work, env=env).returncode
 
 
 if __name__ == "__main__":

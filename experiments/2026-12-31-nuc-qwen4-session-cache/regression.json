@@ -1,0 +1,90 @@
+{
+  "inputs": 40,
+  "requests": 14,
+  "checks": [
+    {
+      "check": "cancel_ping",
+      "skipped": 0,
+      "first_s": 2.2951131250010803,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "cancel_invalid_end",
+      "skipped": 0,
+      "first_s": 2.2925769579596817,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "cancel_detach",
+      "skipped": 0,
+      "first_s": 2.2903744159266353,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "cold",
+      "skipped": 0,
+      "first_s": 2.293451332952827,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "same_mode",
+      "skipped": 32,
+      "first_s": 0.5464582500280812,
+      "simd_restored": 264931
+    },
+    {
+      "check": "changed_prefill",
+      "skipped": 0,
+      "first_s": 2.2745570830302313,
+      "simd_restored": 1446236
+    },
+    {
+      "check": "restore_prefill",
+      "skipped": 0,
+      "first_s": 2.2985092910239473,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "audit_on",
+      "skipped": 0,
+      "first_s": 2.31504675000906,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "audit_hit",
+      "skipped": 32,
+      "first_s": 0.5516711249947548,
+      "simd_restored": 264931
+    },
+    {
+      "check": "audit_off",
+      "skipped": 0,
+      "first_s": 2.2989170419750735,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "ordinary_ask",
+      "skipped": 0,
+      "first_s": 2.294366499991156,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "ordinary_invalidated_previous",
+      "skipped": 0,
+      "first_s": 2.300252167042345,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "fixed_capture",
+      "skipped": 0,
+      "first_s": 2.2999855839880183,
+      "simd_restored": 1598236
+    },
+    {
+      "check": "fixed_hit",
+      "skipped": 16,
+      "first_s": 1.4278555839555338,
+      "simd_restored": 925762
+    }
+  ]
+}

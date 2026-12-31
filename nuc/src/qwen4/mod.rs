@@ -4,7 +4,7 @@
 use alloc::{vec, vec::Vec};
 mod attention;
 mod decoder;
-pub use decoder::{prefill::Prefill, prefix::Template};
+pub use decoder::{checkpoint::Checkpoint, prefill::Prefill, prefix::Template};
 mod dense;
 mod parallel;
 pub use parallel::{Run, Stats};

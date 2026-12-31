@@ -37,7 +37,17 @@ def schema(body):
     return result
 
 
-def instruction(tools, required):
+def write_key(tools):
+    if "write" in tools:
+        props, required, _ = tools["write"]
+        for key in ("path", "filePath"):
+            if set(required) == {key, "content"} and all(
+                    props[k].get("type") == "string" for k in required):
+                return key
+    return None
+
+
+def instruction(tools, required, *, raw_write=False):
     lines = [
         'You are a coding assistant. For a tool, output ONLY one JSON object:',
         '{"name":"tool_name","arguments":{"key":"value"}}',
@@ -49,6 +59,12 @@ def instruction(tools, required):
         args = ", ".join(k + ("" if k in keys else "?") + ":" + str(v.get("type","any"))
                          for k, v in props.items())
         lines.append(f"{name}({args}) {desc}")
+    if raw_write and write_key(tools):
+        lines.extend([
+            "For write only, use this format instead of JSON. Start with <write> on its own line.",
+            "<write>", "relative/path.ext", "raw file contents", "</write>",
+            "Use literal quotes and newlines. No fences or commentary. Wait for the tool result before claiming success.",
+        ])
     return "\n".join(lines)
 
 
@@ -66,8 +82,51 @@ def normalize_call(fn):
     return fn
 
 
-def parse(text, tools):
+def recover_write(text, tools):
+    """Recognize one leading write proposal with unescaped source quotes."""
+    key = write_key(tools)
+    line, _, tail = text.partition("\n")
+    if not key or (tail.strip() and not re.match(r"(?:修正|作成|保存|変更)しました。", tail.lstrip())):
+        return None
+    if any(marker in tail for marker in ('{', '<write>', '<tool_call>')):
+        return None
+    # Only recover simple project filenames. Never guess the destination or
+    # scan prose for embedded calls. Content must be the final argument.
+    match = re.fullmatch(
+        r'\{\s*"name"\s*:\s*"write"\s*,\s*"arguments"\s*:\s*\{\s*'
+        r'"(path|filePath)"\s*:\s*"([\w-][\w.-]*)"\s*,\s*"content"\s*:\s*"(.*)"\s*\}\s*\}\s*',
+        line)
+    if not match or match[1] != key:
+        return None
+    source = match[3]
+    if (r'\n' not in source or re.search(r'"\s*,\s*"[^"]*"\s*:|\}\s*\}\s*[{,]|"name"\s*:', source)
+            or '<write>' in source or '<tool_call>' in source):
+        return None
+    # Preserve existing JSON escapes. Only literal quotes need escaping.
+    quoted = re.sub(r'\\.|"', lambda m: r'\"' if m[0] == '"' else m[0], source)
+    try:
+        content = json.loads('"' + quoted + '"')
+    except ValueError:
+        return None
+    if not content.strip() or "\x00" in content:
+        return None
+    return {"name": "write", "arguments": {key: match[2], "content": content}}
+
+
+def parse(text, tools, *, raw_write=False):
     text = text.strip()
+    if raw_write and text.startswith("<write>\n"):
+        key = write_key(tools)
+        path, sep, content = text[len("<write>\n"):].partition("\n")
+        if (not key or not sep or not path.strip() or path != path.strip()
+                or not content.endswith("\n</write>") or text.count("<write>") != 1
+                or text.count("</write>") != 1 or "\x00" in text):
+            return None
+        content = content[:-len("</write>")]
+        if not content.strip() or content.lstrip().startswith("```"):
+            return None
+        # Apply the same schema checks and OpenCode approval flow as JSON.
+        text = json.dumps({"name": "write", "arguments": {key: path, "content": content}})
     for start, end in (("<tool_call>", "</tool_call>"), ("\x60\x60\x60json", "\x60\x60\x60")):
         if text.startswith(start) and text.endswith(end):
             text = text[len(start):-len(end)].strip()
@@ -76,7 +135,9 @@ def parse(text, tools):
     try:
         obj = json.loads(text)
     except (ValueError, RecursionError):
-        return None
+        obj = recover_write(text, tools) if raw_write else None
+        if obj is None:
+            return None
     if set(obj) != {"name", "arguments"} or not isinstance(obj["name"], str) or obj["name"] not in tools:
         return None
     args = normalize_call(obj)["arguments"]

@@ -10,11 +10,21 @@ import switch
 from verify_boot import lab,connect,require
 
 
-def run(a):
+def run(a, *, vm_key=None, handoff=None, extra=None):
     a.from_line = a.from_line or a.from_long
     require(not a.expect_emit or a.from_line, "EMIT probe requires a LINE predecessor")
     # Only loopback sockets and empty guests. No resident model is discarded.
-    key,blob=switch.signed_image(a.new,a.sha)
+    if vm_key is None:
+        key,blob=switch.signed_image(a.new,a.sha)
+    else:
+        key,blob=vm_key,lab.serve.application(a.new,a.sha)
+        manifest=switch.channel.MANIFEST.read_bytes()
+        require(a.sha!=switch.OLD_SHA and b"Q4 SMP 2" in blob
+                and len(manifest)==switch.channel.COUNT*32 and manifest in blob
+                and hashlib.sha256(manifest).hexdigest()==switch.PAGE_SHA,
+                "different Q4 candidate or manifest")
+        require(key.public_key().public_bytes_raw() in (a.stage/"EFI/BOOT/BOOTX64.EFI").read_bytes(),
+                "wrong VM launcher")
     previous=lab.serve.application(a.old,a.old_sha)
     loader=a.stage/"EFI/BOOT/BOOTX64.EFI"
     before=hashlib.sha256(loader.read_bytes()).hexdigest()
@@ -23,9 +33,12 @@ def run(a):
             with lab.accepted(launch) as conn:
                 lab.serve.transfer(conn,key,previous)
             print("Origin",a.old_sha,"loader",before,file=log,flush=True)
-            switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
-                          from_prefix=a.from_prefix, from_batch=a.from_batch, from_q8=a.from_q8,
-                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert, from_mixer=a.from_mixer, from_decode=a.from_decode, from_line=a.from_line and not a.from_long, from_long=a.from_long)
+            if handoff is not None:
+                handoff(launch,app,key,blob,log,vm=True)
+            else:
+                switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
+                              from_prefix=a.from_prefix, from_batch=a.from_batch, from_q8=a.from_q8,
+                              from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert, from_mixer=a.from_mixer, from_decode=a.from_decode, from_line=a.from_line and not a.from_long, from_long=a.from_long)
             with connect(app,log) as q:
                 n,state,wide=q.hello(vm=True)
                 require(n==0,"unexpected pages")
@@ -116,6 +129,9 @@ def run(a):
                     q.ask("Q4 LIMITS", "Q4 LIMITS 32768 1024")
                     q.ask("Q4 ASK 1 0" + " 248319"*32768, "ERROR Q4 incomplete")
                     q.ask("PING", "PONG")
+                if extra is not None:
+                    extra(q)
+                    q.state(state)
                 q.ask("DETACH","DETACHED")
             with connect(app,log) as q:
                 require(q.hello(vm=True)==(0,state,wide),"different CPU state")
