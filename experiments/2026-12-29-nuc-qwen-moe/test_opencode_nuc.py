@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import tempfile
 import threading
 from types import SimpleNamespace
 import unittest
@@ -13,6 +14,25 @@ import opencode_nuc as oc
 
 
 class Adapter(unittest.TestCase):
+    def test_path_precedes_local_install(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(oc, "HOME", Path(tmp)):
+            local = Path(tmp) / "node_modules/opencode-darwin-arm64/bin/opencode"
+            local.parent.mkdir(parents=True)
+            for binary in (local, Path(tmp) / "opencode"):
+                binary.touch(mode=0o755)
+            with patch.dict(oc.os.environ, PATH=tmp):
+                self.assertEqual(oc.find_opencode(), str(Path(tmp) / "opencode"))
+            with patch.dict(oc.os.environ, PATH=str(Path(tmp) / "missing")):
+                self.assertEqual(oc.find_opencode(), str(local))
+
+    def test_opencode_cli_versions(self):
+        self.assertIn("--pure", oc.opencode_cmd("oc", [], "1.19.6"))
+        self.assertEqual(oc.opencode_cmd("oc", [], "opencode v2.5.1\n"), ["oc", "--standalone"])
+        cmd = oc.opencode_cmd("oc", ["ping"], "2.5.1")
+        self.assertNotIn("--pure", cmd)
+        self.assertIn("nuc/" + oc.MODEL, cmd)
+        self.assertEqual(cmd[-2:], ["--", "ping"])
+
     def setUp(self):
         self.body = dict(model=oc.MODEL, max_tokens=4096, stream=True, messages=[
             dict(role="system", content="machine paths"),
@@ -57,6 +77,17 @@ class Adapter(unittest.TestCase):
         self.body["tools"] = [dict(type="function", function=dict(name="read", parameters=spec))]
         return dict(name="read", arguments=dict(filePath="a.py"))
 
+    def test_project_context_only_for_opencode_tools(self):
+        self.enable_read()
+        prompt, _ = oc.prepare(self.body)
+        self.assertIn("project root (.)", prompt)
+        self.assertIn("project-relative paths", prompt)
+        self.assertNotIn("machine paths", prompt)
+        self.assertNotIn(str(Path.cwd()), prompt)
+        api, _ = oc.prepare(self.body, standalone=True)
+        self.assertNotIn("project root (.)", api)
+        self.assertIn("machine paths", api)
+
     def test_reject_undeclared_incomplete_or_mixed_calls(self):
         call = self.enable_read()
         tools = oc.chat_tools.schema(self.body)
@@ -65,6 +96,35 @@ class Adapter(unittest.TestCase):
             self.assertIsNone(oc.chat_tools.parse(json.dumps(data), tools))
         self.assertIsNone(oc.chat_tools.parse("example " + json.dumps(call), tools))
         self.assertEqual(oc.chat_tools.schema(dict(self.body,tool_choice="none")), {})
+
+    def test_read_with_string_arguments_after_shell(self):
+        self.enable_read()
+        props = self.body["tools"][0]["function"]["parameters"]["properties"]
+        props["limit"] = {"type": "integer"}
+        self.body["messages"].extend([
+            dict(role="assistant", tool_calls=[dict(function=dict(
+                name="bash", arguments=json.dumps({"command": "ls -la"})))]),
+            dict(role="tool", content="README.md"),
+        ])
+        prompt, _ = oc.prepare(self.body)
+        self.assertIn('"arguments": {"command": "ls -la"}', prompt)
+        args = dict(filePath="README.md", limit=80)
+        def run(ids, limit, pieces, emit, timeout):
+            emit(json.dumps(dict(name="read", arguments=json.dumps(args))))
+            return dict(tokens=[1, 2], eog=True), None
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            _, wire = self.request()
+        events = [json.loads(line[6:]) for line in wire.splitlines() if line.startswith(b"data: {")]
+        self.assertEqual(events[-2]["choices"][0]["finish_reason"], "tool_calls")
+        fn = events[1]["choices"][0]["delta"]["tool_calls"][0]["function"]
+        self.assertEqual(fn["name"], "read")
+        self.assertEqual(json.loads(fn["arguments"]), args)
+        tools = oc.chat_tools.schema(self.body)
+        for bad in ("{", "[]", "null", "{}", json.dumps(json.dumps(args)),
+                    json.dumps(dict(args, limit=True)), json.dumps(dict(args, extra=1))):
+            with self.subTest(bad=bad):
+                self.assertIsNone(oc.chat_tools.parse(json.dumps(dict(fn, arguments=bad)), tools))
 
     def test_stream_call_and_followup(self):
         call = self.enable_read()
@@ -114,6 +174,41 @@ class Adapter(unittest.TestCase):
             head, body = self.request()
             self.assertIn(b"400", head)
             self.assertIn(b"/new", body)
+
+    def test_only_opencode_tool_results_can_be_shortened(self):
+        self.enable_read()
+        self.body["messages"].extend([
+            dict(role="tool", content="listing " * 1000),
+            dict(role="assistant", tool_calls=[dict(function=dict(
+                name="read", arguments='{"filePath":"README.md","limit":80}'))]),
+            dict(role="tool", content="README " * 1000),
+        ])
+        def encode(text, limit):
+            if len(text) > 4096:
+                raise ValueError("question bounds")
+            return list(map(ord, text))
+        with patch.object(oc.terminal, "encode_question", side_effect=encode):
+            ids, n = oc.encode_request(self.body, oc.LIMITS, False)
+            prompt = "".join(map(chr, ids))
+            self.assertEqual(n, 1024)
+            self.assertLessEqual(len(ids) + n - 1, 4096)
+            self.assertIn("user: 何番？", prompt)
+            self.assertIn("README.md", prompt)
+            self.assertEqual(prompt.count("[tool output truncated]"), 2)
+            self.assertGreater(prompt.count("README "), prompt.count("listing "))
+            with self.assertRaisesRegex(ValueError, "question bounds"):
+                oc.encode_request(self.body, oc.LIMITS, True)
+            self.body["messages"][0] = dict(role="user", content="x" * 5000)
+            with self.assertRaisesRegex(ValueError, "question bounds"):
+                oc.encode_request(self.body, oc.LIMITS, False)
+
+    def test_small_tool_reply_keeps_original_prompt(self):
+        self.enable_read()
+        self.body["messages"].append(dict(role="tool", content="README.md"))
+        prompt, _ = oc.prepare(self.body)
+        with patch.object(oc.terminal, "encode_question", return_value=[7]) as encode:
+            self.assertEqual(oc.encode_request(self.body, oc.LIMITS, False), ([7], 1024))
+            encode.assert_called_once_with(prompt, 1)
 
     def test_remaining_context(self):
         self.body["stream"] = False

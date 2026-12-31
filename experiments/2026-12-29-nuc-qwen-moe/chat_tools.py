@@ -52,6 +52,20 @@ def instruction(tools, required):
     return "\n".join(lines)
 
 
+def normalize_call(fn):
+    # OpenAI wire history uses a JSON string. Show the model an object
+    # matching instruction(), and accept one such encoding on its reply.
+    args = fn.get("arguments")
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except (ValueError, RecursionError):
+            return fn
+        if isinstance(args, dict):
+            return {**fn, "arguments": args}
+    return fn
+
+
 def parse(text, tools):
     text = text.strip()
     for start, end in (("<tool_call>", "</tool_call>"), ("\x60\x60\x60json", "\x60\x60\x60")):
@@ -65,7 +79,7 @@ def parse(text, tools):
         return None
     if set(obj) != {"name", "arguments"} or not isinstance(obj["name"], str) or obj["name"] not in tools:
         return None
-    args = obj["arguments"]
+    args = normalize_call(obj)["arguments"]
     props, required, _ = tools[obj["name"]]
     if not isinstance(args, dict) or not set(required) <= args.keys() <= props.keys():
         return None
