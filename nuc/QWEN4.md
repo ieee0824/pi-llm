@@ -38,6 +38,8 @@ curl -sS -N -H "Authorization: Bearer $key" -H 'Content-Type: application/json' 
 
 このモードだけ、読み取り、検索、編集・作成、シェル実行をOpenCodeに提案できる。許可は毎回尋ねる設定。差分やコマンドを確認してから今回だけ許可する。ファイルの内容やコマンド出力は次の推論でNUCへ送られる。最初は短いファイル1つを指定する。通常の質問よりツールの定義と結果の分だけ文脈を消費する。上限を超えた場合は履歴を短くして再開する。自動修正や長い連続処理の成功は保証しない。
 
+OpenCodeのツール結果を加えると回答枠が足りなくなる場合、Mac側で長い結果の先頭だけを残し、モデルに `[tool output truncated]` と伝える。直近の結果を優先し、ユーザーの依頼や呼び出し履歴は削らない。省略した箇所が必要なら、ファイル名と行範囲を指定して読み直す。ツール結果を省いても収まらない場合は `/new` で会話を切り替える。単独のOpenAI互換APIにはこの短縮を適用しない。
+
 ## MacのOpenCodeで相談する
 
 NUCにモデルが常駐し、Macで[語彙処理](#モデルが実機のramにある場合)を準備済みなら、Finderから `nuc/NUC-OpenCode.command` を開く。ターミナルではリポジトリのルートから次のどちらかを実行する。
@@ -53,7 +55,7 @@ NUCにモデルが常駐し、Macで[語彙処理](#モデルが実機のramに�
 - [OpenCodeのカスタムプロバイダ](https://opencode.ai/docs/providers/)として起動ごとに専用設定を渡す。Macのループバックに一時的な認証付き接続口を作り、終了時に閉じる。通常のOpenCodeの設定は変更しない。会話の保存先を含む専用環境は `build/nuc/opencode/` 以下。ビルド領域の削除で失われる。
 - MacからNUCには直結LANで平文の入力IDを送る。ほかのNUCクライアントとの同時使用は避ける。接続に失敗したら `./nuc/NUC-Qwen4.command --status` で生成可能か確認する。
 
-このMacでは導入済み。別のApple Silicon Macで同じ版を用意する場合は次を実行する。専用バイナリがない場合はPATH上の `opencode` を使用する。動作確認は1.19.6で行った。
+起動時のPATH上にある `opencode` を優先し、見つからない場合だけ下記の専用版を使う。ターミナルでは `command -v opencode` で優先されるパスを確認できる。OpenCode 2系の対話画面は `--standalone` で起動し、モデルとエージェントは起動時の設定で指定する。Apple Silicon Macで予備の専用版を用意するには次を実行する。
 
 ```sh
 npm install --prefix build/nuc/opencode --no-audit --no-fund --ignore-scripts --no-save opencode-darwin-arm64@1.19.6

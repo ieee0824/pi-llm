@@ -33,7 +33,7 @@ def guest_limits():
         return limits
 
 
-def prepare(body, *, standalone=False, limits=LIMITS):
+def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None):
     require(isinstance(body, dict) and body.get("model") == MODEL, "unknown NUC model")
     require(not body.get("functions") and body.get("n", 1) == 1, "Use tools and n=1.")
     tools = chat_tools.schema(body)
@@ -54,7 +54,8 @@ def prepare(body, *, standalone=False, limits=LIMITS):
             require(isinstance(msg["tool_calls"],list), "invalid tool history")
             for entry in msg["tool_calls"]:
                 require(isinstance(entry,dict) and isinstance(entry.get("function"),dict), "invalid call")
-                turns.append(("assistant call", json.dumps(entry["function"], ensure_ascii=False)))
+                fn = chat_tools.normalize_call(entry["function"])
+                turns.append(("assistant call", json.dumps(fn, ensure_ascii=False)))
             continue
         value = msg.get("content")
         if isinstance(value, list):
@@ -67,8 +68,70 @@ def prepare(body, *, standalone=False, limits=LIMITS):
     guide = "" if standalone else GUIDE
     if tools:
         guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto")
+        if not standalone:
+            guide += (
+                "\nTools run on macOS in the project root (.). Use project-relative paths."
+                " Never guess a home or workspace path. If an absolute path is required,"
+                " get it with pwd first. For a project overview, start with the root README"
+                " or list . using glob."
+            )
+    if tool_chars is not None and not standalone:
+        # Preserve every instruction and call. Give the latest result most
+        # of the space, redistributing unused space from short results.
+        results = [i for i, (role, _) in enumerate(turns) if role == "tool"]
+        if results:
+            latest = results.pop()
+            for used, i in enumerate(sorted(results, key=lambda i: len(turns[i][1]))):
+                text = turns[i][1]
+                keep = min(len(text), tool_chars // (len(results) - used + 3))
+                tool_chars -= keep
+                if keep < len(text):
+                    turns[i] = ("tool", text[:keep] + "\n[tool output truncated]")
+            text = turns[latest][1]
+            if len(text) > tool_chars:
+                turns[latest] = ("tool", text[:tool_chars] + "\n[tool output truncated]")
+            guide += "\nUse available excerpts. Mention omissions. Do not repeat the same large read."
     prompt = guide + "\n" + "\n".join(f"{role}: {text}" for role, text in turns)
     return prompt, min(limit, limits[1])
+
+
+def encode_request(body, limits, standalone):
+    prompt, limit = prepare(body, limits=limits, standalone=standalone)
+    compact = not standalone and any(m["role"] == "tool" for m in body["messages"])
+    explicit = "max_completion_tokens" in body or "max_tokens" in body
+
+    def encode(text):
+        try:
+            ids = terminal.encode_question(text, 1)
+        except ValueError as exc:
+            if str(exc) not in ("question bounds", "question length"):
+                raise
+            return None
+        available = limits[0] + 1 - len(ids)
+        if available < (limit if compact or explicit else 1):
+            return None
+        return ids, min(limit, available)
+
+    full = encode(prompt)
+    if full:
+        return full
+    require(compact, "question bounds")
+    # Bound tokenizer work. Every candidate is checked with the real
+    # template and tokenizer, including the omission notices.
+    low, high, best = 0, min(len(prompt), limits[0] * 6), None
+    for step in range(10):
+        size = 0 if step == 0 else (low + high) // 2
+        candidate, _ = prepare(body, limits=limits, tool_chars=size)
+        encoded = encode(candidate)
+        if encoded:
+            best = encoded
+            low = size + 1
+        else:
+            high = size - 1
+        if low > high:
+            break
+    require(best is not None, "question bounds")
+    return best
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -121,13 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             require(0 < size <= 262144, "request size")
             body = json.loads(self.rfile.read(size))
-            prompt, limit = prepare(body, limits=limits, standalone=getattr(self.server, "standalone", False))
+            ids, limit = encode_request(body, limits, getattr(self.server, "standalone", False))
             tools = chat_tools.schema(body)
-            ids = terminal.encode_question(prompt, 1)
-            available = limits[0] + 1 - len(ids)
-            if "max_completion_tokens" not in body and "max_tokens" not in body:
-                limit = min(limit, available)
-            require(1 <= limit <= available, "question bounds")
         except (ValueError, RecursionError) as exc:
             detail = str(exc)
             if detail in ("question bounds", "question length", "request size"):
@@ -254,16 +312,39 @@ def serve():
         server.serve_forever()
 
 
+def find_opencode():
+    executable = shutil.which("opencode")
+    if executable:
+        return os.path.abspath(executable)
+    binary = HOME / "node_modules/opencode-darwin-arm64/bin/opencode"
+    if binary.is_file() and os.access(binary, os.X_OK):
+        return str(binary)
+    sys.exit("OpenCode がありません。nuc/QWEN4.md の導入手順を確認してください。")
+
+
+def opencode_cmd(executable, args, version):
+    modern = version.strip().removeprefix("opencode ").lstrip("v").startswith("2.")
+    if modern and not args:
+        # The v2 TUI takes the model and agent from the per-launch config.
+        return [executable, "--standalone"]
+    cmd = [executable]
+    if args:
+        cmd.extend(["run", "--title", "NUC"])
+    if not modern:
+        cmd.append("--pure")
+    cmd.extend(["--agent", "nuc", "--model", "nuc/" + MODEL])
+    if args:
+        cmd.extend(["--", " ".join(args)])
+    return cmd
+
+
 def main(args):
     if args == ["--serve"]:
         return serve()
     agent = args[:1] == ["--agent-mode"]
     if agent:
         args = args[1:]
-    binary = HOME / "node_modules/opencode-darwin-arm64/bin/opencode"
-    executable = str(binary) if binary.is_file() else shutil.which("opencode")
-    if not executable:
-        sys.exit("OpenCode がありません。nuc/QWEN4.md の導入手順を確認してください。")
+    executable = find_opencode()
     work = Path.cwd() if agent else HOME / "work"
     work.mkdir(parents=True, exist_ok=True)
     env = {k:v for k,v in os.environ.items() if not k.startswith("OPENCODE_")}
@@ -271,6 +352,8 @@ def main(args):
         env[f"XDG_{k.upper()}_HOME"] = str(HOME / k)
     env.update(OPENCODE_DISABLE_MODELS_FETCH="1", OPENCODE_DISABLE_AUTOUPDATE="1",
                OPENCODE_DISABLE_PROJECT_CONFIG="1", OPENCODE_DISABLE_CLAUDE_CODE="1")
+    version = subprocess.check_output([executable, "--version"], env=env, text=True, timeout=15)
+    cmd = opencode_cmd(executable, args, version)
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         key = secrets.token_urlsafe(32)
         server.auth = ("Bearer " + key).encode()
@@ -279,12 +362,6 @@ def main(args):
         server.pieces = terminal.vocabulary()
         env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        cmd = [executable]
-        if args:
-            cmd.extend(["run", "--title", "NUC"])
-        cmd.extend(["--pure", "--agent", "nuc", "--model", "nuc/" + MODEL])
-        if args:
-            cmd.extend(["--", " ".join(args)])
         try:
             return subprocess.run(cmd, cwd=work, env=env).returncode
         finally:
