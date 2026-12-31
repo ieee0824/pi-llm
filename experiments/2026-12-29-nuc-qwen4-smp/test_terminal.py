@@ -291,6 +291,44 @@ class TerminalTest(unittest.TestCase):
         self.cli("--prefill","pair4","hello")
         self.commands("Q4 SMP","Q4 MODE","Q4 Q8","Q4 PACK","Q4 PREFIX ON","Q4 PREFILL pair4","Q4 PREFIX","Q4 PREFILL")
 
+    def test_conversation_counts_replace_fixed_header_only_on_capable_guest(self):
+        ids = [123]*80
+        session = ("a"*32, 73, 2)
+        for legacy, fixed_skip, fours, error in [(False, 0, 3, None), (True, 16, 15, None),
+                                                  (False, 16, 3, "重複"), (False, 0, 19, "分担数")]:
+            self.q.ask.side_effect = [
+                "Q4 SMP 2", "Q4 MODE experts 4 0", "Q4 PREFIX 1 1 0 66813952",
+                "Q4 PREFILL pair4 0 0", f"Q4 PREFIX 1 1 {fixed_skip} 66813952",
+                f"Q4 PREFILL pair4 1 {fours}"]
+            result = {} if legacy else {"session": dict(skipped=64)}
+            self.q.decode.return_value = result, b""
+            with self.subTest(legacy=legacy, fixed_skip=fixed_skip, fours=fours):
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        terminal.generate(ids, 1, self.pieces, print, session=session)
+                else:
+                    data, header = terminal.generate(ids, 1, self.pieces, lambda _: None, session=session)
+                    self.assertIs(data, result)
+                    self.assertEqual(header[2], fixed_skip)
+                self.assertEqual(self.q.decode.call_args.kwargs["session"], session)
+
+    def test_conversation_clear_checks_model_and_guest_state(self):
+        self.q.clear_session.return_value = True
+        self.q.status.return_value = terminal.COUNT, 1, 1
+        self.assertTrue(terminal.clear_session(timeout=15))
+        self.client.assert_called_once_with(timeout=15)
+        self.q.state.assert_called_once_with("cpu-state")
+        self.q.clear_session.assert_called_once_with()
+        self.q.status.return_value = 0, 1, 1
+        with self.assertRaisesRegex(ValueError, "常駐"):
+            terminal.clear_session()
+
+    def test_no_session_with_raw_logs_or_incompatible_mode(self):
+        for kwargs in (dict(log=io.StringIO()), dict(threads=2), dict(no_prefix=True), dict(baseline=True)):
+            with self.assertRaises(ValueError):
+                terminal.generate([1], 1, self.pieces, print, session=("a"*32, 1, 1), **kwargs)
+        self.client.assert_not_called()
+
     def test_selected_four_thread_defaults_and_cold_header(self):
         self.assertEqual((DEPLOYED_PLAN, terminal.DEFAULT_PREFILL), ("pfast", "pair4"))
         self.replace("DEFAULT_PLAN", DEPLOYED_PLAN)

@@ -312,3 +312,61 @@ fn grouped_history_matches_scalar_and_recovers_only_after_reset() {
     }
     w.run.validate().unwrap();
 }
+
+#[test]
+fn session_branch_reuses_live_kv_and_retires_later_states() {
+    use crate::qwen4::Checkpoint;
+    let mut d = Decoder::new();
+    let mut g = Group::new();
+    let mut w = Synthetic::new();
+    let mut earlier = Checkpoint::new().unwrap();
+    let mut later = Checkpoint::new().unwrap();
+    let mut ids: [u32; 49] = core::array::from_fn(|i| (i * 17 + 1) as u32);
+    ids[31] = 248_044;
+    let project = |d: &mut Decoder, w: &mut Synthetic| {
+        w.routes.borrow_mut().clear();
+        let y = d
+            .step(w, 53, true)
+            .unwrap()
+            .iter()
+            .map(|x| x.to_bits())
+            .collect::<Vec<_>>();
+        (y, w.routes.take())
+    };
+    // Force pooled-index construction from the very first position.
+    d.enable_index();
+    for chunk in ids[..32].chunks_exact(4) {
+        d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
+    }
+    earlier.save(&mut d, &ids, 32, true).unwrap();
+    assert_eq!(earlier.position(), 32);
+    let expected = project(&mut d, &mut w);
+    assert!(earlier.resume(&mut d, &ids[..32], true).is_err());
+    let mut different = ids;
+    different[30] += 1;
+    assert!(earlier.resume(&mut d, &different, true).is_err());
+    earlier.resume(&mut d, &ids, true).unwrap();
+    assert_eq!(project(&mut d, &mut w), expected);
+    earlier.resume(&mut d, &ids, true).unwrap();
+    for chunk in ids[32..48].chunks_exact(4) {
+        d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
+    }
+    later.save(&mut d, &ids, 48, true).unwrap();
+    let expected = project(&mut d, &mut w);
+    later.resume(&mut d, &ids, true).unwrap();
+    assert_eq!(project(&mut d, &mut w), expected);
+    earlier.resume(&mut d, &ids, true).unwrap();
+    ids[33] += 1;
+    for chunk in ids[32..48].chunks_exact(4) {
+        d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
+    }
+    assert!(later.resume(&mut d, &ids, true).is_err());
+    assert_eq!(d.pos, 48);
+    earlier.resume(&mut d, &ids, true).unwrap();
+    w.fail = true;
+    assert!(d
+        .prefill(&mut w, &ids[32..36], &mut g, Prefill::Mix4)
+        .is_err());
+    assert!(earlier.resume(&mut d, &ids, true).is_err());
+    w.run.validate().unwrap();
+}

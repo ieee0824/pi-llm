@@ -1,6 +1,7 @@
 """Exercise the local OpenCode boundary with no network or model."""
 import io
 import json
+from email.message import Message
 from pathlib import Path
 import sys
 import tempfile
@@ -97,6 +98,51 @@ class Adapter(unittest.TestCase):
         self.assertIsNone(oc.chat_tools.parse("example " + json.dumps(call), tools))
         self.assertEqual(oc.chat_tools.schema(dict(self.body,tool_choice="none")), {})
 
+    def test_raw_write_opencode_only(self):
+        code = 'package main\nimport "fmt"\nfunc main() {\n\tfmt.Println("a\\nb")\n}\n'
+        raw = "<write>\ndigit_sum_range.go\n" + code + "</write>"
+        for key in ("path", "filePath"):
+            props = {k: {"type": "string"} for k in (key, "content")}
+            spec = dict(properties=props, required=list(props))
+            self.body["tools"] = [dict(type="function", function=dict(name="write", parameters=spec))]
+            tools = oc.chat_tools.schema(self.body)
+            self.assertIn("<write>", oc.prepare(self.body)[0])
+            self.assertNotIn("<write>", oc.prepare(self.body, standalone=True)[0])
+            self.assertIsNone(oc.chat_tools.parse(raw, tools))
+            for bad in ("example " + raw, raw + raw, raw[:-1], raw + " prose",
+                        "<write>\n\ncode\n</write>", "<write>\nx\n```go\nx\n```\n</write>"):
+                self.assertIsNone(oc.chat_tools.parse(bad, tools, raw_write=True))
+            def run(ids, limit, pieces, emit, timeout, progress=None):
+                emit(raw)
+                return dict(tokens=[1, 2], eog=True), None
+            with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                    patch.object(oc.terminal, "generate", side_effect=run):
+                _, wire = self.request()
+            events = [json.loads(line[6:]) for line in wire.splitlines() if line.startswith(b"data: {")]
+            self.assertEqual(events[-2]["choices"][0]["finish_reason"], "tool_calls")
+            fn = events[1]["choices"][0]["delta"]["tool_calls"][0]["function"]
+            self.assertEqual(fn["name"], "write")
+            self.assertEqual(json.loads(fn["arguments"]), {key: "digit_sum_range.go", "content": code})
+
+    def test_write_with_literal_go_quotes_and_trailing_claim(self):
+        tools = {"write": ({"path": {"type": "string"}, "content": {"type": "string"}},
+                           ["path", "content"], "")}
+        line = (r'{"name":"write","arguments":{"path":"dream_checker.go","content":"package main\n'
+                r'import "fmt"\nvar words = []string{"dream", "dreamer", "erase", "eraser"}\n'
+                r'func main() {\n\tfmt.Println("NO")\n}\n"}}')
+        text = line + "\n\n修正しました。問題点は末尾です。\n\ngo run dream_checker.go"
+        self.assertIsNone(oc.chat_tools.parse(text, tools))
+        fn = oc.chat_tools.parse(text, tools, raw_write=True)
+        self.assertEqual(json.loads(fn["arguments"]), dict(path="dream_checker.go", content=(
+            'package main\nimport "fmt"\nvar words = []string{"dream", "dreamer", "erase", "eraser"}\n'
+            'func main() {\n\tfmt.Println("NO")\n}\n')))
+        for bad in ("example " + text, line + "\nexample", line + "\n" + line,
+                    text + "\n" + line, line[:-1], line.replace("dream_checker", "../dream_checker"),
+                    line.replace("write", "shell"), line.replace("content", "x"),
+                    line[:-2] + ',"path":"other.go"}}', line.replace(r"\n", r"\z")):
+            with self.subTest(bad=bad):
+                self.assertIsNone(oc.chat_tools.parse(bad, tools, raw_write=True))
+
     def test_read_with_string_arguments_after_shell(self):
         self.enable_read()
         props = self.body["tools"][0]["function"]["parameters"]["properties"]
@@ -148,7 +194,7 @@ class Adapter(unittest.TestCase):
             self.assertIn("assistant call",prompt)
             self.assertIn("tool: answer = 42",prompt)
 
-    def request(self, auth="Bearer dummy", busy=False, server=None, writer=None):
+    def request(self, auth="Bearer dummy", busy=False, server=None, writer=None, headers=None):
         h = object.__new__(oc.Handler)
         h.server = server or SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), pieces=[])
         h.connection = object()
@@ -156,7 +202,7 @@ class Adapter(unittest.TestCase):
             h.server.busy.acquire()
         h.path = "/v1/chat/completions"
         body = json.dumps(self.body).encode()
-        h.headers = {"Authorization":auth, "Content-Length":str(len(body))}
+        h.headers = {"Authorization":auth, "Content-Length":str(len(body)), **(headers or {})}
         h.rfile, h.wfile = io.BytesIO(body), writer or io.BytesIO()
         h.request_version = "HTTP/1.1"
         h.requestline = "POST /v1/chat/completions HTTP/1.1"
@@ -191,6 +237,121 @@ class Adapter(unittest.TestCase):
         self.assertIn(b'"delta": {}', data)
         self.assertEqual(data.count(b'"content": "ok"'), 1)
         self.assertFalse(server.busy.locked() or server.waiter.locked())
+
+    def test_checkpoint_candidates_before_template(self):
+        suffix = (71, 72, 73, 74, 75, 76, 77)
+        previous = [7] * 4059 + list(suffix)
+        current = [7] * 4175 + list(suffix)
+        compare = oc.session_cache.compare
+        self.assertEqual(compare(previous, current, suffix),
+                         dict(lcp=4059, one=4048, two=4048, body_end=4175))
+        current[4047] = 8
+        self.assertEqual(compare(previous, current, suffix),
+                         dict(lcp=4047, one=0, two=4032, body_end=4175))
+        self.assertEqual(compare(previous, previous, suffix)["one"], 4048)
+        self.assertEqual(compare(previous, current[:-1], suffix),
+                         dict(lcp=0, one=0, two=0, body_end=0))
+        for size, expected in [(16,0), (32,0), (33,32), (48,32), (49,48)]:
+            ids = [7] * size + list(suffix)
+            self.assertEqual(compare(ids, ids, suffix)["one"], expected)
+        for size, expected in [(49,32), (65,0)]:
+            before = [7] * size + list(suffix)
+            shorter = [7] * (size-1) + list(suffix)
+            self.assertEqual(compare(before, shorter, suffix)["two"], expected)
+
+    def test_session_requires_unambiguous_identity(self):
+        get = oc.session_cache.conversation_id
+        self.assertIsNone(get({}))
+        self.assertIsNone(get({"x-opencode-session-id": "bad"}))
+        headers = Message()
+        headers["X-OpenCode-Session"] = "ses_abcdefgh"
+        headers["X-OpenCode-Session-Id"] = "ses_abcdefgh"
+        self.assertEqual(get(headers), "ses_abcdefgh")
+        headers["X-OpenCode-Session-Id"] = "ses_abcdefgh"
+        self.assertIsNone(get(headers))
+        self.assertIsNone(get({"x-opencode-session": "ses_abcdefgh",
+                               "x-opencode-session-id": "ses_abcdefghX"}))
+
+    def test_session_shadow_and_legacy(self):
+        q = SimpleNamespace(hello=lambda: (oc.terminal.COUNT, "saved", True),
+                            limits=lambda: oc.LIMITS, clear_session=lambda: False,
+                            state=lambda s: self.assertEqual(s, "saved"))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(oc.os.environ, NUC_SESSION_CACHE="0"):
+            self.assertIsNone(oc.session_cache.configured(Path(tmp)))
+            oc.os.environ["NUC_SESSION_CACHE"] = "2"
+            with patch.object(oc.session_cache, "suffix_ids", return_value=(1,2)), \
+                    patch.object(oc.terminal, "client") as client:
+                tracker = oc.session_cache.configured(Path(tmp))
+                client.return_value.__enter__.return_value = q
+                self.assertEqual(oc.guest_limits(tracker), oc.LIMITS)
+            self.assertEqual(tracker.slots, 0)
+            headers = {"x-opencode-session-id": "ses_abcdefgh"}
+            ids = [7]*65 + [1,2]
+            self.assertEqual(tracker.begin(headers, ids), {})
+            tracker.accept(ids, dict(tokens=[(9,), (10,)]), (1, 1, 16, 0))
+            self.assertEqual(tracker.begin(headers, ids + [9,1,2]), {})
+            self.assertEqual(tracker.stats["one"], 64)
+            self.assertTrue(tracker.stats["generation_match"])
+            self.assertEqual(tracker.begin({}, ids), {})
+            self.assertEqual(tracker.stats["lcp"], 0)
+
+    def test_session_followup_stats_and_switch(self):
+        self.enable_read()
+        ids = [17391]*65+[1,2]
+        sessions = []
+        def run(ids, limit, pieces, emit, timeout, progress, session):
+            sessions.append(session)
+            progress()
+            stamp = oc.time.monotonic()
+            emit('{"name":"read","arguments":{"filePath":"private-file"}}')
+            hit = len(sessions) == 2
+            return dict(tokens=[(5,)], eog=True, ask_s=stamp, done_s=oc.time.monotonic(),
+                        received_s=[0.001], session=dict(lcp=len(ids) if hit else 0,
+                        skipped=64 if hit else 0, bytes=0, reason="hit" if hit else "cold")), None
+        with tempfile.TemporaryDirectory() as tmp, patch.object(oc.terminal, "clear_session") as clear, \
+                patch.object(oc.terminal, "encode_question", return_value=ids), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            path = Path(tmp) / "stats"
+            tracker = oc.session_cache.Tracker(2, (1,2), path)
+            server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), tracker=tracker, pieces=[])
+            for suffix in ("abcdefgh","abcdefgh","ijklmnop"):
+                headers = {"x-opencode-session-id": "ses_" + suffix}
+                self.assertIn(b'"tool_calls"', self.request(server=server, headers=headers)[1])
+            clear.assert_called_once_with()
+            self.assertEqual(sessions[0], sessions[1])
+            self.assertNotEqual(sessions[0], sessions[2])
+            self.assertEqual(sessions[0][1:], (65,2))
+            raw = path.read_text()
+            for secret in ("private-file", "ses_", sessions[0][0], "[17391,"):
+                self.assertNotIn(secret, raw)
+            entries = [json.loads(line) for line in raw.splitlines()]
+            self.assertEqual([x["lcp"] for x in entries], [0, len(ids), 0])
+            self.assertEqual([x["skipped"] for x in entries], [0,64,0])
+            self.assertGreaterEqual(entries[1]["http_s"], entries[1]["first_http_s"])
+            self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+    def test_session_dropped_reader_clears_after_drain(self):
+        events = []
+        class Closed(io.BytesIO):
+            def write(self, data):
+                if b'"content":' in data:
+                    raise BrokenPipeError()
+                return super().write(data)
+        def run(ids, limit, pieces, emit, timeout, progress, session):
+            emit("one")
+            events.append("done")
+            return dict(tokens=[(5,)], eog=True), None
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(oc.terminal, "clear_session", side_effect=lambda: events.append("clear")), \
+                patch.object(oc.terminal, "encode_question", return_value=[7]*64+[1,2]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            tracker = oc.session_cache.Tracker(1, (1,2), Path(tmp) / "stats")
+            server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), tracker=tracker, pieces=[])
+            self.request(server=server, headers={"x-opencode-session-id":"ses_abcdefgh"}, writer=Closed())
+            self.assertEqual(events, ["done","clear"])
+            self.assertIsNone(tracker.scope)
+            self.assertFalse(tracker.previous)
+            self.assertFalse(tracker.path.exists())
 
     def test_cancelled_wait_does_not_submit(self):
         server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(),

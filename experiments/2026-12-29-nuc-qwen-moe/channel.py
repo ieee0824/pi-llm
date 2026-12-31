@@ -23,6 +23,9 @@ EOG = frozenset((248044, 248046, 248063, 248064, 248065))
 MAX_CTX = 32768
 MAX_OUTPUT = 1024
 LEGACY = (2048, 128)
+# FP32 GDN state and convolution in 30 layers, plus the PLE history.
+# The live K/V and QSA index stay in the decoder, shared across these slots.
+SESSION_BYTES = (30 * (32*128*128 + 8192*3) + 9*8192) * 4
 
 
 def as_float(u):
@@ -45,6 +48,14 @@ def top_two(data):
 def valid_question(ids, limit):
     require(type(limit) is int and 1 <= limit <= MAX_OUTPUT and 1 <= len(ids) <= MAX_CTX+1-limit, "question bounds")
     require(all(type(t) is int and 0 <= t < VOCAB for t in ids), "invalid prompt id")
+
+
+def valid_session(session, length):
+    require(isinstance(session, tuple) and len(session) == 3, "invalid session request")
+    scope, body_end, slots = session
+    require(isinstance(scope, str) and re.fullmatch("[0-9a-f]{32}", scope)
+            and type(body_end) is int and 1 <= body_end <= length
+            and type(slots) is int and slots in (1, 2), "invalid session request")
 
 
 class Channel:
@@ -140,12 +151,57 @@ class Channel:
         require(reply == f"Q4 LIMITS {MAX_CTX} {MAX_OUTPUT}", "unsupported Q4 limits")
         return MAX_CTX, MAX_OUTPUT
 
-    def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None):
+    def session_supported(self):
+        reply = self.ask("Q4 SESSION")
+        if reply == "ERROR Q4 command":
+            return False
+        require(reply == "Q4 SESSION 1 2", "unsupported Q4 session cache")
+        return True
+
+    def clear_session(self):
+        if not self.session_supported():
+            return False
+        self.ask("Q4 SESSION CLEAR", "Q4 SESSION CLEARED")
+        return True
+
+    def session_last(self, length, body_end, slots):
+        reply = self.ask("Q4 SESSION LAST")
+        match = re.fullmatch(r"Q4 SESSION LAST" + r" (0|[1-9][0-9]{0,4})"*4
+                             + r" (0|[1-9][0-9]{0,8}) (hit|cold|scope|config|memory|short|miss|unsupported)",
+                             reply)
+        require(match, "invalid session receipt")
+        lcp, skipped, newest, second, size = map(int, match.groups()[:5])
+        reason = match[6]
+        require(lcp <= length and skipped <= min(lcp, newest) and skipped < length and skipped % 16 == 0
+                and (skipped == 0 or skipped > 16) and (reason == "hit") == bool(skipped)
+                and (not lcp or reason not in ("cold", "scope", "short", "unsupported")),
+                "inconsistent session hit")
+        end = (body_end - 1) // 16 * 16
+        points = [p for p in (end, end-16)[:slots] if p > 16]
+        if reason in ("memory", "unsupported"):
+            points = []
+        else:
+            require((reason == "short") == (not points), "inconsistent session length")
+        require([newest, second] == points + [0]*(2-len(points))
+                and size == len(points)*SESSION_BYTES, "inconsistent session checkpoints")
+        return dict(lcp=lcp, skipped=skipped, points=points, bytes=size, reason=reason)
+
+    def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None, session=None):
         valid_question(ids, limit)
+        if session is not None:
+            valid_session(session, len(ids))
+            # Full wire logs include the scope and prompt IDs, even on legacy fallback.
+            require(self.log is None, "session cache requires wire logging disabled")
         if limit > LEGACY[1] or len(ids)+limit-1 > LEGACY[0]:
             ctx, output = self.limits()
             require(limit <= output and len(ids)+limit-1 <= ctx, "question bounds")
         cmd = f"Q4 ASK {limit} {int(scores)} " + " ".join(map(str,ids))
+        # A reservation applies only to the very next ASK on this connection.
+        # Finish all capability/limit queries first. Never replay a failed ASK.
+        reserved = session is not None and self.session_supported()
+        if reserved:
+            scope, body_end, slots = session
+            self.ask(f"Q4 SESSION USE {scope} {body_end} {slots}", "Q4 SESSION READY")
         start = time.monotonic()
         self.ask(cmd, f"Q4 START {len(ids)} {limit}")
         for pos in range(len(ids)-1):
@@ -190,8 +246,11 @@ class Channel:
                     data.extend(struct.pack("<I",value))
             require(top_two(data)==predictions[0],"score dump and emitted token differ")
         self.line("Q4 DONE")
-        return dict(input=ids,limit=limit,tokens=predictions,eog=ended,received_s=stamps,
-                    total_s=total,calls=calls),data
+        result = dict(input=ids,limit=limit,tokens=predictions,eog=ended,received_s=stamps,
+                      total_s=total,calls=calls,ask_s=start,done_s=time.monotonic())
+        if reserved:
+            result["session"] = self.session_last(len(ids), body_end, slots)
+        return result, data
 
 
 @contextlib.contextmanager

@@ -10,7 +10,10 @@ use alloc::{format, string::String, vec::Vec};
 use core::{cell::RefCell, fmt::Write};
 use pillm_nuc::{
     panel::micro,
-    qwen4::{self, Prefill, Question, Run, Runtime, Source, Stats, Template, CHUNK, COUNT, TOTAL},
+    qwen4::{
+        self, Checkpoint, Prefill, Question, Run, Runtime, Source, Stats, Template, CHUNK, COUNT,
+        TOTAL,
+    },
 };
 use sha2::{Digest, Sha256};
 use uefi::boot::AllocateType;
@@ -35,6 +38,8 @@ pub(crate) struct Session {
     experts: [usize; 3],
     mixers: [usize; 4],
     prefix: Prefix,
+    conversation: Option<Conversation>,
+    receipt: Option<String>,
     prefill: Prefill,
     groups: [usize; 2],
 }
@@ -63,6 +68,216 @@ struct Cached {
     prefill: Prefill,
     state: Template,
     audit: Audit,
+}
+
+// Connection-local. A scope distinguishes conversations but never authorizes
+// skipping input: we always compare the actual IDs on this side.
+pub(crate) struct Reservation {
+    scope: [u8; 32],
+    body_end: usize,
+    slots: usize,
+}
+
+impl Reservation {
+    fn parse(args: &str) -> Option<Self> {
+        let mut args = args.split(' ');
+        let scope: [u8; 32] = args.next()?.as_bytes().try_into().ok()?;
+        let end = args.next()?;
+        let body_end = end.parse().ok()?;
+        let slots = match args.next()? {
+            "1" => 1,
+            "2" => 2,
+            _ => return None,
+        };
+        if args.next().is_some()
+            || !scope
+                .iter()
+                .all(|x| x.is_ascii_digit() || matches!(*x, b'a'..=b'f'))
+            || !end.as_bytes()[0].is_ascii_digit()
+            || end.starts_with('0')
+            || !(1..=qwen4::MAX_CTX).contains(&body_end)
+        {
+            return None;
+        }
+        Some(Self {
+            scope,
+            body_end,
+            slots,
+        })
+    }
+}
+
+#[derive(PartialEq)]
+struct SessionKey {
+    scope: [u8; 32],
+    mode: String,
+    prefill: Prefill,
+    indexed: bool,
+    verify: bool,
+    // Reissuing PACK for a resident layout is harmless.
+    layout: [usize; 6],
+}
+
+struct Point {
+    state: Checkpoint,
+    audit: Option<Audit>,
+}
+
+// Exactly one owner of the decoder's current KV and QSA prefix. Withdraw
+// this entry before any ASK and publish its replacement only after DONE.
+struct Conversation {
+    key: SessionKey,
+    tokens: Vec<u32>,
+    points: Vec<Point>,
+}
+
+struct Report {
+    lcp: usize,
+    skip: usize,
+    targets: [usize; 2],
+    reason: &'static str,
+}
+
+impl Report {
+    fn receipt(&self) -> String {
+        let [a, b] = self.targets;
+        let bytes = self.targets.iter().filter(|&&p| p != 0).count() * Checkpoint::BYTES;
+        format!(
+            "Q4 SESSION LAST {} {} {a} {b} {bytes} {}",
+            self.lcp, self.skip, self.reason
+        )
+    }
+}
+
+impl Conversation {
+    fn prepare(
+        old: Option<Self>,
+        key: SessionKey,
+        q: &Question,
+        request: &Reservation,
+        report: &mut Report,
+    ) -> Option<Self> {
+        let targets = Checkpoint::candidates(request.body_end, request.slots);
+        if targets[0] == 0 {
+            report.reason = "short";
+            return None;
+        }
+        let mut points = Vec::new();
+        if let Some(old) = old {
+            if old.key.scope != key.scope {
+                report.reason = "scope";
+            } else {
+                report.lcp = old
+                    .tokens
+                    .iter()
+                    .zip(&q.tokens)
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                if old.key == key {
+                    report.reason = "miss";
+                    // Preserve the ability to build both requested checkpoints
+                    // even if a prompt shrank or the client added a second slot.
+                    let earlier_ready = targets[1] == 0
+                        || old.points.iter().any(|p| p.state.position() == targets[1]);
+                    let bound = if earlier_ready {
+                        targets[0]
+                    } else {
+                        targets[1]
+                    };
+                    report.skip = old
+                        .points
+                        .iter()
+                        .map(|p| p.state.position())
+                        .find(|&pos| pos <= report.lcp && pos <= bound)
+                        .unwrap_or(0);
+                } else {
+                    report.reason = "config";
+                }
+                points = old.points;
+            }
+        } else {
+            report.reason = "cold";
+        }
+        let count = if targets[1] == 0 { 1 } else { 2 };
+        while points.len() < count {
+            let state = points
+                .try_reserve_exact(1)
+                .ok()
+                .and_then(|_| Checkpoint::new().ok());
+            let Some(state) = state else {
+                report.reason = "memory";
+                report.skip = 0;
+                return None;
+            };
+            points.push(Point { state, audit: None });
+        }
+        report.targets = targets;
+        Some(Self {
+            key,
+            tokens: Vec::new(),
+            points,
+        })
+    }
+
+    fn resume(
+        &mut self,
+        rt: &mut Runtime,
+        q: &Question,
+        report: &mut Report,
+    ) -> Check<Option<Audit>> {
+        let mut audit = None;
+        if report.skip > 0 {
+            let point = self
+                .points
+                .iter_mut()
+                .find(|p| p.state.position() == report.skip)
+                .ok_or("Q4 session missing")?;
+            point.state.restore(rt, &q.tokens, self.key.indexed)?;
+            if self.key.verify != point.audit.is_some() {
+                return Err("Q4 session audit");
+            }
+            audit = point.audit.clone();
+            report.reason = "hit";
+            // Later positions will be overwritten. Keep earlier matched
+            // positions in the required slots even when the targets moved.
+            for (i, &pos) in report.targets.iter().enumerate() {
+                if pos != 0 && pos <= report.skip {
+                    let j = self
+                        .points
+                        .iter()
+                        .position(|p| p.state.position() == pos)
+                        .ok_or("Q4 session stale")?;
+                    self.points.swap(i, j);
+                }
+            }
+        } else {
+            rt.reset_for(q);
+        }
+        self.points
+            .truncate(if report.targets[1] == 0 { 1 } else { 2 });
+        Ok(audit)
+    }
+
+    fn capture(
+        &mut self,
+        slot: usize,
+        end: usize,
+        rt: &mut Runtime,
+        q: &Question,
+        source: &Resident<'_>,
+    ) -> Check<()> {
+        let point = &mut self.points[slot];
+        point.audit = source.1.as_ref().map(|a| a.borrow().clone());
+        if self.key.verify != point.audit.is_some()
+            || point
+                .audit
+                .as_ref()
+                .is_some_and(|a| a.route_count != 80 * end || a.score_count != 0)
+        {
+            return Err("Q4 session capture audit");
+        }
+        point.state.capture(rt, &q.tokens, end, self.key.indexed)
+    }
 }
 
 impl Prefix {
@@ -124,7 +339,13 @@ impl Session {
         self.failed || !self.chunks.is_empty()
     }
 
-    pub(crate) fn command(&mut self, link: &mut impl Link, cmd: &str) -> Check<()> {
+    pub(crate) fn command(
+        &mut self,
+        link: &mut impl Link,
+        cmd: &str,
+        reservation: &mut Option<Reservation>,
+    ) -> Check<()> {
+        let pending = reservation.take();
         if cmd == "LIMITS" {
             return link.send(&format!(
                 "Q4 LIMITS {} {}",
@@ -189,6 +410,37 @@ impl Session {
         }
         if !self.checked {
             return link.send("ERROR Q4 check required");
+        }
+        if cmd == "SESSION" {
+            return link.send("Q4 SESSION 1 2");
+        }
+        if cmd == "SESSION LAST" {
+            return link.send(self.receipt.as_deref().unwrap_or("ERROR Q4 session"));
+        }
+        if cmd == "SESSION CLEAR" {
+            self.conversation = None;
+            self.receipt = None;
+            return link.send("Q4 SESSION CLEARED");
+        }
+        if cmd == "SESSION TEST" && self.chunks.is_empty() {
+            let before = micro::state()?;
+            self.failed = true;
+            let bytes = Checkpoint::probe()?;
+            if bytes != Checkpoint::BYTES || micro::state()? != before {
+                return Err("Q4 session state");
+            }
+            self.failed = false;
+            return link.send(&format!("Q4 SESSION TEST {bytes}"));
+        }
+        if cmd.starts_with("SESSION ") {
+            if let Some(request) = cmd
+                .strip_prefix("SESSION USE ")
+                .and_then(Reservation::parse)
+            {
+                *reservation = Some(request);
+                return link.send("Q4 SESSION READY");
+            }
+            return link.send("ERROR Q4 session");
         }
         if cmd == "SMP" {
             return link.send("Q4 SMP 2");
@@ -630,7 +882,13 @@ impl Session {
             let Some(q) = Question::parse(s) else {
                 return link.send("ERROR Q4 question");
             };
-            return self.ask(link, q);
+            if pending
+                .as_ref()
+                .is_some_and(|r| r.body_end > q.tokens.len())
+            {
+                return link.send("ERROR Q4 session");
+            }
+            return self.ask(link, q, pending);
         }
         link.send("ERROR Q4 command")
     }
@@ -681,7 +939,14 @@ impl Session {
         link.send(&format!("Q4 STORED {i} {at}"))
     }
 
-    fn ask(&mut self, link: &mut impl Link, q: Question) -> Check<()> {
+    fn ask(
+        &mut self,
+        link: &mut impl Link,
+        q: Question,
+        request: Option<Reservation>,
+    ) -> Check<()> {
+        let previous = self.conversation.take();
+        self.receipt = None;
         let before = micro::state()?;
         if self.runtime.is_none() {
             self.runtime = Some(Runtime::new(qwen4::wide_available())?);
@@ -709,14 +974,47 @@ impl Session {
         self.prefix.skipped = 0;
         self.groups = [0; 2];
         let mut groups = [0usize; 2];
-        let eligible = !q.needs_index()
+        let eligible = request.is_none()
+            && !q.needs_index()
             && self.prefix.enabled
             && width == 4
             && Template::eligible(&q.tokens, &run);
         let capture = eligible && self.prefix.cached.is_none();
         let mut source = Resident(&self.chunks, (verify || capture).then(RefCell::default));
         let mut skip = 0;
-        if let Some(entry) = self
+        let mut report = Report {
+            lcp: 0,
+            skip: 0,
+            targets: [0; 2],
+            reason: "unsupported",
+        };
+        let mut conversation = request.as_ref().and_then(|r| {
+            if width != 4 || !self.prefill.name().ends_with('4') || !Run::q8_name(&name) {
+                return None;
+            }
+            let (a, b) = rt.panel_info().unwrap_or_default();
+            let (c, d) = rt.stream_info();
+            let key = SessionKey {
+                scope: r.scope,
+                mode: name.clone(),
+                prefill: self.prefill,
+                indexed: q.needs_index(),
+                verify,
+                layout: [a, b, c, d, rt.line_bytes(), rt.exact_size()],
+            };
+            Conversation::prepare(previous, key, &q, r, &mut report)
+        });
+        if let Some(current) = &mut conversation {
+            self.failed = true;
+            if let Some(audit) = current.resume(rt, &q, &mut report)? {
+                source.1 = Some(RefCell::new(audit));
+            }
+            if micro::state()? != before {
+                return Err("Q4 session restore");
+            }
+            self.failed = false;
+            skip = report.skip;
+        } else if let Some(entry) = self
             .prefix
             .cached
             .as_mut()
@@ -774,6 +1072,17 @@ impl Session {
             }
             match result {
                 None => {
+                    if let Some(i) = report.targets.iter().position(|&p| p == end) {
+                        self.failed = true;
+                        conversation
+                            .as_mut()
+                            .ok_or("Q4 session slot")?
+                            .capture(i, end, rt, &q, &source)?;
+                        if micro::state()? != before {
+                            return Err("Q4 session capture");
+                        }
+                        self.failed = false;
+                    }
                     if capture && end == Template::POSITIONS {
                         self.failed = true;
                         let audit = source
@@ -889,7 +1198,20 @@ impl Session {
             .map_err(|_| "Q4 audit")?;
         }
         self.last = Some(summary);
-        self.prefix.skipped = skip;
+        if let Some(current) = &mut conversation {
+            if current
+                .points
+                .iter()
+                .zip(report.targets)
+                .any(|(p, pos)| p.state.position() != pos)
+            {
+                return Err("Q4 session incomplete");
+            }
+            current.tokens = q.tokens;
+        }
+        if request.is_none() {
+            self.prefix.skipped = skip;
+        }
         self.groups = groups;
         self.failed = false;
         link.send(&format!("Q4 END {predicted} {} {count}", u8::from(stop)))?;
@@ -902,7 +1224,10 @@ impl Session {
             }
             link.send(&s)?;
         }
-        link.send("Q4 DONE")
+        link.send("Q4 DONE")?;
+        self.receipt = request.map(|_| report.receipt());
+        self.conversation = conversation;
+        Ok(())
     }
 }
 

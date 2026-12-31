@@ -1,6 +1,7 @@
 //! Exactly one cache boundary, after the fixed system and user headers.
 //! The same pinned weights, layout and run configuration are required.
-//! No checkpoint may be made at an arbitrary position or on user input.
+//! This template never contains user input. Separate, opt-in session
+//! checkpoints keep their attention data in the running decoder.
 use super::{AttentionLayer, Decoder, Result};
 use crate::qwen4::{Run, Runtime};
 use alloc::vec::Vec;
@@ -18,8 +19,8 @@ pub struct Template {
 }
 
 pub(in crate::qwen4) struct History<'a> {
-    data: &'a mut [f32],
-    offset: usize,
+    pub(super) data: &'a mut [f32],
+    pub(super) offset: usize,
     pub(in crate::qwen4) restoring: bool,
 }
 
@@ -71,12 +72,16 @@ impl Template {
             return Err("Q4 template boundary");
         }
         d.valid = false;
+        if restoring {
+            d.saved.fill(0);
+        }
         let mut copy = History {
             data: &mut self.data,
             offset: 0,
             restoring,
         };
-        d.mixer.template(&mut copy, [IDS[LEN - 1], IDS[LEN - 2]])?;
+        d.mixer
+            .checkpoint(&mut copy, LEN, [IDS[LEN - 1], IDS[LEN - 2]])?;
         for layer in &mut d.layers {
             match layer {
                 AttentionLayer::Linear(g) => g.template(&mut copy)?,

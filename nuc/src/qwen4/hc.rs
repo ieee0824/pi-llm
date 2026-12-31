@@ -247,12 +247,16 @@ impl Hc {
         }
     }
 
-    pub(super) fn template(
+    pub(super) fn checkpoint(
         &mut self,
         copy: &mut super::decoder::prefix::History,
-        prev: [u32; 2],
+        end: usize,
+        mut prev: [u32; 2],
     ) -> Result<()> {
-        let end = super::decoder::prefix::LEN;
+        // PLE treats the two newest IDs as EOS when EOS was just consumed.
+        if prev[0] == EOS {
+            prev[1] = EOS;
+        }
         if copy.restoring {
             self.next_pos = end;
             self.prev = prev;
