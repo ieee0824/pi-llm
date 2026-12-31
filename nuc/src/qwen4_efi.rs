@@ -125,6 +125,13 @@ impl Session {
     }
 
     pub(crate) fn command(&mut self, link: &mut impl Link, cmd: &str) -> Check<()> {
+        if cmd == "LIMITS" {
+            return link.send(&format!(
+                "Q4 LIMITS {} {}",
+                qwen4::MAX_CTX,
+                qwen4::MAX_OUTPUT
+            ));
+        }
         if cmd == "STATUS" {
             let n = self.chunks.len();
             return link.send(&format!(
@@ -702,7 +709,10 @@ impl Session {
         self.prefix.skipped = 0;
         self.groups = [0; 2];
         let mut groups = [0usize; 2];
-        let eligible = self.prefix.enabled && width == 4 && Template::eligible(&q.tokens, &run);
+        let eligible = !q.needs_index()
+            && self.prefix.enabled
+            && width == 4
+            && Template::eligible(&q.tokens, &run);
         let capture = eligible && self.prefix.cached.is_none();
         let mut source = Resident(&self.chunks, (verify || capture).then(RefCell::default));
         let mut skip = 0;
@@ -723,7 +733,7 @@ impl Session {
             }
             skip = Template::POSITIONS;
         } else {
-            rt.reset();
+            rt.reset_for(&q);
         }
         let calls = rt.vector_calls();
         link.send(&format!("Q4 START {input} {}", q.limit))?;

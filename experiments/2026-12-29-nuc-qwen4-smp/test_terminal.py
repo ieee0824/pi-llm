@@ -18,6 +18,7 @@ PACK = "Q4 PACK 2585591808 415"
 class TerminalTest(unittest.TestCase):
     def setUp(self):
         self.q = Mock()
+        self.q.limits.return_value = (4096, 1024)
         self.q.hello.return_value = (terminal.COUNT, "cpu-state", 1)
         self.q.memory.return_value = dict(model_bytes=2**35, free_bytes=2**34)
         self.pieces = [b"OK\x1b"]
@@ -155,6 +156,7 @@ class TerminalTest(unittest.TestCase):
                                      (["Q4 SMP 2", BASE, "Q4 PACKED 2585591808 415"], "base", 1)):
             self.q.ask.side_effect = replies + ([LEGACY] if len(replies) == 3 else [])
             out, _ = self.cli("--status", "--baseline")
+            self.assertIn("コンテキスト 4,096位置  最大出力 1,024トークン", out)
             self.assertIn(f"CPU {width}スレッド", out)
             self.assertIn(f"方式 {plan}", out)
             self.commands(*["Q4 SMP", "Q4 MODE", "Q4 PACKED", "Q4 PREFIX"][:4 if len(replies)==3 else len(replies)])
@@ -268,7 +270,7 @@ class TerminalTest(unittest.TestCase):
 
     def test_prefill_bounds_and_method_echo(self):
         for response in ("Q4 PREFILL off 1 0", "Q4 PREFILL order4 2 0", "Q4 PREFILL reuse2 0 1",
-                         "Q4 PREFILL pair4 0 512","Q4 PREFILL order2 -1 0","Q4 PREFILL bad 0 0"):
+                         "Q4 PREFILL pair4 0 1024","Q4 PREFILL order2 -1 0","Q4 PREFILL bad 0 0"):
             self.q.ask.side_effect=[response]
             with self.assertRaises(ValueError):
                 terminal.prompt_groups(self.q)
@@ -570,7 +572,7 @@ class TerminalTest(unittest.TestCase):
             ("tvfast", "mix4", "Q4 MIXER LAST 480 1760 480 1759"),
             ("tvfast", "mixq4", "Q4 MIXER LAST 480 1760 480 1760"),
             ("r-tvfast", "off", "Q4 JOINT LAST 1 20 50"),
-            ("j-tvfast", "off", "Q4 JOINT LAST 999999 2 4"),
+            ("j-tvfast", "off", "Q4 JOINT LAST 1999999 2 4"),
             ("j-tvfast", "off", "Q4 JOINT LAST 203 1 2 extra"),
         ):
             self.q.ask.side_effect = [reply]

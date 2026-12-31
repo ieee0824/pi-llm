@@ -46,6 +46,7 @@ pub(super) fn check(run: &parallel::Run, len: usize) -> Result<u64> {
     let q: [f32; HEAD] = core::array::from_fn(|i| 0.75 + (i % 37) as f32 / 83.);
     let k: [f32; HEAD] = core::array::from_fn(|i| 1.25 - (i % 29) as f32 / 73.);
     let mut a = Attention::new();
+    a.index.fixture(len)?;
     prepare(&mut a, len, run.kv());
     let t0 = parallel::ticks();
     a.attend(Some(run), pos, &q, &k, |_| {})?;
@@ -72,6 +73,11 @@ mod tests {
         assert!(check(&base, 0).is_err());
         assert!(check(&base, MAX_CTX + 1).is_err());
         check(&base, 40).unwrap();
+        for len in [2051, 2052, 2053, 4095, 4096] {
+            let run = parallel::Run::new("kv", 4, false).unwrap();
+            check(&run, len).unwrap();
+            run.validate().unwrap();
+        }
         for width in [1, 2, 4] {
             let run = parallel::Run::new("kv", width, false).unwrap();
             for len in [1, 3, 4, 5, 15, 16, 17, 31, 32, 33, 40, 63, 64, 65] {

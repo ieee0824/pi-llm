@@ -22,8 +22,8 @@ class DecodeTest(unittest.TestCase):
         self.assertEqual(ids[16:-24], (short[16:33] * 118)[:1992])
         self.assertEqual(decode.anchors()[decode.SHORT]["input"], short)
         valid_question(ids, n)
-        with self.assertRaises(ValueError):
-            valid_question(ids, n + 1)
+        self.assertEqual(len(ids)+n-1, 2048)  # archived EFI boundary
+        valid_question(ids, n + 1)  # extended EFI
 
     def test_order_and_prefix_hits(self):
         check = decode.schedule("check")

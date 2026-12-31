@@ -76,6 +76,14 @@ impl Decoder {
         }
     }
 
+    pub(super) fn enable_index(&mut self) {
+        for layer in &mut self.layers {
+            if let AttentionLayer::Full(a) = layer {
+                a.index.enabled = true;
+            }
+        }
+    }
+
     pub(super) fn reset(&mut self) {
         self.pos = 0;
         self.is_header = true;

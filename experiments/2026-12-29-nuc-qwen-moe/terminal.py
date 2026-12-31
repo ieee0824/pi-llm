@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from measure import vocab, timing
-from channel import client, COUNT, VOCAB, EOG, valid_question
+from channel import MAX_CTX, MAX_OUTPUT, client, COUNT, VOCAB, EOG, valid_question
 from layout import require
 
 DEFAULT_PLAN = 'pfast'
@@ -192,7 +192,7 @@ def prompt_groups(q, method=None):
     m = re.fullmatch(r"Q4 PREFILL ([a-z0-9]+) (0|[1-9][0-9]{0,3}) (0|[1-9][0-9]{0,3})", line)
     require(m and m[1] in PREFILL, "入力方式の応答が不正です")
     name, two, four = m[1], int(m[2]), int(m[3])
-    require(2*two+4*four < 2048 and (not four or name.endswith("4"))
+    require(2*two+4*four < MAX_CTX and (not four or name.endswith("4"))
             and (not two or name != "off") and (not name.endswith("4") or two <= 1)
             and (method is None or (method == name and two == four == 0)), "入力の分担数が不正です")
     return name, two, four
@@ -293,7 +293,7 @@ def vocabulary():
 
 
 def encode_question(prompt,limit):
-    require(prompt.strip() and len(prompt.encode())<=16384,"question length")
+    require(prompt.strip() and len(prompt.encode())<65536,"question length")
     ids=list(map(int,vocab("encode",prompt.encode()).split()))
     valid_question(ids,limit)
     return ids
@@ -380,8 +380,8 @@ def batch_status(q, plan, groups):
         counts = last_counts(q, "JOINT", 3)
         if counts is not None:
             prepared, bundles, saved = counts
-            require(0 < bundles <= 51*2048 and bundles <= saved <= 2*bundles
-                    and prepared > 0 and prepared+saved <= 303*2048, "Q8 の入力変換数が不正です")
+            require(0 < bundles <= 51*MAX_CTX and bundles <= saved <= 2*bundles
+                    and prepared > 0 and prepared+saved <= 303*MAX_CTX, "Q8 の入力変換数が不正です")
             label = "入力と作業指示を共用" if plan.startswith("j-") else "入力を共用"
             info.append(f"前回の複数行列　{bundles:,} 組で{label}　入力変換を {saved:,} 回削減")
     if plan in (*EXPERT_GROUPS, *SINGLE_PLANS) and method in ("share4", "both4", *MIX_PREFILL):
@@ -407,6 +407,7 @@ def batch_status(q, plan, groups):
 def status():
     with client() as q:
         n,_,wide=q.hello()
+        context, output = q.limits()
         level,(plan,width,audit)=cpu_mode(q)
         mem=q.memory(n)
         if level == 2:
@@ -425,6 +426,7 @@ def status():
             batches = batch_status(q, plan, groups)
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
+    print(f"コンテキスト {context:,}位置  最大出力 {output:,}トークン")
     version=f"SMP {level}" if level else "従来版"
     print(f"CPU {width}スレッド  方式 {plan}  {version}  詳細検査 {'あり' if audit else 'なし'}")
     print(f"重み {mem['model_bytes']/(1<<30):.3f} GiB  "
@@ -480,7 +482,7 @@ def main():
             "方式の詳細は nuc/QWEN4.md を参照してください。"
         ),
     )
-    p.add_argument("--limit",type=int,help="最大予測数（既定64、上限128）")
+    p.add_argument("--limit",type=int,help="最大予測数（既定64、上限1024）")
     inspect=p.add_mutually_exclusive_group()
     inspect.add_argument("--status",action="store_true",help="CPU・メモリ・前回の行列処理を確認して終了")
     inspect.add_argument("--clear-prefix",action="store_true",help="共通16トークンの保存領域だけを解放して終了")
@@ -493,7 +495,7 @@ def main():
     p.add_argument("prompt", nargs="?", help="質問文。対話の終了は /detach")
     a=p.parse_args()
     if a.limit is not None:
-        require(1<=a.limit<=128,"limit 1..128")
+        require(1<=a.limit<=MAX_OUTPUT,"limit 1..1024")
     if a.q8 and (a.baseline or a.threads in (1,2) or a.status or a.clear_prefix):
         p.error("--q8 は4スレッドの生成に使えます。")
     if a.prefill not in (None, "off") and (a.baseline or a.threads in (1,2)):
@@ -529,7 +531,7 @@ def main():
             except ValueError as e:
                 if str(e) not in ("question length", "question bounds"):
                     raise
-                print("入力と出力が2,048位置に収まるよう、質問を短くしてください。",file=sys.stderr)
+                print("入力と出力が4,096位置に収まるよう、質問を短くしてください。",file=sys.stderr)
 
 
 if __name__=="__main__":

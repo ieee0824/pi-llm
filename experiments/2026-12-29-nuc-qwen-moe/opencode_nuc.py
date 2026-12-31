@@ -21,11 +21,23 @@ MODEL = "qwen4-35b-a3b"
 GUIDE = "Answer the last user briefly in their language. Keep code complete and short. No tools."
 
 
-def prepare(body, *, standalone=False):
+LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
+
+
+def guest_limits():
+    with terminal.client(timeout=10) as q:
+        pages, state, _ = q.hello()
+        require(pages == terminal.COUNT, "Qwen4 upload incomplete")
+        limits = q.limits()
+        q.state(state)
+        return limits
+
+
+def prepare(body, *, standalone=False, limits=LIMITS):
     require(isinstance(body, dict) and body.get("model") == MODEL, "unknown NUC model")
     require(not body.get("functions") and body.get("n", 1) == 1, "Use tools and n=1.")
     tools = chat_tools.schema(body)
-    limit = body.get("max_completion_tokens", body.get("max_tokens", 128))
+    limit = body.get("max_completion_tokens", body.get("max_tokens", limits[1]))
     require(type(limit) is int and limit > 0, "invalid output limit")
     messages = body.get("messages")
     require(isinstance(messages, list), "missing messages")
@@ -56,7 +68,7 @@ def prepare(body, *, standalone=False):
     if tools:
         guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto")
     prompt = guide + "\n" + "\n".join(f"{role}: {text}" for role, text in turns)
-    return prompt, min(limit, 128)
+    return prompt, min(limit, limits[1])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -104,17 +116,22 @@ class Handler(BaseHTTPRequestHandler):
             self.server.busy.release()
 
     def complete(self):
+        limits = getattr(self.server, "limits", LIMITS)
         try:
             size = int(self.headers.get("Content-Length", "0"))
             require(0 < size <= 262144, "request size")
             body = json.loads(self.rfile.read(size))
-            prompt, limit = prepare(body, standalone=getattr(self.server, "standalone", False))
+            prompt, limit = prepare(body, limits=limits, standalone=getattr(self.server, "standalone", False))
             tools = chat_tools.schema(body)
-            ids = terminal.encode_question(prompt, limit)
+            ids = terminal.encode_question(prompt, 1)
+            available = limits[0] + 1 - len(ids)
+            if "max_completion_tokens" not in body and "max_tokens" not in body:
+                limit = min(limit, available)
+            require(1 <= limit <= available, "question bounds")
         except (ValueError, RecursionError) as exc:
             detail = str(exc)
             if detail in ("question bounds", "question length", "request size"):
-                detail = "NUCの文脈上限は2,048位置です。/new で新しい会話を開始し、入力を短くしてください。"
+                detail = f"NUCの文脈上限は{limits[0]:,}位置です。/new で新しい会話を開始し、入力を短くしてください。"
             return self.fail(400, detail)
         except (RuntimeError, OSError, subprocess.SubprocessError):
             return self.fail(500, "Macの語彙ファイルを確認してください。")
@@ -191,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
                                  choices=[dict(index=0, message=msg, finish_reason=finish)]))
 
 
-def config(port, key, agent=False):
+def config(port, key, agent=False, limits=LIMITS):
     model = "nuc/" + MODEL
     permissions = {"*": "deny"}
     if agent:
@@ -199,9 +216,9 @@ def config(port, key, agent=False):
     return {
         "provider": {"nuc": {
             "npm": "@ai-sdk/openai-compatible", "name": "Intel NUC",
-            "options": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": key},
+            "options": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": key, "timeout": 600000},
             "models": {MODEL: {"name": "Qwen4 35B A3B (NUC)", "tool_call": agent,
-                               "limit": {"context": 2048, "output": 128}}}
+                               "limit": {"context": limits[0], "output": limits[1]}}}
         }},
         "model": model, "small_model": model, "enabled_providers": ["nuc"],
         "agent": {"nuc": {"mode": "primary", "prompt": "Use tools when necessary." if agent else GUIDE,
@@ -231,6 +248,7 @@ def serve():
         server.standalone = True
         server.auth = ("Bearer " + key).encode()
         server.busy = threading.Lock()
+        server.limits = guest_limits()
         server.pieces = terminal.vocabulary()
         print(f"http://127.0.0.1:{port}/v1  {MODEL}  Ctrl+C to stop", flush=True)
         server.serve_forever()
@@ -257,8 +275,9 @@ def main(args):
         key = secrets.token_urlsafe(32)
         server.auth = ("Bearer " + key).encode()
         server.busy = threading.Lock()
+        server.limits = guest_limits()
         server.pieces = terminal.vocabulary()
-        env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent))
+        env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cmd = [executable]
         if args:

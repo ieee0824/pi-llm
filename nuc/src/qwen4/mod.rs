@@ -23,7 +23,9 @@ type Result<T> = core::result::Result<T, &'static str>;
 const D: usize = 2048;
 pub const VOCAB: usize = 248320;
 const LAYERS: usize = 40;
-pub const MAX_CTX: usize = 2048;
+pub const MAX_CTX: usize = 4096;
+pub const MAX_OUTPUT: usize = 1024;
+pub const DENSE_CTX: usize = attention::DENSE_CTX;
 pub const FILES: [usize; 3] = [10948032, 27989660224, 4897230240];
 pub const TOTAL: usize = FILES[0] + FILES[1] + FILES[2];
 pub const CHUNK: usize = 64 << 20;
@@ -126,6 +128,13 @@ impl Runtime {
     }
     pub fn reset(&mut self) {
         self.decoder.reset();
+    }
+    /// Long requests need index keys from the very first input position.
+    pub fn reset_for(&mut self, q: &Question) {
+        self.reset();
+        if q.needs_index() {
+            self.decoder.enable_index();
+        }
     }
     /// Prepare only immutable Q8 and BF16 matrix views of the pinned GGUF.
     /// The EFI never changes its resident model while this runtime exists.
@@ -251,11 +260,14 @@ pub struct Question {
 }
 
 impl Question {
+    pub fn needs_index(&self) -> bool {
+        self.tokens.len() + self.limit - 1 > DENSE_CTX
+    }
     /// Parse the part after Q4 ASK. Never allocate by an untrusted count.
     pub fn parse(s: &str) -> Option<Self> {
         let mut args = s.split(' ');
         let limit = args.next()?.parse::<usize>().ok()?;
-        if !(1..=128).contains(&limit) {
+        if !(1..=MAX_OUTPUT).contains(&limit) {
             return None;
         }
         let scores = match args.next()? {
@@ -294,7 +306,7 @@ mod tests {
         for bad in [
             "",
             "0 1 5",
-            "129 0 5",
+            "1025 0 5",
             "2 0",
             "2 1 248320",
             "2 2 5",
@@ -306,6 +318,13 @@ mod tests {
         }
         let q = Question::parse("1 1 0 248319").unwrap();
         assert!(q.scores && q.tokens == [0, 248319]);
+        assert!(Question::parse("1024 0 5").is_some());
+        assert!(!Question::parse(&format!("1024 0{}", " 1".repeat(1028)))
+            .unwrap()
+            .needs_index());
+        assert!(Question::parse(&format!("1024 0{}", " 1".repeat(1029)))
+            .unwrap()
+            .needs_index());
         let full = " 1".repeat(MAX_CTX);
         assert!(Question::parse(&format!("1 1{full}")).is_some());
         assert!(Question::parse(&format!("2 1{full}")).is_none());
@@ -408,7 +427,7 @@ pub fn prefill_probe(run: &Run) -> Result<u64> {
     Ok(n as u64)
 }
 
-/// Matrix (None), recurrent (0), or causal attention (1..=2048) probe.
+/// Matrix (None), recurrent (0), or causal attention (1..=MAX_CTX) probe.
 pub fn probe(run: &Run, length: Option<usize>) -> Result<u64> {
     let value = match length {
         None => store::probe(run)? as u64,

@@ -140,6 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut scores = create(&args[2])?;
     let mut rt = Runtime::new(false)?;
+    rt.reset_for(&q);
     let mut next = 0;
     let start = std::time::Instant::now();
     for pos in 0..q.tokens.len() + q.limit - 1 {

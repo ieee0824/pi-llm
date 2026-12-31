@@ -49,6 +49,9 @@ def vocab(mode, text=b""):
     proc=subprocess.run([REFERENCE,meta,mode],input=text,stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,timeout=90)
     if proc.returncode:
+        if mode in ("encode", "raw") and proc.stderr.rstrip().endswith(
+                (b"reference: prompt length", b"reference: prompt bytes")):
+            raise ValueError("question bounds")
         raise RuntimeError(proc.stderr[-1000:].decode(errors="replace"))
     return proc.stdout
 
