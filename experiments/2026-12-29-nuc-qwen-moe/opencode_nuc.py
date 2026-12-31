@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import select
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,7 @@ GUIDE = "Answer the last user briefly in their language. Keep code complete and 
 
 
 LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
+KEEPALIVE = 10
 
 
 def guest_limits():
@@ -171,12 +173,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed("/v1/chat/completions"):
             return
-        if not self.server.busy.acquire(False):
-            return self.fail(409, "NUC is busy")
+        self.owns_board = self.server.busy.acquire(False)
+        self.wait_slot = None
+        if not self.owns_board:
+            slot = getattr(self.server, "waiter", None)
+            if slot is None or not slot.acquire(False):
+                return self.fail(409, "NUC is busy")
+            self.wait_slot = slot
         try:
             self.complete()
         finally:
-            self.server.busy.release()
+            if self.owns_board:
+                self.server.busy.release()
+            if self.wait_slot:
+                self.wait_slot.release()
 
     def complete(self):
         limits = getattr(self.server, "limits", LIMITS)
@@ -195,25 +205,37 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(500, "Macの語彙ファイルを確認してください。")
 
         stream = body.get("stream") is True
+        live = stream and not getattr(self.server, "standalone", False)
+        if not self.owns_board and not live:
+            return self.fail(409, "NUC is busy")
         ident = dict(id="chatcmpl-" + secrets.token_hex(8), model=MODEL, created=int(time.time()))
         parts = []
         started = False
+        disconnected = False
+        last = time.monotonic()
+
+        def write(data):
+            nonlocal disconnected, last
+            if disconnected:
+                return
+            try:
+                self.wfile.write(data)
+                self.wfile.flush()
+                last = time.monotonic()
+            except OSError:
+                # The guest has no cancel frame. Drain through DONE and
+                # DETACH even if the HTTP client has already gone away.
+                disconnected = True
 
         def event(data):
-            self.wfile.write(b"data: " + json.dumps(data).encode() + b"\n\n")
-            self.wfile.flush()
+            write(b"data: " + json.dumps(data).encode() + b"\n\n")
 
         def chunk(delta, finish=None):
             event(dict(**ident, object="chat.completion.chunk",
                        choices=[dict(index=0, delta=delta, finish_reason=finish)]))
 
-        def emit(text):
+        def start():
             nonlocal started
-            if not text:
-                return
-            if not stream or tools:
-                parts.append(text)
-                return
             if not started:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -221,10 +243,36 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 started = True
                 chunk({"role": "assistant"})
+
+        def heartbeat():
+            if live and time.monotonic() - last >= KEEPALIVE:
+                # Valid empty delta, including while buffering a tool call.
+                chunk({})
+
+        def emit(text):
+            if not text or not stream or tools:
+                if text:
+                    parts.append(text)
+                heartbeat()
+                return
+            start()
             chunk({"content": text})
 
+        if live:
+            start()
+            while not self.owns_board and not disconnected:
+                self.owns_board = self.server.busy.acquire(timeout=KEEPALIVE)
+                heartbeat()
+                if select.select([self.connection], [], [], 0)[0]:
+                    return
+            if disconnected:
+                return
+            if self.wait_slot:
+                self.wait_slot.release()
+                self.wait_slot = None
+        options = {"progress": heartbeat} if live else {}
         try:
-            result, _ = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10)
+            result, _ = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10, **options)
         except (EOFError, ValueError, RuntimeError, OSError) as exc:
             message = "NUCとの接続を確認してください。ほかのNUCクライアントは終了してください。"
             print("NUC:", type(exc).__name__, file=sys.stderr)
@@ -236,6 +284,8 @@ class Handler(BaseHTTPRequestHandler):
         content = "".join(parts)
         fn = chat_tools.parse(content, tools) if tools and result["eog"] else None
         if not fn and body.get("tool_choice", "auto") not in ("auto","none"):
+            if started:
+                return event({"error": {"message": "NUC did not produce a valid required tool call"}})
             return self.fail(400, "NUC did not produce a valid required tool call")
         msg = {"role": "assistant", "content": content}
         if fn:
@@ -248,11 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             if tools:
                 tools = {}
                 if fn:
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/event-stream")
-                    self.end_headers()
-                    started = True
-                    chunk({"role":"assistant"})
+                    start()
                     chunk({"tool_calls":[dict(index=0, **call)]})
                 else:
                     emit(content)
@@ -260,7 +306,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(400, "NUC returned no text")
             chunk({}, finish)
             event(dict(**ident, object="chat.completion.chunk", choices=[], usage=usage))
-            self.wfile.write(b"data: [DONE]\n\n")
+            write(b"data: [DONE]\n\n")
         else:
             self.reply(200, dict(**ident, object="chat.completion", usage=usage,
                                  choices=[dict(index=0, message=msg, finish_reason=finish)]))
@@ -358,6 +404,7 @@ def main(args):
         key = secrets.token_urlsafe(32)
         server.auth = ("Bearer " + key).encode()
         server.busy = threading.Lock()
+        server.waiter = threading.Lock()
         server.limits = guest_limits()
         server.pieces = terminal.vocabulary()
         env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))

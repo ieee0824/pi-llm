@@ -109,7 +109,7 @@ class Adapter(unittest.TestCase):
         prompt, _ = oc.prepare(self.body)
         self.assertIn('"arguments": {"command": "ls -la"}', prompt)
         args = dict(filePath="README.md", limit=80)
-        def run(ids, limit, pieces, emit, timeout):
+        def run(ids, limit, pieces, emit, timeout, progress=None):
             emit(json.dumps(dict(name="read", arguments=json.dumps(args))))
             return dict(tokens=[1, 2], eog=True), None
         with patch.object(oc.terminal, "encode_question", return_value=[7]), \
@@ -128,7 +128,7 @@ class Adapter(unittest.TestCase):
 
     def test_stream_call_and_followup(self):
         call = self.enable_read()
-        def run(ids,limit,pieces,emit,timeout):
+        def run(ids,limit,pieces,emit,timeout,progress=None):
             emit(json.dumps(call))
             return dict(tokens=[1,2],eog=True),None
         with patch.object(oc.terminal,"encode_question",return_value=[7]), \
@@ -148,20 +148,78 @@ class Adapter(unittest.TestCase):
             self.assertIn("assistant call",prompt)
             self.assertIn("tool: answer = 42",prompt)
 
-    def request(self, auth="Bearer dummy", busy=False):
+    def request(self, auth="Bearer dummy", busy=False, server=None, writer=None):
         h = object.__new__(oc.Handler)
-        h.server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), pieces=[])
+        h.server = server or SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), pieces=[])
+        h.connection = object()
         if busy:
             h.server.busy.acquire()
         h.path = "/v1/chat/completions"
         body = json.dumps(self.body).encode()
         h.headers = {"Authorization":auth, "Content-Length":str(len(body))}
-        h.rfile, h.wfile = io.BytesIO(body), io.BytesIO()
+        h.rfile, h.wfile = io.BytesIO(body), writer or io.BytesIO()
         h.request_version = "HTTP/1.1"
         h.requestline = "POST /v1/chat/completions HTTP/1.1"
         h.do_POST()
-        self.assertEqual(h.server.busy.locked(), busy)
+        if server is None:
+            self.assertEqual(h.server.busy.locked(), busy)
         return h.wfile.getvalue().split(b"\r\n\r\n", 1)
+
+    def test_busy_stream_waits_then_uses_one_board(self):
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(),
+                                 waiter=threading.Lock(), pieces=[])
+        server.busy.acquire()
+        calls = iter([True, False])
+        def ready(*args):
+            if not next(calls):
+                return [], [], []
+            self.assertTrue(server.waiter.locked())
+            self.assertIn(b"409", self.request(server=server)[0])
+            server.busy.release()
+            return [], [], []
+        def run(ids, limit, pieces, emit, timeout, progress):
+            self.assertTrue(server.busy.locked())
+            self.assertFalse(server.waiter.locked())
+            progress()
+            emit("ok")
+            return dict(tokens=[1], eog=True), None
+        with patch.object(oc, "KEEPALIVE", 0), patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.select, "select", side_effect=ready), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            head, data = self.request(server=server)
+        self.assertIn(b"200", head)
+        self.assertIn(b'"delta": {}', data)
+        self.assertEqual(data.count(b'"content": "ok"'), 1)
+        self.assertFalse(server.busy.locked() or server.waiter.locked())
+
+    def test_cancelled_wait_does_not_submit(self):
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(),
+                                 waiter=threading.Lock(), pieces=[])
+        server.busy.acquire()
+        with patch.object(oc, "KEEPALIVE", 0), patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.select, "select", return_value=([1], [], [])), \
+                patch.object(oc.terminal, "generate") as run:
+            self.request(server=server)
+            run.assert_not_called()
+        self.assertTrue(server.busy.locked())
+        self.assertFalse(server.waiter.locked())
+
+    def test_closed_http_reader_does_not_interrupt_guest(self):
+        class Closed(io.BytesIO):
+            def write(self, data):
+                if b'"content":' in data:
+                    raise BrokenPipeError()
+                return super().write(data)
+        drained = []
+        def run(ids, limit, pieces, emit, timeout, progress):
+            emit("one")
+            emit("two")
+            drained.append(True)
+            return dict(tokens=[1,2], eog=True), None
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            self.request(writer=Closed())
+        self.assertEqual(drained, [True])
 
     def test_authorization_and_exclusion(self):
         with patch.object(oc.terminal, "encode_question") as encode:
@@ -221,7 +279,7 @@ class Adapter(unittest.TestCase):
             self.assertEqual(run.call_args.args[1], 1)
 
     def test_stream_and_json(self):
-        def run(ids, limit, pieces, emit, timeout):
+        def run(ids, limit, pieces, emit, timeout, progress=None):
             emit("")
             emit("答")
             emit("え")

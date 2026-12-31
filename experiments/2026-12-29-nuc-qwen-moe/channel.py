@@ -140,7 +140,7 @@ class Channel:
         require(reply == f"Q4 LIMITS {MAX_CTX} {MAX_OUTPUT}", "unsupported Q4 limits")
         return MAX_CTX, MAX_OUTPUT
 
-    def decode(self, ids, limit, scores, *, wide=True, show=None):
+    def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None):
         valid_question(ids, limit)
         if limit > LEGACY[1] or len(ids)+limit-1 > LEGACY[0]:
             ctx, output = self.limits()
@@ -150,6 +150,8 @@ class Channel:
         self.ask(cmd, f"Q4 START {len(ids)} {limit}")
         for pos in range(len(ids)-1):
             self.line(f"Q4 INPUT {pos}")
+            if progress is not None:
+                progress()
         predictions = []
         stamps = []
         for pos in range(len(ids)-1, len(ids)+limit-1):
