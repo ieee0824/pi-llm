@@ -299,7 +299,7 @@ def encode_question(prompt,limit):
     return ids
 
 
-def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None,timeout=None):
+def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None,timeout=None,progress=None):
     valid_question(ids,limit)
     decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
     def render(t):
@@ -317,7 +317,8 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
             if header is not None:
                 groups = prompt_groups(channel, prefill or DEFAULT_PREFILL)
         require(groups is not None or prefill in (None, "off"), "入力のまとめ処理に対応したEFIが必要です")
-        result,_=channel.decode(ids,limit,False,wide=wide,show=render)
+        options = {} if progress is None else {"progress": progress}
+        result,_=channel.decode(ids,limit,False,wide=wide,show=render,**options)
         if header is not None:
             header = header_state(channel)
             require(header is not None and header[0] == int(not no_prefix)

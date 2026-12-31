@@ -12,7 +12,7 @@ import opencode_nuc as oc
 def check():
     seen = []
 
-    def generate(ids, limit, pieces, emit, timeout):
+    def generate(ids, limit, pieces, emit, timeout, progress=None):
         seen.append((len(ids), limit))
         emit("LOCAL_OK")
         return dict(tokens=[1], eog=True), None

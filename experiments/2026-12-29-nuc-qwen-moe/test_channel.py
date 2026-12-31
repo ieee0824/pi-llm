@@ -140,7 +140,9 @@ class TestChannel(unittest.TestCase):
             rows.append(f"Q4 SCORES {start//4} "+"".join(f"{v:08x}" for v, in vals))
         wire=["Q4 START 2 3","Q4 INPUT 0","Q4 TOKEN 1 3 1 40000000 3f800000",
               "Q4 TOKEN 2 248046 1 40000000 3f800000","Q4 END 2 1 1024",*rows,"Q4 DONE"]
-        result,scores=channel.Channel(Fake(*wire)).decode([0,1],3,True)
+        progress = []
+        result,scores=channel.Channel(Fake(*wire)).decode([0,1],3,True,progress=lambda: progress.append(1))
+        self.assertEqual(progress, [1])
         self.assertEqual(scores,data)
         self.assertTrue(result["eog"])
         self.assertIsNone(measure.timing(result)["tps"])
