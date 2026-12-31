@@ -11,6 +11,7 @@ from verify_boot import lab,connect,require
 
 
 def run(a):
+    a.from_line = a.from_line or a.from_long
     require(not a.expect_emit or a.from_line, "EMIT probe requires a LINE predecessor")
     # Only loopback sockets and empty guests. No resident model is discarded.
     key,blob=switch.signed_image(a.new,a.sha)
@@ -24,7 +25,7 @@ def run(a):
             print("Origin",a.old_sha,"loader",before,file=log,flush=True)
             switch.switch(launch,app,key,blob,log,vm=True,from_smp1=a.from_smp1,from_smp2=a.from_smp2,
                           from_prefix=a.from_prefix, from_batch=a.from_batch, from_q8=a.from_q8,
-                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert, from_mixer=a.from_mixer, from_decode=a.from_decode, from_line=a.from_line)
+                          from_joint=a.from_joint, from_block=a.from_block, from_expert=a.from_expert, from_mixer=a.from_mixer, from_decode=a.from_decode, from_line=a.from_line and not a.from_long, from_long=a.from_long)
             with connect(app,log) as q:
                 n,state,wide=q.hello(vm=True)
                 require(n==0,"unexpected pages")
@@ -144,6 +145,7 @@ if __name__=="__main__":
     source.add_argument("--from-expert",action="store_true")
     source.add_argument("--from-mixer",action="store_true")
     source.add_argument("--from-decode",action="store_true")
+    source.add_argument("--from-long",action="store_true")
     source.add_argument("--from-line",action="store_true")
     p.add_argument("--expect-emit",action="store_true")
     run(p.parse_args())

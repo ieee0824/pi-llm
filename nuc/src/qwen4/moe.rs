@@ -23,7 +23,7 @@ fn select(scores: &mut [f32; ROUTES], lane: Option<&Lane>) -> Result<[(usize, f3
     }
     let mut selected = [(0, -1.0); USED];
     for (id, &p) in scores.iter().enumerate() {
-        // Strict ordering makes equal scores prefer the lower expert index.
+        // Provisional top eight. Resolve ties after the linear scan.
         if p > selected[USED - 1].1 {
             let mut j = USED - 1;
             while j > 0 && p > selected[j - 1].1 {
@@ -32,6 +32,14 @@ fn select(scores: &mut [f32; ROUTES], lane: Option<&Lane>) -> Result<[(usize, f3
             }
             selected[j] = (id, p);
         }
+    }
+    // The common path is already strictly ordered. Reproduce the pinned
+    // CPU permutation only for ties within the eight or across the cut.
+    let cutoff = selected[USED - 1].1;
+    if selected.windows(2).any(|w| w[0].1 == w[1].1)
+        || scores.iter().filter(|&&p| p == cutoff).nth(1).is_some()
+    {
+        selected = super::rank::experts(scores).map(|id| (id, scores[id]));
     }
     let sum = selected.iter().map(|(_, p)| *p as f64).sum::<f64>() as f32;
     if !sum.is_finite() || sum <= 0. {
@@ -209,16 +217,16 @@ mod tests {
     use crate::qwen4::{wide_available, Run};
 
     #[test]
-    fn stable_and_renormalized() {
+    fn apple_order_and_renormalization() {
         let mut logits = [0.; ROUTES];
         let uniform = select(&mut logits, None).unwrap();
         for (i, t) in uniform.into_iter().enumerate() {
-            assert_eq!(t, (i, 0.125));
+            assert_eq!(t, (if i == 0 { 128 } else { i }, 0.125));
         }
         logits[255] = 2.;
         logits[63] = 1.;
         let s = select(&mut logits, None).unwrap();
-        assert_eq!(s.map(|(i, _)| i), [255, 63, 0, 1, 2, 3, 4, 5]);
+        assert_eq!(s.map(|(i, _)| i), [255, 63, 0, 128, 4, 5, 6, 7]);
         assert!((s.iter().map(|(_, p)| *p).sum::<f32>() - 1.).abs() < 2e-7);
         logits[100] = f32::NAN;
         assert!(select(&mut logits, None).is_err());
@@ -237,7 +245,7 @@ mod tests {
         let mut batched = scores;
         let expected = select(&mut scores, None).unwrap();
         let actual = select(&mut batched, local).unwrap();
-        assert_eq!(actual.map(|(i, _)| i), [1, 15, 16, 63, 64, 127, 128, 192]);
+        assert_eq!(actual.map(|(i, _)| i), [255, 128, 1, 15, 16, 192, 127, 64]);
         assert_eq!(
             expected.map(|(_, p)| p.to_bits()),
             actual.map(|(_, p)| p.to_bits())
@@ -280,10 +288,10 @@ mod tests {
                 return Ok(false);
             };
             assert_eq!((l, x.len(), y.len()), (0, D, D));
-            assert_eq!(*ids, core::array::from_fn(|i| (i, 0.125)));
+            assert_eq!(*ids, [128, 1, 2, 3, 4, 5, 6, 7].map(|i| (i, 0.125)));
             self.called.push(257);
             result?;
-            y.fill(3.5);
+            y.fill(19.5);
             Ok(true)
         }
         fn mv(&mut self, l: usize, n: &str, i: usize, x: &[f32], y: &mut [f32]) -> Result<()> {
@@ -315,8 +323,8 @@ mod tests {
         let mut w = Stub::default();
         let mut y = [123.; D];
         Moe::new().step(&mut w, 0, &[0.; D], &mut y).unwrap();
-        assert_eq!(w.called, [0, 1, 2, 3, 4, 5, 6, 7, 256]);
-        assert_eq!(y, [131.5; D]);
+        assert_eq!(w.called, [128, 1, 2, 3, 4, 5, 6, 7, 256]);
+        assert_eq!(y, [147.5; D]);
     }
 
     #[test]
@@ -329,13 +337,13 @@ mod tests {
         let mut y = [0.; D];
         let mut moe = Moe::new();
         moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
-        assert_eq!(w.called, [0, 1, 2, 3, 4, 5, 6, 7, 256]);
-        assert_eq!(y, [131.5; D]);
+        assert_eq!(w.called, [128, 1, 2, 3, 4, 5, 6, 7, 256]);
+        assert_eq!(y, [147.5; D]);
         w.called.clear();
         w.batch = Some(Ok(()));
         moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
         assert_eq!(w.called, [257, 256]);
-        assert_eq!(y, [131.5; D]);
+        assert_eq!(y, [147.5; D]);
         assert_eq!(run.stats().jobs, 0);
         if wide_available() {
             // Two router softmaxes, eight local gates and two shared gates.
@@ -359,6 +367,6 @@ mod tests {
         w.batch = Some(Ok(()));
         moe.step(&mut w, 0, &[0.; D], &mut y).unwrap();
         assert_eq!(w.called, [257, 256]);
-        assert_eq!(y, [131.5; D]);
+        assert_eq!(y, [147.5; D]);
     }
 }

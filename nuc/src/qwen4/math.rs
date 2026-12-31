@@ -1,6 +1,7 @@
 //! CPU rounding used in the comparison against the pinned GGML build.
 //! The scalar and vector exponentials there use different approximations.
 pub(super) use super::quant::fma;
+mod coefficients;
 mod sigmoid;
 mod silu;
 pub(super) use sigmoid::{sigmoid_batch, sigmoid_mix};
@@ -108,6 +109,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn text_rotation_matches_pinned_mac_coefficients() {
+        assert!(coefficients::CORRECTIONS
+            .windows(2)
+            .all(|w| w[0].0 < w[1].0));
+        for (pos, index, sin, cos) in [
+            (0, 0, 0, 0x3f800000),
+            (400, 25, 0x3ab229f4, 0x3f7ffff0),
+            (442, 4, 0x3f2e3d5e, 0xbf3b8dd6),
+        ] {
+            let mut theta = pos as f32;
+            for _ in 0..index {
+                next_angle(&mut theta);
+            }
+            let (s, c) = next_angle(&mut theta);
+            assert_eq!((s.to_bits(), c.to_bits()), (sin, cos));
+        }
+    }
+
+    #[test]
     fn activations_for_delta_gates() {
         for i in -2000..=2000 {
             let x = i as f32 * 0.05;
@@ -165,6 +185,15 @@ fn rotate_pair(x: &mut [f32], i: usize, (s, c): (f32, f32)) {
 }
 
 fn angle(theta: f32) -> (f32, f32) {
+    let table = coefficients::CORRECTIONS;
+    if let Ok(i) = table.binary_search_by_key(&theta.to_bits(), |v| v.0) {
+        let (_, s, c) = table[i];
+        return (f32::from_bits(s), f32::from_bits(c));
+    }
+    portable_angle(theta)
+}
+
+fn portable_angle(theta: f32) -> (f32, f32) {
     // theta in [0,4095]. Reduce to +/- pi/4 and evaluate in binary64.
     use core::f64::consts::{FRAC_2_PI, FRAC_PI_2};
     let n = (theta as f64 * FRAC_2_PI + 0.5) as usize;

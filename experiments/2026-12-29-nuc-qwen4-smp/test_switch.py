@@ -79,13 +79,13 @@ class SwitchTests(unittest.TestCase):
         ]
         self.boot.accept.side_effect = [(conn, self.addr) for conn in self.launchers]
 
-    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False):
+    def handoff(self, *events, from_smp1=False, from_smp2=False, from_prefix=False, from_batch=False, from_q8=False, from_joint=False, from_block=False, from_expert=False, from_mixer=False, from_decode=False, from_line=False, from_long=False):
         schedule = [([s] if not isinstance(s, list) else s, [], []) for s in events]
         with patch.object(switch.select, "select", side_effect=schedule), \
                 redirect_stdout(io.StringIO()):
             switch.switch(self.boot, self.app, self.key, self.blob, self.log, vm=self.vm,
                           from_smp1=from_smp1, from_smp2=from_smp2, from_prefix=from_prefix,
-                          from_batch=from_batch, from_q8=from_q8, from_joint=from_joint, from_block=from_block, from_expert=from_expert, from_mixer=from_mixer, from_decode=from_decode, from_line=from_line)
+                          from_batch=from_batch, from_q8=from_q8, from_joint=from_joint, from_block=from_block, from_expert=from_expert, from_mixer=from_mixer, from_decode=from_decode, from_line=from_line, from_long=from_long)
 
     def test_board_and_vm_handoff_use_one_quit_and_no_weights(self):
         for vm in (False, True):
@@ -338,6 +338,17 @@ class SwitchTests(unittest.TestCase):
                                      "Q4 DENSE INFO 0", "Q4 LINE 1", "Q4 LINE INFO 0", "Q4 STRIDE 1"]
             self.handoff(self.app, self.boot, self.app, from_line=True)
             self.assertEqual(self.old.sent.count(b"QUIT\n"), 1)
+        for bad in range(3):
+            self.fixture(blob=blob+b" Q4 EMIT 1 Q4 EMIT LAST Q4 LIMITS 4096 1024")
+            extra = ["Q4 STRIDE 1", "Q4 EMIT 1", "Q4 LIMITS 4096 1024"]
+            extra[bad] = "ERROR Q4 command"
+            self.old.lines[-2:-1] = ["Q4 SMP 2", "Q4 PREFIX 1 1 16 66813952", "Q4 PREFILL mix4 1 5",
+                                     "Q4 Q8 1", "Q4 JOINT 1", "Q4 BLOCK4 1", "Q4 EXPERT 1",
+                                     "Q4 MIXER 1", "Q4 DECODE 1", *flags[:3], *extra]
+            with self.assertRaises(ValueError):
+                self.handoff(self.app, from_long=True)
+            self.assertIn(("Q4 "+("STRIDE", "EMIT", "LIMITS")[bad]+"\n").encode(), self.old.sent)
+            self.assertNotIn(b"QUIT\n", self.old.sent)
         for tag in (b"STREAM", b"DENSE", b"LINE", b"STRIDE"):
             self.fixture(blob=blob.replace(tag, b"missing"))
             with self.assertRaises(ValueError):
