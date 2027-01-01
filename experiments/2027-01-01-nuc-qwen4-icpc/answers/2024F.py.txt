@@ -1,0 +1,70 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    
+    while True:
+        if idx + 5 > len(input_data):
+            break
+            
+        a = int(input_data[idx])
+        b = int(input_data[idx+1])
+        cx = int(input_data[idx+2])
+        cy = int(input_data[idx+3])
+        n = int(input_data[idx+4])
+        idx += 5
+        
+        if a == 0 and b == 0 and cx == 0 and cy == 0 and n == 0:
+            break
+            
+        balls = []
+        for i in range(n):
+            bx = int(input_data[idx])
+            by = int(input_data[idx+1])
+            idx += 2
+            balls.append((bx, by))
+            
+        ans = []
+        
+        for i in range(n):
+            bx, by = balls[i]
+            
+            # Check if the ball falls into a corner hole
+            if (a - bx) % 2 == 0 and (b - by) % 2 == 0:
+                continue
+                
+            # Check if the ball hits the coin
+            dx = cx - bx
+            dy = cy - by
+            
+            if dx % 2 == 0 and dy % 2 == 0:
+                ans.append(i + 1)
+                continue
+                
+            # Check if the ball hits another ball
+            hit = False
+            for j in range(n):
+                if i == j:
+                    continue
+                obx, oby = balls[j]
+                ddx = obx - bx
+                ddy = oby - by
+                
+                if ddx > 0 and ddy > 0 and ddx % 2 == 0 and ddy % 2 == 0:
+                    hit = True
+                    break
+            
+            if not hit:
+                ans.append(i + 1)
+                
+        if ans:
+            out.append(" ".join(map(str, ans)))
+        else:
+            out.append("No")
+            
+    print('\n'.join(out))
+
+if __name__ == '__main__':
+    solve()

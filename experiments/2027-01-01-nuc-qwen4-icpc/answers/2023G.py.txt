@@ -1,0 +1,90 @@
+import sys
+from itertools import combinations
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(input_data[idx]); m = int(input_data[idx+1]); idx += 2
+        if n == 0 and m == 0:
+            break
+        dice = []
+        for i in range(n):
+            row = [int(input_data[idx+j]) for j in range(6)]
+            idx += 6
+            dice.append(row)
+        
+        # For each die, compute:
+        # mu_i = mean of faces
+        # var_i = variance of faces
+        # For pair (i,j): cross_i = mu_i - mu_j, cross_var_i = var_i - var_j
+        
+        mu = []
+        var = []
+        for i in range(n):
+            m_i = sum(dice[i]) / 6.0
+            v_i = sum((x - m_i)**2 for x in dice[i]) / 6.0
+            mu.append(m_i)
+            var.append(v_i)
+        
+        # Precompute cross terms for all pairs
+        # cross_mu[i][j] = mu[i] - mu[j]
+        # cross_var[i][j] = var[i] - var[j]
+        cross_mu = [[0.0]*n for _ in range(n)]
+        cross_var = [[0.0]*n for _ in range(n)]
+        for i in range(n):
+            for j in range(n):
+                cross_mu[i][j] = mu[i] - mu[j]
+                cross_var[i][j] = var[i] - var[j]
+        
+        best = float('inf')
+        
+        for subset in combinations(range(n), m):
+            # Check if all dice go to one player (not allowed)
+            # Player A gets k dice, Player B gets m-k dice, 1 <= k <= m-1
+            # We need to find the best split
+            
+            # For a fixed subset, we want to split into two non-empty groups
+            # to minimize E[(X-Y)^2]
+            
+            # Let's try all splits: for each die in subset, assign to A or B
+            # But that's 2^m which can be 2^60... too large
+            
+            # Key insight: for a fixed subset S, we want to partition S into A and B
+            # (both non-empty) to minimize the unfairness.
+            
+            # The unfairness = sum_{i in A} var_i + sum_{j in B} var_j + (sum_{i in A} mu_i - sum_{j in B} mu_j)^2
+            
+            # Let's denote: for subset S with total mu_sum and total var_sum,
+            # if A has mu_A and var_A, B has mu_B = mu_sum - mu_A, var_B = var_sum - var_A
+            # unfairness = var_A + var_B + (mu_A - mu_B)^2
+            #            = var_sum + (2*mu_A - mu_sum)^2
+            
+            # So we want to minimize (2*mu_A - mu_sum)^2, i.e., make mu_A as close to mu_sum/2 as possible.
+            # var_sum is fixed for the subset!
+            
+            # So for each subset, unfairness = var_sum + (2*mu_A - mu_sum)^2
+            # We want to choose A (non-empty, not all of S) to minimize (2*mu_A - mu_sum)^2
+            
+            # This is a subset-sum-like problem on mu values.
+            # But m can be up to 60, so we need another approach.
+            
+            # Wait, but we're iterating over all C(60, m) subsets which is already huge.
+            # This approach won't work directly.
+            
+            # Let me reconsider...
+            # Actually n <= 60 and m <= n <= 60, but C(60,30) is astronomically large.
+            # We need a different approach.
+            
+            # Let me think about this differently.
+            # We choose m dice from n, then split them into two non-empty groups.
+            # The unfairness = sum of variances of chosen dice + (2*mu_A - mu_total)^2
+            # where mu_total is sum of means of chosen dice.
+            
+            # To minimize, we want:
+            # 1. Small total variance of chosen dice
+            # 2. mu_A close to mu_total/2
+            
+            # Hmm, but we still need to choose which m dice and how to split.
+            
+           

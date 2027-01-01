@@ -1,0 +1,107 @@
+import sys
+from collections import deque
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(input_data[idx])
+        m = int(input_data[idx+1])
+        idx += 2
+        if n == 0 and m == 0:
+            break
+        A = input_data[idx]
+        B = input_data[idx+1]
+        idx += 2
+        
+        # 0-indexed: A[i] for row i, B[j] for col j
+        # Row i: must have min_prefix >= 0 and sum == 0 if A[i]=='1'
+        # Col j: must have min_prefix >= 0 and sum <= 0 if B[j]=='1'
+        
+        # Build bipartite graph
+        # Left nodes: rows 0..n-1
+        # Right nodes: cols 0..m-1
+        # Edge (i,j) if cell(i,j) can be '+'
+        
+        # For each row i, compute prefix sums and min prefix
+        row_prefix = [[0]*(m+1) for _ in range(n)]
+        row_min = [[0]*(m+1) for _ in in range(n)]
+        for i in range(n):
+            for j in range(m):
+                val = 1 if row_prefix[i][j] >= 0 else -1
+                row_prefix[i][j+1] = row_prefix[i][j] + val
+                row_min[i][j+1] = min(row_min[i][j], row_prefix[i][j+1])
+        
+        # Check row constraints
+        row_ok = [True]*n
+        for i in range(n):
+            if A[i] == '1':
+                if row_prefix[i][m] != 0:
+                    row_ok[i] = False
+            # min_prefix >= 0 is guaranteed by construction
+        
+        col_prefix = [[0]*(n+1) for _ in range(m)]
+        col_min = [[0]*(n+1) for _ in range(m)]
+        for j in range(m):
+            for i in range(n):
+                val = 1 if col_prefix[j][i] >= 0 else -1
+                col_prefix[j][i+1] = col_prefix[j][i] + val
+                col_min[j][i+1] = min(col_min[j][i], col_prefix[j][i+1])
+        
+        col_ok = [True]*m
+        for j in range(m):
+            if B[j] == '1':
+                if col_prefix[j][n] > 0:
+                    col_ok[j] = False
+        
+        # Build adjacency: for each row i, which cols can be '+'
+        # Cell (i,j) is '+' iff row_prefix[i][j] >= 0 AND col_prefix[j][i] >= 0
+        adj = [[] for _ in range(n)]
+        for i in range(n):
+            for j in range(m):
+                if row_prefix[i][j] >= 0 and col_prefix[j][i] >= 0:
+                    adj[i].append(j)
+        
+        # Hopcroft-Karp or simple augmenting path
+        # Since n,m <= 100, simple Kuhn's algorithm works
+        match_row = [-1]*n
+        match_col = [-1]*m
+        
+        def try_kuhn(u, visited):
+            for v in adj[u]:
+                if not visited[v]:
+                    visited[v] = True
+                    if match_col[v] == -1 or try_kuhn(match_col[v], visited):
+                        match_col[v] = u
+                        match_row[u] = v
+                        return True
+            return False
+        
+        matching = 0
+        for u in range(n):
+            visited = [False]*m
+            if try_kuhn(u, visited):
+                matching += 1
+        
+        # Check if all rows that need to return can be matched
+        # Actually, we need ALL rows to satisfy their constraints
+        # The matching determines the grid
+        
+        # Check if all rows with A[i]=='1' are matched
+        all_ok = True
+        for i in range(n):
+            if A[i] == '1' and match_row[i] == -1:
+                all_ok = False
+                break
+            if A[i] == '0' and match_row[i] == -1:
+                # Row didn't return, no constraint on final sum
+                # But we still need a valid assignment
+                all_ok = False
+                break
+        
+        if not all_ok:
+            print("No")
+            continue
+        
+        # Build grid from matching
+        grid = [['

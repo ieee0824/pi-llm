@@ -1,0 +1,28 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        idx += 1
+        if n == 0:
+            break
+        c = [int(input_data[idx + i]) for i in range(n)]
+        idx += n
+        
+        # Check if c is a permutation of 1 to n
+        if sorted(c) != list(range(1, n + 1)):
+            print("No")
+            continue
+        
+        print("Yes")
+        # Construct the grid
+        # a[i][j] = c[(i + j) % n]
+        for i in range(n):
+            row = []
+            for j in range(n):
+                row.append(str(c[(i + j) % n]))
+            print(" ".join(row))
+
+solve()

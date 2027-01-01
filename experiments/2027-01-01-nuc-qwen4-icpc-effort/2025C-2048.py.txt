@@ -1,0 +1,23 @@
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while idx + 1 < len(data):
+        n = int(data[idx]); m = int(data[idx+1])
+        idx += 2
+        if n == 0 and m == 0:
+            break
+        hol = set()
+        for i in range(n):
+            hol.add(int(data[idx+i]))
+        idx += n
+        total = 5 * (m // 7) + min(m % 7, 5)
+        for a in hol:
+            if a <= m and (a - 1) % 7 <= 4:
+                total -= 1
+        out.append(str(total))
+    sys.stdout.write("\n".join(out) + ("\n" if out else ""))
+
+main()

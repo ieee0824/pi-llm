@@ -1,0 +1,94 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.buffer.read().split()
+    ptr = 0
+    out = []
+    
+    while True:
+        n = int(input_data[ptr]); u = int(input_data[ptr+1]); v = int(input_data[ptr+2])
+        ptr += 3
+        if n == 0 and u == 0 and v == 0:
+            break
+        
+        m = int(input_data[ptr]); ptr += 1
+        buildings = []
+        for _ in range(m):
+            a = int(input_data[ptr]); b = int(input_data[ptr+1])
+            c = int(input_data[ptr+2]); d = int(input_data[ptr+3])
+            ptr += 4
+            buildings.append((a, b, c, d))
+        
+        q = int(input_data[ptr]); ptr += 1
+        queries = []
+        for _ in range(q):
+            s = int(input_data[ptr]); t = int(input_data[ptr+1])
+            ptr += 2
+            queries.append((s, t))
+        
+        # Coordinate compression
+        xs = set()
+        ys = set()
+        xs.add(1); xs.add(n)
+        ys.add(1); ys.add(n)
+        xs.add(u); ys.add(v)
+        for a, b, c, d in buildings:
+            xs.add(a); xs.add(b)
+            ys.add(c); ys.add(d)
+            if a > 1: xs.add(a - 1)
+            if b < n: xs.add(b + 1)
+            if c > 1: ys.add(c - 1)
+            if d < n: ys.add(d + 1)
+        for s, t in queries:
+            xs.add(s); ys.add(t)
+        
+        xs = sorted(xs)
+        ys = sorted(ys)
+        xidx = {x: i for i, x in enumerate(xs)}
+        yidx = {y: i for i, y in enumerate(ys)}
+        
+        nx = len(xs)
+        ny = len(ys)
+        
+        # Build blocked grid
+        blocked = [[False] * ny for _ in range(nx)]
+        for a, b, c, d in buildings:
+            x1 = xidx[a]; x2 = xidx[b]
+            y1 = yidx[c]; y2 = yidx[d]
+            for i in range(x1, x2 + 1):
+                for j in range(y1, y2 + 1):
+                    blocked[i][j] = True
+        
+        # Find compressed cell containing (u, v)
+        ui = xidx[u]; vi = yidx[v]
+        
+        # BFS on compressed grid
+        INF = float('inf')
+        dist = [[-1] * ny for _ in range(nx)]
+        dist[ui][vi] = 0
+        queue = [(ui, vi)]
+        head = 0
+        
+        while head < len(queue):
+            ci, cj = queue[head]
+            head += 1
+            cd = dist[ci][cj]
+            
+            # 4 neighbors in compressed grid
+            for di, dj in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ni, nj = ci + di, cj + dj
+                if 0 <= ni < nx and 0 <= nj < ny and not blocked[ni][nj] and dist[ni][nj] == -1:
+                    dist[ni][nj] = cd + 1
+                    queue.append((ni, nj))
+        
+        # Answer queries
+        for s, t in queries:
+            si = xidx[s]; ti = yidx[t]
+            if dist[si][ti] == -1:
+                out.append("no")
+            else:
+                out.append(str(abs(s - u) + abs(t - v)))
+    
+    sys.stdout.write('\n'.join(out) + '\n')
+
+solve()

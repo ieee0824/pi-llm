@@ -1,0 +1,56 @@
+import sys
+
+def solve():
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break
+        n = int(line.strip())
+        if n == 0:
+            break
+        a = list(map(int, sys.stdin.readline().split()))
+        b = list(map(int, sys.stdin.readline().split()))
+        
+        # Compute cumulative positions
+        pos_a = []
+        pos_b = []
+        sa = 0
+        sb = 0
+        for i in range(n):
+            sa += a[i]
+            sb += b[i]
+            pos_a.append(sa)
+            pos_b.append(sb)
+        
+        # Determine who leads at each minute mark (0, 1, ..., n)
+        # At time 0, both are at 0 (tied)
+        # At time k (k=1..n), compare pos_a[k-1] and pos_b[k-1]
+        # lead: 1 if A leads, -1 if B leads, 0 if tied
+        
+        leads = [0]  # time 0: tied
+        for i in range(n):
+            if pos_a[i] > pos_b[i]:
+                leads.append(1)
+            elif pos_a[i] < pos_b[i]:
+                leads.append(-1)
+            else:
+                leads.append(0)
+        
+        # Count overtakes: a change from -1 to 1 or 1 to -1,
+        # possibly with 0s in between (but not two changes in same direction)
+        # We need to find transitions from one leader to the other.
+        
+        overtakes = 0
+        current_leader = 0  # 0 means no one leads (tied)
+        for i in range(1, n + 1):
+            if leads[i] != 0:
+                if current_leader == 0:
+                    current_leader = leads[i]
+                elif leads[i] != current_leader:
+                    # Overtake happened
+                    overtakes += 1
+                    current_leader = leads[i]
+        
+        print(overtakes)
+
+solve()

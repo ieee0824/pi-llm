@@ -1,0 +1,65 @@
+import sys
+import math
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    results = []
+    while True:
+        n = int(data[idx]); idx += 1
+        if n == 0:
+            break
+        ptsA = []
+        for _ in range(n):
+            x = int(data[idx]); idx += 1
+            y = int(data[idx]); idx += 1
+            ptsA.append((x, y))
+        m = int(data[idx]); idx += 1
+        ptsB = []
+        for _ in range(m):
+            x = int(data[idx]); idx += 1
+            y = int(data[idx]); idx += 1
+            ptsB.append((x, y))
+        
+        segA = [(ptsA[i], ptsA[i+1]) for i in range(n-1)]
+        segB = [(ptsB[i], ptsB[i+1]) for i in range(m-1)]
+        
+        cumA = [0.0] * n
+        for i in range(1, n):
+            cumA[i] = cumA[i-1] + math.hypot(ptsA[i][0]-ptsA[i-1][0], ptsA[i][1]-ptsA[i-1][1])
+        cumB = [0.0] * m
+        for i in range(1, m):
+            cumB[i] = cumB[i-1] + math.hypot(ptsB[i][0]-ptsB[i-1][0], ptsB[i][1]-ptsB[i-1][1])
+        
+        totalA = cumA[-1]
+        totalB = cumB[-1]
+        
+        def get_pos(seg_list, cum, s):
+            s = max(0.0, min(s, cum[-1]))
+            for i in range(len(seg_list)):
+                if s <= cum[i+1] + 1e-12:
+                    t = (s - cum[i]) / (cum[i+1] - cum[i]) if cum[i+1] > cum[i] else 0.0
+                    p1 = seg_list[i][0]
+                    p2 = seg_list[i][1]
+                    return (p1[0] + t*(p2[0]-p1[0]), p1[1] + t*(p2[1]-p1[1]))
+            p = seg_list[-1][1]
+            return (p[0], p[1])
+        
+        def max_dist(s):
+            pa = get_pos(segA, cumA, s)
+            pb = get_pos(segB, cumB, totalB - s)
+            return math.hypot(pa[0]-pb[0], pa[1]-pb[1])
+        
+        lo, hi = 0.0, max(totalA, totalB)
+        for _ in range(80):
+            mid = (lo + hi) / 2.0
+            if max_dist(mid) <= max_dist(hi - mid):
+                lo = mid
+            else:
+                hi = mid
+        
+        results.append(f"{(lo+hi)/2.0:.12f}")
+    
+    print('\n'.join(results))
+
+solve()

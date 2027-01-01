@@ -1,0 +1,95 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(input_data[idx]); idx += 1
+        if n == 0:
+            break
+        a = int(input_data[idx]); idx += 1
+        b = int(input_data[idx]); idx += 1
+        d = int(input_data[idx]); idx += 1
+        obstacles = set()
+        for _ in range(n):
+            x = int(input_data[idx]); idx += 1
+            y = int(input_data[idx]); idx += 1
+            obstacles.add((x, y))
+        
+        # State: (x, y, direction)
+        # direction: 0=right(+x), 1=up(+y), 2=left(-x), 3=down(-y)
+        # Left rotation: dir -> (dir+1)%4
+        
+        # The bug is in a bounded region (0..100 in both coords)
+        # So there are at most 101*101*4 states
+        # We can detect cycles
+        
+        cx, cy, cd = a, b, 0
+        visited = {}  # (x, y, dir) -> step number
+        step = 0
+        path = []  # store positions in order
+        
+        while step < d:
+            state = (cx, cy, cd)
+            if state in visited:
+                # Cycle detected
+                cycle_start = visited[state]
+                cycle_len = step - cycle_start
+                remaining = d - step
+                # Skip ahead
+                skip = remaining % cycle_len
+                step += skip
+                # Now advance skip more steps (we'll just continue the loop)
+                # Actually let's just jump
+                # We need to replay from cycle_start
+                # Better approach: store path and use it
+                break
+            visited[state] = step
+            path.append((cx, cy))
+            step += 1
+            
+            # Try to move forward
+            dx = [1, 0, -1, 0][cd]
+            dy = [0, 1, 0, -1][cd]
+            nx, ny = cx + dx, cy + dy
+            if (nx, ny) not in obstacles:
+                cx, cy = nx, ny
+            else:
+                cd = (cd + 1) % 4
+        
+        if step < d:
+            # We broke out due to cycle
+            # path has entries for steps 0, 1, ..., step-1
+            # cycle_start is where the cycle begins
+            # We need position at step d
+            # path[cycle_start] == path[step] in terms of state
+            # remaining steps from current position
+            remaining = d - step
+            # The cycle length is step - cycle_start
+            # We need to advance 'remaining' steps from current (cx, cy, cd)
+            # But we can use the path: position at step d = path[cycle_start + (remaining) % cycle_len]
+            # Wait, let me reconsider.
+            # path[i] is the position at step i (0-indexed)
+            # At step 'step', we detected state was already visited at step cycle_start
+            # So the cycle is from step cycle_start to step step-1, length = step - cycle_start
+            # Position at step d: we need path index = cycle_start + (d - cycle_start) % cycle_len
+            cycle_len = step - cycle_start
+            target_idx = cycle_start + (d - cycle_start) % cycle_len
+            # But we need to continue from current position for (d - step) more steps
+            # Actually simpler: just continue simulating
+            # Let me just continue the simulation from current state
+            for _ in range(d - step):
+                dx = [1, 0, -1, 0][cd]
+                dy = [0, 1, 0, -1][cd]
+                nx, ny = cx + dx, cy + dy
+                if (nx, ny) not in obstacles:
+                    cx, cy = nx, ny
+                else:
+                    cd = (cd + 1) % 4
+            out.append(f"{cx} {cy}")
+        else:
+            # step == d, position is (cx, cy)
+            # But wait, we appended path before moving. Let me re-examine.
+            # Actually path[step-1] was the last appended. After the loop, (cx,cy) is the final position.
+            # Hmm, let me restructure.

@@ -1,0 +1,83 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        if n == 0:
+            break
+        idx += 1
+        s = input_data[idx]
+        idx += 1
+        
+        # dp[i] = minimum number of problems to achieve exactly score i
+        # dp[i] = infinity means i is not achievable
+        INF = float('inf')
+        dp = [INF] * (n + 1)
+        dp[0] = 0
+        
+        # Collect all required scores
+        required = set()
+        for k in range(n + 1):
+            if s[k] == 'o':
+                required.add(k)
+        
+        # For each target score t, compute minimum problems using coin change DP
+        # where coins are positive integers 1..n
+        # Then take the maximum over all required scores
+        
+        best = 0
+        for t in required:
+            # Coin change: minimum coins to make t with coins 1..n
+            # Since we can use coin 1, any t is achievable with at most t coins
+            # But we want minimum, so greedy: use as many n's as possible
+            # Actually for coins 1..n, minimum coins for t is ceil(t/n)
+            # Wait, that's not right either. With coins of value 1..n,
+            # to make t with minimum coins: use floor(t/n) coins of value n,
+            # then remainder r = t % n needs 1 more coin (if r > 0)
+            # So minimum coins = ceil(t / n)
+            # But wait - we need the SUM of all problem scores to equal n exactly.
+            # So we need a multiset of positive integers summing to n,
+            # such that every required score is a subset sum.
+            
+            # Let me reconsider. We choose a multiset of positive integers
+            # that sums to n. We want the minimum size of such multiset
+            # such that all required scores are achievable as subset sums.
+            
+            # For a single target t: minimum problems is ceil(t/n)
+            # because we can split t into parts each <= n, and the rest
+            # goes into other problems. But we need ALL required scores simultaneously.
+            
+            # Actually, let me think about this differently.
+            # If we have k problems with scores a1, a2, ..., ak summing to n,
+            # we need every required score to be a subset sum.
+            
+            # For a single required score t: we need a subset summing to t.
+            # The minimum k for just one score t is ceil(t/n).
+            # But we need all scores simultaneously.
+            
+            # Key insight: if we have problems with scores that sum to n,
+            # and we need score t to be achievable, we need some subset summing to t.
+            # The complement sums to n-t.
+            
+            # Let me think about what minimum k means.
+            # With k problems summing to n, the maximum subset sum is n.
+            # We need all required scores in [0, n] to be subset sums.
+            
+            # For a single required score t (0 < t < n):
+            # We need at least one subset summing to t.
+            # Minimum problems: we can have one problem of score t and one of score n-t.
+            # That's 2 problems. But if t = n, just 1 problem.
+            
+            # Wait, but we need ALL required scores to be subset sums simultaneously.
+            
+            # Let me reconsider with the examples:
+            # n=3, s=ooxo: need 0,1,2,3. Answer=2.
+            #   Problems: {1,2} -> subsets: 0,1,2,3. Yes!
+            # n=5, s=oxxxxo: need 0,5. Answer=1.
+            #   Problems: {5} -> subsets: 0,5. Yes!
+            # n=7, s=oxoxoxxo: need 0,2,4,6. Answer=3.
+            #   Problems: {2,2,3} -> subsets: 0,2,3,4,5,6,7. Has 0,2,4,6. Yes!
+            #   Can we do 2? {a,b} with a+b=7. Subsets: 0,a,b,7.
+            #   Need 2,4,6

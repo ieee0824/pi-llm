@@ -1,0 +1,82 @@
+import sys
+from collections import Counter
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(data[idx]); idx += 1
+        if n == 0:
+            break
+        s = [int(data[idx + i]) for i in range(n)]
+        idx += n
+        
+        # Sort sums and use two-pointer to find multiset of pair sums
+        sorted_s = sorted(s)
+        # We need to find a multiset M of n integers such that
+        # the multiset of all pairwise sums {M[i] + M[j] : i < j} equals {s_1, ..., s_n}
+        
+        # Try to reconstruct M from sorted pairwise sums
+        # Use the approach: smallest sum must involve smallest element
+        # s[0] + s[1] = 2*M[0] + M[1] (if M sorted)
+        # Actually let's think differently.
+        
+        # We need to find a_1,...,a_n and b_1,...,b_n such that
+        # {a_1,...,a_n} = {b_1,...,b_n} as multisets, and a_i + b_i = s_i
+        
+        # Since {a_i} = {b_i} as multisets, sum(a_i) = sum(b_i)
+        # So sum(s_i) = sum(a_i) + sum(b_i) = 2*sum(a_i)
+        # Thus sum(s_i) must be even.
+        
+        total = sum(s)
+        if total % 2 != 0:
+            print("No")
+            continue
+        
+        # sum(a_i) = total // 2
+        # We need to find a permutation p of {1..n} such that
+        # a_i + s_{p(i)} ... no wait.
+        
+        # Let's think: we assign a_i to person i (red card), b_i to person i (blue card)
+        # a_i + b_i = s_i
+        # {a_1,...,a_n} = {b_1,...,b_n} as multisets
+        
+        # So b is a permutation of a. Let's say b_i = a_{sigma(i)} for some permutation sigma.
+        # Then a_i + a_{sigma(i)} = s_i for all i.
+        
+        # This means we need to find a multiset {v_1,...,v_n} and a permutation sigma
+        # such that v_i + v_{sigma(i)} = s_i.
+        
+        # Note: sigma is a permutation, and applying sigma twice gives pairs.
+        # If sigma(i) = j, then sigma(j) = k, etc.
+        
+        # Let's think of this as a graph problem. Each person i has sum s_i.
+        # We need to assign values to each person such that for each i,
+        # the value assigned to i plus the value assigned to sigma(i) equals s_i.
+        
+        # Actually, let me reconsider. We have:
+        # - a_i + b_i = s_i for each i
+        # - multiset {a_i} = multiset {b_i}
+        
+        # Let's denote the multiset as M = {m_1, ..., m_n}.
+        # We need to assign each m to some a_i and some b_j (possibly different positions).
+        # Specifically, we need a bijection from positions to M for a-values,
+        # and another bijection for b-values, such that a_i + b_i = s_i.
+        
+        # Equivalently: find a permutation sigma of {1..n} and values v_1,...,v_n
+        # such that v_i + v_{sigma(i)} = s_i for all i.
+        
+        # Hmm, but sigma doesn't need to be an involution.
+        
+        # Let me think about this differently with small cases.
+        
+        # Actually, I think there's a simpler approach. Since we just need
+        # the multisets to be equal, and we can choose any valid assignment,
+        # let's try to construct it directly.
+        
+        # Consider: we need a_i + b_i = s_i, and {a_i} = {b_i}.
+        # Let's try: pair up the sums. If we can find a pairing (i,j) such that
+        # s_i + s_j is even, then we can set a_i = a_j = s_i/2... no that's not right.
+        
+        # Let me think about it as: we have n equations a_i + b_i = s_i
+       

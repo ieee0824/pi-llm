@@ -1,0 +1,26 @@
+import sys
+
+def main():
+    data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(data[idx]); d = int(data[idx+1]); idx += 2
+        if n == 0 and d == 0:
+            break
+        doors = [int(data[idx+i]) for i in range(n)]
+        idx += n
+        
+        count = 0
+        i = 0
+        while i < n:
+            # Place vending machine at doors[i] + d
+            pos = doors[i] + d
+            # Cover all doors within [pos - d, pos + d] = [doors[i], doors[i] + 2d]
+            while i < n and doors[i] <= pos + d:
+                i += 1
+            count += 1
+        out.append(str(count))
+    print('\n'.join(out))
+
+main()

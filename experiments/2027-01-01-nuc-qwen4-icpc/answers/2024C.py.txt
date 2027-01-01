@@ -1,0 +1,18 @@
+import sys
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    n = int(data[idx]); idx += 1
+    for _ in range(n):
+        x = int(data[idx]); idx += 1
+        y = int(data[idx]); idx += 1
+        # Convert to cube coordinates:
+        # cx = x, cy = y, cz = -x - y
+        # distance = (|cx| + |cy| + |cz|) / 2
+        cx = x
+        cy = y
+        cz = -x - y
+        print((abs(cx) + abs(cy) + abs(cz)) // 2)
+
+solve()
