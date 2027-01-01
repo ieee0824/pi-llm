@@ -16,7 +16,7 @@
 
 ### Macの小型モデルで次のコードを予測する
 
-[準備と測定手順](../experiments/2027-01-01-nuc-qwen4-small-draft/README.md)の DRAFT 対応EFIとヘルパー、外付けCacheの0.5Bが必要。MacのMetalで予測し、NUCのQwen4が各位置を検証する。こちらのコマンドだけで有効になり、通常の端末やOpenCodeの設定には残らない。
+[準備と測定手順](../experiments/2027-01-01-nuc-qwen4-small-draft/README.md)の DRAFT 対応EFIとヘルパー、外付けCacheの0.5Bが必要。MacのMetalで予測し、NUCのQwen4が各位置を検証する。以下のコマンドの設定はその実行に限る。専用OpenCodeには[独立した既定設定](#opencodeで05bを使う)がある。
 
 ```bash
 python3 -I -B experiments/2027-01-01-nuc-qwen4-small-draft/small.py --limit 128 "Goで二分探索を実装してください。"
@@ -58,6 +58,19 @@ curl -sS -N -H "Authorization: Bearer $key" -H 'Content-Type: application/json' 
 ```
 
 対応範囲はモデル一覧とChat Completionsのテキスト、SSE、単一の関数呼び出し。Responses API、画像、並列ツール、温度サンプリングには対応しない。生成は貪欲法。会話履歴は毎回クライアントが渡す。system、developer、user、assistant、tool の内容を1つの入力文にまとめるため、ロール間の厳密な分離はない。ツール指定時は引数の一覧を短縮し、1応答を受け終えてから関数名と引数を確認する。完全なJSON Schema検証は行わない。ツールの実行と承認は呼び出し元が管理し、必ず操作内容を確認する。サーバー自身はファイルやシェルを操作しない。
+
+## OpenCodeで0.5Bを使う
+
+`./nuc/NUC-OpenCode.command` は相談と `--agent-mode` の両方で、起動時に **Qwen2.5-Coder-0.5B 先読み有効 (utility)** と表示する。必要なのは [Macの準備](../experiments/2027-01-01-nuc-qwen4-small-draft/README.md#macの準備) で作る `build/nuc/qwen-moe/draft`、Cacheの0.5B、対応EFI。既に起動中ならOpenCodeを終了して開き直す。単独の互換APIと通常の端末の既定は変わらない。
+
+- Macは入力末尾の最大512トークンと確定出力を使って候補を作る。NUCには入力全体と候補IDを直結LANで送り、Qwen4が確定した結果だけを表示・ツール処理に渡す。先読みで初回までの入力処理は短縮されない。
+- `utility` は確信度と検証の費用から0・1・3個を選ぶ。候補が間に合わなければ待たずに進む。上限が2予測以下の場合、旧EFI、ヘルパーや0.5Bがない場合は通常生成になる。Macの補助処理が失敗すると、その起動中は先読みを停止する。Cacheは推論中に抜かない。
+- `NUC_SESSION_CACHE=shadow` または会話の再利用を有効にすると、既存の統計ファイルに `draft_proposed` と `draft_accepted` が記録される。どちらもNUCの検証結果。会話ごとの設定は下記を参照。[実機での比較](../experiments/2027-01-01-nuc-qwen4-opencode-draft.md)。
+
+```sh
+NUC_DRAFT=off ./nuc/NUC-OpenCode.command --agent-mode
+NUC_DRAFT=pipeline ./nuc/NUC-OpenCode.command  # 確信度0.8以上の候補を使う
+```
 
 ## OpenCodeで読み取りや編集を依頼する
 

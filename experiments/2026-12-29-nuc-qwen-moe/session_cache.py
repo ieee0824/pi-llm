@@ -115,6 +115,9 @@ class Tracker:
         details = result.get("session")
         self.stats.update(outputs=len(result["tokens"]), slots=self.slots,
                           skipped=header[2] if header else 0)
+        if "draft" in result:
+            _, _, proposed, accepted = result["draft"]
+            self.stats.update(draft_proposed=proposed, draft_accepted=accepted)
         if details:
             allowed = self.stats["one" if self.slots == 1 else "two"]
             require(self.scope and self.slots and details["skipped"] in (0, allowed),
