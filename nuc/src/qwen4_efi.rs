@@ -21,6 +21,29 @@ use uefi::boot::AllocateType;
 const FRAME: usize = 4 << 20;
 const MANIFEST: &[u8; COUNT * 32] = include_bytes!("qwen4/pages.sha256");
 
+// One solicited response, no pipelining or state across connections. Read
+// outside the compute guard so an interrupted draft does not poison the guest.
+fn offer(link: &mut impl Link, pos: usize, remaining: usize) -> Check<([u32; 3], usize)> {
+    link.send(&format!("Q4 DRAFT {pos} {remaining}"))?;
+    let deadline = Deadline::new(60)?;
+    let mut buf = [0; 48];
+    let mut used = 0;
+    while used < buf.len() {
+        let n = link.read(&mut buf[used..], &deadline)?;
+        if n == 0 {
+            break;
+        }
+        used += n;
+        if buf[used - 1] == b'\n' {
+            return core::str::from_utf8(&buf[..used - 1])
+                .ok()
+                .and_then(|s| qwen4::Draft::offer(s, pos, remaining))
+                .ok_or("Q4 invalid offer");
+        }
+    }
+    Err("Q4 offer frame")
+}
+
 #[derive(Default)]
 pub(crate) struct Session {
     chunks: Vec<Pages>,
@@ -427,6 +450,13 @@ impl Session {
         }
         if !self.checked {
             return link.send("ERROR Q4 check required");
+        }
+        if cmd == "DRAFT" {
+            return link.send("Q4 DRAFT 1 3");
+        }
+        if cmd == "DRAFT TEST" && self.chunks.is_empty() {
+            let (_, n) = offer(link, 4182, 4)?;
+            return link.send(&format!("Q4 DRAFT TEST {n}"));
         }
         if cmd == "SPEC LAST" {
             let [p, q, tried, accepted] = self.spec_last;
@@ -964,7 +994,8 @@ impl Session {
         if let Some(s) = cmd.strip_prefix("PUT ") {
             return self.load(link, s);
         }
-        if let Some(s) = cmd.strip_prefix("ASK ") {
+        let external = cmd.strip_prefix("DRAFT ASK ");
+        if let Some(s) = external.or_else(|| cmd.strip_prefix("ASK ")) {
             if self.chunks.len() != COUNT {
                 return link.send("ERROR Q4 incomplete");
             }
@@ -977,7 +1008,10 @@ impl Session {
             {
                 return link.send("ERROR Q4 session");
             }
-            return self.ask(link, q, pending);
+            if external.is_some() && self.prefill != Prefill::Mix4 {
+                return link.send("ERROR Q4 prefill");
+            }
+            return self.ask(link, q, pending, external.is_some());
         }
         link.send("ERROR Q4 command")
     }
@@ -1033,6 +1067,7 @@ impl Session {
         link: &mut impl Link,
         q: Question,
         request: Option<Reservation>,
+        external: bool,
     ) -> Check<()> {
         let previous = self.conversation.take();
         self.receipt = None;
@@ -1051,15 +1086,14 @@ impl Session {
         }
         let input = q.tokens.len();
         self.spec_last = [0; 4];
-        let speculate = self.spec != 0 && q.limit >= 3 && self.prefill == Prefill::Mix4;
-        let mut draft = if speculate {
+        let speculate =
+            (external || self.spec != 0) && q.limit >= 3 && self.prefill == Prefill::Mix4;
+        if speculate {
             if let Err(e) = rt.prepare_spec() {
                 return link.send(&format!("ERROR Q4 start {e}"));
             }
-            Some(qwen4::Draft::new(&q.tokens))
-        } else {
-            None
-        };
+        }
+        let mut draft = (speculate && !external).then(|| qwen4::Draft::new(&q.tokens));
         let mut spec_counts = [0usize; 4];
         let mut run = match Run::new(&name, width, qwen4::wide_available()) {
             Ok(r) => r,
@@ -1160,7 +1194,8 @@ impl Session {
             // and the measurement boundary. Never speculate beyond the limit.
             let remaining = q.limit - predicted;
             let (pieces, proposed) = match (&draft, self.spec) {
-                (Some(_), _) if predicted == 0 || remaining < 2 => ([0; 3], 0),
+                _ if predicted == 0 || remaining < 2 => ([0; 3], 0),
+                _ if external => offer(link, pos, remaining)?,
                 (Some(_), 5) if remaining >= 4 => ([next; 3], 3),
                 (Some(_), 4 | 5) => ([next; 3], 1),
                 (Some(d), mode) => d.propose(mode, remaining),

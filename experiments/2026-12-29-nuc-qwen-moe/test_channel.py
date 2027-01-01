@@ -6,7 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import channel
@@ -23,6 +23,115 @@ class Fake:
         return self.f
     def sendall(self,data):
         self.sent.append(data if type(data) is bytes else len(data))
+
+
+def token(pos, a):
+    return f"Q4 TOKEN {pos} {a} 1 40000000 3f800000"
+
+
+class TestDraft(unittest.TestCase):
+    def test_offer_after_bonus_correction_and_scalar(self):
+        scope = "a"*32
+        wire = ["Q4 DRAFT 1 3", "Q4 SESSION 1 2", "Q4 SESSION READY",
+                "Q4 START 2 11", "Q4 INPUT 0", token(1, 8),
+                "Q4 DRAFT 2 10", token(2, 9), token(3, 10), token(4, 11), token(5, 12),
+                "Q4 DRAFT 6 6", token(6, 14), token(7, 17),
+                "Q4 DRAFT 8 4", token(8, 21),
+                "Q4 DRAFT 9 3", token(9, 22), token(10, 23), token(11, 24),
+                "Q4 END 11 0 8", "Q4 DONE", "Q4 SESSION LAST 0 0 0 0 0 short"]
+        sock = Fake(*wire)
+        drafter = Mock()
+        at_prime, at_ahead = [], []
+        drafter.prime.side_effect = lambda ids: at_prime.append((ids, sock.sent[:]))
+        drafter.propose.side_effect = [iter([9,10,11]), [14,16,18], (), [22]]
+        drafter.ahead.side_effect = lambda: at_ahead.append(sock.sent[-1])
+        shown = []
+        result, _ = channel.Channel(sock).decode([55,66], 11, False, show=shown.append,
+                                                session=(scope, 2, 1), drafter=drafter)
+        self.assertEqual(at_prime, [([55,66], [b"Q4 DRAFT\n"])])
+        self.assertEqual(shown, [8,9,10,11,12,14,17,21,22,23,24])
+        self.assertEqual([t[0] for t in result["tokens"]], shown)
+        self.assertEqual([c.args for c in drafter.propose.call_args_list],
+                         [(shown[:n], 11-n) for n in [1,5,7,8]])
+        self.assertEqual(at_ahead, [b"Q4 OFFER 2 9 10 11\n", b"Q4 OFFER 6 14 16 18\n",
+                                    b"Q4 OFFER 8\n", b"Q4 OFFER 9 22\n"])
+        self.assertEqual(sock.sent, [b"Q4 DRAFT\n", b"Q4 SESSION\n",
+                                     f"Q4 SESSION USE {scope} 2 1\n".encode(),
+                                     b"Q4 DRAFT ASK 11 0 55 66\n", *at_ahead, b"Q4 SESSION LAST\n"])
+
+    def test_offer_eog_and_request_isolation(self):
+        sock = Fake("Q4 DRAFT 1 3", "Q4 START 1 8", token(0, 8),
+                    "Q4 DRAFT 1 7", token(1, 248046), "Q4 END 2 1 8", "Q4 DONE",
+                    "Q4 START 1 1", token(0, 8), "Q4 END 1 0 8", "Q4 DONE")
+        c = channel.Channel(sock)
+        d = Mock(spec=["propose"])
+        d.propose.return_value = [0, 248319, 9]
+        answer, _ = c.decode([55], 8, False, drafter=d)
+        self.assertTrue(answer["eog"])
+        c.decode([66], 1, False)
+        self.assertEqual(sock.sent, [b"Q4 DRAFT\n", b"Q4 DRAFT ASK 8 0 55\n",
+                                     b"Q4 OFFER 1 0 248319 9\n", b"Q4 ASK 1 0 66\n"])
+
+    def test_capability_prime_and_bad_draft_requests(self):
+        for reply in ["ERROR Q4 command", "Q4 DRAFT 1 2", "Q4 DRAFT 1 3"]:
+            sock = Fake(reply)
+            d = Mock()
+            d.prime.side_effect = ValueError("broken prompt")
+            with self.assertRaises(ValueError):
+                channel.Channel(sock).decode([7], 4, False, session=("a"*32, 1, 1), drafter=d)
+            self.assertEqual(d.prime.called, reply == "Q4 DRAFT 1 3")
+            self.assertEqual(sock.sent, [b"Q4 DRAFT\n"])
+        for frame in ("Q4 DRAFT 2 3", "Q4 DRAFT 1 2", "Q4 DRAFT 01 3", token(1, 8)):
+            sock = Fake("Q4 DRAFT 1 3", "Q4 START 1 4", token(0, 8), frame)
+            with self.assertRaises(ValueError):
+                channel.Channel(sock).decode([7], 4, False, drafter=Mock())
+            self.assertEqual(sock.sent, [b"Q4 DRAFT\n", b"Q4 DRAFT ASK 4 0 7\n"])
+
+    def test_invalid_offers_drain_and_raise(self):
+        for ids in ([-1], [248320], [True], [2,3], [2,3,4], [2,3,4,5]):
+            sock = Fake("Q4 DRAFT 1 3", "Q4 START 1 4", token(0, 8),
+                        "Q4 DRAFT 1 3", token(1, 9), "Q4 DRAFT 2 2", token(2, 10),
+                        token(3, 11), "Q4 END 4 0 8", "Q4 DONE", "PONG")
+            d = Mock()
+            d.propose.return_value = ids
+            c = channel.Channel(sock)
+            with self.subTest(ids=ids), self.assertRaisesRegex(ValueError, "invalid draft offer"):
+                c.decode([7], 4, False, drafter=d)
+            d.propose.assert_called_once_with([8], 3)
+            d.ahead.assert_not_called()
+            self.assertEqual(sock.sent[-2:], [b"Q4 OFFER 1\n", b"Q4 OFFER 2\n"])
+            c.ask("PING", "PONG")
+
+    def test_failed_proposal_discards_partial_ids_and_reraises(self):
+        def broken():
+            yield 2
+            raise RuntimeError("draft crashed")
+        sock = Fake("Q4 DRAFT 1 3", "Q4 START 1 5", token(0, 8),
+                    "Q4 DRAFT 1 4", token(1, 9), "Q4 DRAFT 2 3", token(2, 248046),
+                    "Q4 END 3 1 8", "Q4 DONE", "PONG")
+        c = channel.Channel(sock)
+        d = Mock()
+        d.propose.return_value = broken()
+        with self.assertRaisesRegex(RuntimeError, "draft crashed"):
+            c.decode([7], 5, False, drafter=d)
+        self.assertEqual(sock.sent[-2:], [b"Q4 OFFER 1\n", b"Q4 OFFER 2\n"])
+        d.propose.assert_called_once_with([8], 4)
+        c.ask("PING", "PONG")
+
+    def test_failed_ahead_drains_pending_batch_and_receipt(self):
+        sock = Fake("Q4 DRAFT 1 3", "Q4 SESSION 1 2", "Q4 SESSION READY", "Q4 START 1 5",
+                    token(0, 8), "Q4 DRAFT 1 4", token(1, 9), token(2, 11),
+                    "Q4 DRAFT 3 2", token(3, 12), token(4, 13), "Q4 END 5 0 8", "Q4 DONE",
+                    "Q4 SESSION LAST 0 0 0 0 0 short", "PONG")
+        d = Mock()
+        d.propose.return_value = [9]
+        d.ahead.side_effect = RuntimeError("drafter stopped")
+        c = channel.Channel(sock)
+        with self.assertRaisesRegex(RuntimeError, "drafter stopped"):
+            c.decode([7], 5, False, session=("a"*32, 1, 1), drafter=d)
+        self.assertEqual(sock.sent[-3:], [b"Q4 OFFER 1 9\n", b"Q4 OFFER 3\n", b"Q4 SESSION LAST\n"])
+        d.propose.assert_called_once_with([8], 4)
+        c.ask("PING", "PONG")
 
 
 class TestChannel(unittest.TestCase):
@@ -107,11 +216,12 @@ class TestChannel(unittest.TestCase):
             channel.Channel(old).decode([1]*4097, 1, False)
         self.assertEqual(old.sent, [b"Q4 LIMITS\n"])
         c = channel.Channel(Fake())
-        frame = "Q4 ASK 1 0" + " 248319"*32768
-        c.send(frame)
-        for cmd in (frame+" 248319", "x"*32768, frame+"\n"):
-            with self.assertRaisesRegex(ValueError, "outgoing frame"):
-                c.send(cmd)
+        for prefix in ("Q4 ASK", "Q4 DRAFT ASK"):
+            frame = prefix + " 1 0" + " 248319"*32768
+            c.send(frame)
+            for cmd in (frame+" 248319", "x"*32768, frame+"\n"):
+                with self.assertRaisesRegex(ValueError, "outgoing frame"):
+                    c.send(cmd)
 
     def test_guest_limits(self):
         self.assertEqual(channel.Channel(Fake("Q4 LIMITS 4096 1024")).limits(), (4096, 1024))

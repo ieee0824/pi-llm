@@ -20,6 +20,31 @@ pub struct Draft {
 }
 
 impl Draft {
+    /// One bounded reply to a single request. Never accept a stale position,
+    /// a partial verification group or a proposal without room for the bonus.
+    pub fn offer(line: &str, pos: usize, remaining: usize) -> Option<([u32; 3], usize)> {
+        let mut fields = line.strip_prefix("Q4 OFFER ")?.split(' ');
+        let number = |s: &str| {
+            (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| s.parse::<u32>().ok())
+                .flatten()
+        };
+        if number(fields.next()?)? as usize != pos {
+            return None;
+        }
+        let mut ids = [0; 3];
+        let mut n = 0;
+        for word in fields {
+            let id = number(word)?;
+            if id as usize >= super::VOCAB {
+                return None;
+            }
+            *ids.get_mut(n)? = id;
+            n += 1;
+        }
+        (matches!(n, 0 | 1 | 3) && n < remaining).then_some((ids, n))
+    }
+
     pub fn new(prompt: &[u32]) -> Self {
         let capacity = (prompt.len() + MAX_OUTPUT).min(MAX_CTX + 1);
         let mut this = Self {
@@ -150,6 +175,31 @@ impl Draft {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_offer_requires_position_budget_and_complete_group() {
+        assert_eq!(Draft::offer("Q4 OFFER 4182", 4182, 2), Some(NONE));
+        assert_eq!(
+            Draft::offer("Q4 OFFER 1 248319", 1, 2),
+            Some(([248319, 0, 0], 1))
+        );
+        assert_eq!(Draft::offer("Q4 OFFER 1 3 4 5", 1, 4), Some(([3, 4, 5], 3)));
+        assert_eq!(Draft::offer("Q4 OFFER 1 3 4 5", 1, 3), None);
+        assert_eq!(Draft::offer("Q4 OFFER 1 3", 1, 1), None);
+        for bad in [
+            "Q4 OFFER 0 3",
+            "Q4 OFFER 1 3 4",
+            "Q4 OFFER 1 0 1 2 3",
+            "Q4 OFFER 1 248320",
+            "Q4 OFFER 1 +3",
+            "Q4 OFFER 1  3",
+            "Q4 OFFER 1 2\nQUIT",
+            "Q4 OFFER 1 ",
+            "QUIT",
+        ] {
+            assert_eq!(Draft::offer(bad, 1, 8), None);
+        }
+    }
 
     #[test]
     fn causal_lookup_obeys_modes_and_budget() {
