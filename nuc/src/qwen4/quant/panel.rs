@@ -1,6 +1,8 @@
 //! Eight Q8_0 rows per tile. Scales come first, then two groups of
 //! eight 16-byte weight vectors per block. Weights are biased by 128.
 use super::Input;
+#[path = "lead.rs"]
+mod lead;
 #[path = "mixer.rs"]
 mod mixer;
 #[path = "stride.rs"]
@@ -13,7 +15,6 @@ const SCALES: usize = ROWS * 2;
 const WEIGHTS: usize = ROWS * 32;
 const QKV_COLS: usize = 2048;
 const QKV_BLOCKS: usize = QKV_COLS / 32;
-#[cfg(test)]
 const QKV_TILE: usize = QKV_BLOCKS * (SCALES + WEIGHTS);
 
 impl Input {
@@ -652,7 +653,8 @@ mod tests {
         }
         // Deliberately construct the expected rows in GGUF order. Every
         // scale position and both groups of 16 columns vary independently.
-        const N: usize = 24;
+        // Two complete pairs to exercise the next-pair hints, then one tile.
+        const N: usize = 40;
         let mut input = Input::new();
         let mut seed = 0x8ff1_7aa5u32;
         let mut random = || {
@@ -728,6 +730,27 @@ mod tests {
                 }
                 assert!(got[0].is_nan() && got[N + 1].is_nan());
                 assert!(seeded[0].is_nan() && seeded[N + 1].is_nan());
+                for variant in [5, 6] {
+                    for count in (0..=N).step_by(ROWS) {
+                        let mut lead = [f32::NAN; N + 2];
+                        // SAFETY: host feature checks above, only whole packed tiles.
+                        unsafe {
+                            input.panels_q8_lead(
+                                &packed[..count * stride],
+                                &mut lead[1..][..count],
+                                variant,
+                            );
+                        }
+                        assert!(lead[0].is_nan() && lead[count + 1..].iter().all(|v| v.is_nan()));
+                        for (r, &v) in expected[..count].iter().enumerate() {
+                            assert_eq!(
+                                lead[r + 1].to_bits(),
+                                v.to_bits(),
+                                "lead={variant}, n={n}, case={case}, count={count}, row={r}"
+                            );
+                        }
+                    }
+                }
                 for (r, &v) in expected.iter().enumerate() {
                     assert_eq!(
                         seeded[r + 1].to_bits(),

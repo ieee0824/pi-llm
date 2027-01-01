@@ -79,7 +79,7 @@ pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Re
     ]) {
         // A 48-row lane reaches two triples as well as a group of
         // four followed by a tail of two. Keep the old probes unchanged.
-        let rows = if small && run.stride().is_some() {
+        let rows = if small && (run.stride().is_some() || run.q8_probe_enabled()) {
             192
         } else if small {
             64
@@ -88,7 +88,22 @@ pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Re
         };
         let (t, src) = fixture(cols, rows, &mut seed)?;
         let stride = t.bytes(cols)?;
-        let mut cache = Cache::one(t, &src)?;
+        let mut cache = if small && run.q8_probe_enabled() {
+            // Three slabs also exercise cross-slab lane ownership in a VM.
+            // Keep a whole pair per lane for the other candidates.
+            #[cfg(target_arch = "x86_64")]
+            let span = run.q8_choice(t.family()) == 7;
+            #[cfg(not(target_arch = "x86_64"))]
+            let span = false;
+            if span {
+                let m = Matrix::pack_with_limit(t, &src, 64 * stride)?;
+                Cache::finish(vec![(t, m)], rows * stride)?
+            } else {
+                Cache::one(t, &src)?
+            }
+        } else {
+            Cache::one(t, &src)?
+        };
         if run.line_q8() && cache.make_lines(true)? != stride * rows {
             return Err("Q4 line fixture size");
         }

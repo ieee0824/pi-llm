@@ -42,6 +42,19 @@ struct Tensor {
 include!("catalogue.rs");
 
 impl Tensor {
+    // Disjoint single-position families. The large 2048-wide matrices
+    // account for most bytes, but have very different job boundaries.
+    fn family(self) -> usize {
+        match (self.cols, self.rows) {
+            (2048, 248320) => 0, // vocabulary
+            (2048, 12288) => 1,  // recurrent QKV and gate
+            (2048, _) => 2,
+            (4096, _) => 3,
+            (256 | 512, _) => 4,
+            _ => 5, // 8192-column HC down projections
+        }
+    }
+
     fn bytes(self, count: usize) -> Result<usize> {
         let (block, size) = match self.kind {
             Kind::Q4 => (256, 144),
@@ -282,7 +295,7 @@ impl<S: Source> Weights for Bound<'_, S> {
         let ts = ts.map(Option::unwrap);
         let targets = outputs.map(|(_, dst)| dst);
         cache.projections(run, ts, x, &mut self.state.quant, targets)?;
-        run.record(1, start);
+        run.record_q8(ts[0].family(), start);
         Ok(())
     }
     fn q8_batch(
@@ -305,7 +318,7 @@ impl<S: Source> Weights for Bound<'_, S> {
             .as_ref()
             .ok_or("Q4 missing panels")?
             .project_batch(run, t, x, q, out, op)?;
-        run.record(1, start);
+        run.record_q8(t.family(), start);
         Ok(())
     }
     fn hc_batch(
@@ -330,7 +343,11 @@ impl<S: Source> Weights for Bound<'_, S> {
         let start = parallel::ticks();
         let cache = self.state.panels.as_ref().ok_or("Q4 HC missing panels")?;
         cache.mixer(run, self.src, t, x, q, workspace, &mut self.state.crossing)?;
-        run.record(if t.kind == Kind::Q8 { 1 } else { 2 }, start);
+        if t.kind == Kind::Q8 {
+            run.record_q8(t.family(), start);
+        } else {
+            run.record(2, start);
+        }
         run.record_mixer(t.kind == Kind::Q8, q.len());
         Ok(())
     }
@@ -453,10 +470,14 @@ impl<S: Source> Weights for Bound<'_, S> {
             start += n * stride;
         }
         if let Some(r) = self.run {
+            if t.kind == Kind::Q8 {
+                r.record_q8(t.family(), started);
+                return Ok(());
+            }
             r.record(
                 match t.kind {
                     Kind::Q4 => 0,
-                    Kind::Q8 => 1,
+                    Kind::Q8 => unreachable!(),
                     Kind::Bf16 => 2,
                     Kind::F32 => 3,
                     Kind::Iq4 => unreachable!(),

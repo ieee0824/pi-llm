@@ -1,7 +1,8 @@
 //! Guard a bounded chunk on its owning CPU. All floating-point partial
 //! sums stay within a single guard, with the reference lane numbering.
 use super::{
-    math, parallel::Lane, selected_rows, History, Result, BLOCK, GROUP, HEAD, KEY_BLOCK, KV, LANES,
+    math, parallel::Lane, selected_rows, History, PvTile, Result, BLOCK, GROUP, HEAD, KEY_BLOCK,
+    KV, LANES,
 };
 use core::arch::x86_64::*;
 use core::ops::Range;
@@ -58,14 +59,25 @@ impl History<'_> {
         Ok(())
     }
 
-    pub(super) fn pool_wide(&self, lane: &Lane, probs: &[f32], dst: &mut [f32]) -> Result<()> {
+    pub(super) fn pool_wide(
+        &self,
+        lane: &Lane,
+        probs: &[f32],
+        dst: &mut [f32],
+        tiles: Option<&[PvTile]>,
+    ) -> Result<()> {
         // Each four-column tile streams four V and four probability
         // vectors per block. Keep the entire time reduction in registers.
         let columns = COLS * (GUARD_FLOATS / ((COLS + GROUP) * self.stride)).max(1);
         for col in (0..HEAD).step_by(columns) {
             let range = col..HEAD.min(col + columns);
             // SAFETY: same worker guard as QK, no allocation or firmware calls.
-            lane.guard(|| unsafe { self.pv(probs, dst, range) })?;
+            lane.guard(|| unsafe {
+                match tiles {
+                    Some(tiles) => self.pv::<true>(probs, dst, range, tiles),
+                    None => self.pv::<false>(probs, dst, range, &[]),
+                }
+            })?;
         }
         Ok(())
     }
@@ -91,23 +103,44 @@ impl History<'_> {
     }
 
     #[target_feature(enable = "avx512f,fma")]
-    unsafe fn pv(&self, probs: &[f32], dst: &mut [f32], columns: Range<usize>) {
+    unsafe fn pv<const SELECTED: bool>(
+        &self,
+        probs: &[f32],
+        dst: &mut [f32],
+        columns: Range<usize>,
+        tiles: &[PvTile],
+    ) {
         let full = self.len / LANES;
         let tail = self.len % LANES;
         for col in columns.step_by(COLS) {
             let mut sums = [[_mm512_setzero_ps(); GROUP]; COLS];
             let offset = (self.start + col) * LANES;
-            for t in 0..full {
-                let v = &self.values[t * BLOCK + offset..][..COLS * LANES];
-                // SAFETY: full vectors, one 16-position block shared by four heads.
-                unsafe { self.block::<false>(&mut sums, v, &probs[t * LANES..], u16::MAX) };
-            }
-            if tail != 0 {
-                let v = &self.values[full * BLOCK + offset..][..COLS * LANES];
-                // A previous sequence can leave NaNs in the unused lanes.
-                // Mask the loads *and* leave those accumulators unchanged.
-                let live = u16::MAX >> (LANES - tail);
-                unsafe { self.block::<true>(&mut sums, v, &probs[full * LANES..], live) };
+            if SELECTED {
+                for tile in tiles {
+                    let t = usize::from(tile.id);
+                    let v = &self.values[t * BLOCK + offset..][..COLS * LANES];
+                    let p = &probs[t * LANES..];
+                    // SAFETY: tile.live excludes both the unused tail and
+                    // any skipped quartets. Never compact across FMA lanes.
+                    if tile.live == u16::MAX {
+                        unsafe { self.block::<false>(&mut sums, v, p, u16::MAX) };
+                    } else {
+                        unsafe { self.block::<true>(&mut sums, v, p, tile.live) };
+                    }
+                }
+            } else {
+                for t in 0..full {
+                    let v = &self.values[t * BLOCK + offset..][..COLS * LANES];
+                    // SAFETY: full vectors, one 16-position block shared by four heads.
+                    unsafe { self.block::<false>(&mut sums, v, &probs[t * LANES..], u16::MAX) };
+                }
+                if tail != 0 {
+                    let v = &self.values[full * BLOCK + offset..][..COLS * LANES];
+                    // A previous sequence can leave NaNs in the unused lanes.
+                    // Mask the loads *and* leave those accumulators unchanged.
+                    let live = u16::MAX >> (LANES - tail);
+                    unsafe { self.block::<true>(&mut sums, v, &probs[full * LANES..], live) };
+                }
             }
             for c in 0..COLS {
                 for h in 0..GROUP {

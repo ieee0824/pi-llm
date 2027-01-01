@@ -7,7 +7,7 @@ mod decoder;
 pub use decoder::{checkpoint::Checkpoint, prefill::Prefill, prefix::Template};
 mod dense;
 mod parallel;
-pub use parallel::{Run, Stats};
+pub use parallel::{Run, Stats, Tuning};
 mod gdn;
 mod hc;
 mod math;
