@@ -1,0 +1,109 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    ptr = 0
+    out = []
+    
+    while ptr < len(input_data):
+        n = int(input_data[ptr])
+        f = int(input_data[ptr+1])
+        ptr += 2
+        
+        if n == 0 and f == 0:
+            break
+            
+        a = [int(x) for x in input_data[ptr:ptr+n]]
+        ptr += n
+        
+        # 速度 v_i は 0 以上 min(a_i, a_{i+1}) 以下
+        # 0 <= v_i <= b_i
+        b = [0] * n
+        for i in range(n):
+            b[i] = a[i]
+            if i > 0:
+                b[i] = min(b[i], a[i-1])
+            if i < n - 1:
+                b[i] = min(b[i], a[i+1])
+                
+        # 目的: sum(1/v_i) を最小化
+        # 制約: sum(|v_i - v_{i-1}|) <= f (v_0 = v_n = 0)
+        # v_i は整数
+        
+        # 許容される最大コスト F
+        F = f // 2
+        
+        # 二分探索の下限と上限
+        # 下限: 各区間を最大速度で走れる場合
+        min_time = sum(1.0 / b[i] for i in range(n))
+        
+        # 上限: 各区間で速度を上げられない場合
+        max_time = 0.0
+        for i in range(n):
+            if b[i] > 0:
+                max_time += 1.0 / b[i]
+            else:
+                max_time = float('inf')
+                break
+                
+        if max_time == float('inf'):
+            out.append("0.0000000000")
+            continue
+            
+        # 二分探索
+        for _ in range(60):
+            mid = (min_time + max_time) / 2
+            
+            # 各 v_i の許容最大値 upper_i を求める
+            upper = [0] * n
+            for i in range(n):
+                if b[i] == 0:
+                    upper[i] = 0
+                else:
+                    upper[i] = int(1.0 / mid)
+                    if upper[i] > b[i]:
+                        upper[i] = b[i]
+                        
+            # 最小コストを計算
+            # 各 v_i の下限 lower_i = max(v_{i-1} - 1, v_{i+1} - 1)
+            # 最小コスト = sum(upper_i - lower_i)
+            # lower_i は upper 系列から独立して計算できる
+            
+            # 左から右への影響
+            left_min = [0] * n
+            for i in range(1, n):
+                if upper[i-1] > 0:
+                    left_min[i] = upper[i-1] - 1
+                    if left_min[i] < 0:
+                        left_min[i] = 0
+                        
+            # 右から左への影響
+            right_min = [0] * n
+            for i in range(n-2, -1, -1):
+                if upper[i+1] > 0:
+                    right_min[i] = upper[i+1] - 1
+                    if right_min[i] < 0:
+                        right_min[i] = 0
+                        
+            cost = 0
+            for i in range(n):
+                l = left_min[i]
+                r = right_min[i]
+                if l > r:
+                    l = r
+                if upper[i] > l:
+                    cost += upper[i] - l
+                    if cost > F:
+                        break
+                        
+            if cost <= F:
+                min_time = mid
+            else:
+                max_time = mid
+                
+        out.append(f"{min_time:.10f}")
+        
+    print('\n'.join(out))
+
+if __name__ == '__main__':
+    solve()

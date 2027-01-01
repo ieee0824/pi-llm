@@ -1,0 +1,54 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    
+    while idx < len(input_data):
+        n_str = input_data[idx]
+        if n_str == '0':
+            break
+        n = int(n_str)
+        s = input_data[idx+1]
+        t = input_data[idx+2]
+        idx += 3
+        
+        if s == t:
+            out.append("yes")
+            out.append("")
+            continue
+            
+        diff = [i for i in range(n) if s[i] != t[i]]
+        m = len(diff)
+        
+        if m == 1:
+            out.append("no")
+            continue
+            
+        if m == 2:
+            i1, i2 = diff
+            if i2 == i1 + 1:
+                if s[i1] == 'a' and s[i2] == 'b':
+                    out.append("yes")
+                    out.append("BA")
+                    continue
+                elif s[i1] == 'b' and s[i2] == 'a':
+                    out.append("yes")
+                    out.append("AB")
+                    continue
+            out.append("no")
+            continue
+            
+        if m % 2 == 1:
+            out.append("no")
+            continue
+            
+        # m is even and m >= 4
+        # We can always solve it in m operations
+        out.append("yes")
+        out.append("AB" * (m // 2))
+        
+    print('\n'.join(out))
+
+solve()

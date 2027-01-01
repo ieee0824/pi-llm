@@ -1,0 +1,92 @@
+import sys
+from collections import defaultdict
+
+def solve():
+    input_data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(input_data[idx]); idx += 1
+        if n == 0:
+            break
+        pts = []
+        for _ in range(n):
+            x = int(input_data[idx]); idx += 1
+            y = int(input_data[idx]); idx += 1
+            pts.append((x, y))
+        
+        # Compute edge vectors
+        edges = []
+        for i in range(n):
+            dx = pts[(i + 1) % n][0] - pts[i][0]
+            dy = pts[(i + 1) % n][1] - pts[i][1]
+            edges.append((dx, dy))
+        
+        # Check if all edge vectors are parallel (polygon is a parallelogram)
+        # If so, answer is Yes
+        base_dx, base_dy = edges[0]
+        all_parallel = True
+        for dx, dy in edges:
+            if dx * base_dy - dy * base_dx != 0:
+                all_parallel = False
+                break
+        
+        if all_parallel:
+            out.append("Yes")
+            continue
+        
+        # Compute Minkowski sum of all edge vectors
+        # The Minkowski sum is a convex polygon whose edges are the sorted edge vectors
+        # Check if the Minkowski sum is a single point (all edges cancel out)
+        # This happens iff the polygon is a parallelogram (already handled above)
+        
+        # The Minkowski sum of edge vectors of a simple polygon is always a convex polygon
+        # (possibly degenerate). For a simple polygon that is NOT a parallelogram,
+        # the Minkowski sum is a non-degenerate convex polygon.
+        
+        # Wait, let me reconsider. The Minkowski sum of edge vectors sorted by angle
+        # gives a convex polygon. For any simple polygon, the sum of all edge vectors is 0.
+        # The Minkowski sum of the edge vectors (as a multiset of vectors) forms a convex polygon.
+        
+        # Actually, the key insight: we can translate copies of the polygon.
+        # The union of translated copies can form a convex shape iff the Minkowski sum
+        # of the polygon with itself (or multiple copies) is convex.
+        
+        # Actually, the correct approach: the union of translates of a polygon P
+        # can be made convex iff P is convex, or P can be decomposed as Minkowski sum
+        # where the "convex part" covers everything.
+        
+        # Let me think about this differently.
+        # We want to find translations t_1, ..., t_k such that
+        # union of (P + t_i) is convex.
+        
+        # The union of translates of P is convex iff P is convex.
+        # No wait, that's not right either - the sample shows non-convex polygons
+        # can work.
+        
+        # Key insight: The Minkowski sum of P with itself k times is k*P (scaled).
+        # But we're not doing Minkowski sum, we're doing union of translates.
+        
+        # Actually, I think the answer relates to whether the polygon's edge vectors,
+        # when sorted by angle, form a convex polygon (i.e., the Minkowski sum of edges).
+        
+        # Let me reconsider the problem. We place multiple copies of P (same orientation).
+        # The union must be convex.
+        
+        # For the union of translates to be convex, we need:
+        # For every direction, the projection of the union onto that direction is an interval.
+        # The projection of the union is the union of projections of each translate.
+        # Since all translates have the same shape, the projection of each translate
+        # is the same interval shifted. The union of these intervals is an interval
+        # (since they all have the same length and we can choose shifts freely).
+        # So projections are always intervals. That's necessary but not sufficient.
+        
+        # For convexity, we also need the boundary to be convex.
+        # The boundary of the union consists of parts of the boundaries of the translates.
+        # For the union to be convex, at every point on the boundary, the boundary must
+        # turn left (for CCW orientation).
+        
+        # Hmm, let me think about what makes this work.
+        # If P is a "star-shaped" polygon or has certain properties...
+        
+        # Actually, I recall now: the union of translates of P can form a convex

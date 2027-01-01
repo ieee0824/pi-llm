@@ -1,0 +1,33 @@
+import sys
+
+def main():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        idx += 1
+        if n == 0:
+            break
+        cards = [int(input_data[idx + i]) for i in range(n)]
+        idx += n
+        
+        # 大老二順の強さ: 2 > A(1) > K(13) > Q(12) > J(11) > 10 > 9 > ... > 3
+        # ランクから強さの値を計算する関数
+        def strength(c):
+            if c == 2:
+                return 14
+            elif c == 1:  # A
+                return 13
+            elif c == 13:  # K
+                return 12
+            elif c == 12:  # Q
+                return 11
+            elif c == 11:  # J
+                return 10
+            else:  # 3~10
+                return c
+        
+        best = max(cards, key=strength)
+        print(best)
+
+main()

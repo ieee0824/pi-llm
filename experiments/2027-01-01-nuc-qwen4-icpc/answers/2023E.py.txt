@@ -1,0 +1,66 @@
+import sys
+from bisect import bisect_left
+
+def solve():
+    input_data = sys.stdin.read().split()
+    ptr = 0
+    out = []
+    while True:
+        n = int(input_data[ptr])
+        ptr += 1
+        if n == 0:
+            break
+        
+        xs = []
+        ys = []
+        for _ in range(n):
+            xs.append(int(input_data[ptr]))
+            ys.append(int(input_data[ptr+1]))
+            ptr += 2
+            
+        # dp[i] = max kept in first i participants
+        # valid_ys = sorted ys of participants kept so far
+        dp = [0] * (n + 1)
+        valid_ys = []
+        
+        for i in range(n):
+            x = xs[i]
+            y = ys[i]
+            
+            # Option 1: keep x_i and y_i
+            # y_i must be >= valid_ys[-1]
+            # x_i must be <= y_i
+            # dp[i+1] = max(dp[i+1], dp[i] + 2)
+            if not valid_ys or valid_ys[-1] <= y:
+                if x <= y:
+                    if dp[i] + 2 > dp[i+1]:
+                        dp[i+1] = dp[i] + 2
+            
+            # Option 2: keep y_i, change x_i
+            # y_i must be >= valid_ys[-1]
+            # dp[i+1] = max(dp[i+1], dp[i] + 1)
+            if not valid_ys or valid_ys[-1] <= y:
+                if dp[i] + 1 > dp[i+1]:
+                    dp[i+1] = dp[i] + 1
+                    
+            # Option 3: change x_i and y_i
+            # dp[i+1] = max(dp[i+1], dp[i])
+            if dp[i] > dp[i+1]:
+                dp[i+1] = dp[i]
+                
+            # Option 4: skip participant i (change x_i and y_i, but don't add to valid_ys)
+            # dp[i+1] = max(dp[i+1], dp[i])
+            if dp[i] > dp[i+1]:
+                dp[i+1] = dp[i]
+                
+            # Update valid_ys
+            # We can add y_i if it's >= valid_ys[-1]
+            if not valid_ys or valid_ys[-1] <= y:
+                valid_ys.append(y)
+                
+        out.append(str(2 * n - dp[n]))
+
+    sys.stdout.write('\n'.join(out) + '\n')
+
+if __name__ == '__main__':
+    solve()

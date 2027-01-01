@@ -1,0 +1,87 @@
+import sys
+
+def solve(expr):
+    n = len(expr)
+    # Parse into AST
+    # Node: ('char', c) or ('cat', left, right) or ('q', child)
+    pos = 0
+    def parse_expr():
+        nonlocal pos
+        nodes = []
+        while pos < n and expr[pos] != ')':
+            if expr[pos] == '?':
+                pos += 1  # skip '?'
+                pos += 1  # skip '('
+                child = parse_expr()
+                pos += 1  # skip ')'
+                nodes.append(('q', child))
+            elif expr[pos] == '(':
+                pos += 1
+                child = parse_expr()
+                pos += 1  # skip ')'
+                nodes.append(child)
+            else:
+                nodes.append(('char', expr[pos]))
+                pos += 1
+        if not nodes:
+            return ('cat', None, None)  # empty
+        result = nodes[0]
+        for i in range(1, len(nodes)):
+            result = ('cat', result, nodes[i])
+        return result
+
+    ast = parse_expr()
+
+    # Compute the lexicographically smallest string derivable from each node
+    # For ('char', c): just c
+    # For ('cat', l, r): min_str(l) + min_str(r)
+    # For ('q', child): min over all ways of removing chars from inside
+    #   The key insight: ?(s) means we can remove chars from s one by one
+    #   from either end, and we want the lexicographically smallest result.
+    #   Since we can remove from either end, we're choosing a contiguous substring
+    #   of s (possibly empty) to keep. Wait, no - we remove from ends of s repeatedly.
+    #   Actually, each step removes either the first or last character of s.
+    #   So after k removals, we're left with a contiguous substring of the original s.
+    #   We want the lexicographically smallest non-empty... wait, empty is allowed
+    #   (the problem says ?() removes the occurrence entirely).
+    #   But the final answer must be non-empty.
+    #   
+    #   Actually, let me reconsider. The ?(s) operation: we pick one occurrence of
+    #   ?(s) where s has no ?, (, ). Then we replace ?(s) with s minus first or last char.
+    #   If s is empty, we just remove ?().
+    #   
+    #   So for a single ?(s) where s is a string with no special chars, we can remove
+    #   chars from either end repeatedly. The result is any contiguous substring of s
+    #   (including empty string).
+    #   
+    #   But with nested structures, it's more complex. Let me think about what
+    #   ?(?(icp)c) gives us.
+    #   
+    #   First, ?(icp) can become ic or cp (remove one char from end or start).
+    #   So ?(?(icp)c) becomes ?(icc) or ?(cpc).
+    #   Then ?(icc) -> ic or cc, ?(cpc) -> cp or pc.
+    #   Results: ic, cc, cp, pc. Minimum: cc.
+    #
+    #   So the structure matters. Let me think recursively.
+    #
+    #   For a node ('q', child), the child is an expression that may contain
+    #   nested ?() nodes. We need to figure out what strings can be produced
+    #   by the ?() wrapping.
+    #
+    #   Let me think about this differently. For ?(E) where E is an expression:
+    #   We can apply operations inside E (resolving inner ?() nodes) and also
+    #   remove chars from the ends of the current string inside the outer ?().
+    #   
+    #   Actually, the operations are applied to the whole expression. Let me re-read.
+    #   
+    #   The procedure: while ? remains in the expression, pick one occurrence of
+    #   ?(s) where s contains no ?, (, ). Then replace or remove.
+    #   
+    #   So the innermost ?() nodes are resolved first. This means we process
+    #   from inside out.
+    #
+    #   For the purpose of finding the lexicographically smallest result,
+    #   let me think about what each node can produce.
+    #
+    #   For ('char', c): produces {c}
+   

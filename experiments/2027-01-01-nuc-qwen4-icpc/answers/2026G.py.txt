@@ -1,0 +1,68 @@
+import sys
+
+def solve():
+    data = sys.stdin.buffer.read().split()
+    ptr = 0
+    MOD = 998244353
+    out = []
+    while True:
+        n = int(data[ptr]); m = int(data[ptr+1]); ptr += 2
+        if n == 0 and m == 0:
+            break
+        grid = []
+        for i in range(n):
+            grid.append(data[ptr]); ptr += 1
+        
+        # White: (1,1) -> (n,m), moves: down or right
+        # Black: (n,1) -> (1,m), moves: up or right
+        # Both make exactly n+m-2 moves
+        # White path: sequence of D and R (n-1 D's, m-1 R's)
+        # Black path: sequence of U and R (n-1 U's, m-1 R's)
+        # They alternate: White, Black, White, Black, ...
+        # White makes moves 1,3,5,... and Black makes moves 2,4,6,...
+        # Each makes n+m-2 moves total.
+        # After all moves, White is at (n,m) and Black is at (1,m).
+        # Constraint: they can never be on the same cell at the same time.
+        
+        # Key insight: White is at position after k moves (k from 0 to n+m-2)
+        # and Black is at position after k moves (k from 0 to n+m-2).
+        # White moves first, so after White's k-th move and Black's k-th move,
+        # we need them not to collide.
+        
+        # Actually, let's think about this differently.
+        # White makes moves 1,3,5,...,2(n+m-2)-1 (total n+m-2 moves)
+        # Black makes moves 2,4,6,...,2(n+m-2) (total n+m-2 moves)
+        # After White's i-th move (i=1..n+m-2), White has made i moves.
+        # After Black's i-th move (i=1..n+m-2), Black has made i moves.
+        # The constraint is that at every point during the game, they're not on the same cell.
+        
+        # After White's i-th move: White has made i moves total.
+        # After Black's i-th move: Black has made i moves total.
+        # Between White's i-th and Black's i-th move: White at i moves, Black at i-1 moves.
+        # Between Black's i-th and White's (i+1)-th move: White at i moves, Black at i moves.
+        
+        # So we need: for all i from 0 to n+m-2:
+        #   White_pos(i) != Black_pos(i)  [after both have made i moves]
+        #   White_pos(i+1) != Black_pos(i) [after White's (i+1)-th move, before Black's (i+1)-th]
+        # Wait, let me reconsider.
+        
+        # Let's index states:
+        # State 0: White at start, Black at start. (before any moves)
+        # White's move 1: White moves. Check White != Black.
+        # Black's move 1: Black moves. Check White != Black.
+        # White's move 2: White moves. Check White != Black.
+        # ...
+        # So after each individual move, we need White != Black.
+        
+        # After White's k-th move (k=1..n+m-2): White has made k moves, Black has made k-1 moves.
+        # After Black's k-th move (k=1..n+m-2): White has made k moves, Black has made k moves.
+        
+        # White's position after k moves: depends on which of the k moves are D vs R.
+        # If White makes a D's and (k-a) R's: position is (1+a, 1+k-a)
+        # Black's position after k moves:
+        # If Black makes u U's and (k-u) R's: position is (n-u, 1+k-u)
+        
+        # For White after k moves: row = 1+a, col = 1+k-a where a = number of D moves
+        # For Black after k moves: row = n-u, col = 1+k-u where u = number of U moves
+        
+        # Collision check after White's k-th move (White

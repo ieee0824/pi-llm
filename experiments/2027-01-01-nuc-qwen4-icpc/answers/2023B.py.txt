@@ -1,0 +1,94 @@
+import sys
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(data[idx]); m = int(data[idx+1]); p = int(data[idx+2]); q = int(data[idx+3])
+        idx += 4
+        if n == 0 and m == 0 and p == 0 and q == 0:
+            break
+        xs = []
+        for i in range(m):
+            xs.append(int(data[idx])); idx += 1
+
+        # Trace from p without adding any line
+        cur = p
+        for x in xs:
+            if cur == x:
+                cur = x + 1
+            elif cur == x + 1:
+                cur = x
+
+        if cur == q:
+            out.append("OK")
+            continue
+
+        # Try adding a horizontal line at position x (between x and x+1) at gap y
+        # Gap y means between the y-th and (y+1)-th horizontal lines (0-indexed gaps: 0..m)
+        found = False
+        for x in range(1, n):  # x is 1-indexed vertical line position
+            # Trace from p to gap y, then cross, then trace to bottom
+            # We need to find the smallest y
+            # First, trace from p through the original lines and find at which gap we are at position x or x+1
+            # Actually, let's just try each gap y from 0 to m
+            # For each gap, simulate: trace from p through lines 1..y, check if at x or x+1
+            # If so, cross, then trace through lines y+1..m, check if we reach q
+
+            # Precompute: trace from p through first y lines
+            # We need to know the position after processing first y lines
+            # Let's compute positions after each prefix
+            pass
+
+        # Better approach: for each gap y (0 to m), compute position after first y lines from p
+        # and position after last (m-y) lines from q (reversed)
+        # Then check if adding line at x connects them
+
+        # Compute pos_after[y] = position after processing first y horizontal lines starting from p
+        pos_after = [0] * (m + 1)
+        pos_after[0] = p
+        for i in range(m):
+            c = pos_after[i]
+            x = xs[i]
+            if c == x:
+                c = x + 1
+            elif c == x + 1:
+                c = x
+            pos_after[i + 1] = c
+
+        # Compute pos_before[y] = position before processing lines y+1..m ending at q
+        # i.e., trace backwards from q through lines m, m-1, ..., y+1
+        pos_before = [0] * (m + 1)
+        pos_before[m] = q
+        for i in range(m - 1, -1, -1):
+            c = pos_before[i + 1]
+            x = xs[i]
+            if c == x:
+                c = x + 1
+            elif c == x + 1:
+                c = x
+            pos_before[i] = c
+
+        # Now for each gap y (0 to m), check if we can add a line at some x
+        # such that pos_after[y] and pos_before[y] are adjacent (differ by 1)
+        # The line position x = min(pos_after[y], pos_before[y])
+        # But we need y to be the smallest, so iterate y from 0 upward
+
+        ans = None
+        for y in range(m + 1):
+            a = pos_after[y]
+            b = pos_before[y]
+            if abs(a - b) == 1:
+                x = min(a, b)
+                ans = (x, y)
+                break
+
+        if ans:
+            out.append(f"{ans[0]} {ans[1]}")
+        else:
+            out.append("NG")
+
+    print('\n'.join(out))
+
+solve()

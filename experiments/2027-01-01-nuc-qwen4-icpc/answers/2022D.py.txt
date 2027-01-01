@@ -1,0 +1,58 @@
+import sys
+
+def solve():
+    MOD = 998244353
+    data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(data[idx]); k = int(data[idx+1]); idx += 2
+        if n == 0 and k == 0:
+            break
+        s = [int(data[idx+i]) for i in range(n)]; idx += n
+        t = [int(data[idx+i]) for i in range(n)]; idx += n
+        
+        pos = [0] * (n + 1)
+        for i in range(n):
+            pos[s[i]] = i
+        
+        # Check feasibility
+        feasible = True
+        for i in range(n):
+            p = pos[t[i]]
+            for j in range(i):
+                if pos[t[j]] < p:
+                    feasible = False
+                    break
+            if not feasible:
+                break
+        
+        if not feasible:
+            print(0)
+            continue
+        
+        # Compute c values
+        c = [0] * n
+        for i in range(n):
+            p = pos[t[i]]
+            cnt = 0
+            for j in range(i):
+                if pos[t[j]] < p:
+                    cnt += 1
+            c[i] = cnt
+        
+        # DP
+        dp = [0] * (k + 1)
+        dp[0] = 1
+        for i in range(n):
+            ndp = [0] * (k + 1)
+            for j in range(k + 1):
+                if dp[j] == 0:
+                    continue
+                for m in range(1, c[i] + 2):
+                    if j + m <= k:
+                        ndp[j + m] = (ndp[j + m] + dp[j]) % MOD
+            dp = ndp
+        
+        print(dp[k] % MOD)
+
+solve()

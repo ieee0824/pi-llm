@@ -1,0 +1,83 @@
+import sys
+from collections import defaultdict
+
+def solve():
+    data = sys.stdin.buffer.read().split()
+    ptr = 0
+    out = []
+    while True:
+        n = int(data[ptr]); ptr += 1
+        if n == 0:
+            break
+        m = 2 * n
+        a = [int(data[ptr + i]) for i in range(m)]
+        ptr += m
+        
+        # For each pair (i, i+n), determine what type is there
+        # We need pair i to have type a[i] (or a[i+n], same goal)
+        # Build mapping: for each pair, what type do we want there
+        # pair i wants type a[i] (since a[i] and a[i+n] should end up same)
+        
+        # Actually, let's think differently.
+        # Each pair (i, i+n) needs both positions to have the same type.
+        # The target is: for each pair, both positions have the same type.
+        # We want to minimize adjacent swaps.
+        
+        # This is equivalent to: we have 2n positions in a circle.
+        # Pairs are (0,n), (1,n+1), ..., (n-1, 2n-1).
+        # Each pair needs same type. Each type has even count.
+        # We need to find optimal assignment of types to pairs, then minimize swaps.
+        
+        # Let's think of it as: we have n pairs. Each pair needs to be filled with
+        # a type that appears an even number of times among the pair's current contents
+        # plus contributions from elsewhere.
+        
+        # Actually, let me reconsider. The key insight:
+        # For each pair (i, i+n), we need both to have the same type.
+        # Let's define: for pair i, the "deficit" is that a[i] != a[i+n].
+        # We need to rearrange so that each pair has matching types.
+        
+        # Think of it as a graph problem. For each type t, let positions with type t
+        # be P_t. We need to pair up positions within each type.
+        # Actually no - we need to assign types to pairs such that each pair gets
+        # one type, and each type is assigned to exactly count(t)/2 pairs.
+        
+        # For each pair i, it currently has types a[i] and a[i+n].
+        # If a[i] == a[i+n], this pair is already satisfied.
+        # Otherwise, we need to fix it.
+        
+        # Let's think about which pairs need which type.
+        # For each type t, there are cnt[t] items (even).
+        # These need to be distributed among pairs, with each pair getting exactly 2 of the same type.
+        # So type t fills cnt[t]/2 pairs.
+        
+        # For each pair i, let's say it needs type f(i).
+        # Then the cost relates to moving items to their target pairs.
+        
+        # This is essentially a minimum cost assignment / transportation problem on a circle.
+        # But with the structure of adjacent swaps on a circle, there's a cleaner approach.
+        
+        # Key insight: Think of each position as needing to receive a certain type.
+        # Position i needs type f(i) where f(i) = f(i+n) for each pair.
+        # The minimum number of adjacent swaps to achieve a permutation on a line/circle
+        # is related to counting inversions.
+        
+        # For a circle with adjacent swaps, the minimum number of swaps to achieve
+        # a target arrangement is: for each element, count how many positions it needs to move.
+        # But this is complex.
+        
+        # Let me think about this differently using the "crossing" approach.
+        # On a line, min adjacent swaps = number of inversions between current and target.
+        # On a circle, we can "cut" at the best point.
+        
+        # Actually, I think the approach is:
+        # 1. Determine the optimal assignment of types to pairs (which pair gets which type)
+        # 2. For each position, determine what type it should have
+        # 3. Compute minimum adjacent swaps
+        
+        # For step 1: each pair i has a "current multiset" {a[i], a[i+n]}.
+        # If they match, pair is done. Otherwise, we need to figure out the assignment.
+        
+        # Let me think about it as: we have n pairs arranged in a circle.
+        # Each pair i occupies positions i and i+n.
+        # We need to assign

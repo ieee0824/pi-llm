@@ -1,0 +1,56 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(input_data[idx]); m = int(input_data[idx+1]); idx += 2
+        if n == 0 and m == 0:
+            break
+        P = []
+        for _ in range(n):
+            P.append((int(input_data[idx]), int(input_data[idx+1]))); idx += 2
+        Q = []
+        for _ in range(m):
+            Q.append((int(input_data[idx]), int(input_data[idx+1]))); idx += 2
+
+        def get_edges(poly):
+            edges = []
+            for i in range(len(poly)):
+                j = (i + 1) % len(poly)
+                ax, ay = poly[i]
+                bx, by = poly[j]
+                dx, dy = bx - ax, by - ay
+                nx, ny = -dy, dx
+                c = nx * ax + ny * ay
+                edges.append((nx, ny, c))
+            return edges
+
+        def max_shift(edges, sx, sy):
+            lo, hi = -1e18, 1e18
+            for nx, ny, c in edges:
+                snx = nx / sx
+                sny = ny / sy
+                nc = c - snx * sx - sny * sy
+                val = nc - snx * lo - sny * lo
+                if val < hi:
+                    hi = val
+            return hi
+
+        lo, hi = 0.0, 1e9
+        for _ in range(100):
+            mid = (lo + hi) / 2
+            if mid < 1e-15:
+                lo = mid
+                continue
+            edges = get_edges(P)
+            shift = max_shift(edges, mid, mid)
+            if shift >= 0:
+                lo = mid
+            else:
+                hi = mid
+        out.append(f"{lo:.12f}")
+    print('\n'.join(out))
+
+solve()

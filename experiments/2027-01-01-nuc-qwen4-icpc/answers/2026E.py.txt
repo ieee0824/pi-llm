@@ -1,0 +1,52 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(input_data[idx]); idx += 1
+        if n == 0:
+            break
+        items = []
+        for i in range(n):
+            a = int(input_data[idx]); idx += 1
+            b = int(input_data[idx]); idx += 1
+            items.append((a, b))
+        
+        # Sort by price descending
+        items.sort(key=lambda x: -x[0])
+        
+        # We process bottles from most expensive to cheapest.
+        # We maintain a max-heap of prices we've paid with coins.
+        # When we have a gem, we can "undo" the most expensive coin payment.
+        import heapq
+        heap = []  # max-heap (store negatives)
+        total = 0
+        gems = 0
+        
+        for a, b in items:
+            if gems > 0:
+                # Use a gem to buy this bottle for free
+                gems -= 1
+                gems += b
+            else::
+                # Pay with coins
+                total += a
+                heapq.heappush(heap, -a)
+                gems += b
+                # If we have more gems than coin payments, we can undo some
+                while gems > len(heap):
+                    gems -= 1
+                    total += heapq.heappop(heap)
+        
+        # After all bottles, if we still have gems, undo cheapest coin payments
+        while gems > 0:
+            gems -= 1
+            total += heapq.heappop(heap)
+        
+        out.append(str(total))
+    
+    sys.stdout.write('\n'.join(out) + '\n')
+
+solve()

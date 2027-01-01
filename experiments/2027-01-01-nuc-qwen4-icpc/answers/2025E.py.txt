@@ -1,0 +1,56 @@
+import sys
+from collections import defaultdict
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(data[idx]); idx += 1
+        if n == 0:
+            break
+        children = defaultdict(list)
+        for i in range(2, n + 1):
+            p = int(data[idx]); idx += 1
+            e = int(data[idx]); idx += 1
+            children[p].append((i, e))
+        
+        # Greedy: at each step, among all available nodes (parent visited, deadline >= current time),
+        # pick the one with the smallest deadline (most urgent first)
+        import heapq
+        # available: (deadline, node)
+        available = []
+        # Initialize with children of node 1
+        for child, e in children[1]:
+            heapq.heappush(available, (e, child))
+        
+        visited = [False] * (n + 1)
+        visited[1] = True
+        order = []
+        t = 0
+        feasible = True
+        
+        while available:
+            # Filter available nodes whose deadline >= t
+            # Since we process in order of time, we can just check the min
+            if available[0][0] < t:
+                # This node's deadline has passed, but maybe others are fine
+                # We need to check all
+                feasible = False
+                break
+            deadline, node = heapq.heappop(available)
+            if deadline < t:
+                feasible = False
+                break
+            visited[node] = True
+            order.append(node)
+            t += 1
+            for child, e in children[node]:
+                heapq.heappush(available, (e, child))
+        
+        if len(order) == n - 1:
+            print("yes")
+            print(' '.join(map(str, order)))
+        else:
+            print("no")
+
+solve()

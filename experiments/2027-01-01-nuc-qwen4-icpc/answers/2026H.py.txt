@@ -1,0 +1,72 @@
+import sys
+from itertools import permutations
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    while True:
+        n = int(data[idx]); m = int(data[idx+1]); idx += 2
+        if n == 0 and m == 0:
+            break
+        grid = []
+        for i in range(n):
+            row = [int(data[idx+j]) for j in range(m)]
+            idx += m
+            grid.append(row)
+        
+        # For each rod, compute suffix counts of each color
+        # suffix[i][c] = number of color c from position i to m-1 (0-indexed)
+        # We need: for each rod i and each color c, count of c in grid[i]
+        # and the position where we "cut" (how many top rings stay)
+        
+        # For each rod i, for each color c, count total occurrences
+        counts = [[0]*n for _ in range(n)]  # counts[i][c] = count of color c+1 in rod i
+        for i in range(n):
+            for j in range(m):
+                counts[i][grid[i][j]-1] += 1
+        
+        # For each rod i, for each color c, find the position of the k-th occurrence from top
+        # We need suffix counts: for rod i, suffix_count[i][c][k] = number of color c in positions k..m-1
+        # But that's too large. Instead, for each rod i and color c, store positions (from bottom)
+        # Then for a given "keep" count (number of bottom rings kept), the number moved = total - keep
+        
+        # For each rod i and color c, store the positions (0-indexed from bottom) of each occurrence
+        positions = [[[] for _ in range(n)] for _ in range(n)]
+        for i in range(n):
+            for j in range(m):
+                positions[i][grid[i][j]-1].append(j)
+        
+        # For rod i, if we assign color perm[i] to it, and we keep the bottom k rings,
+        # then the top (m-k) rings must all be color perm[i].
+        # So we need: the top (m-k) rings are all perm[i].
+        # The minimum number of rings to move from rod i = m - (number of rings at bottom that are perm[i] and form a contiguous prefix)
+        
+        # Actually, we need ALL rings on rod i to be perm[i] at the end.
+        # The rings that are already perm[i] and at the bottom can stay.
+        # But rings above them that are not perm[i] must be moved.
+        # Wait - we can only move from the top. So we need to find the longest prefix of rod i that is all perm[i].
+        
+        # For rod i assigned color c: find the largest k such that grid[i][0..k-1] are all color c.
+        # Then we need to move m-k rings from rod i.
+        # But wait - we might also want to move some rings that ARE color c to make room? No, that doesn't help.
+        
+        # Actually, the rings that stay are a prefix of the rod. The rings that are moved are the suffix.
+        # For the final state, ALL rings on the rod must be color c.
+        # The rings that stay (bottom prefix) must already be color c.
+        # The rings that are moved away (top suffix) - some might be color c too, but they get moved and come back.
+        
+        # Wait, let me reconsider. The rings moved away go to the staging area, and then rings from other rods come back.
+        # Actually, the key insight: for each rod, we choose which color it will be.
+        # For rod i with assigned color c, we need to remove all rings that are NOT color c from the top.
+        # But we can only remove from the top. So we need to find the longest prefix of all-c.
+        
+        # Hmm, but actually we could also move some all-c rings to staging and bring them back.
+        # That would only increase operations, so optimal is to keep the longest all-c prefix.
+        
+        # Wait, that's not right either. Let me think more carefully.
+        
+        # For rod i assigned color c:
+        # - The bottom part that stays must be all color c (contiguous prefix)
+        # - Everything above that must be moved to staging
+        # - Then we bring back m - (length of prefix) rings of color c from staging

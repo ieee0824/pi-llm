@@ -1,0 +1,19 @@
+import sys
+
+def main():
+    data = sys.stdin.read().split()
+    idx = 0
+    while idx < len(data):
+        n = int(data[idx])
+        idx += 1
+        if n == 0:
+            break
+        total = 0
+        for i in range(n):
+            price = int(data[idx])
+            idx += 1
+            if total + price <= 300:
+                total += price
+        print(total)
+
+main()

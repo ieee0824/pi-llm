@@ -1,0 +1,31 @@
+import sys
+
+def solve():
+    data = sys.stdin.read().split()
+    idx = 0
+    while True:
+        n = int(data[idx]); idx += 1
+        if n == 0:
+            break
+        grid = []
+        for i in range(n):
+            row = []
+            for j in range(n):
+                row.append(int(data[idx])); idx += 1
+            grid.append(row)
+        
+        half = n // 2
+        # New position for student at old (i, j):
+        # new_i = (i * half + j // half) % n
+        # new_j = (j * half + i // half) % n
+        new_grid = [[0] * n for _ in range(n)]
+        for i in range(n):
+            for j in range(n):
+                ni = (i * half + j // half) % n
+                nj = (j * half + i // half) % n
+                new_grid[ni][nj] = grid[i][j]
+        
+        for i in range(n):
+            print(' '.join(map(str, new_grid[i])))
+
+solve()

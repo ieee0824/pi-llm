@@ -1,0 +1,82 @@
+import sys
+
+def solve():
+    data = sys.stdin.buffer.read().split()
+    idx = 0
+    out = []
+    while True:
+        s = int(data[idx]); k = int(data[idx+1]); idx += 2
+        if s == 0 and k == 0:
+            break
+        
+        if k == 1:
+            out.append(str(s))
+            continue
+        
+        # Simulate until we hit a value <= 1000000
+        # After that, the sequence enters a cycle
+        a = s
+        seq = [a]
+        count = {}
+        count[a] = 1
+        i = 1
+        
+        while a > 1000000 and i < k:
+            a = count.get(a, 0)
+            seq.append(a)
+            count[a] = count.get(a, 0) + 1
+            i += 1
+        
+        if i >= k:
+            out.append(str(seq[k-1]))
+            continue
+        
+        # Now a <= 1000000, simulate until we find a cycle
+        # Use a dict to track when each value was first seen
+        seen = {}
+        # seq[i-1] is the i-th term (1-indexed)
+        # We need to find cycle in the sequence starting from current position
+        
+        # Continue simulation
+        while True:
+            if i >= k:
+                break
+            a = count.get(a, 0)
+            seq.append(a)
+            count[a] = count.get(a, 0) + 1
+            i += 1
+            
+            # Check for cycle: if current value was seen before at position i-1
+            # Actually, let's check if the current term (seq[-1]) appeared before
+            # and the state repeats. The state is determined by the current value
+            # and the counts. But counts can be large...
+            
+            # Better approach: once values are small, the sequence becomes periodic.
+            # Let's just check if we've seen the same (value, position_mod) pattern.
+            # Actually, let's use a different approach:
+            # Track the position where each value first appeared.
+            # If we see a value that we've seen before, we have a cycle.
+            
+            if a in seen and a <= 1000000:
+                cycle_start = seen[a]
+                cycle_len = i - cycle_start
+                # seq indices: cycle_start to i-1 form the cycle
+                # We need seq[k-1]
+                if k - 1 >= cycle_start:
+                    pos = cycle_start + (k - 1 - cycle_start) % cycle_len
+                    out.append(str(seq[pos]))
+                    break
+            else:
+                seen[a] = i
+        
+        # If we broke out because i >= k
+        if str(seq[k-1]) not in out or (out and out[-1] != str(seq[k-1])):
+            pass  # already handled
+        
+        # Make sure we output something if not already
+        if not out or out[-1] != str(seq[k-1]):
+            out.append(str(seq[k-1]))
+    
+    print('\n'.join(out))
+
+solve()

@@ -1,0 +1,28 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    results = []
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        idx += 1
+        if n == 0:
+            break
+        d = [int(input_data[idx + i]) for i in range(n)]
+        idx += n
+        
+        # For each position, water level is min of max depths to the left and right
+        # Water remaining at position i = min(max_left, max_right) - d[i] if positive
+        total = 0
+        for i in range(n):
+            max_left = max(d[:i+1])
+            max_right = max(d[i:])
+            water_level = min(max_left, max_right)
+            if water_level > d[i]:
+                total += water_level - d[i]
+        results.append(str(total))
+    
+    print('\n'.join(results))
+
+solve()

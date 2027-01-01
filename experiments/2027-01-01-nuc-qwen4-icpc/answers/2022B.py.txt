@@ -1,0 +1,106 @@
+import sys
+from collections import deque
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        idx += 1
+        if n == 0:
+            break
+        
+        hands = []
+        for i in range(n):
+            c1 = int(input_data[idx])
+            c2 = int(input_data[idx+1])
+            idx += 2
+            hands.append([c1, c2])
+        
+        # Initial discard
+        for i in range(n):
+            if hands[i][0] == hands[i][1]:
+                hands[i] = []
+        
+        # Find first player with cards
+        first_p = -1
+        for i in range(n):
+            if hands[i]:
+                first_p = i
+                break
+        
+        if first_p == -1:
+            out.append("0")
+            continue
+            
+        # Build card -> players mapping
+        card_to_players = {}
+        for i in range(n):
+            for c in hands[i]:
+                if c not in card_to_players:
+                    card_to_players[c] = []
+                card_to_players[c].append(i)
+        
+        # Circular queue of active players
+        active = deque()
+        for i in range(first_p, n):
+            if hands[i]:
+                active.append(i)
+        for i in range(0, first_p):
+            if hands[i]:
+                active.append(i)
+        
+        if not active:
+            out.append("0")
+            continue
+            
+        p = active[0]
+        count = 0
+        
+        while True:
+            # Find next player with cards after p
+            found = False
+            for i in range(1, n):
+                q = (p + i) % n
+                if hands[q]:
+                    p = q
+                    found = True
+                    break
+            if not found:
+                break
+            
+            # Draw minimum card from p
+            min_card = min(hands[p])
+            hands[p].remove(min_card)
+            count += 1
+            
+            # Update card_to_players
+            card_to_players[min_card].append(p)
+            
+            # Check if pair formed
+            holders = card_to_players[min_card]
+            if len(holders) == 2:
+                a, b = holders
+                if a != b:
+                    hands[b].remove(min_card)
+                    card_to_players[min_card] = []
+                    if not hands[b]:
+                        # Remove b from active queue
+                        try:
+                            active.remove(b)
+                        except ValueError:
+                            pass
+                else:
+                    # Same player has both (shouldn't happen after initial discard)
+                    card_to_players[min_card] = []
+            
+            # Check if all cards are gone
+            if not any(hands[i] for i in range(n)):
+                break
+        
+        out.append(str(count))
+    
+    print('\n'.join(out))
+
+solve()

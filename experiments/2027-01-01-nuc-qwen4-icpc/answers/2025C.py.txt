@@ -1,0 +1,61 @@
+import sys
+input = sys.stdin.readline
+
+def solve():
+    while True:
+        line = input().split()
+        n, m = int(line[0]), int(line[1])
+        if n == 0 and m == 0:
+            break
+        holidays = set(map(int, input().split()))
+        
+        # Period 1: days 1..min(m, 7)
+        upper = min(m, 7)
+        count = 0
+        for d in range(1, upper + 1):
+            dow = (d - 1) % 7  # 0=Mon, 1=Tue, ..., 5=Sat, 6=Sun
+            if dow < 5 and d not in holidays:
+                count += 1
+        
+        if m > 7:
+            # Period 2: days 8..m, split into full weeks + remainder
+            rem = (m - 7) % 7
+            full_weeks = (m - 7) // 7
+            
+            # Count holidays in days 8..m
+            hol_in_range = 0
+            for h in holidays:
+                if 8 <= h <= m:
+                    hol_in_range += 1
+            
+            # Count holidays in remainder days (m-rem+1 .. m)
+            hol_in_rem = 0
+            if rem > 0:
+                for h in holidays:
+                    if m - rem + 1 <= h <= m:
+                        hol_in_rem += 1
+            
+            # Each full week has 5 working days
+            # Subtract holidays that fall on weekdays (Mon-Fri)
+            # Day d: weekday if (d-1)%7 < 5
+            # In full weeks (days 8..m-rem), each week contributes 5 working days minus holidays on weekdays
+            # Total working days in full weeks = 5*full_weeks - (holidays in full weeks that are on weekdays)
+            
+            # Holidays in full weeks that are on weekdays:
+            hol_fw_weekday = 0
+            for h in holidays:
+                if 8 <= h <= m - rem:
+                    if (h - 1) % 7 < 5:
+                        hol_fw_weekday += 1
+            
+            # Working days in remainder (days m-rem+1 .. m)
+            rem_working = 0
+            for d in range(m - rem + 1, m + 1):
+                if (d - 1) % 7 < 5 and d not in holidays:
+                    rem_working += 1
+            
+            count += 5 * full_weeks - hol_fw_weekday + rem_working
+        
+        print(count)
+
+solve()

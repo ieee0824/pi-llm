@@ -1,0 +1,102 @@
+import sys
+from math import pi, sin, cos, acos, hypot
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        if n == 0:
+            break
+        idx += 1
+        
+        d1 = []
+        for _ in range(n):
+            d1.append(float(input_data[idx]))
+            idx += 1
+            
+        m = int(input_data[idx])
+        idx += 1
+        
+        d2 = []
+        for _ in range(m):
+            d2.append(float(input_data[idx]))
+            idx += 1
+            
+        # Compute exterior angles
+        ext1 = [pi - x * pi / 180.0 for x in d1]
+        ext2 = [pi - x * pi / 180.0 for x in d2]
+        
+        # Compute edge directions in 2D (azimuthal angles)
+        # We can fix the first edge of each polygon to be along the x-axis (angle 0)
+        # because rotating one polygon relative to the other is equivalent to 
+        # rotating the entire coordinate system.
+        dir1 = [0.0] * n
+        curr = 0.0
+        for i in range(n):
+            curr += ext1[i]
+            dir1[i] = curr
+            
+        dir2 = [0.0] * m
+        curr = 0.0
+        for i in range(m):
+            curr += ext2[i]
+            dir2[i] = curr
+            
+        # Normalize angles to [0, 2*pi)
+        dir1 = [x % (2 * pi) for x in dir1]
+        dir2 = [x % (2 * pi) for x in dir2]
+        
+        # Sort the directions
+        all_dirs = sorted(dir1 + dir2)
+        
+        # Map to indices
+        map1 = []
+        for x in dir1:
+            i = bisect_left(all_dirs, x)
+            map1.append(i)
+            
+        map2 = []
+        for x in dir2:
+            i = bisect_left(all_dirs, x)
+            map2.append(i)
+            
+        # The number of faces is the number of distinct directions
+        # plus the number of valid relative rotations.
+        # A relative rotation is valid if for every pair of edges from 
+        # different polygons that share a direction, their azimuthal 
+        # difference is strictly less than pi.
+        num_dirs = len(all_dirs)
+        valid_rotations = 0
+        
+        # Check all pairs of edges from different polygons
+        # that map to the same direction.
+        # Since n, m <= 50, there are at most 50*50 = 2500 pairs.
+        for i in range(n):
+            u = map1[i]
+            for j in range(m):
+                v = map2[j]
+                if u == v:
+                    # Check if the angle difference is < pi
+                    diff = abs(dir1[i] - dir2[j])
+                    if diff > pi:
+                        diff = 2 * pi - diff
+                    if diff < pi - 1e-9:
+                        valid_rotations += 1
+                    else:
+                        break
+                # If u != v, they don't share a direction, so no constraint 
+                # from this pair.
+                
+        # The total number of faces is num_dirs + valid_rotations
+        ans = num_dirs + valid_rotations
+        out.append(str(ans))
+        
+    print(' '.join(out))
+
+from bisect import bisect_left
+
+if __name__ == '__main__':
+    solve()

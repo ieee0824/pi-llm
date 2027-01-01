@@ -1,0 +1,110 @@
+import sys
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    out = []
+    
+    while idx < len(input_data):
+        n = int(input_data[idx])
+        m = int(input_data[idx+1])
+        idx += 2
+        
+        if n == 0 and m == 0:
+            break
+            
+        landmarks = []
+        for _ in range(n):
+            x = int(input_data[idx])
+            y = int(input_data[idx+1])
+            r = int(input_data[idx+2])
+            idx += 3
+            landmarks.append((x, y, r))
+            
+        edges = []
+        for _ in range(m):
+            u = int(input_data[idx]) - 1
+            v = int(input_data[idx+1]) - 1
+            idx += 2
+            edges.append((u, v))
+            
+        deg = [0] * n
+        for u, v in edges:
+            deg[u] += 1
+            deg[v] += 1
+            
+        # 1D optimization for X coordinates
+        # The cost is sum(deg[i] * |x_i - X_i|)
+        # subject to -r_i <= x_i - X_i <= r_i
+        # This is equivalent to finding the weighted median of the intervals [x_i - r_i, x_i + r_i]
+        # with weights deg[i].
+        
+        intervals = []
+        for i in range(n):
+            if deg[i] > 0:
+                x, y, r = landmarks[i]
+                intervals.append((x - r, x + r, deg[i]))
+                
+        intervals.sort()
+        
+        # Sweep line to find the optimal X coordinate
+        events = []
+        for l, r, w in intervals:
+            events.append((l, w))
+            events.append((r, -w))
+            
+        # Sort events: by coordinate, then by type (start=1 before end=-1)
+        # This ensures that when total_weight == 0, we correctly identify the boundary
+        events.sort(key=lambda x: (x[0], -x[1]))
+        
+        total_weight = 0
+        min_x = 0
+        max_x = 0
+        for coord, w in events:
+            if total_weight == 0:
+                min_x = coord
+                max_x = coord
+            total_weight += w
+            
+        # 2D optimization for Y coordinates
+        intervals_y = []
+        for i in range(n):
+            if deg[i] > 0:
+                x, y, r = landmarks[i]
+                intervals_y.append((y - r, y + r, deg[i]))
+                
+        intervals_y.sort()
+        
+        events_y = []
+        for l, r, w in intervals_y:
+            events_y.append((l, w))
+            events_y.append((r, -w))
+            
+        events_y.sort(key=lambda x: (x[0], -x[1]))
+        
+        total_weight = 0
+        min_y = 0
+        max_y = 0
+        for coord, w in events_y:
+            if total_weight == 0:
+                min_y = coord
+                max_y = coord
+            total_weight += w
+            
+        # Calculate the minimum total cost
+        ans = 0
+        for u, v in edges:
+            xu, yu, ru = landmarks[u]
+            xv, yv, rv = landmarks[v]
+            
+            # Minimum possible Manhattan distance between the two bus stops
+            dx = max(0, max(xu - xv, xv - xu) - (ru + rv))
+            dy = max(0, max(yu - yv, yv - yu) - (ru + rv))
+            ans += dx + dy
+            
+        out.append(str(ans))
+        
+    print('\n'.join(out))
+
+if __name__ == '__main__':
+    solve()
