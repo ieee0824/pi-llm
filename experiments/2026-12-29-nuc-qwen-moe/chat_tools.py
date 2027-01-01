@@ -82,11 +82,20 @@ def normalize_call(fn):
     return fn
 
 
+# A completed proposal can be followed by a Japanese status note. Recognize
+# its first sentence only. Never append that note to the source or treat it
+# as proof that OpenCode has actually approved or performed the write.
+WRITE_NOTE = re.compile(
+    r"(?:(?:修正版|変更版|更新版|修正後のコード|コード|ファイル)を)?"
+    r"(?:修正|作成|保存|変更|更新|出力|生成)しました。"
+)
+
+
 def recover_write(text, tools):
     """Recognize one leading write proposal with unescaped source quotes."""
     key = write_key(tools)
     line, _, tail = text.partition("\n")
-    if not key or (tail.strip() and not re.match(r"(?:修正|作成|保存|変更)しました。", tail.lstrip())):
+    if not key or (tail.strip() and not WRITE_NOTE.match(tail.lstrip())):
         return None
     if any(marker in tail for marker in ('{', '<write>', '<tool_call>')):
         return None

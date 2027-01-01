@@ -143,6 +143,52 @@ class Adapter(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertIsNone(oc.chat_tools.parse(bad, tools, raw_write=True))
 
+    def test_dream_checker_write_with_revision_note(self):
+        # Qwen sometimes emits source quotes literally but escapes LF and TAB.
+        # The explanation and example command must never reach the file.
+        code = ('package main\n\nimport (\n\t"bufio"\n\t"fmt"\n\t"os"\n)\n\n'
+                'var words = []string{"dream", "dreamer", "erase", "eraser"}\n\n'
+                'func main() {\n\tscanner := bufio.NewScanner(os.Stdin)\n'
+                '\tscanner.Scan()\n\tfmt.Println("YES")\n}\n')
+        line = (r'{"name":"write","arguments":{"path":"dream_checker.go","content":"'
+                + code.replace("\n", r"\n").replace("\t", r"\t") + '"}}')
+        note = "\n\n修正版を出力しました。変更点：\n\n- sort を削除\n\ngo run dream_checker.go"
+        text = line + note
+        spec = dict(properties={k: {"type": "string"} for k in ("path", "content")},
+                    required=["path", "content"])
+        self.body["tools"] = [dict(type="function", function=dict(name="write", parameters=spec))]
+        tools = oc.chat_tools.schema(self.body)
+        self.assertIsNone(oc.chat_tools.parse(text, tools))
+        for bad in ("例です。\n" + text, text + "\n" + line, text + "\n<write>\nx\ny\n</write>",
+                    text + "\n<tool_call>", line + "\n\n保存しませんでした。",
+                    line.replace("dream_checker.go", "../dream_checker.go") + note):
+            with self.subTest(bad=bad):
+                self.assertIsNone(oc.chat_tools.parse(bad, tools, raw_write=True))
+
+        def run(ids, limit, pieces, emit, timeout, progress=None):
+            emit(line)
+            emit(note)
+            return dict(tokens=[1, 2], eog=complete), None
+
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            complete = True
+            _, wire = self.request()
+            events = [json.loads(x[6:]) for x in wire.splitlines() if x.startswith(b"data: {")]
+            self.assertEqual(events[-2]["choices"][0]["finish_reason"], "tool_calls")
+            fn = events[1]["choices"][0]["delta"]["tool_calls"][0]["function"]
+            self.assertEqual(fn["name"], "write")
+            self.assertEqual(json.loads(fn["arguments"]), {"path": "dream_checker.go", "content": code})
+            self.body["stream"] = False
+            reply = json.loads(self.request()[1])["choices"][0]
+            self.assertIsNone(reply["message"]["content"])
+            self.assertEqual([c["function"] for c in reply["message"]["tool_calls"]], [fn])
+            complete = False
+            cut = json.loads(self.request()[1])["choices"][0]
+            self.assertEqual(cut["finish_reason"], "length")
+            self.assertNotIn("tool_calls", cut["message"])
+            self.assertIn("保存されていません", cut["message"]["content"])
+
     def test_read_with_string_arguments_after_shell(self):
         self.enable_read()
         props = self.body["tools"][0]["function"]["parameters"]["properties"]
