@@ -246,8 +246,30 @@ def q8_selection(q, requested=None, method=None):
     return plan, prefill
 
 
-def configure(q, threads=None, baseline=False, *, q8=None, prefill=None):
+def projection_settings(q):
+    reply = q.ask("Q4 OPT")
+    if reply == "ERROR Q4 command":
+        return None
+    match = re.fullmatch(r"Q4 OPT ([0-2]) ([0-7](?:[0-7]{5})?)", reply)
+    require(match, "VとQ8の設定を確認できません")
+    return match.groups()
+
+
+def prefer_large_projections(q):
+    # Changing OPT discards the guest's session. Leave experiments and
+    # existing checkpoints alone, and never send setters to legacy images.
+    if projection_settings(q) != ("2", "0"):
+        return
+    if q.ask("Q4 QSA") != "Q4 QSA 7" or q.ask("Q4 SESSION LAST") != "ERROR Q4 session":
+        return
+    cmd = "Q4 OPT 2 770000"
+    require(q.ask(cmd) == cmd and projection_settings(q) == ("2", "770000"),
+            "Q8の行列分割を確認できません")
+
+
+def configure(q, threads=None, baseline=False, *, q8=None, prefill=None, auto_opt=False):
     """Select a generation mode without disturbing a legacy session by default."""
+    automatic = auto_opt and q8 is None and prefill is None
     level, current = cpu_mode(q)
     require(not q8 or (level == 2 and not baseline and threads in (None, 4)),
             "Q8方式の指定には4スレッド対応のEFIが必要です")
@@ -270,6 +292,8 @@ def configure(q, threads=None, baseline=False, *, q8=None, prefill=None):
     if current != target:
         cmd = f"Q4 MODE {plan} {width} 0"
         require(q.ask(cmd) == cmd, "CPU設定の切り替えを確認できません")
+    if automatic and target == ("nt-ar-bc-du16-tvfast", 4, 0) and prefill == "mix4":
+        prefer_large_projections(q)
     return level, prefill
 
 
@@ -315,7 +339,7 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
     with client(**kwargs) as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
-        level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill)
+        level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill,auto_opt=log is None)
         header = groups = None
         if level == 2 and not baseline and threads in (None, 4):
             header = header_state(channel, "OFF" if no_prefix else "ON")
@@ -448,6 +472,7 @@ def status():
                     plan in ALL_PLANS or (plan == "sfast" and groups[0] not in EXTRA_PREFILL))),
                     "入力方式とCPU設定が一致しません")
             batches = batch_status(q, plan, groups)
+            opt = projection_settings(q) if plan == "nt-ar-bc-du16-tvfast" else None
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
     print(f"コンテキスト {context:,}位置  最大出力 {output:,}トークン")
@@ -469,6 +494,8 @@ def status():
                   f"{size/(1<<20):.2f} MiB  前回 {skipped} 個")
         if groups is not None:
             print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{groups[2]}組")
+        if opt is not None:
+            print(f"Vの選択方式 {opt[0]}  Q8の行列分割 {opt[1]}")
         for line in batches:
             print(line)
 

@@ -7,6 +7,8 @@ use super::{
 };
 use core::ops::Range;
 
+mod pv;
+pub(super) use pv::Tile as PvTile;
 #[cfg(target_arch = "x86_64")]
 mod simd;
 
@@ -15,12 +17,15 @@ pub(super) const LANES: usize = 16;
 const BLOCK: usize = KV * LANES;
 const _: () = assert!(MAX_CTX % LANES == 0 && HEADS % (KV_HEADS * GROUP) == 0);
 
-pub(super) fn scatter(values: &mut [f32], pos: usize, row: &[f32]) {
+pub(super) fn scatter(values: &mut [f32], pos: usize, row: &[f32]) -> bool {
     debug_assert_eq!(row.len(), KV);
     let block = &mut values[pos / LANES * BLOCK..][..BLOCK];
+    let mut finite = true;
     for (dst, &v) in block.chunks_exact_mut(LANES).zip(row) {
         dst[pos % LANES] = v;
+        finite &= v.is_finite();
     }
+    finite
 }
 
 impl Attention {
@@ -39,7 +44,9 @@ impl Attention {
             rotation.apply(h);
         }
         trace(k);
-        scatter(&mut self.values, pos, &self.pooled[..KV]);
+        // A zero probability still propagates NaN/Inf from V. Check each
+        // newly committed row, even if sparse PV is currently disabled.
+        self.finite_v &= scatter(&mut self.values, pos, &self.pooled[..KV]);
 
         let len = pos + 1;
         let stride = len.next_multiple_of(LANES);
@@ -49,7 +56,8 @@ impl Attention {
         let index = &self.index;
         let simd = run.simd();
         let qsa = run.qsa();
-        let selected = if qsa & 6 != 0 {
+        let pv = run.pv();
+        let selected = if qsa & 6 != 0 || pv != 0 {
             index.selected(len)
         } else {
             None
@@ -57,6 +65,14 @@ impl Attention {
         let sparse_keys = selected.filter(|_| qsa & 2 != 0);
         let batch_softmax = run.silu();
         let masked_softmax = batch_softmax && selected.is_some() && qsa & 4 != 0;
+        let plan = if let Some(keep) = selected.filter(|_| pv != 0) {
+            let total = stride / LANES;
+            let plan = pv::schedule(&mut self.pv_tiles, len, keep, pv, self.finite_v);
+            run.record_pv(total, plan.map_or(total, |p| p.tiles.len()));
+            plan
+        } else {
+            None
+        };
         let vector_gate = run.vector_gate();
         run.split2(
             &mut self.pooled,
@@ -102,7 +118,7 @@ impl Attention {
                             math::softmax(&mut p[..len]);
                         }
                     }
-                    hist.pool(lane, simd, probs, dst)?;
+                    hist.pool(lane, simd, probs, dst, plan)?;
                     for (y, pair) in dst
                         .chunks_exact_mut(HEAD)
                         .zip(inputs.chunks_exact(2 * HEAD))
@@ -212,10 +228,16 @@ impl History<'_> {
         _simd: bool,
         probs: &[f32],
         dst: &mut [f32],
+        plan: Option<pv::Plan<'_>>,
     ) -> Result<()> {
+        if let Some(plan) = plan {
+            if self.try_selected_pool(_lane, _simd, probs, dst, plan)? {
+                return Ok(());
+            }
+        }
         #[cfg(target_arch = "x86_64")]
         if _simd {
-            return self.pool_wide(_lane, probs, dst);
+            return self.pool_wide(_lane, probs, dst, None);
         }
         for (p, y) in probs
             .chunks_exact(self.stride)

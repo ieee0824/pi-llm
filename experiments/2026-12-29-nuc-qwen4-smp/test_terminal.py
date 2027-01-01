@@ -542,6 +542,45 @@ class TerminalTest(unittest.TestCase):
                 terminal.configure(self.q)
         self.assertNotIn(call("Q4 MODE bc-du16-tvfast 4 0"), self.q.ask.call_args_list)
 
+    def test_opt_preserves_legacy_explicit_and_active_guests(self):
+        default = "Q4 OPT 2 0"
+        for replies in ([LEGACY], ["Q4 OPT 2 770000"], ["Q4 OPT 0 0"],
+                        ["Q4 OPT 2 3"], [default, "Q4 QSA 0"],
+                        [default, "Q4 QSA 7", "Q4 SESSION LAST 0 0 16 0 66158592 cold"]):
+            self.q.ask.side_effect = replies
+            terminal.prefer_large_projections(self.q)
+            self.commands(*["Q4 OPT", "Q4 QSA", "Q4 SESSION LAST"][:len(replies)])
+
+    def test_opt_requires_exact_echo_and_readback(self):
+        queries = ["Q4 OPT 2 0", "Q4 QSA 7", "ERROR Q4 session"]
+        target = "Q4 OPT 2 770000"
+        for bad in (["Q4 OPT 2 08"], ["Q4 OPT 3 0"], [*queries, LEGACY],
+                    [*queries, target, "Q4 OPT 2 0"]):
+            self.q.ask.side_effect = bad
+            with self.assertRaises(ValueError):
+                terminal.prefer_large_projections(self.q)
+        self.q.ask.reset_mock()
+        self.q.ask.side_effect = [*queries, target, target]
+        terminal.prefer_large_projections(self.q)
+        self.commands("Q4 OPT", "Q4 QSA", "Q4 SESSION LAST", target, "Q4 OPT")
+
+    def test_opt_only_for_automatic_resident_plan(self):
+        self.replace("DEFAULT_PLAN", "pfast")
+        apply = self.replace("prefer_large_projections", Mock())
+        select = self.replace("q8_selection", Mock())
+        self.replace("extra_panels", Mock())
+        for kwargs, plan, wanted in (
+                ({}, "nt-ar-bc-du16-tvfast", False),
+                ({"auto_opt": True}, "nt-ar-bc-du16-tvfast", True),
+                ({"auto_opt": True, "prefill": "mix4"}, "nt-ar-bc-du16-tvfast", False),
+                ({"auto_opt": True, "q8": "nt-ar-bc-du16-tvfast"}, "nt-ar-bc-du16-tvfast", False),
+                ({"auto_opt": True}, "x-tvfast", False)):
+            apply.reset_mock()
+            select.return_value = (plan, "mix4")
+            self.q.ask.side_effect = ["Q4 SMP 2", f"Q4 MODE {plan} 4 0", PACK]
+            terminal.configure(self.q, **kwargs)
+            self.assertEqual(apply.call_args_list, [call(self.q)] if wanted else [])
+
     def test_new_q8_generation_checks_method_and_mode(self):
         m = "Q4 MODE j-tvfast 4 0"
         self.q.ask.side_effect = ["Q4 SMP 2", BASE, "Q4 Q8 1", "Q4 JOINT 1", LEGACY, PACK, m,

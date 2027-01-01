@@ -18,6 +18,9 @@ pub(super) struct Attention {
     pub(super) index: index::Index,
     keys: Vec<f32>,
     values: Vec<f32>,
+    // Rebuild the PV schedule per query, never as part of a checkpoint.
+    pv_tiles: Vec<tiled::PvTile>,
+    finite_v: bool,
     qg: Vec<f32>,
     pooled: Vec<f32>,
     dots: Vec<f32>,
@@ -31,6 +34,8 @@ impl Attention {
             index: index::Index::new(),
             keys: vec![0.0; MAX_CTX * KV],
             values: vec![0.0; MAX_CTX * KV],
+            pv_tiles: Vec::with_capacity(MAX_CTX / tiled::LANES),
+            finite_v: true,
             qg: vec![0.0; Q * 2],
             pooled: vec![0.0; Q],
             // Per-head scratch. A split worker must never allocate.
@@ -52,13 +57,18 @@ impl Attention {
             return Err("Q4 template KV");
         }
         copy.block(&mut self.keys[..END * KV])?;
-        copy.block(&mut self.values[..END * KV])
+        copy.block(&mut self.values[..END * KV])?;
+        if copy.restoring {
+            self.finite_v = self.values[..END * KV].iter().all(|v| v.is_finite());
+        }
+        Ok(())
     }
 
     pub(super) fn reset(&mut self) {
         // All subsequent ranges are bounded by the number of new rows.
         self.next = 0;
         self.index.enabled = false;
+        self.finite_v = true;
     }
 
     pub(super) fn live_cursor(&self, pos: usize, indexed: bool) -> bool {
@@ -73,6 +83,8 @@ impl Attention {
             return Err("Q4 session tile boundary");
         }
         if restoring {
+            // A rewind can keep a conservative false after a bad suffix.
+            // Never assume an existing V prefix has become finite.
             self.next = end;
             self.tiled = true;
             self.index.enabled = indexed;

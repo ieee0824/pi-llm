@@ -5,6 +5,8 @@ pub(in crate::qwen4) mod joint;
 mod line;
 mod many;
 mod mixer;
+#[cfg(target_arch = "x86_64")]
+mod span;
 use super::{lookup, quant, tiles::Matrix, Kind, Result, Run, Scratch, Source, Tensor};
 use alloc::vec::Vec;
 #[cfg(target_arch = "x86_64")]
@@ -104,7 +106,7 @@ impl Cache {
         Self::finish(alloc::vec![(t, m)], bytes)
     }
 
-    fn finish(matrices: Vec<(Tensor, Matrix)>, bytes: usize) -> Result<Self> {
+    pub(super) fn finish(matrices: Vec<(Tensor, Matrix)>, bytes: usize) -> Result<Self> {
         #[cfg(target_arch = "x86_64")]
         let seeds = {
             // 4 KiB once per cache, never per lane, slab, or request.
@@ -167,6 +169,15 @@ impl Cache {
             // Select the kernel before dispatch. No worker captures the
             // BSP's Run, RefCell or mutable borrow guard. Each invocation
             // below runs inside project_tiles' per-lane SIMD guard.
+            use crate::qwen4::parallel::Stride;
+            let choice = run.q8_choice(t.family());
+            let stride_plan = match choice {
+                1 => Some(Stride::Three),
+                2 => Some(Stride::Four),
+                3 => Some(Stride::Seed),
+                4 => Some(Stride::Page),
+                _ => run.stride(),
+            };
             if t.kind == Kind::Q8 && run.line_q8() {
                 let view = self.line_matrix(i)?;
                 line::validate(t, view)?;
@@ -179,10 +190,7 @@ impl Cache {
                     // over four CPUs in 8-row units and limited in 16s.
                     unsafe { input.panels_q8_line(b, y) }
                 })
-            } else if t.kind == Kind::Q8
-                && (run.seeded() || run.stride() == Some(crate::qwen4::parallel::Stride::Seed))
-            {
-                let stride_plan = run.stride();
+            } else if t.kind == Kind::Q8 && (run.seeded() || stride_plan == Some(Stride::Seed)) {
                 let mut slot = self.seeds.try_borrow_mut().map_err(|_| "Q4 seed busy")?;
                 let seeds = slot.get_mut(..t.cols / 32).ok_or("Q4 seed width")?;
                 let mut ready = false;
@@ -206,7 +214,7 @@ impl Cache {
                     }
                 })
             } else if t.kind == Kind::Q8 {
-                if let Some(plan) = run.stride() {
+                if let Some(plan) = stride_plan {
                     return Self::project_tiles(
                         matrix,
                         run,
@@ -221,6 +229,25 @@ impl Cache {
                     );
                 }
                 let kernel = run.q8_kernel();
+                if choice == 7 && matrix.slabs().len() > 1 {
+                    return span::project(matrix, run, stride, limit, output, |block, dst| {
+                        // SAFETY: disjoint whole 8-row tiles inside each lane guard.
+                        unsafe { joint::tile(kernel, input, block, dst) }
+                    });
+                }
+                if matches!(choice, 5 | 6) && t.cols == 2048 {
+                    return Self::project_tiles(
+                        matrix,
+                        run,
+                        stride,
+                        limit,
+                        output,
+                        |block, dst| {
+                            // SAFETY: guarded Twin CPU, exact width and complete tiles.
+                            unsafe { input.panels_q8_lead(block, dst, choice) }
+                        },
+                    );
+                }
                 Self::project_tiles(matrix, run, stride, limit, output, |block, dst| {
                     // SAFETY: complete guarded tiles, within the original
                     // row and byte bounds of this lane.

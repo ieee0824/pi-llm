@@ -31,6 +31,8 @@ pub(crate) struct Session {
     last: Option<String>,
     phase: [[u64; 3]; 2],
     qsa: Option<u8>,
+    tuning: qwen4::Tuning,
+    opt_ticks: [u64; 8],
     qsa_ticks: [[u64; 2]; 2],
     decode: [u64; 9],
     peak: [usize; 4],
@@ -116,6 +118,7 @@ struct SessionKey {
     prefill: Prefill,
     indexed: bool,
     qsa: u8,
+    tuning: qwen4::Tuning,
     verify: bool,
     // Reissuing PACK for a resident layout is harmless.
     layout: [usize; 6],
@@ -413,6 +416,30 @@ impl Session {
         }
         if !self.checked {
             return link.send("ERROR Q4 check required");
+        }
+        if cmd == "OPT LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [a, b, c, d, e, f, total, kept] = self.opt_ticks;
+            return link.send(&format!(
+                "Q4 OPT LAST {a} {b} {c} {d} {e} {f} {total} {kept}"
+            ));
+        }
+        if let Some(value) = cmd.strip_prefix("OPT ") {
+            let Some(config) = qwen4::Tuning::parse(value) else {
+                return link.send("ERROR Q4 opt");
+            };
+            if config != self.tuning {
+                self.tuning = config;
+                self.last = None;
+                self.receipt = None;
+                self.conversation = None;
+            }
+            return link.send(&format!("Q4 OPT {config}"));
+        }
+        if cmd == "OPT" {
+            return link.send(&format!("Q4 OPT {}", self.tuning));
         }
         if cmd == "QSA LAST" {
             if self.last.is_none() {
@@ -854,6 +881,7 @@ impl Session {
                 Err(e) => return link.send(&format!("ERROR Q4 test {e}")),
             };
             run.set_qsa(self.qsa.unwrap_or(Run::QSA_DEFAULT))?;
+            run.tune(self.tuning);
             self.failed = true;
             let mut shape = [0u64; 5];
             let result = if let Some(len) = index_len {
@@ -1002,6 +1030,7 @@ impl Session {
         };
         let qsa = self.qsa.unwrap_or(Run::QSA_DEFAULT);
         run.set_qsa(qsa)?;
+        run.tune(self.tuning);
         if verify {
             run.monitor_guards();
         }
@@ -1037,6 +1066,7 @@ impl Session {
                 prefill: self.prefill,
                 indexed: q.needs_index(),
                 qsa,
+                tuning: self.tuning,
                 verify,
                 layout: [a, b, c, d, rt.line_bytes(), rt.exact_size()],
             };
@@ -1107,6 +1137,7 @@ impl Session {
             if pos + 1 == input {
                 self.phase[0] = run.q8_cost();
                 self.qsa_ticks[0] = run.qsa_cost();
+                self.opt_ticks = run.opt_cost();
                 first = run.stats();
             }
             match result {
@@ -1186,6 +1217,9 @@ impl Session {
         run.validate()?;
         self.phase[1] = run.q8_cost();
         self.qsa_ticks[1] = run.qsa_cost();
+        for (first, total) in self.opt_ticks.iter_mut().zip(run.opt_cost()) {
+            *first = total.wrapping_sub(*first);
+        }
         self.joint = run.joint_counts();
         self.experts = run.expert_counts();
         self.mixers = run.mixer_counts();
