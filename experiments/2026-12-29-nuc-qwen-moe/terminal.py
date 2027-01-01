@@ -368,7 +368,10 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
     if drafter is not None:
         require(spec is None and not baseline and threads in (None, 4)
                 and prefill in (None, "mix4"), "小型モデルの先読みには4スレッドと mix4 が必要です")
-        prefill = "mix4"
+        # Leave automatic prefill selection intact for the Q8 projection
+        # optimizer. Validate the negotiated method before issuing the ASK.
+        if q8 is not None:
+            prefill = "mix4"
     requested = None
     if spec is not None:
         require(spec in SPEC_MODES and not baseline and threads in (None, 4)
@@ -419,9 +422,12 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
             options["session"] = session
         if drafter is not None:
             options["drafter"] = drafter
-        require(spec is None or groups and groups[0] == "mix4", "先読みには mix4 が必要です")
+        if spec is not None or drafter is not None:
+            require(groups and groups[0] == "mix4", "先読みには mix4 が必要です")
         with question_spec(channel, previous, requested):
             result,_=channel.decode(ids,limit,False,wide=wide,show=render,**options)
+        if drafter is not None:
+            result["draft"] = spec_counts(channel)
         if header is not None:
             header = header_state(channel)
             require(header is not None and header[0] == int(not no_prefix)

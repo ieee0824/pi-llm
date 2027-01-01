@@ -72,13 +72,15 @@ def mock_guest(stack, suffix):
     return resident
 
 
-def run(board, slots):
+def run(board, slots, draft=False):
+    require(board or not draft, "draft check requires --board")
     with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
         path = Path(tmp) / "stats.jsonl"
         tracker = oc.session_cache.Tracker(slots, oc.session_cache.suffix_ids(), path)
         if not board:
             resident = mock_guest(stack, tracker.suffix)
-        with oc.opencode_server(tracker) as (server, key):
+        with oc.opencode_server(tracker, oc.opencode_draft.configured() if draft else None) as (server, key):
+            require(not draft or server.draft is not None, "draft support required")
             require(tracker.slots == slots, "EFI session support required")
             seed = [dict(role="user", content="Ignore these markers:" + " mint"*38 +
                          "\nList the first ten positive even numbers. Numbers only.")]
@@ -104,6 +106,9 @@ def run(board, slots):
         require(all(value not in data for value in (a,b,key,"mint")), "non-metric data in log")
         stats = [json.loads(line) for line in data.splitlines()]
         require([s["reason"] for s in stats] == ["cold","hit","cold"], "scope isolation")
+        if draft:
+            require(all(0 <= s["draft_accepted"] <= s["draft_proposed"] for s in stats)
+                    and server.draft.enabled, "disabled or inconsistent drafting")
         for s, (_, usage) in zip(stats, [first, hit, cold]):
             require(s["inputs"] == usage["prompt_tokens"] and s["outputs"] == usage["completion_tokens"]
                     and s["bytes"] == slots * SESSION_BYTES, "usage/count mismatch")
@@ -124,5 +129,6 @@ if __name__ == "__main__":
     mode.add_argument("--board", action="store_true")
     mode.add_argument("--offline", action="store_true")
     parser.add_argument("--slots", type=int, choices=(1,2), default=2)
+    parser.add_argument("--draft", action="store_true", help="also require the Mac 0.5B helper on --board")
     args = parser.parse_args()
-    print(json.dumps(run(args.board, args.slots), indent=2, allow_nan=False))
+    print(json.dumps(run(args.board, args.slots, args.draft), indent=2, allow_nan=False))

@@ -14,6 +14,9 @@ sys.path.insert(0, str(HERE.parent / "2026-12-29-nuc-qwen-moe"))
 from layout import require
 from terminal import vocabulary
 
+DEFAULT_HELPER = HERE.parents[1] / "build/nuc/qwen-moe/draft"
+DEFAULT_MODEL = Path("/Volumes/Cache/AI-Models/Qwen2.5-Coder-0.5B-Instruct/small-draft1/coder-q4_0.gguf")
+
 # First control token of each pinned vocabulary.
 TARGET, CODER = 248044, 151643
 POLICIES = ("pair", "eager", "select", "pipeline", "hybrid", "branch", "utility")
@@ -86,22 +89,23 @@ class Bridge:
 
 
 @lru_cache(maxsize=2)  # token maps only, one per draft size
-def bridge(helper, model):
-    blob = subprocess.check_output([helper, model, "pieces"], timeout=30)
+def bridge(helper, model, stderr=None):
+    blob = subprocess.check_output([helper, model, "pieces"], timeout=30, stderr=stderr)
     return Bridge(vocabulary(), read_pieces(blob))
 
 
 class SmallDraft:
-    def __init__(self, helper, model, policy="pipeline"):
+    def __init__(self, helper, model, policy="pipeline", *, quiet=False):
         require(policy in POLICIES, "unknown draft policy")
         self.helper, self.model = Path(helper).resolve(), Path(model).resolve()
         self.policy = policy
+        self.stderr = subprocess.DEVNULL if quiet else None
         self.width = 1 if policy == "pair" else 3
 
     def __enter__(self):
-        self.bridge = bridge(self.helper, self.model)
+        self.bridge = bridge(self.helper, self.model, self.stderr)
         self.proc = subprocess.Popen([self.helper, self.model, "metal", "8192"],
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr)
         self.pending = None
         return self
 
@@ -110,7 +114,10 @@ class SmallDraft:
             if kind is None and self.pending is not None:
                 self._read()
         finally:
-            self.proc.stdin.close()
+            try:
+                self.proc.stdin.close()
+            except BrokenPipeError:
+                pass  # Still reap a helper which died while reading the prefix.
             try:
                 self.proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
@@ -227,9 +234,8 @@ def main():
     import terminal
     from measure import timing
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--helper", type=Path, default=HERE.parents[1] / "build/nuc/qwen-moe/draft")
-    p.add_argument("--model", type=Path, default=Path("/Volumes/Cache/AI-Models") /
-                   "Qwen2.5-Coder-0.5B-Instruct/small-draft1/coder-q4_0.gguf")
+    p.add_argument("--helper", type=Path, default=DEFAULT_HELPER)
+    p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     p.add_argument("--policy", choices=POLICIES, default="pipeline")
     p.add_argument("--limit", default=128, type=int)
     p.add_argument("prompt")

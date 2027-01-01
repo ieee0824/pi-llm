@@ -1,5 +1,5 @@
 """Loopback Chat Completions API and OpenCode adapter for the resident Qwen4 guest."""
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import terminal
 import chat_tools
+import opencode_draft
 import session_cache
 from layout import require
 
@@ -29,11 +30,13 @@ LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
 KEEPALIVE = 10
 
 
-def guest_limits(tracker=None):
+def guest_limits(tracker=None, draft=None):
     with terminal.client(timeout=10) as q:
         pages, state, _ = q.hello()
         require(pages == terminal.COUNT, "Qwen4 upload incomplete")
         limits = q.limits()
+        if draft:
+            draft.probe(q)
         if tracker and tracker.slots and not q.clear_session():
             # A legacy EFI explicitly declined SESSION. Keep shadow metrics.
             tracker.slots = 0
@@ -288,12 +291,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.wait_slot = None
         options = {"progress": heartbeat} if live else {}
         ready = time.monotonic()
-        tracker = None if getattr(self.server, "standalone", False) else getattr(self.server, "tracker", None)
+        dedicated = not getattr(self.server, "standalone", False)
+        tracker = getattr(self.server, "tracker", None) if dedicated else None
+        draft = getattr(self.server, "draft", None) if dedicated and limit >= 3 else None
         try:
             if tracker:
                 self.pending_tracker = tracker
                 options.update(tracker.begin(self.headers, ids))
-            result, header = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10, **options)
+            with draft.request() if draft else nullcontext() as drafter:
+                if drafter is not None:
+                    options["drafter"] = drafter
+                result, header = terminal.generate(ids, limit, self.server.pieces, emit, timeout=10, **options)
             if tracker:
                 tracker.accept(ids, result, header)
         except (EOFError, ValueError, RuntimeError, OSError) as exc:
@@ -306,7 +314,6 @@ class Handler(BaseHTTPRequestHandler):
         finish = "stop" if result["eog"] else "length"
         content = "".join(parts)
         fn = None
-        dedicated = not getattr(self.server, "standalone", False)
         if tools and result["eog"]:
             fn = chat_tools.parse(content, tools, raw_write=dedicated)
         if (dedicated and not fn and "write" in tools
@@ -418,7 +425,7 @@ def opencode_cmd(executable, args, version):
 
 
 @contextmanager
-def opencode_server(tracker):
+def opencode_server(tracker, draft=None):
     """One private OpenCode process with a fresh loopback URL and API key."""
     with ExitStack() as cleanup, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         key = secrets.token_urlsafe(32)
@@ -426,13 +433,13 @@ def opencode_server(tracker):
         server.busy = threading.Lock()
         server.waiter = threading.Lock()
         server.tracker = tracker
-        if server.tracker:
-            # server_close joins active requests before the final guest clear.
+        server.limits = guest_limits(tracker, draft)
+        server.draft = draft if draft and draft.enabled else None
+        if tracker or server.draft:
+            # Join active handlers before the final clear or process exit.
             server.daemon_threads = False
+        if server.tracker:
             cleanup.callback(server.tracker.discard)
-            server.limits = guest_limits(server.tracker)
-        else:
-            server.limits = guest_limits()
         server.pieces = terminal.vocabulary()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
@@ -457,7 +464,7 @@ def main(args):
                OPENCODE_DISABLE_PROJECT_CONFIG="1", OPENCODE_DISABLE_CLAUDE_CODE="1")
     version = subprocess.check_output([executable, "--version"], env=env, text=True, timeout=15)
     cmd = opencode_cmd(executable, args, version)
-    with opencode_server(session_cache.configured(HOME)) as (server, key):
+    with opencode_server(session_cache.configured(HOME), opencode_draft.configured()) as (server, key):
         env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))
         return subprocess.run(cmd, cwd=work, env=env).returncode
 

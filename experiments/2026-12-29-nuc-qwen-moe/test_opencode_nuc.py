@@ -1,4 +1,5 @@
 """Exercise the local OpenCode boundary with no network or model."""
+from contextlib import contextmanager, nullcontext
 import io
 import json
 from email.message import Message
@@ -8,7 +9,7 @@ import tempfile
 import threading
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import opencode_nuc as oc
@@ -257,6 +258,60 @@ class Adapter(unittest.TestCase):
             self.assertEqual(h.server.busy.locked(), busy)
         return h.wfile.getvalue().split(b"\r\n\r\n", 1)
 
+    def test_draft_scoped_to_generation_and_only_complete_tool_calls(self):
+        call = self.enable_read()
+        reservation = ("a"*32, 65, 2)
+        tracker = Mock()
+        tracker.begin.return_value = {"session": reservation}
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), tracker=tracker, pieces=[])
+        drafts, events = [], []
+
+        @contextmanager
+        def request():
+            self.assertTrue(server.busy.locked())
+            drafts.append(object())
+            events.append("open")
+            yield drafts[-1]
+            events.append("close")
+
+        def run(ids, limit, pieces, emit, timeout, progress, session, drafter):
+            self.assertIs(drafter, drafts[-1])
+            self.assertEqual(session, reservation)
+            events.append("run")
+            progress()
+            emit(json.dumps(call))
+            return dict(tokens=[1, 2, 3], eog=len(drafts) == 1), None
+
+        server.draft = SimpleNamespace(request=request)
+        tracker.accept.side_effect = lambda *a: events.append("accept")
+        with patch.object(oc.terminal, "encode_question", return_value=[7]*67), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            for finish in ("tool_calls", "length"):
+                _, data = self.request(server=server)
+                frames = [json.loads(s[6:]) for s in data.splitlines() if s.startswith(b"data: {")]
+                choices = [c for f in frames for c in f["choices"]]
+                self.assertEqual(choices[-1]["finish_reason"], finish)
+                calls = [c for choice in choices for c in choice["delta"].get("tool_calls", [])]
+                self.assertEqual(len(calls), 1 if finish == "tool_calls" else 0)
+                self.assertFalse(server.busy.locked())
+        self.assertIsNot(drafts[0], drafts[1])
+        self.assertEqual(events, ["open", "run", "close", "accept"]*2)
+
+    def test_no_drafter_for_standalone_short_or_unavailable(self):
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), draft=Mock(), pieces=[])
+        server.draft.request.return_value = nullcontext(None)
+        self.body["stream"] = False
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", return_value=(dict(tokens=[1], eog=True), None)) as run:
+            for standalone, limit, attempts in ((True, 3, 0), (False, 2, 0), (False, 3, 1)):
+                server.draft.request.reset_mock()
+                server.standalone = standalone
+                self.body["max_tokens"] = limit
+                self.assertIn(b"200", self.request(server=server)[0])
+                self.assertNotIn("drafter", run.call_args.kwargs)
+                self.assertEqual(server.draft.request.call_count, attempts)
+        self.assertEqual(run.call_count, 3)
+
     def test_busy_stream_waits_then_uses_one_board(self):
         server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(),
                                  waiter=threading.Lock(), pieces=[])
@@ -383,7 +438,11 @@ class Adapter(unittest.TestCase):
                 if b'"content":' in data:
                     raise BrokenPipeError()
                 return super().write(data)
-        def run(ids, limit, pieces, emit, timeout, progress, session):
+        @contextmanager
+        def request():
+            yield object()
+            events.append("close")
+        def run(ids, limit, pieces, emit, timeout, progress, session, drafter):
             emit("one")
             events.append("done")
             return dict(tokens=[(5,)], eog=True), None
@@ -393,21 +452,23 @@ class Adapter(unittest.TestCase):
                 patch.object(oc.terminal, "generate", side_effect=run):
             tracker = oc.session_cache.Tracker(1, (1,2), Path(tmp) / "stats")
             server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), tracker=tracker, pieces=[])
+            server.draft = SimpleNamespace(request=request)
             self.request(server=server, headers={"x-opencode-session-id":"ses_abcdefgh"}, writer=Closed())
-            self.assertEqual(events, ["done","clear"])
+            self.assertEqual(events, ["done","close","clear"])
             self.assertIsNone(tracker.scope)
             self.assertFalse(tracker.previous)
             self.assertFalse(tracker.path.exists())
 
     def test_cancelled_wait_does_not_submit(self):
         server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(),
-                                 waiter=threading.Lock(), pieces=[])
+                                 waiter=threading.Lock(), pieces=[], draft=Mock())
         server.busy.acquire()
         with patch.object(oc, "KEEPALIVE", 0), patch.object(oc.terminal, "encode_question", return_value=[7]), \
                 patch.object(oc.select, "select", return_value=([1], [], [])), \
                 patch.object(oc.terminal, "generate") as run:
             self.request(server=server)
             run.assert_not_called()
+            server.draft.request.assert_not_called()
         self.assertTrue(server.busy.locked())
         self.assertFalse(server.waiter.locked())
 

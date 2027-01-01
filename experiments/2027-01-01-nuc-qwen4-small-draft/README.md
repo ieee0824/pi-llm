@@ -2,7 +2,7 @@
 
 [実験計画と結果](../2027-01-01-nuc-qwen4-small-draft.md)・[従来の先読み](../2027-01-01-nuc-qwen4-spec/README.md)・[NUCの準備](../../nuc/QWEN4.md)
 
-Macで Qwen2.5-Coder-0.5B-Instruct を動かし、NUC は候補の採否を含む全位置を Qwen4-35B-A3B で計算する。通常の ASK と OpenCode の既定設定は変更しない。外部の推論APIは使わない。
+Macで Qwen2.5-Coder-0.5B-Instruct を動かし、NUC は候補の採否を含む全位置を Qwen4-35B-A3B で計算する。通常の ASK は変更しない。後続の [OpenCode 専用ランチャー](../../nuc/QWEN4.md#opencodeで05bを使う) でもこのヘルパーとモデルを使用する。外部の推論APIは使わない。
 
 ## Macの準備
 
