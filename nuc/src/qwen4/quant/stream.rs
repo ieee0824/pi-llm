@@ -72,16 +72,33 @@ mod x86 {
             data: &[u8],
             dst: &mut [f32],
         ) {
-            assert!(self.direct_shape() && dst.len() % ROWS == 0);
-            let row = stride(self.n).unwrap();
-            assert_eq!(dst.len().checked_mul(row), Some(data.len()));
-            let n = self.n / 256;
-            assert!(self.d.len() >= n && self.sums.len() >= 8 * n && self.q.len() >= n * 256);
-            for (tile, out) in data
-                .chunks_exact(row * ROWS)
-                .zip(dst.chunks_exact_mut(ROWS))
-            {
-                let mut acc = _mm512_setzero_ps();
+            // SAFETY: the caller supplied the same lane and tile contract.
+            unsafe { Self::stream_tiles::<WORD, 1>([self], data, [dst]) }
+        }
+
+        /// # Safety
+        /// As for stream. A tile's scales, minima and two nibbles are
+        /// read once for the inputs belonging to this exact same expert.
+        #[target_feature(enable = "avx512f,avx512bw,avx512vnni,fma")]
+        #[inline(never)]
+        pub(in super::super::super) unsafe fn stream_tiles<const WORD: bool, const N: usize>(
+            inputs: [&Self; N],
+            data: &[u8],
+            dst: [&mut [f32]; N],
+        ) {
+            assert!(N == 1 || N == 2);
+            let count = dst[0].len();
+            let cols = inputs[0].n;
+            let row = stride(cols).unwrap();
+            let n = cols / 256;
+            assert!(count % ROWS == 0 && count.checked_mul(row) == Some(data.len()));
+            for i in 0..N {
+                let q = inputs[i];
+                assert!(dst[i].len() == count && q.direct_shape() && q.n == cols);
+                assert!(q.d.len() >= n && q.sums.len() >= 8 * n && q.q.len() >= n * 256);
+            }
+            for (idx, tile) in data.chunks_exact(row * ROWS).enumerate() {
+                let mut acc = [_mm512_setzero_ps(); N];
                 for (k, block) in tile.chunks_exact(BLOCK).enumerate() {
                     // SAFETY: 64 bytes of FP16, 4 x 32 bytes of paired
                     // minima, 8 x 16 bytes of scales and 8 x 256 bytes of
@@ -90,83 +107,99 @@ mod x86 {
                         let p = block.as_ptr();
                         let scale = _mm512_cvtph_ps(_mm256_loadu_si256(p.cast()));
                         let minimum = _mm512_cvtph_ps(_mm256_loadu_si256(p.add(32).cast()));
-                        let mut bias = _mm512_setzero_si512();
+                        let mut bias = [_mm512_setzero_si512(); N];
                         for pair in 0..4 {
-                            let m = _mm256_loadu_si256(p.add(64 + 32 * pair).cast());
-                            let x = self
-                                .sums
-                                .as_ptr()
-                                .add(k * 8 + 2 * pair)
-                                .cast::<i32>()
-                                .read_unaligned();
-                            bias = _mm512_dpwssd_epi32(
-                                bias,
-                                _mm512_cvtepu8_epi16(m),
-                                _mm512_set1_epi32(x),
-                            );
+                            let m = _mm512_cvtepu8_epi16(_mm256_loadu_si256(
+                                p.add(64 + 32 * pair).cast(),
+                            ));
+                            for i in 0..N {
+                                let x = inputs[i]
+                                    .sums
+                                    .as_ptr()
+                                    .add(k * 8 + 2 * pair)
+                                    .cast::<i32>()
+                                    .read_unaligned();
+                                bias[i] = _mm512_dpwssd_epi32(bias[i], m, _mm512_set1_epi32(x));
+                            }
                         }
-                        let step = *self.d.get_unchecked(k);
-                        let dm = _mm512_mul_ps(_mm512_set1_ps(-step), minimum);
-                        acc = _mm512_fmadd_ps(dm, _mm512_cvtepi32_ps(bias), acc);
-                        let mut total = _mm512_setzero_si512();
+                        for i in 0..N {
+                            let step = *inputs[i].d.get_unchecked(k);
+                            let dm = _mm512_mul_ps(_mm512_set1_ps(-step), minimum);
+                            acc[i] = _mm512_fmadd_ps(dm, _mm512_cvtepi32_ps(bias[i]), acc[i]);
+                        }
+                        let mut total = [_mm512_setzero_si512(); N];
                         for g in 0..8 {
                             let s =
                                 _mm512_cvtepu8_epi32(_mm_loadu_si128(p.add(192 + 16 * g).cast()));
                             let w = p.add(DATA + g * 256);
-                            let x = self.q.as_ptr().add(k * 256 + g * 32);
-                            total = group::<WORD>(total, s, w, x);
+                            let x = inputs.map(|v| v.q.as_ptr().add(k * 256 + g * 32));
+                            total = group::<WORD, N>(total, s, w, x);
                         }
-                        let dw = _mm512_mul_ps(_mm512_set1_ps(step), scale);
-                        acc = _mm512_fmadd_ps(dw, _mm512_cvtepi32_ps(total), acc);
+                        for i in 0..N {
+                            let step = *inputs[i].d.get_unchecked(k);
+                            let dw = _mm512_mul_ps(_mm512_set1_ps(step), scale);
+                            acc[i] = _mm512_fmadd_ps(dw, _mm512_cvtepi32_ps(total[i]), acc[i]);
+                        }
                     }
                 }
-                // SAFETY: one complete 16-row tile.
-                unsafe { _mm512_storeu_ps(out.as_mut_ptr(), acc) };
+                for i in 0..N {
+                    // SAFETY: one complete 16-row tile in each output.
+                    unsafe { _mm512_storeu_ps(dst[i].as_mut_ptr().add(idx * ROWS), acc[i]) };
+                }
             }
         }
     }
 
     #[inline]
     #[target_feature(enable = "avx512f,avx512bw,avx512vnni")]
-    unsafe fn group<const WORD: bool>(
-        total: __m512i,
+    unsafe fn group<const WORD: bool, const N: usize>(
+        mut total: [__m512i; N],
         s: __m512i,
         w: *const u8,
-        x: *const i8,
-    ) -> __m512i {
+        x: [*const i8; N],
+    ) -> [__m512i; N] {
         let mask = _mm512_set1_epi8(15);
-        let mut lo = _mm512_setzero_si512();
+        let mut lo = [_mm512_setzero_si512(); N];
         let mut hi = lo;
         for i in 0..4 {
-            // SAFETY: four 64-byte weights and two halves of a full 32-byte input.
-            let (v, a, b) = unsafe {
-                (
-                    _mm512_loadu_si512(w.add(i * 64).cast()),
-                    _mm512_set1_epi32(x.add(4 * i).cast::<i32>().read_unaligned()),
-                    _mm512_set1_epi32(x.add(16 + 4 * i).cast::<i32>().read_unaligned()),
-                )
-            };
+            // SAFETY: four full 64-byte slices of this group.
+            let v = unsafe { _mm512_loadu_si512(w.add(i * 64).cast()) };
             let low = _mm512_and_si512(v, mask);
-            if WORD {
-                let high = _mm512_and_si512(_mm512_srli_epi16::<4>(v), mask);
-                // All eight pair sums fit: 16 * 128 * 15 = 30720.
-                lo = _mm512_add_epi16(lo, _mm512_maddubs_epi16(low, a));
-                hi = _mm512_add_epi16(hi, _mm512_maddubs_epi16(high, b));
+            let high = if WORD {
+                _mm512_and_si512(_mm512_srli_epi16::<4>(v), mask)
             } else {
-                lo = _mm512_dpbusd_epi32(lo, low, a);
-                // Keep the high nibble scaled by 16 for four loads.
-                hi = _mm512_dpbusd_epi32(hi, _mm512_andnot_si512(mask, v), b);
+                _mm512_andnot_si512(mask, v)
+            };
+            for j in 0..N {
+                // SAFETY: both halves of a complete 32-byte activation.
+                let (a, b) = unsafe {
+                    (
+                        _mm512_set1_epi32(x[j].add(4 * i).cast::<i32>().read_unaligned()),
+                        _mm512_set1_epi32(x[j].add(16 + 4 * i).cast::<i32>().read_unaligned()),
+                    )
+                };
+                if WORD {
+                    // All eight pair sums fit: 16 * 128 * 15 = 30720.
+                    lo[j] = _mm512_add_epi16(lo[j], _mm512_maddubs_epi16(low, a));
+                    hi[j] = _mm512_add_epi16(hi[j], _mm512_maddubs_epi16(high, b));
+                } else {
+                    lo[j] = _mm512_dpbusd_epi32(lo[j], low, a);
+                    hi[j] = _mm512_dpbusd_epi32(hi[j], high, b);
+                }
             }
         }
         // 256 * 128 * 15 * 63 fits in i32. Only after all eight
         // weighted groups do we convert the final sum to f32.
-        if WORD {
-            let dup = _mm512_or_si512(s, _mm512_slli_epi32::<16>(s));
-            _mm512_dpwssd_epi32(total, _mm512_add_epi16(lo, hi), dup)
-        } else {
-            let sum = _mm512_add_epi32(lo, _mm512_srai_epi32::<4>(hi));
-            _mm512_add_epi32(total, _mm512_mullo_epi32(sum, s))
+        for j in 0..N {
+            total[j] = if WORD {
+                let dup = _mm512_or_si512(s, _mm512_slli_epi32::<16>(s));
+                _mm512_dpwssd_epi32(total[j], _mm512_add_epi16(lo[j], hi[j]), dup)
+            } else {
+                let sum = _mm512_add_epi32(lo[j], _mm512_srai_epi32::<4>(hi[j]));
+                _mm512_add_epi32(total[j], _mm512_mullo_epi32(sum, s))
+            };
         }
+        total
     }
 }
 

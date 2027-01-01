@@ -55,26 +55,31 @@ fn only_output_may_exceed_the_per_layer_workspace() {
 }
 
 impl Cache {
-    pub(in crate::qwen4::store) fn project_batch(
+    pub(in crate::qwen4::store) fn project_batch<const N: usize>(
         &self,
         run: &Run,
         t: Tensor,
         x: &[f32],
         q: &mut [Input],
-        output: &mut [Tile],
+        output: &mut [Tile<N>],
         op: Batch,
     ) -> Result<()> {
         if t.kind != Kind::Q8
             || !match op {
                 Batch::Separate => t.cols == D,
                 Batch::Pair => t.cols == D || (matches!(t.cols, 512 | 4096) && !run.seeded()),
-                Batch::Quad => t.cols == D && q.len() == 4 && !run.seeded(),
+                Batch::Quad => t.cols == D && q.len() >= 4 && !run.seeded(),
             }
             || t.experts != 1
             || !allowed_rows(t)
             || output.len() != t.rows / 8
             || !run.supports_prefill()
-            || !matches!(q.len(), 2 | 4)
+            || q.len() > N
+            || !(matches!(q.len(), 2 | 4)
+                || (matches!(q.len(), 8 | 16)
+                    && !run.seeded()
+                    && q.len() <= run.prompt.width()
+                    && t.rows <= QKVZ))
             || x.len() != q.len() * t.cols
         {
             return Err("Q4 batch shape");
@@ -98,17 +103,25 @@ impl Cache {
         #[cfg(target_arch = "x86_64")]
         {
             let mut storage = self.seeds.try_borrow_mut().map_err(|_| "Q4 seed busy")?;
-            let seeds = if run.seeded() {
+            let seeds = if run.seeded() || (run.prompt.offsets() && op == Batch::Quad) {
                 let seeds = storage.get_mut(..q.len() * BLOCK).ok_or("Q4 batch seeds")?;
-                let mut ok = false;
-                run.local().guard(|| {
-                    ok = q.iter().zip(seeds.chunks_exact_mut(BLOCK)).all(|(v, dst)| {
-                        // SAFETY: one BSP guard covers at most 8192 activations.
-                        unsafe { v.prepare_q8_seeds(dst) }
-                    });
-                })?;
-                if !ok {
-                    return Err("Q4 batch correction");
+                for (inputs, table) in q.chunks(4).zip(seeds.chunks_mut(4 * BLOCK)) {
+                    let mut ok = false;
+                    run.local().guard(|| {
+                        ok = inputs
+                            .iter()
+                            .zip(table.chunks_exact_mut(BLOCK))
+                            .all(|(v, dst)| {
+                                // SAFETY: one BSP guard covers at most 8192 activations.
+                                unsafe { v.prepare_q8_seeds(dst) }
+                            });
+                    })?;
+                    if !ok {
+                        return Err("Q4 batch correction");
+                    }
+                }
+                if op == Batch::Quad {
+                    run.record_input(2, q.len());
                 }
                 Some(&seeds[..])
             } else {
@@ -116,17 +129,24 @@ impl Cache {
             };
             let q: &[Input] = q;
             // Charge each position a full read, even for the fused variant.
-            // A 4096-column tile costs 34,816 bytes. Four such evaluations
-            // would exceed 128 KiB, so start a new guard for the second pair.
-            let positions = if t.cols == 4096 { 2 } else { q.len() };
+            // Repeat groups of <=4 on the same bounded set of weight rows,
+            // without extending the live SIMD state across groups. A 4096-wide
+            // tile charged four times does not fit in the smaller budget.
+            let budget = if run.prompt.larger() {
+                run.local().single_rows(stride)
+            } else {
+                super::super::group(stride)
+            };
+            let positions = if budget < 32 { 2 } else { q.len().min(4) };
             let bytes_per_tile = stride * 8;
-            let limit = super::super::group(stride) / (8 * positions);
+            let limit = budget / (8 * positions);
             if limit == 0 {
                 return Err("Q4 batch guard");
             }
-            let apply = |lane: &crate::qwen4::parallel::Lane, bs: &[u8], ys: &mut [Tile]| {
+            let apply = |lane: &crate::qwen4::parallel::Lane, bs: &[u8], ys: &mut [Tile<N>]| {
                 for base in (0..q.len()).step_by(positions) {
                     let range = base..base + positions;
+                    let seeds = seeds.map(|s| &s[base * BLOCK..][..positions * BLOCK]);
                     let mut ok = false;
                     lane.guard(|| {
                         ok = ys
@@ -199,8 +219,13 @@ unsafe fn one(
         let (Ok(inputs), Ok(dst)) = (q.try_into(), y.try_into()) else {
             return false;
         };
-        // SAFETY: only unseeded 2048-column groups of four reach this arm.
-        return unsafe { Input::panels_q8_quad(inputs, block, dst) };
+        // SAFETY: four checked 2048-column inputs with matching corrections.
+        return unsafe {
+            match seeds {
+                None => Input::panels_q8_quad(inputs, block, dst),
+                Some(s) => Input::panels_q8_quad_seeded(inputs, block, dst, s),
+            }
+        };
     }
     if op == Batch::Pair {
         for i in (0..q.len()).step_by(2) {

@@ -28,6 +28,8 @@ GUIDE = "Answer the last user briefly in their language. Keep code complete and 
 
 LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
 KEEPALIVE = 10
+# Both endpoints verify the pinned tool description before reusing 256 positions.
+PUBLIC_GUIDE = True
 
 
 def guest_limits(tracker=None, draft=None, link=None):
@@ -483,11 +485,13 @@ def opencode_server(tracker, draft=None, *, fast=False):
             server.daemon_threads = False
         if server.tracker:
             server.tracker.link = server.link
+            server.tracker.guide = fast and PUBLIC_GUIDE
             cleanup.callback(server.tracker.discard)
         server.pieces = terminal.vocabulary()
         if fast and server.draft:
             # Share the verified vocabulary with the assistant's cached map.
             server.draft.target = tuple(server.pieces)
+            server.draft.overlap = opencode_draft.OVERLAP_DEFAULT
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             yield server, key

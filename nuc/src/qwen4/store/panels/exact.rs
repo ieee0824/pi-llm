@@ -45,6 +45,23 @@ pub(in crate::qwen4::store) fn convert(x: &[f32], out: &mut [f64]) -> bool {
 }
 
 impl Cache {
+    // A one-matrix synthetic cache is constructed only by the pre-upload
+    // self-test. It has no access to the resident decoder or its catalogue.
+    #[cfg(target_arch = "x86_64")]
+    pub(in crate::qwen4::store) fn exact_fixture(&mut self) -> Result<()> {
+        let [(t, matrix)] = &self.matrices[..] else {
+            return Err("Q4 HC fixture");
+        };
+        if t.kind != Kind::Bf16 || t.rows != 8 || !matches!(t.cols, 8192 | 256) {
+            return Err("Q4 HC fixture shape");
+        }
+        self.exact = Some(Exact {
+            panels: alloc::vec![Some(matrix.remap(t.cols * 2, shift)?)],
+            input: RefCell::new(alloc::vec![0.; 4 * t.cols]),
+        });
+        Ok(())
+    }
+
     pub(in crate::qwen4::store) fn prepare_exact(&mut self) -> Result<usize> {
         if self.exact.is_some() {
             return Ok(BYTES);
@@ -70,8 +87,8 @@ impl Cache {
         #[cfg(target_arch = "x86_64")]
         let input = {
             let mut scratch = Vec::new();
-            scratch.try_reserve_exact(8192).map_err(|_| OOM)?;
-            scratch.resize(8192, 0.);
+            scratch.try_reserve_exact(4 * 8192).map_err(|_| OOM)?;
+            scratch.resize(4 * 8192, 0.);
             RefCell::new(scratch)
         };
         self.exact = Some(Exact {
@@ -90,6 +107,28 @@ impl Cache {
 
 #[cfg(target_arch = "x86_64")]
 impl Exact {
+    pub(super) fn batch<'a>(
+        &'a self,
+        index: usize,
+        x: &[f32],
+    ) -> Result<Option<(&'a Matrix, core::cell::RefMut<'a, [f64]>)>> {
+        let matrix = self
+            .panels
+            .get(index)
+            .and_then(Option::as_ref)
+            .ok_or("Q4 exact BF16 panel")?;
+        let slot = self
+            .input
+            .try_borrow_mut()
+            .map_err(|_| "Q4 exact BF16 busy")?;
+        let Ok(mut scaled) = core::cell::RefMut::filter_map(slot, |v| v.get_mut(..x.len())) else {
+            return Err("Q4 exact BF16 batch width");
+        };
+        // If even one input is out of range use the original BF16 path
+        // for the entire projection, including its original FP32 rounding.
+        Ok(convert(x, &mut scaled).then_some((matrix, scaled)))
+    }
+
     pub(super) fn project(
         &self,
         i: usize,

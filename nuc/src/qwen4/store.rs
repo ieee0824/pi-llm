@@ -12,7 +12,10 @@ pub(super) use panels::exact::probe as exact_probe;
 pub(super) use panels::joint::check as joint_probe;
 pub(super) mod q8_probe;
 mod routed;
-pub(super) use routed::{fixture::check_group, probe::check_k};
+pub(super) use routed::{
+    fixture::check_group,
+    probe::{check_k, check_stream_pair},
+};
 mod stream;
 mod tiles;
 use alloc::{vec, vec::Vec};
@@ -298,13 +301,13 @@ impl<S: Source> Weights for Bound<'_, S> {
         run.record_q8(ts[0].family(), start);
         Ok(())
     }
-    fn q8_batch(
+    fn q8_batch<const N: usize>(
         &mut self,
         layer: usize,
         name: &str,
         x: &[f32],
         q: &mut [quant::Input],
-        out: &mut [super::decoder::prefill::Tile],
+        out: &mut [super::decoder::prefill::Tile<N>],
         op: super::decoder::prefill::Batch,
     ) -> Result<()> {
         let run = self

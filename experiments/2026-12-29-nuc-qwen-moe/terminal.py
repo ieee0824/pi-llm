@@ -46,6 +46,9 @@ MIX_DEFAULT = ("kp-tvfast", "mix4")
 DECODE_DEFAULT = ("x-tvfast", "mix4")
 # Highest preference first. A mode here may use only already-built views.
 RESIDENT_PLANS = ("nt-ar-bc-du16-tvfast", "fc-du16-tvfast")
+# Verified on the NUC against 4/0, including full scores and routing.
+# See experiments/2027-01-01-nuc-qwen4-input/holdout.json.
+INPUT_DEFAULT = (16, 127)
 MIX_PREFILL = ("mixq4", "mixb4", "mix4")
 BLOCK_PREFILL = ("share4", "quad4", "both4")
 EXTRA_PREFILL = ("qkv4", "proj4", *BLOCK_PREFILL, *MIX_PREFILL)
@@ -306,6 +309,32 @@ def prefer_large_projections(q):
             "Q8の行列分割を確認できません")
 
 
+def input_plan(q):
+    line = q.ask("Q4 BATCH")
+    if line == "ERROR Q4 command":
+        return None
+    m = re.fullmatch(r"Q4 BATCH (4|8|16) (0|[1-9][0-9]{0,2})", line)
+    require(m and int(m[2]) < 192, "入力処理の設定を確認できません")
+    return int(m[1]), int(m[2])
+
+
+def prefer_input_plan(q):
+    # Like OPT, a changed input configuration invalidates saved positions.
+    # Never evict another session or overwrite an explicitly tuned plan.
+    if INPUT_DEFAULT is None or input_plan(q) != (4, 0):
+        return
+    if (projection_settings(q) != ("2", "770000") or q.ask("Q4 QSA") != "Q4 QSA 7"
+            or q.ask("Q4 SESSION LAST") != "ERROR Q4 session"):
+        return
+    width, flags = INPUT_DEFAULT
+    # The original BATCH guest supported flags 0..63 only. Its accelerator
+    # plan is still usable when paired streaming is unavailable.
+    if flags >= 64 and q.guide_state() is None:
+        flags &= 63
+    cmd = f"Q4 BATCH {width} {flags}"
+    require(q.ask(cmd) == cmd and input_plan(q) == (width, flags), "入力処理の設定が一致しません")
+
+
 def configure(q, threads=None, baseline=False, *, q8=None, prefill=None, auto_opt=False):
     """Select a generation mode without disturbing a legacy session by default."""
     automatic = auto_opt and q8 is None and prefill is None
@@ -333,6 +362,7 @@ def configure(q, threads=None, baseline=False, *, q8=None, prefill=None, auto_op
         require(q.ask(cmd) == cmd, "CPU設定の切り替えを確認できません")
     if automatic and target == ("nt-ar-bc-du16-tvfast", 4, 0) and prefill == "mix4":
         prefer_large_projections(q)
+        prefer_input_plan(q)
     return level, prefill
 
 
@@ -450,7 +480,7 @@ def connection(link, timeout, log=None):
 
 
 def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,
-             q8=None,log=None,timeout=None,progress=None,session=None,spec=None,drafter=None,link=None):
+             q8=None,log=None,timeout=None,progress=None,session=None,spec=None,drafter=None,link=None,guide=False):
     valid_question(ids,limit)
     if drafter is not None:
         require(spec is None and not baseline and threads in (None, 4)
@@ -503,6 +533,8 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
         options = {} if progress is None else {"progress": progress}
         if session is not None:
             options["session"] = session
+            if guide:
+                options["guide"] = True
         if drafter is not None:
             options["drafter"] = drafter
         if spec is not None or drafter is not None:
@@ -566,7 +598,7 @@ def clear_prefix():
         require(header_state(q, "CLEAR") == (0, 0, 0, 0), "共通部分を消去できません")
         q.state(state)
         require(q.status() == (COUNT, wide, 1), "モデルの常駐状態が変わりました")
-    print("共通16トークンの保存領域を解放しました。モデルはRAMに残っています。")
+    print("固定のヘッダーと対応するツール説明の保存領域を解放しました。モデルはRAMに残っています。")
 
 
 def last_counts(q, name, size):
@@ -575,7 +607,7 @@ def last_counts(q, name, size):
     if line == "ERROR Q4 no stats":
         return None
     # Up to 80 mixer projections per position, including speculative work.
-    digits = 6 if name in ("MIXER", "EXPERT") else 5
+    digits = 7 if name == "BATCH" else 6 if name in ("MIXER", "EXPERT") else 5
     require(re.fullmatch(command + rf"(?: (?:0|[1-9][0-9]{{0,{digits}}})){{{size}}}", line),
             f"{name} の集計が不正です")
     return tuple(map(int, line.split()[3:]))
@@ -590,7 +622,26 @@ def spec_counts(q):
     return counts
 
 
-def batch_status(q, plan, groups, spec=None):
+def input_counts(q, groups, settings):
+    """PREFILL retains equivalent quads. BATCH counts physical traversals."""
+    if settings is None or not groups or groups[0] != "mix4":
+        return None
+    counts = last_counts(q, "BATCH", 6)
+    if counts is None:
+        return None
+    width, flags = settings
+    eight, sixteen, sends, exact, packed, offsets = counts
+    _, twos, fours = groups
+    positions = 2*twos + 4*fours
+    require(sends < MAX_CTX and (width >= 8 or not eight) and (width >= 16 or not sixteen)
+            and 2*eight + 4*sixteen <= fours and exact <= 80*positions
+            and packed <= 320*positions and offsets <= 140*4*fours
+            and (flags & 8 or not exact) and (flags & (16|64|128) or not packed)
+            and (flags & 32 or not offsets), "入力処理の集計が不正です")
+    return counts
+
+
+def batch_status(q, plan, groups, spec=None, actual=None):
     """Inspect only the counters supported by the currently active modes."""
     if not groups:
         return []
@@ -613,7 +664,10 @@ def batch_status(q, plan, groups, spec=None):
         counts = last_counts(q, "EXPERT", 3)
         if counts is not None:
             jobs, n, pairs = counts
-            require(jobs == 40*batches and n == 40*positions and pairs <= 4*n,
+            # HC still processes quartets. Experts run once per full
+            # traversal, but verification remains paired or four-wide.
+            extra = actual[0] + 3*actual[1] if actual else 0
+            require(jobs == 40*(batches-extra) and n == 40*positions and pairs <= 4*n,
                     "専門家の組数が不正です")
             label = "2 位置ずつ同時" if plan in ("p-tvfast", "kp-tvfast", *SINGLE_PLANS) else "同じ CPU で順次"
             info.append(f"前回の専門家　同じ ID の {pairs:,} 組を {label}に計算")
@@ -650,7 +704,10 @@ def status():
                     "入力方式とCPU設定が一致しません")
             spec = spec_setting(q) if context == MAX_CTX else None
             counts = spec_counts(q) if spec is not None else None
-            batches = batch_status(q, plan, groups, counts)
+            setting = input_plan(q) if plan == "nt-ar-bc-du16-tvfast" else None
+            public = q.guide_state() if setting is not None else None
+            actual = input_counts(q, groups, setting)
+            batches = batch_status(q, plan, groups, counts, actual)
             opt = projection_settings(q) if plan == "nt-ar-bc-du16-tvfast" else None
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
@@ -671,7 +728,16 @@ def status():
             enabled, cached, skipped, size = header
             print(f"共通部分の再利用 {'有効' if enabled else '無効'}  "
                   f"{size/(1<<20):.2f} MiB  前回 {skipped} 個")
-        if groups is not None:
+        if public is not None:
+            print("OpenCode固定説明の256トークン  " + ("保存済み" if public else "未保存"))
+        if setting is not None:
+            print(f"入力処理の設定  最大{setting[0]}位置  フラグ{setting[1]}")
+        if actual is not None:
+            eights, sixteens, sends = actual[:3]
+            fours = groups[2] - 2*eights - 4*sixteens
+            print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{fours}組、"
+                  f"8位置×{eights}組、16位置×{sixteens}組  進捗送信{sends:,}回")
+        elif groups is not None:
             print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{groups[2]}組")
         if opt is not None:
             print(f"Vの選択方式 {opt[0]}  Q8の行列分割 {opt[1]}")
@@ -719,7 +785,7 @@ def main():
     p.add_argument("--limit",type=int,help="最大予測数（既定64、上限1024）")
     inspect=p.add_mutually_exclusive_group()
     inspect.add_argument("--status",action="store_true",help="CPU・メモリ・前回の行列処理を確認して終了")
-    inspect.add_argument("--clear-prefix",action="store_true",help="共通16トークンの保存領域だけを解放して終了")
+    inspect.add_argument("--clear-prefix",action="store_true",help="固定のヘッダーと対応するツール説明の保存領域を解放して終了")
     cpu=p.add_mutually_exclusive_group()
     cpu.add_argument("--threads",type=int,choices=(1,2,4),help="高速版のスレッド数（SMP 2では既定4）")
     cpu.add_argument("--baseline",action="store_true",help="従来の1スレッド方式を使用")

@@ -88,6 +88,27 @@ class FastOpenCode(unittest.TestCase):
             clear.assert_called_once_with(link=tracker.link)
         self.assertIsNone(tracker.scope)
 
+    def test_public_guide_is_independent_of_private_conversation(self):
+        tracker = cache.configured(self.home, automatic=True)
+        ids = [9]*278+[3,4]
+        result = dict(tokens=[(5,4,7,6)],session=dict(reason="guide",lcp=0,skipped=256,bytes=132317184))
+        headers = {"x-opencode-session-id":"ses_newGuideA"}
+        with patch.object(cache, "public_guide",return_value=True), patch.object(oc.terminal, "clear_session"):
+            self.assertNotIn("guide",tracker.begin(headers,ids))
+            with self.assertRaises(ValueError):
+                tracker.accept(ids,result,None)
+            tracker.guide = True
+            self.assertTrue(tracker.begin({"x-opencode-session-id":"ses_newGuideB"}, ids)["guide"])
+            tracker.accept(ids,result,None)
+            self.assertEqual(tracker.stats["skipped"],256)
+            self.assertEqual(tracker.stats["guest_lcp"],0)
+            result["session"]["skipped"] = 272
+            with self.assertRaises(ValueError):
+                tracker.accept(ids,result,None)
+            tracker.clear()
+            self.assertEqual(tracker.previous,())
+        self.assertNotIn("guide",tracker.begin(headers,ids))
+
     def test_launch_defaults_and_rollback(self):
         seen = []
         @contextmanager

@@ -9,7 +9,7 @@ mod mixer;
 use super::math::reduce16;
 pub(super) use bf16::panels_bf16;
 use core::arch::x86_64::*;
-pub(super) use mixer::mix_bf16;
+pub(super) use mixer::{mix_bf16, mix_exact};
 
 /// # Safety
 /// AVX2, FMA and AVX-512F are available and the caller holds this CPU's

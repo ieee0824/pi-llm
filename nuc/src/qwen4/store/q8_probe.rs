@@ -8,7 +8,7 @@ use alloc::{vec, vec::Vec};
 
 mod block;
 mod line;
-pub(in crate::qwen4) use block::check as check_blocks;
+pub(in crate::qwen4) use block::{check as check_blocks, input_groups};
 pub(in crate::qwen4) use line::check as check_line;
 
 struct Split {

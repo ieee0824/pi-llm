@@ -438,7 +438,7 @@ impl Hc {
     ) -> Result<()> {
         use super::decoder::prefill::gather;
         let n = q.len();
-        if !matches!(n, 2 | 4)
+        if !matches!(n, 2 | 4 | 8 | 16)
             || layer >= LAYERS
             || gates.len() != n
             || residual.len() != n * WIDE
@@ -449,9 +449,36 @@ impl Hc {
             return Err("invalid HC group dimensions");
         }
         let (name, down, up) = names(layer, ffn)?;
-        norm.copy_from_slice(residual);
-        for values in norm.chunks_exact_mut(WIDE) {
-            grouped_rms(w, layer, name, values, &mut self.scratch)?;
+        // HC retains four independent FP64 accumulator chains. The larger
+        // layer group reuses this scratch after completing each quartet.
+        if n > 4 {
+            for p in (0..n).step_by(4) {
+                self.mix_many(
+                    w,
+                    layer,
+                    ffn,
+                    &residual[p * WIDE..][..4 * WIDE],
+                    &mut out[p * D..][..4 * D],
+                    &mut gates[p..p + 4],
+                    &mut norm[p * WIDE..][..4 * WIDE],
+                    &mut q[p..p + 4],
+                    tiles,
+                )?;
+            }
+            return Ok(());
+        }
+        let fuse = w.work().is_some_and(|run| run.prompt.fuse() && run.arith());
+        if fuse {
+            // Identical gamma for each position, identical FP64 column order.
+            w.read(layer, name, 0, &mut self.scratch)?;
+            for (x, z) in residual.chunks_exact(WIDE).zip(norm.chunks_exact_mut(WIDE)) {
+                super::ordered::rms4(x, &self.scratch, z);
+            }
+        } else {
+            norm.copy_from_slice(residual);
+            for values in norm.chunks_exact_mut(WIDE) {
+                grouped_rms(w, layer, name, values, &mut self.scratch)?;
+            }
         }
         w.hc_batch(layer, down, norm, q, tiles)?;
         // Reuse the output until the final mix writes it.
@@ -468,7 +495,7 @@ impl Hc {
             .enumerate()
         {
             gather(&tiles[..WIDE / 8], i, &mut self.proj)?;
-            finish_mix(w, layer, z, &self.proj, y, false)?;
+            finish_mix(w, layer, z, &self.proj, y, fuse)?;
         }
         Ok(())
     }

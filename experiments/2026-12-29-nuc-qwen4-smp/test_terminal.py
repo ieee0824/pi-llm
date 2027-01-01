@@ -567,6 +567,7 @@ class TerminalTest(unittest.TestCase):
     def test_opt_only_for_automatic_resident_plan(self):
         self.replace("DEFAULT_PLAN", "pfast")
         apply = self.replace("prefer_large_projections", Mock())
+        batch = self.replace("prefer_input_plan", Mock())
         select = self.replace("q8_selection", Mock())
         self.replace("extra_panels", Mock())
         for kwargs, plan, wanted in (
@@ -576,10 +577,67 @@ class TerminalTest(unittest.TestCase):
                 ({"auto_opt": True, "q8": "nt-ar-bc-du16-tvfast"}, "nt-ar-bc-du16-tvfast", False),
                 ({"auto_opt": True}, "x-tvfast", False)):
             apply.reset_mock()
+            batch.reset_mock()
             select.return_value = (plan, "mix4")
             self.q.ask.side_effect = ["Q4 SMP 2", f"Q4 MODE {plan} 4 0", PACK]
             terminal.configure(self.q, **kwargs)
             self.assertEqual(apply.call_args_list, [call(self.q)] if wanted else [])
+            self.assertEqual(batch.call_args_list, apply.call_args_list)
+
+    def test_prompt_plans_never_evict_a_session_or_change_legacy_guests(self):
+        self.replace("INPUT_DEFAULT", (16, 47))
+        default = "Q4 BATCH 4 0"
+        opt = "Q4 OPT 2 770000"
+        for replies in ([LEGACY], ["Q4 BATCH 8 1"], ["Q4 BATCH 16 47"],
+                        [default, "Q4 OPT 1 0"], [default, opt, "Q4 QSA 3"],
+                        [default, opt, "Q4 QSA 7", "Q4 SESSION LAST 0 0 32 0 66158592 cold"]):
+            self.q.ask.side_effect = replies
+            terminal.prefer_input_plan(self.q)
+            self.commands(*["Q4 BATCH", "Q4 OPT", "Q4 QSA", "Q4 SESSION LAST"][:len(replies)])
+
+    def test_prompt_plan_validates_echo_readback_and_bounds(self):
+        self.replace("INPUT_DEFAULT", (16, 47))
+        queries = ["Q4 BATCH 4 0", "Q4 OPT 2 770000", "Q4 QSA 7", "ERROR Q4 session"]
+        target = "Q4 BATCH 16 47"
+        for bad in (["Q4 BATCH 32 4"], ["Q4 BATCH 4 192"], ["Q4 BATCH 8 01"],
+                    [*queries, LEGACY], [*queries, target, "Q4 BATCH 4 0"]):
+            self.q.ask.side_effect = bad
+            with self.assertRaises(ValueError):
+                terminal.prefer_input_plan(self.q)
+        self.q.ask.reset_mock()
+        self.q.ask.side_effect = [*queries, target, target]
+        terminal.prefer_input_plan(self.q)
+        self.commands("Q4 BATCH", "Q4 OPT", "Q4 QSA", "Q4 SESSION LAST", target, "Q4 BATCH")
+
+    def test_packed_pair_version_falls_back_on_first_input_image(self):
+        self.replace("INPUT_DEFAULT", (16, 191))
+        for supported, bits in ((None,63), (True,191), (False,191)):
+            self.q.guide_state.return_value = supported
+            target = f"Q4 BATCH 16 {bits}"
+            self.q.ask.side_effect = ["Q4 BATCH 4 0", "Q4 OPT 2 770000", "Q4 QSA 7",
+                                      "ERROR Q4 session", target, target]
+            terminal.prefer_input_plan(self.q)
+            self.commands("Q4 BATCH", "Q4 OPT", "Q4 QSA", "Q4 SESSION LAST", target, "Q4 BATCH")
+
+    def test_wide_expert_count_and_quartet_mixers_with_verification(self):
+        # Input 16+8+4+2 and verify 4+2 -> 6 expert groups, 10 HC groups.
+        self.q.ask.side_effect = ["Q4 BATCH LAST 1 1 4 2400 1120 3920",
+                                  "Q4 EXPERT LAST 240 1440 1780",
+                                  "Q4 MIXER LAST 800 2880 800 2880"]
+        groups = ("mix4", 1, 7)
+        actual = terminal.input_counts(self.q, groups, (16, 63))
+        lines = terminal.batch_status(self.q, "nt-ar-bc-du16-tvfast", groups, (1,1,4,0), actual)
+        self.assertEqual(len(lines), 2)
+        self.commands("Q4 BATCH LAST", "Q4 EXPERT LAST", "Q4 MIXER LAST")
+        self.q.ask.side_effect = ["Q4 BATCH LAST 0 2047 2047 2620160 10480640 4585280"]
+        self.assertEqual(terminal.input_counts(self.q, ("mix4", 0, 8188), (16,63))[1], 2047)
+
+    def test_invalid_input_counts_are_rejected(self):
+        for data in ("0 2 1 0 0 0", "0 0 32768 0 0 0", "0 0 0 1 0 0",
+                     "0 0 0 0 1 0", "0 0 0 0 0 1", "-1 0 1 0 0 0"):
+            self.q.ask.side_effect = ["Q4 BATCH LAST " + data]
+            with self.assertRaises(ValueError):
+                terminal.input_counts(self.q, ("mix4", 0, 4), (16,1))
 
     def test_new_q8_generation_checks_method_and_mode(self):
         m = "Q4 MODE j-tvfast 4 0"

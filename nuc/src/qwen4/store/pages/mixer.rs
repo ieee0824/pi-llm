@@ -24,6 +24,14 @@ pub(in crate::qwen4) fn check(run: &Run, small: bool) -> Result<usize> {
             src.cut = 257 * stride + 17;
         }
         let cache = Cache::one(t, &src)?;
+        #[cfg(target_arch = "x86_64")]
+        let cache = if small && run.prompt.exact() && t.kind == Kind::Bf16 {
+            let mut fixture = cache;
+            fixture.exact_fixture()?;
+            fixture
+        } else {
+            cache
+        };
         let x: Vec<f32> = (0..4 * t.cols)
             .map(|i| match i / t.cols {
                 0 => ((i * 29 % 157) as f32 - 73.) / 51.,

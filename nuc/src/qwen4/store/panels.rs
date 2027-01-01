@@ -109,11 +109,11 @@ impl Cache {
     pub(super) fn finish(matrices: Vec<(Tensor, Matrix)>, bytes: usize) -> Result<Self> {
         #[cfg(target_arch = "x86_64")]
         let seeds = {
-            // 4 KiB once per cache, never per lane, slab, or request.
+            // 16 KiB once per cache, never per lane, slab, or request.
             let mut v = Vec::new();
-            v.try_reserve_exact(8192 / 32)
+            v.try_reserve_exact(16 * 2048 / 32)
                 .map_err(|_| "Q4 seed memory")?;
-            v.resize(8192 / 32, [0; 4]);
+            v.resize(16 * 2048 / 32, [0; 4]);
             RefCell::new(v)
         };
         Ok(Self {

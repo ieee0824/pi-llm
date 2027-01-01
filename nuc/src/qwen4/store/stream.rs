@@ -160,6 +160,58 @@ pub(super) fn expert_rows(
     }
 }
 
+pub(super) fn expert_pair(
+    lane: &Lane,
+    q: [&Input; 2],
+    data: &[u8],
+    stride: usize,
+    dst: [&mut [f32]; 2],
+    word: bool,
+) -> Result<()> {
+    let [a, b] = dst;
+    if a.is_empty()
+        || a.len() != b.len()
+        || a.len() % ROWS != 0
+        || (stream::stride(512) != Ok(stride) && stream::stride(2048) != Ok(stride))
+        || a.len().checked_mul(stride) != Some(data.len())
+    {
+        return Err("Q4 expert packed pair extent");
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        if !q.iter().all(|v| v.stream_shape(stride)) || !lane.wide() || !lane.direct_q4() {
+            return Err("Q4 expert packed pair input");
+        }
+        let rows = lane.single_rows(stride) / (2 * ROWS) * ROWS;
+        if rows == 0 {
+            return Err("Q4 expert packed pair budget");
+        }
+        for ((src, y), z) in data
+            .chunks(rows * stride)
+            .zip(a.chunks_mut(rows))
+            .zip(b.chunks_mut(rows))
+        {
+            lane.guard(|| {
+                // SAFETY: complete matching tiles and two non-aliased outputs.
+                // Charge each position the full tile even with shared loads.
+                unsafe {
+                    if word {
+                        Input::stream_tiles::<true, 2>(q, src, [y, z])
+                    } else {
+                        Input::stream_tiles::<false, 2>(q, src, [y, z])
+                    }
+                }
+            })?;
+        }
+        Ok(())
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = (lane, q, word);
+        Err("Q4 stream needs x86")
+    }
+}
+
 fn compact(src: &[u8], out: &mut [u8]) -> Result<()> {
     if out.len() % 2 != 0 || out.len().checked_mul(2) != Some(src.len()) {
         return Err("router extent");

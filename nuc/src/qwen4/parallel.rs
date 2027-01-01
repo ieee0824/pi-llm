@@ -1,6 +1,7 @@
 //! Jobs borrow disjoint outputs and immutable inputs. A request owns
 //! the AP pool. All three APs acknowledge even a two-lane comparison.
 mod decode;
+mod prompt;
 mod tuning;
 use super::Result;
 use core::{
@@ -10,6 +11,7 @@ use core::{
 use decode::Decode;
 #[cfg(target_arch = "x86_64")]
 pub(super) use decode::Stride;
+pub use prompt::InputPlan;
 pub use tuning::Tuning;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -270,6 +272,8 @@ pub struct Run {
     qsa: u8,
     qsa_profile: [Cell<u64>; 2],
     tuning: Tuning,
+    pub(super) prompt: InputPlan,
+    input_counts: Cell<[usize; 3]>,
     opt_profile: [Cell<u64>; 8],
     inputs: Cell<usize>,
     bundles: Cell<usize>,
@@ -358,6 +362,8 @@ impl Run {
             qsa: Self::QSA_DEFAULT,
             qsa_profile: Default::default(),
             tuning: Tuning::default(),
+            prompt: InputPlan::default(),
+            input_counts: Cell::new([0; 3]),
             opt_profile: Default::default(),
             inputs: Cell::new(0),
             bundles: Cell::new(0),

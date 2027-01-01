@@ -1,4 +1,5 @@
 """Optional Mac drafter for one private OpenCode server, under its board lock."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import os
 from pathlib import Path
@@ -8,6 +9,9 @@ from layout import require
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "2027-01-01-nuc-qwen4-small-draft"))
 from small import DEFAULT_HELPER, DEFAULT_MODEL, SmallDraft
+
+# Fast launchers can hide helper startup behind the target's prompt pass.
+OVERLAP_DEFAULT = True
 
 
 def configured():
@@ -22,6 +26,7 @@ class OpenCodeDraft:
         self.policy = policy
         self.target = None
         self.enabled = False
+        self.overlap = False
 
     def disable(self, reason):
         self.enabled = False
@@ -46,6 +51,17 @@ class OpenCodeDraft:
         if not self.enabled:
             yield None
             return
+        if self.overlap:
+            # Join before releasing the helper, including when the target
+            # fails before its first offer or ends immediately.
+            with ExitStack() as cleanup, ThreadPoolExecutor(max_workers=1) as pool:
+                yield _Starting(self, cleanup, pool)
+        else:
+            with self._open() as worker:
+                yield worker
+
+    @contextmanager
+    def _open(self):
         stack = ExitStack()
         try:
             try:
@@ -80,3 +96,38 @@ class OpenCodeDraft:
 
     def ahead(self):
         self._local(self.worker.ahead)
+
+
+class _Starting:
+    """Only helper startup runs in the worker. Never share the NUC socket."""
+
+    def __init__(self, owner, cleanup, pool):
+        self.owner = owner
+        self.cleanup = cleanup
+        self.pool = pool
+        self.pending = self.ready = None
+
+    def _prepare(self, ids):
+        drafter = self.cleanup.enter_context(self.owner._open())
+        if drafter is not None:
+            drafter.prime(ids)
+        return drafter
+
+    def prime(self, ids):
+        require(self.pending is None, "draft already started")
+        try:
+            self.pending = self.pool.submit(self._prepare, list(ids))
+        except RuntimeError as exc:
+            self.owner.disable(type(exc).__name__)
+
+    def propose(self, committed, remaining):
+        if self.pending is None or not self.pending.done():
+            return []
+        self.ready = self.pending.result()
+        if self.ready is None:
+            return []
+        return self.ready.propose(committed, remaining)
+
+    def ahead(self):
+        if self.ready is not None:
+            self.ready.ahead()

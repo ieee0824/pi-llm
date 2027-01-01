@@ -25,7 +25,7 @@ impl Group {
     ) -> Result<()> {
         let residuals = &mut self.residual[..n * 4 * D];
         let inputs = &mut self.inputs[..n * D];
-        let mut gates = [[0.; 4]; super::MAX];
+        let mut gates = [[0.; 4]; super::PROMPT];
         if mix {
             mixer.mix_many(
                 w,
@@ -36,14 +36,14 @@ impl Group {
                 &mut gates[..n],
                 &mut self.heads[..n * 4 * D],
                 &mut self.q[..n],
-                &mut self.tiles,
+                &mut self.mix_tiles,
             )?;
         }
         let (routed, free) = self.heads.split_at_mut(n * D);
         let (hidden, free) = free.split_at_mut(n * INNER);
         let tmp = &mut free[..D];
         let group = w.work().is_some_and(|r| r.expert_plan.group);
-        let mut ids = [[(0, 0.); moe::USED]; super::MAX];
+        let mut ids = [[(0, 0.); moe::USED]; super::PROMPT];
         for (i, residual) in residuals.chunks_exact_mut(4 * D).enumerate() {
             let x = &mut inputs[i * D..][..D];
             if !mix {

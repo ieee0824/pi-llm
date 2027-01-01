@@ -8,6 +8,7 @@ import sys
 from layout import require
 from measure import vocab
 import terminal
+from channel import public_guide, GUIDE_POS
 
 
 def suffix_ids():
@@ -78,6 +79,7 @@ class Tracker:
         self.path = path
         self.identity = self.scope = None
         self.previous = self.generated = ()
+        self.guide = False
 
     def clear(self):
         active = self.scope is not None
@@ -115,7 +117,10 @@ class Tracker:
                           generation_match=bool(self.previous and len(self.generated) <= len(ids)
                                                 and self.generated == tuple(ids[:len(self.generated)])))
         if self.scope and self.slots:
-            return dict(session=(self.scope, end, self.slots))
+            request = dict(session=(self.scope, end, self.slots))
+            if self.guide and public_guide(ids, end):
+                request["guide"] = True
+            return request
         return {}
 
     def accept(self, ids, result, header):
@@ -131,6 +136,10 @@ class Tracker:
             self.stats.update(draft_proposed=proposed, draft_accepted=accepted)
         if details:
             allowed = self.stats["one" if self.slots == 1 else "two"]
+            if details["reason"] == "guide":
+                require(self.guide and public_guide(ids, body_end(ids, self.suffix))
+                        and details["skipped"] == GUIDE_POS, "unexpected public prefix")
+                allowed = GUIDE_POS
             require(self.scope and self.slots and details["skipped"] in (0, allowed),
                     "unexpected session restore")
             self.stats.update(guest_lcp=details["lcp"], skipped=details["skipped"],

@@ -9,7 +9,7 @@ mod tiled;
 const HEAD: usize = 256;
 const HEADS: usize = 16;
 const KV_HEADS: usize = 2;
-use super::decoder::prefill::{gather, Destination, Tile};
+use super::decoder::prefill::{gather, Destination, PromptTile};
 pub(super) const Q: usize = HEAD * HEADS;
 pub(super) const KV: usize = HEAD * KV_HEADS;
 pub(super) const DENSE_CTX: usize = index::DENSE;
@@ -149,7 +149,7 @@ impl Attention {
         pos: usize,
         x: &[f32],
         out: Destination<'_>,
-        projected: Option<(&[Tile], usize)>,
+        projected: Option<(&[PromptTile], usize)>,
     ) -> Result<()> {
         if pos >= MAX_CTX || pos != self.next || l % 4 != 3 || x.len() != D || !out.valid() {
             return Err("attention bounds");
