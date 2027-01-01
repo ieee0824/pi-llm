@@ -30,9 +30,8 @@ LIMITS = (terminal.MAX_CTX, terminal.MAX_OUTPUT)
 KEEPALIVE = 10
 
 
-def guest_limits(tracker=None, draft=None):
-    with terminal.client(timeout=10) as q:
-        pages, state, _ = q.hello()
+def guest_limits(tracker=None, draft=None, link=None):
+    with terminal.connection(link, 10) as (q, (pages, state, _)):
         require(pages == terminal.COUNT, "Qwen4 upload incomplete")
         limits = q.limits()
         if draft:
@@ -44,7 +43,7 @@ def guest_limits(tracker=None, draft=None):
         return limits
 
 
-def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None):
+def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None, fast=False):
     require(isinstance(body, dict) and body.get("model") == MODEL, "unknown NUC model")
     require(not body.get("functions") and body.get("n", 1) == 1, "Use tools and n=1.")
     tools = chat_tools.schema(body)
@@ -77,7 +76,9 @@ def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None):
         turns.append((role, value))
     require(turns and turns[-1][0] in ("user","tool"), "missing user message")
     guide = "" if standalone else GUIDE
-    if tools:
+    if tools and fast and not standalone:
+        guide = chat_tools.compact_instruction(tools, body.get("tool_choice", "auto") != "auto")
+    elif tools:
         guide = chat_tools.instruction(tools, body.get("tool_choice","auto") != "auto",
                                        raw_write=not standalone)
         if not standalone:
@@ -107,8 +108,8 @@ def prepare(body, *, standalone=False, limits=LIMITS, tool_chars=None):
     return prompt, min(limit, limits[1])
 
 
-def encode_request(body, limits, standalone):
-    prompt, limit = prepare(body, limits=limits, standalone=standalone)
+def encode_request(body, limits, standalone, *, fast=False):
+    prompt, limit = prepare(body, limits=limits, standalone=standalone, fast=fast)
     compact = not standalone and any(m["role"] == "tool" for m in body["messages"])
     explicit = "max_completion_tokens" in body or "max_tokens" in body
 
@@ -133,7 +134,7 @@ def encode_request(body, limits, standalone):
     low, high, best = 0, min(len(prompt), limits[0] * 6), None
     for step in range(10):
         size = 0 if step == 0 else (low + high) // 2
-        candidate, _ = prepare(body, limits=limits, tool_chars=size)
+        candidate, _ = prepare(body, limits=limits, tool_chars=size, fast=fast)
         encoded = encode(candidate)
         if encoded:
             best = encoded
@@ -208,7 +209,8 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             require(0 < size <= 1048576, "request size")
             body = json.loads(self.rfile.read(size))
-            ids, limit = encode_request(body, limits, getattr(self.server, "standalone", False))
+            ids, limit = encode_request(body, limits, getattr(self.server, "standalone", False),
+                                        fast=getattr(self.server, "fast", False))
             tools = chat_tools.schema(body)
         except (ValueError, RecursionError) as exc:
             detail = str(exc)
@@ -239,8 +241,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.flush()
                 last = time.monotonic()
             except OSError:
-                # The guest has no cancel frame. Drain through DONE and
-                # DETACH even if the HTTP client has already gone away.
+                # The guest has no cancel frame. Drain through DONE even
+                # if the HTTP client has already gone away.
                 disconnected = True
 
         def event(data):
@@ -268,12 +270,49 @@ class Handler(BaseHTTPRequestHandler):
                 # Valid empty delta, including while buffering a tool call.
                 chunk({})
 
+        # Match every opening accepted by chat_tools.parse after lstrip().
+        # Required calls must stay buffered even if the model answers in prose.
+        openings = ("{", "<write>", "<tool_call>", "```json")
+        probing = (live and tools and getattr(self.server, "fast", False) is True
+                   and body.get("tool_choice", "auto") == "auto")
+        plain = False
+        line_start = True
+        possible_write = re.compile(r"^[^\S\n]*[<{]", re.MULTILINE)
+
         def emit(text):
-            if not text or not stream or tools:
-                if text:
-                    parts.append(text)
+            nonlocal probing, plain, line_start
+            if not text:
                 heartbeat()
                 return
+            if probing:
+                parts.append(text)
+                pending = "".join(parts)
+                prefix = pending.lstrip()
+                if prefix.startswith(openings):
+                    probing = False
+                elif not any(marker.startswith(prefix) for marker in openings):
+                    probing, plain = False, True
+                    text = pending
+                    parts.clear()
+                if not plain:
+                    heartbeat()
+                    return
+            elif not stream or (tools and (not plain or parts)):
+                parts.append(text)
+                heartbeat()
+                return
+            if plain and "write" in tools:
+                # A later proposal mixed with prose cannot be a tool call.
+                # Hold that suffix so the unsaved-write warning precedes it.
+                marker = possible_write.search(text, 0 if line_start else 1)
+                if marker:
+                    parts.append(text[marker.start():])
+                    text = text[:marker.start()]
+                    if not text:
+                        heartbeat()
+                        return
+                if line_start or "\n" in text:
+                    line_start = not text.rpartition("\n")[2].strip()
             start()
             chunk({"content": text})
 
@@ -292,6 +331,8 @@ class Handler(BaseHTTPRequestHandler):
         options = {"progress": heartbeat} if live else {}
         ready = time.monotonic()
         dedicated = not getattr(self.server, "standalone", False)
+        if dedicated and getattr(self.server, "link", None) is not None:
+            options["link"] = self.server.link
         tracker = getattr(self.server, "tracker", None) if dedicated else None
         draft = getattr(self.server, "draft", None) if dedicated and limit >= 3 else None
         try:
@@ -314,7 +355,7 @@ class Handler(BaseHTTPRequestHandler):
         finish = "stop" if result["eog"] else "length"
         content = "".join(parts)
         fn = None
-        if tools and result["eog"]:
+        if tools and not plain and result["eog"]:
             fn = chat_tools.parse(content, tools, raw_write=dedicated)
         if (dedicated and not fn and "write" in tools
                 and re.search(r'(?m)^\s*(?:<write>|{\s*"name"\s*:\s*"write")', content)):
@@ -332,12 +373,12 @@ class Handler(BaseHTTPRequestHandler):
         usage = dict(prompt_tokens=len(ids), completion_tokens=n, total_tokens=len(ids)+n)
         if stream:
             if tools:
-                tools = {}
                 if fn:
                     start()
                     chunk({"tool_calls":[dict(index=0, **call)]})
-                else:
-                    emit(content)
+                elif content:
+                    start()
+                    chunk({"content": content})
             if not started:
                 return self.fail(400, "NUC returned no text")
             chunk({}, finish)
@@ -425,22 +466,28 @@ def opencode_cmd(executable, args, version):
 
 
 @contextmanager
-def opencode_server(tracker, draft=None):
+def opencode_server(tracker, draft=None, *, fast=False):
     """One private OpenCode process with a fresh loopback URL and API key."""
     with ExitStack() as cleanup, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         key = secrets.token_urlsafe(32)
         server.auth = ("Bearer " + key).encode()
         server.busy = threading.Lock()
         server.waiter = threading.Lock()
+        server.fast = fast
+        server.link = cleanup.enter_context(terminal.OpenCodeLink()) if fast else None
         server.tracker = tracker
-        server.limits = guest_limits(tracker, draft)
+        server.limits = guest_limits(tracker, draft, server.link)
         server.draft = draft if draft and draft.enabled else None
-        if tracker or server.draft:
+        if tracker or server.draft or server.link:
             # Join active handlers before the final clear or process exit.
             server.daemon_threads = False
         if server.tracker:
+            server.tracker.link = server.link
             cleanup.callback(server.tracker.discard)
         server.pieces = terminal.vocabulary()
+        if fast and server.draft:
+            # Share the verified vocabulary with the assistant's cached map.
+            server.draft.target = tuple(server.pieces)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             yield server, key
@@ -464,7 +511,13 @@ def main(args):
                OPENCODE_DISABLE_PROJECT_CONFIG="1", OPENCODE_DISABLE_CLAUDE_CODE="1")
     version = subprocess.check_output([executable, "--version"], env=env, text=True, timeout=15)
     cmd = opencode_cmd(executable, args, version)
-    with opencode_server(session_cache.configured(HOME), opencode_draft.configured()) as (server, key):
+    mode = os.environ.get("NUC_OPENCODE_FAST", "1")
+    require(mode in ("0", "1"), "NUC_OPENCODE_FAST: 0, 1")
+    fast = mode == "1"
+    # A single text-only 'run' cannot have a follow-up. Retain its fixed
+    # header instead of saving a conversation that would be discarded.
+    tracker = session_cache.configured(HOME, automatic=fast and (agent or not args))
+    with opencode_server(tracker, opencode_draft.configured(), fast=fast) as (server, key):
         env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config(server.server_port, key, agent, server.limits))
         return subprocess.run(cmd, cwd=work, env=env).returncode
 

@@ -11,7 +11,7 @@ import opencode_nuc as oc
 from layout import require
 
 
-def check():
+def check(*, fast=False):
     keys = ["filePath", "content"]
     schema = dict(type="object", properties={k: dict(type="string") for k in keys}, required=keys)
     tool = dict(type="function", function=dict(name="write", parameters=schema))
@@ -22,7 +22,7 @@ def check():
     with TemporaryDirectory() as tmp:
         stats = Path(tmp) / "stats"
         tracker = oc.session_cache.Tracker(0, oc.session_cache.suffix_ids(), stats)
-        with oc.opencode_server(tracker, oc.opencode_draft.configured()) as (server, key):
+        with oc.opencode_server(tracker, oc.opencode_draft.configured(), fast=fast) as (server, key):
             require(server.draft is not None, "draft unavailable")
             with closing(HTTPConnection("127.0.0.1", server.server_port, timeout=120)) as conn:
                 conn.request("POST", "/v1/chat/completions", json.dumps(body),
@@ -45,4 +45,7 @@ def check():
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(), allow_nan=False))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fast", action="store_true")
+    print(json.dumps(check(fast=parser.parse_args().fast), allow_nan=False))

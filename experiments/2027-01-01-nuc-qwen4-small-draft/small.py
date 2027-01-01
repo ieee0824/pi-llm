@@ -89,21 +89,22 @@ class Bridge:
 
 
 @lru_cache(maxsize=2)  # token maps only, one per draft size
-def bridge(helper, model, stderr=None):
+def bridge(helper, model, stderr=None, target=None):
     blob = subprocess.check_output([helper, model, "pieces"], timeout=30, stderr=stderr)
-    return Bridge(vocabulary(), read_pieces(blob))
+    return Bridge(vocabulary() if target is None else target, read_pieces(blob))
 
 
 class SmallDraft:
-    def __init__(self, helper, model, policy="pipeline", *, quiet=False):
+    def __init__(self, helper, model, policy="pipeline", *, quiet=False, target=None):
         require(policy in POLICIES, "unknown draft policy")
         self.helper, self.model = Path(helper).resolve(), Path(model).resolve()
         self.policy = policy
         self.stderr = subprocess.DEVNULL if quiet else None
+        self.target = target
         self.width = 1 if policy == "pair" else 3
 
     def __enter__(self):
-        self.bridge = bridge(self.helper, self.model, self.stderr)
+        self.bridge = bridge(self.helper, self.model, self.stderr, self.target)
         self.proc = subprocess.Popen([self.helper, self.model, "metal", "8192"],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr)
         self.pending = None

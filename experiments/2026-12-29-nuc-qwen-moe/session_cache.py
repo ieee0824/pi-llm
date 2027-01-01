@@ -57,7 +57,10 @@ def conversation_id(headers):
     return None
 
 
-def configured(home):
+def configured(home, *, automatic=False):
+    # Automatic reuse never opts the user into a metrics file.
+    if automatic and "NUC_SESSION_CACHE" not in os.environ:
+        return Tracker(2, suffix_ids(), None)
     mode = os.environ.get("NUC_SESSION_CACHE", "0")
     require(mode in ("0", "shadow", "1", "2"), "NUC_SESSION_CACHE: 0, shadow, 1, 2")
     if mode != "0":
@@ -70,6 +73,7 @@ class Tracker:
 
     def __init__(self, slots, suffix, path):
         self.slots = slots
+        self.link = None
         self.suffix = suffix
         self.path = path
         self.identity = self.scope = None
@@ -80,7 +84,10 @@ class Tracker:
         self.identity = self.scope = None
         self.previous = self.generated = ()
         if active and self.slots:
-            terminal.clear_session()
+            if self.link is None:
+                terminal.clear_session()
+            else:
+                terminal.clear_session(link=self.link)
 
     def discard(self):
         # Cleanup is best effort after HTTP/guest disconnect. A fresh random
@@ -92,6 +99,10 @@ class Tracker:
 
     def begin(self, headers, ids):
         end = body_end(ids, self.suffix)
+        # The first usable guest checkpoint is 32, strictly before body_end.
+        # Without one, keep the normal fixed 16-token prefix instead.
+        if self.path is None and end <= 32:
+            end = 0
         identity = conversation_id(headers) if end else None
         if identity != self.identity:
             self.clear()
@@ -126,6 +137,8 @@ class Tracker:
                               reason=details["reason"], bytes=details["bytes"])
 
     def log(self, result, received, encoded, ready, displayed, finished):
+        if self.path is None:
+            return
         # Timings are elapsed seconds. No user text, raw IDs, credentials, scope
         # or unfiltered wire data. Keep the UI functioning on a full disk.
         ask = result["ask_s"]

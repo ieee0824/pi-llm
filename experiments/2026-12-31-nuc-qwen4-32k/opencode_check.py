@@ -12,12 +12,14 @@ import opencode_nuc as oc
 def check():
     seen = []
 
-    def generate(ids, limit, pieces, emit, timeout, progress=None):
+    def generate(ids, limit, pieces, emit, timeout, progress=None, link=None):
         seen.append((len(ids), limit))
         emit("LOCAL_OK")
         return dict(tokens=[1], eog=True), None
 
     with TemporaryDirectory() as tmp, chdir(tmp), \
+            patch.dict(oc.os.environ, NUC_SESSION_CACHE="0", NUC_DRAFT="off"), \
+            patch.object(oc.terminal, "client", side_effect=AssertionError("offline check")), \
             patch.object(oc, "HOME", Path(tmp)/"profile"), \
             patch.object(oc, "guest_limits", return_value=(32768, 1024)), \
             patch.object(oc.terminal, "vocabulary", return_value=[]), \
