@@ -5,7 +5,7 @@ pub(in crate::qwen4) mod joint;
 mod line;
 mod many;
 mod mixer;
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", test))]
 mod span;
 use super::{lookup, quant, tiles::Matrix, Kind, Result, Run, Scratch, Source, Tensor};
 use alloc::vec::Vec;

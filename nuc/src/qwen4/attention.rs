@@ -28,6 +28,43 @@ pub(super) struct Attention {
     tiled: bool,
 }
 
+/// K/V rows are append-only. Their readers always exclude everything
+/// beyond the live cursor, including padding in a partially filled V tile.
+#[derive(Default)]
+pub(super) struct Rewind {
+    next: usize,
+    tiled: bool,
+    indexed: bool,
+    finite_v: bool,
+    partial: Option<index::PooledKey>,
+}
+
+impl Rewind {
+    pub(super) fn save(&mut self, layer: &Attention) {
+        self.next = layer.next;
+        self.tiled = layer.tiled;
+        self.indexed = layer.index.enabled;
+        self.finite_v = layer.finite_v;
+        self.partial = layer.index.partial(layer.next).copied();
+    }
+
+    pub(super) fn restore(&self, layer: &mut Attention, end: usize, advanced: usize) -> Result<()> {
+        if self.next != end
+            || layer.next != advanced
+            || layer.tiled != self.tiled
+            || layer.index.enabled != self.indexed
+        {
+            return Err("attention rewind cursor");
+        }
+        layer.next = end;
+        layer.finite_v = self.finite_v;
+        if let Some(key) = &self.partial {
+            layer.index.rewind(end, key);
+        }
+        Ok(())
+    }
+}
+
 impl Attention {
     pub(super) fn new() -> Self {
         Self {

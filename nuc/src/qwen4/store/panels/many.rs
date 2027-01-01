@@ -1,17 +1,58 @@
 //! Q8 projections across positions. The 512-column down projection, 2048-column
 //! inputs, and 4096-column outputs keep distinct bounds per SIMD guard.
 //! Workers own disjoint groups of 8 rows across all input positions.
-use super::{Cache, Result, Run, Tensor};
+use super::{lookup, Cache, Result, Run, Tensor};
 use crate::qwen4::{
     decoder::prefill::{Batch, Tile},
     gdn::QKVZ,
     quant::Input,
     store::Kind,
-    D,
+    D, LAYERS,
 };
 
 #[cfg(target_arch = "x86_64")]
 const BLOCK: usize = D / 32;
+
+// Only the authenticated vocabulary matrix may exceed the decoder's
+// original per-layer workspace. Its caller supplies a separate tile buffer.
+fn allowed_rows(t: Tensor) -> bool {
+    (t.rows != 0 && t.rows <= QKVZ && t.rows % 8 == 0) || Some(t) == lookup(LAYERS, "output.weight")
+}
+
+#[test]
+fn only_output_may_exceed_the_per_layer_workspace() {
+    let t = lookup(LAYERS, "output.weight").unwrap();
+    assert!(allowed_rows(t));
+    assert_eq!((t.cols, t.rows, t.family()), (D, crate::qwen4::VOCAB, 0));
+    assert!(allowed_rows(lookup(0, "attn_qkv_gate.weight").unwrap()));
+    for invalid in [
+        Tensor {
+            start: t.start + 1,
+            ..t
+        },
+        Tensor {
+            rows: t.rows - 8,
+            ..t
+        },
+        Tensor {
+            rows: QKVZ + 8,
+            ..t
+        },
+        Tensor {
+            rows: QKVZ - 1,
+            ..t
+        },
+        Tensor { rows: 0, ..t },
+        Tensor { cols: 4096, ..t },
+        Tensor { experts: 2, ..t },
+        Tensor {
+            kind: Kind::Bf16,
+            ..t
+        },
+    ] {
+        assert!(!allowed_rows(invalid));
+    }
+}
 
 impl Cache {
     pub(in crate::qwen4::store) fn project_batch(
@@ -30,9 +71,7 @@ impl Cache {
                 Batch::Quad => t.cols == D && q.len() == 4 && !run.seeded(),
             }
             || t.experts != 1
-            || t.rows == 0
-            || t.rows > QKVZ
-            || t.rows % 8 != 0
+            || !allowed_rows(t)
             || output.len() != t.rows / 8
             || !run.supports_prefill()
             || !matches!(q.len(), 2 | 4)
@@ -85,6 +124,33 @@ impl Cache {
             if limit == 0 {
                 return Err("Q4 batch guard");
             }
+            let apply = |lane: &crate::qwen4::parallel::Lane, bs: &[u8], ys: &mut [Tile]| {
+                for base in (0..q.len()).step_by(positions) {
+                    let range = base..base + positions;
+                    let mut ok = false;
+                    lane.guard(|| {
+                        ok = ys
+                            .iter_mut()
+                            .zip(bs.chunks_exact(bytes_per_tile))
+                            .all(|(y, b)| {
+                                // SAFETY: full tile, corresponding prepared inputs and
+                                // outputs. Seeded plans only use one 2048-column group.
+                                unsafe {
+                                    one(&q[range.clone()], seeds, b, &mut y[range.clone()], op)
+                                }
+                            });
+                    })?;
+                    if !ok {
+                        return Err("Q4 batch kernel");
+                    }
+                }
+                Ok(())
+            };
+            // Keep the single-position vocabulary's one rendezvous across
+            // all 33 slabs. Other tensors retain the prefill schedule.
+            if t.rows > QKVZ && run.q8_choice(t.family()) == 7 {
+                return super::span::dispatch(matrix, run, stride, limit, output, apply);
+            }
             let mut left = output;
             for slab in matrix.slabs() {
                 let n = slab.rows() / 8;
@@ -104,30 +170,7 @@ impl Cache {
                         .chunks_mut(limit)
                         .zip(bytes.chunks(limit * bytes_per_tile))
                     {
-                        for base in (0..q.len()).step_by(positions) {
-                            let range = base..base + positions;
-                            let mut ok = false;
-                            lane.guard(|| {
-                                ok = ys.iter_mut().zip(bs.chunks_exact(bytes_per_tile)).all(
-                                    |(y, b)| {
-                                        // SAFETY: full tile, corresponding prepared inputs and
-                                        // outputs. Seeded plans only use one 2048-column group.
-                                        unsafe {
-                                            one(
-                                                &q[range.clone()],
-                                                seeds,
-                                                b,
-                                                &mut y[range.clone()],
-                                                op,
-                                            )
-                                        }
-                                    },
-                                );
-                            })?;
-                            if !ok {
-                                return Err("Q4 batch kernel");
-                            }
-                        }
+                        apply(lane, bs, ys)?;
                     }
                     Ok(())
                 })?;
