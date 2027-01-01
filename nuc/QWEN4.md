@@ -14,6 +14,18 @@
 
 ## 先読みを指定して試す
 
+### Macの小型モデルで次のコードを予測する
+
+[準備と測定手順](../experiments/2027-01-01-nuc-qwen4-small-draft/README.md)の DRAFT 対応EFIとヘルパー、外付けCacheの0.5Bが必要。MacのMetalで予測し、NUCのQwen4が各位置を検証する。こちらのコマンドだけで有効になり、通常の端末やOpenCodeの設定には残らない。
+
+```bash
+python3 -I -B experiments/2027-01-01-nuc-qwen4-small-draft/small.py --limit 128 "Goで二分探索を実装してください。"
+```
+
+既定の `pipeline` は準備できた候補だけを使う。入力末尾の一部だけを小型モデルに渡し、NUCには入力全体を渡す。速度は[4Kの実機記録](../experiments/2027-01-01-nuc-qwen4-small-draft.md)を参照。
+
+### NUCだけで既出の語句から予測する
+
 先読み対応EFIで4スレッド・`mix4` を使用中なら、Macの端末で質問ごとに方式を選べる。
 
 ```bash

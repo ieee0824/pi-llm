@@ -126,7 +126,7 @@ fn serve_inner(
         _ => Some(Engine::new().ok_or("engine memory")?),
     };
     #[cfg(feature = "qwen4")]
-    let capacity = MAX_LINE.max("Q4 ASK 1024 1".len() + 7 * pillm_nuc::qwen4::MAX_CTX);
+    let capacity = MAX_LINE.max("Q4 DRAFT ASK 1024 1".len() + 7 * pillm_nuc::qwen4::MAX_CTX);
     // A reservation belongs only to the very next line of this connection.
     // A completed checkpoint, in contrast, may survive a normal DETACH.
     #[cfg(feature = "qwen4")]
@@ -153,10 +153,13 @@ fn serve_inner(
             }
             let request = line
                 .get(..n)
-                .filter(|s| n <= MAX_LINE || s.starts_with(b"Q4 ASK "))
-                .and_then(|s| core::str::from_utf8(s).ok());
+                .and_then(|s| core::str::from_utf8(s).ok())
+                .filter(|s| {
+                    n <= MAX_LINE || s.starts_with("Q4 ASK ") || s.starts_with("Q4 DRAFT ASK ")
+                });
             #[cfg(feature = "qwen4")]
-            if !request.is_some_and(|s| s.starts_with("Q4 ASK ")) {
+            if !request.is_some_and(|s| s.starts_with("Q4 ASK ") || s.starts_with("Q4 DRAFT ASK "))
+            {
                 reservation = None;
             }
             match request {
@@ -192,7 +195,9 @@ fn serve_inner(
                 Some(cmd) if cmd.starts_with("Q4 ") => {
                     // No binary frame may share a read with this line. A
                     // sender must wait for the exact SEND response.
-                    if cmd.starts_with("Q4 PUT ") && i + 1 != count {
+                    if (cmd.starts_with("Q4 PUT ") || cmd.starts_with("Q4 DRAFT "))
+                        && i + 1 != count
+                    {
                         return Err("early Q4 upload");
                     }
                     match &mut *task {

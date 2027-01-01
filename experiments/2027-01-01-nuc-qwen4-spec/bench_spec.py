@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import subprocess
 import sys
 from unittest.mock import patch
 
@@ -40,10 +41,14 @@ def fixture(case, limit):
                             "unfinished sessions. Include ten pytest tests. Return code only.", " hill")
     elif case == "edit":
         # Pinned public source, not a live user's workspace or model output.
+        # The experiment used the pre-DRAFT version. Keep this fixture fixed
+        # when the live transport changes. Requires the original Git blob.
+        expected = "6a6bfb05ed8e887b0d3bf2da06def1c9a0d474e714c5b046a08db09bf375efaf"
         source = (HERE.parent / "2026-12-29-nuc-qwen-moe/channel.py").read_bytes()
-        require(hashlib.sha256(source).hexdigest() ==
-                "6a6bfb05ed8e887b0d3bf2da06def1c9a0d474e714c5b046a08db09bf375efaf",
-                "different channel.py")
+        if hashlib.sha256(source).hexdigest() != expected:
+            source = subprocess.check_output(
+                ["git", "cat-file", "blob", "7c0c2fbc7dd5f653b255509404cdedb6a4a77489"], cwd=HERE)
+        require(hashlib.sha256(source).hexdigest() == expected, "different channel.py")
         _, ids = board.fill(4182, "次の目印は無視してください。",
                             "\nchannel.py\n```python\n" + source.decode() +
                             "\n```\nas_float、top_two、valid_question、valid_session の4関数に"

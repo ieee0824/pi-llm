@@ -1,5 +1,6 @@
 """Strict, one-client Qwen4 protocol for the directly attached NUC and QEMU."""
 import contextlib
+from itertools import islice
 import math
 from pathlib import Path
 import re
@@ -58,6 +59,44 @@ def valid_session(session, length):
             and type(slots) is int and slots in (1, 2), "invalid session request")
 
 
+class _Draft:
+    """One request. Only the target's committed predictions become history."""
+    def __init__(self, drafter):
+        self.drafter = drafter
+        self.pending = ()
+        self.error = None
+
+    def committed(self, channel, pos, predictions, remaining):
+        if self.pending and predictions[-1][0] == self.pending[0]:
+            # Another candidate or the target's bonus token follows.
+            self.pending = self.pending[1:]
+            return
+        # The first token, a correction or a bonus ends the current batch.
+        self.pending = ()
+        if remaining < 2:
+            return
+        channel.line(f"Q4 DRAFT {pos} {remaining}")
+        if self.error is None:
+            try:
+                history = [p[0] for p in predictions]
+                ids = tuple(islice(self.drafter.propose(history, remaining), 4))
+                require(len(ids) in (0, 1, 3) and len(ids) < remaining
+                        and all(type(t) is int and 0 <= t < VOCAB for t in ids),
+                        "invalid draft offer")
+                self.pending = ids
+            except Exception as exc:
+                # Keep answering with scalar offers until the guest drains.
+                self.error = exc
+        channel.send(f"Q4 OFFER {pos}" + "".join(f" {t}" for t in self.pending))
+        if self.error is None:
+            try:
+                ahead = getattr(self.drafter, "ahead", None)
+                if ahead is not None:
+                    ahead()  # Enqueue only. The guest is verifying this offer.
+            except Exception as exc:
+                self.error = exc
+
+
 class Channel:
     def __init__(self, sock, log=None):
         self.sock = sock
@@ -80,7 +119,11 @@ class Channel:
         return text
 
     def send(self, cmd):
-        cap = len("Q4 ASK 1024 1") + 7*MAX_CTX if cmd.startswith("Q4 ASK ") else 32767
+        cap = 32767
+        for prefix in ("Q4 ASK ", "Q4 DRAFT ASK "):
+            if cmd.startswith(prefix):
+                cap = len(prefix + "1024 1") + 7*MAX_CTX
+                break
         require("\n" not in cmd and "\r" not in cmd and len(cmd) <= cap, "outgoing frame")
         if self.log:
             print(">", cmd, file=self.log, flush=True)
@@ -186,7 +229,8 @@ class Channel:
                 and size == len(points)*SESSION_BYTES, "inconsistent session checkpoints")
         return dict(lcp=lcp, skipped=skipped, points=points, bytes=size, reason=reason)
 
-    def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None, session=None):
+    def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None, session=None,
+               drafter=None):
         valid_question(ids, limit)
         if session is not None:
             valid_session(session, len(ids))
@@ -195,7 +239,15 @@ class Channel:
         if limit > LEGACY[1] or len(ids)+limit-1 > LEGACY[0]:
             ctx, output = self.limits()
             require(limit <= output and len(ids)+limit-1 <= ctx, "question bounds")
-        cmd = f"Q4 ASK {limit} {int(scores)} " + " ".join(map(str,ids))
+        draft = None
+        if drafter is not None:
+            self.ask("Q4 DRAFT", "Q4 DRAFT 1 3")
+            draft = _Draft(drafter)
+            prime = getattr(drafter, "prime", None)
+            if prime is not None:
+                prime(list(ids))
+        ask = "Q4 DRAFT ASK" if draft else "Q4 ASK"
+        cmd = f"{ask} {limit} {int(scores)} " + " ".join(map(str,ids))
         # A reservation applies only to the very next ASK on this connection.
         # Finish all capability/limit queries first. Never replay a failed ASK.
         reserved = session is not None and self.session_supported()
@@ -226,6 +278,8 @@ class Channel:
                 break
             if show:
                 show(a)
+            if draft:
+                draft.committed(self, pos+1, predictions, limit-len(predictions))
         ended = predictions[-1][0] in EOG
         line = self.line()
         total = time.monotonic()-start
@@ -250,6 +304,8 @@ class Channel:
                       total_s=total,calls=calls,ask_s=start,done_s=time.monotonic())
         if reserved:
             result["session"] = self.session_last(len(ids), body_end, slots)
+        if draft and draft.error is not None:
+            raise draft.error
         return result, data
 
 

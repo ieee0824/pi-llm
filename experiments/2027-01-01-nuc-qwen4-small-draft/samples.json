@@ -1,0 +1,3213 @@
+{
+  "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+  "plan": "nt-ar-bc-du16-tvfast",
+  "method": "mix4",
+  "opt": "Q4 OPT 2 770000",
+  "fit": {
+    "pair": 1.620289818730116,
+    "quad": 2.763064164366527
+  },
+  "runs": {
+    "anagrams-t1": {
+      "case": "anagrams",
+      "trial": 1,
+      "modes": [
+        "off",
+        "pipeline"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "ad09778f9a2e9a631ed34caa8da71584b1e1361543511d6c904d8fc0334eda56",
+        "predictions": "462f3db72c92fc537d401950c92520f2e53e98d200a77401ae40573d21192fa7",
+        "eog": false,
+        "first": "a494f87776195f606553798215cff8a0cf5c6fcf9d15291e2d1a18b1d782830d",
+        "logits": "1e71951c139607921a7fffe444427503a8bf3e8f945a88350b20aea739ac968c",
+        "routes": "dd4fbcafd960f48fa007d2fb5c71cd667803d3dc024ba7d984f73dc4e2414fcb"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.568761050796363,
+          "wall_s": 284.0721613749629,
+          "wall_tps": 0.4505897352998472,
+          "first_s": 268.74727570905816,
+          "total_s": 283.5871171670733,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.98987174464245,
+          "compute_s": 14.721510589837143,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.48655585092418,
+          "wall_s": 18.333683792036027,
+          "wall_tps": 6.981684720427105,
+          "first_s": 3.3399380838964134,
+          "total_s": 16.785223041893914,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.00844008382409811,
+          "q8_ms": 44.61937500834007,
+          "compute_s": 12.976633955445129,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.783759835718653,
+          "wall_s": 17.890414917026646,
+          "wall_tps": 7.15466916746464,
+          "first_s": 3.3272110419347882,
+          "total_s": 17.887484167004004,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.893633954035636,
+          "compute_s": 14.35614872633195,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.860677682972957,
+          "wall_s": 16.55318754108157,
+          "wall_tps": 7.732649659307648,
+          "first_s": 3.3365451249992475,
+          "total_s": 16.22187158302404,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.007395919179543853,
+          "q8_ms": 44.754275987589224,
+          "compute_s": 12.737415294975364,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.861186204670794,
+          "wall_s": 16.616211584070697,
+          "wall_tps": 7.703320299719132,
+          "first_s": 3.351605291943997,
+          "total_s": 16.29125904198736,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.007197996135801077,
+          "q8_ms": 44.751407615267155,
+          "compute_s": 12.738399480454722,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.749940170929204,
+          "wall_s": 17.89042175002396,
+          "wall_tps": 7.154666434838439,
+          "first_s": 3.327462875051424,
+          "total_s": 17.8869680830976,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.10922301723864,
+          "compute_s": 14.411247202083276,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.766850003323928,
+            "min": 8.749940170929204,
+            "max": 8.783759835718653
+          },
+          "wall_tps": {
+            "median": 7.15466780115154,
+            "min": 7.154666434838439,
+            "max": 7.15466916746464
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.860931943821875,
+            "min": 9.860677682972957,
+            "max": 9.861186204670794
+          },
+          "wall_tps": {
+            "median": 7.71798497951339,
+            "min": 7.703320299719132,
+            "max": 7.732649659307648
+          },
+          "wait_s": {
+            "median": 0.007296957657672465,
+            "min": 0.007197996135801077,
+            "max": 0.007395919179543853
+          },
+          "proposed": 80,
+          "accepted": 78
+        }
+      }
+    },
+    "anagrams-t2": {
+      "case": "anagrams",
+      "trial": 2,
+      "modes": [
+        "off",
+        "pipeline",
+        "branch"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "ad09778f9a2e9a631ed34caa8da71584b1e1361543511d6c904d8fc0334eda56",
+        "predictions": "462f3db72c92fc537d401950c92520f2e53e98d200a77401ae40573d21192fa7",
+        "eog": false,
+        "first": "a494f87776195f606553798215cff8a0cf5c6fcf9d15291e2d1a18b1d782830d",
+        "logits": "1e71951c139607921a7fffe444427503a8bf3e8f945a88350b20aea739ac968c",
+        "routes": "dd4fbcafd960f48fa007d2fb5c71cd667803d3dc024ba7d984f73dc4e2414fcb"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.438167973362706,
+          "wall_s": 290.48131566599477,
+          "wall_tps": 0.440647962869938,
+          "first_s": 274.85024724993855,
+          "total_s": 289.97958891594317,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.94610439276338,
+          "compute_s": 14.945158655920647,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.431349032182073,
+          "wall_s": 19.6557401670143,
+          "wall_tps": 6.512092595465111,
+          "first_s": 3.4096248749410734,
+          "total_s": 16.88660908397287,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.008357711136341095,
+          "q8_ms": 44.84061372648739,
+          "compute_s": 13.038328758695629,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "branch",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.41291465970584,
+          "wall_s": 17.902704249951057,
+          "wall_tps": 7.149757836185555,
+          "first_s": 3.490417500026524,
+          "total_s": 16.996063417056575,
+          "spec": [
+            15,
+            9,
+            42,
+            40
+          ],
+          "evaluated": 129,
+          "wait_s": 0.008201339864172041,
+          "q8_ms": 44.43506366239643,
+          "compute_s": 13.057363776827977,
+          "free_bytes": 11848744960,
+          "prefetched": 47,
+          "second": 6,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.763567749040922,
+          "wall_s": 18.046340917004272,
+          "wall_tps": 7.092850599945789,
+          "first_s": 3.4916207919595763,
+          "total_s": 18.042801833013073,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.97559749172082,
+          "compute_s": 14.384548787809196,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.800394674061039,
+          "wall_s": 16.854568917071447,
+          "wall_tps": 7.59437993518499,
+          "first_s": 3.447352417046204,
+          "total_s": 16.440481208031997,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.007579914177767932,
+          "q8_ms": 45.046490059341515,
+          "compute_s": 12.815611436431947,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "branch",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.67454141240894,
+          "wall_s": 17.358511375030503,
+          "wall_tps": 7.373904203797261,
+          "first_s": 3.620707582915202,
+          "total_s": 16.821770290960558,
+          "spec": [
+            17,
+            8,
+            41,
+            39
+          ],
+          "evaluated": 129,
+          "wait_s": 0.012493747402913868,
+          "q8_ms": 45.08893892966084,
+          "compute_s": 12.926789598116954,
+          "free_bytes": 11848744960,
+          "prefetched": 47,
+          "second": 6,
+          "not_ready": 1
+        },
+        {
+          "policy": "branch",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.747535067787728,
+          "wall_s": 17.494131249957718,
+          "wall_tps": 7.316739435135389,
+          "first_s": 3.416651416919194,
+          "total_s": 16.456940208910964,
+          "spec": [
+            15,
+            9,
+            42,
+            40
+          ],
+          "evaluated": 129,
+          "wait_s": 0.009422247181646526,
+          "q8_ms": 44.694621144921456,
+          "compute_s": 12.855828836740367,
+          "free_bytes": 11848744960,
+          "prefetched": 45,
+          "second": 6,
+          "not_ready": 3
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.784635329480722,
+          "wall_s": 17.02821066591423,
+          "wall_tps": 7.5169377752778574,
+          "first_s": 3.5059329589130357,
+          "total_s": 16.57606095902156,
+          "spec": [
+            13,
+            9,
+            40,
+            39
+          ],
+          "evaluated": 128,
+          "wait_s": 0.007547294371761382,
+          "q8_ms": 45.115611931707704,
+          "compute_s": 12.832806795461458,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.69802256640523,
+          "wall_s": 18.184883833047934,
+          "wall_tps": 7.038813179954539,
+          "first_s": 3.4945673750480637,
+          "total_s": 18.181182000087574,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.41813974856596,
+          "compute_s": 14.49469453263493,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.730795157723076,
+            "min": 8.69802256640523,
+            "max": 8.763567749040922
+          },
+          "wall_tps": {
+            "median": 7.065831889950164,
+            "min": 7.038813179954539,
+            "max": 7.092850599945789
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.79251500177088,
+            "min": 9.784635329480722,
+            "max": 9.800394674061039
+          },
+          "wall_tps": {
+            "median": 7.555658855231424,
+            "min": 7.5169377752778574,
+            "max": 7.59437993518499
+          },
+          "wait_s": {
+            "median": 0.007563604274764657,
+            "min": 0.007547294371761382,
+            "max": 0.007579914177767932
+          },
+          "proposed": 80,
+          "accepted": 78
+        },
+        "branch": {
+          "tps": {
+            "median": 9.711038240098334,
+            "min": 9.67454141240894,
+            "max": 9.747535067787728
+          },
+          "wall_tps": {
+            "median": 7.345321819466325,
+            "min": 7.316739435135389,
+            "max": 7.373904203797261
+          },
+          "wait_s": {
+            "median": 0.010957997292280197,
+            "min": 0.009422247181646526,
+            "max": 0.012493747402913868
+          },
+          "proposed": 83,
+          "accepted": 79
+        }
+      }
+    },
+    "brackets-t1": {
+      "case": "brackets",
+      "trial": 1,
+      "modes": [
+        "off",
+        "utility"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "faf30a41079f27cf9b3e8f2e071f679cf5e8010d3f4cd403a01421b0cc7ddb17",
+        "predictions": "786467dd6a135743a8d966608c2c411fc7875331f1d698deff59678aa768e306",
+        "eog": false,
+        "first": "6d62149652d259fa2cb7d8e841b10f3ca853f1de795219543f58bb93497bf539",
+        "logits": "99bd7b5a52607f201296ad7f88ce776166258f25ec40180075123f453af2ca32",
+        "routes": "7bad2d8eafb2f997a27754a6089c9428daca75362ad93d6416713966410c054e"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.436310104149062,
+          "wall_s": 290.6831350829452,
+          "wall_tps": 0.44034202384488436,
+          "first_s": 275.01839504099917,
+          "total_s": 290.1642209580168,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.97887331962623,
+          "compute_s": 14.897119424252345,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.222600358152425,
+          "wall_s": 19.761326832929626,
+          "wall_tps": 6.477297859711778,
+          "first_s": 3.559047166025266,
+          "total_s": 17.352965499972925,
+          "spec": [
+            13,
+            12,
+            49,
+            42
+          ],
+          "evaluated": 134,
+          "wait_s": 0.03447570709977299,
+          "q8_ms": 44.05131433852835,
+          "compute_s": 13.235593865184573,
+          "free_bytes": 11848744960,
+          "prefetched": 41,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.764647543562283,
+          "wall_s": 18.137096749967895,
+          "wall_tps": 7.057358835571441,
+          "first_s": 3.612520833965391,
+          "total_s": 18.132584125036374,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.01252420428583,
+          "compute_s": 14.331371250727422,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.565693266505965,
+          "wall_s": 17.286444499972276,
+          "wall_tps": 7.404645877306075,
+          "first_s": 3.5664824589621276,
+          "total_s": 16.932541292044334,
+          "spec": [
+            13,
+            12,
+            49,
+            42
+          ],
+          "evaluated": 134,
+          "wait_s": 0.03352095966693014,
+          "q8_ms": 44.260132931099236,
+          "compute_s": 13.037227307694966,
+          "free_bytes": 11848744960,
+          "prefetched": 41,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.558760676707703,
+          "wall_s": 17.33184145798441,
+          "wall_tps": 7.385251031189945,
+          "first_s": 3.649251167080365,
+          "total_s": 16.981007333029993,
+          "spec": [
+            13,
+            12,
+            49,
+            42
+          ],
+          "evaluated": 134,
+          "wait_s": 0.03368158440571278,
+          "q8_ms": 44.27043418251753,
+          "compute_s": 13.046809471743206,
+          "free_bytes": 11848744960,
+          "prefetched": 41,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.709858446848772,
+          "wall_s": 18.250981208053418,
+          "wall_tps": 7.013321560131725,
+          "first_s": 3.6311172500718385,
+          "total_s": 18.246460792026483,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.42187565541406,
+          "compute_s": 14.426889320793896,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.737252995205527,
+            "min": 8.709858446848772,
+            "max": 8.764647543562283
+          },
+          "wall_tps": {
+            "median": 7.035340197851584,
+            "min": 7.013321560131725,
+            "max": 7.057358835571441
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "utility": {
+          "tps": {
+            "median": 9.562226971606833,
+            "min": 9.558760676707703,
+            "max": 9.565693266505965
+          },
+          "wall_tps": {
+            "median": 7.39494845424801,
+            "min": 7.385251031189945,
+            "max": 7.404645877306075
+          },
+          "wait_s": {
+            "median": 0.03360127203632146,
+            "min": 0.03352095966693014,
+            "max": 0.03368158440571278
+          },
+          "proposed": 98,
+          "accepted": 84
+        }
+      }
+    },
+    "code-t1": {
+      "case": "code",
+      "trial": 1,
+      "modes": [
+        "off",
+        "select"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "348c4eff6ed84a393aa6515f4b89665b4c9fea69de2fdb38f676aecba27aee7c",
+        "predictions": "aa6d3df7c2f3fa8bbe86c4d1de4738cf4f326c8f31ac4f0fb493b848a57b065c",
+        "eog": false,
+        "first": "bb2af50cb4a5345512977225e7cca441a85f9d3b06240a036bfc70067698933b",
+        "logits": "3ab0b1de608c12d017c3435354d13ca816079d6ccc2c00a80c1306a15c32f3fe",
+        "routes": "2a64efc614aead87ac5746f1b0145b5ef5238c20fc523637adcfa7d5bf1a125a"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.661206162670268,
+          "wall_s": 275.6328381249914,
+          "wall_tps": 0.4643858869310621,
+          "first_s": 260.3928037500009,
+          "total_s": 275.1302027499769,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.43050641350491,
+          "compute_s": 14.555566538511654,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.204686377678648,
+          "wall_s": 19.572042083949782,
+          "wall_tps": 6.539940975549377,
+          "first_s": 3.457127625006251,
+          "total_s": 17.28111291595269,
+          "spec": [
+            24,
+            13,
+            63,
+            59
+          ],
+          "evaluated": 131,
+          "wait_s": 1.3628657539375126,
+          "q8_ms": 35.6418388785279,
+          "compute_s": 11.881583713348416,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.002868458793516,
+          "wall_s": 17.630040875053965,
+          "wall_tps": 7.260334840239456,
+          "first_s": 3.4433722499525174,
+          "total_s": 17.62617370893713,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.40505203673469,
+          "compute_s": 13.998187806261727,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.63460196770707,
+          "wall_s": 17.055402832920663,
+          "wall_tps": 7.504953196000271,
+          "first_s": 3.44282254204154,
+          "total_s": 16.707959208986722,
+          "spec": [
+            24,
+            13,
+            63,
+            59
+          ],
+          "evaluated": 131,
+          "wait_s": 1.3233038316247985,
+          "q8_ms": 35.55409233347331,
+          "compute_s": 11.72149034851923,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.605265137667661,
+          "wall_s": 17.12337420892436,
+          "wall_tps": 7.475162222016322,
+          "first_s": 3.4481248749652877,
+          "total_s": 16.76636129093822,
+          "spec": [
+            24,
+            13,
+            63,
+            59
+          ],
+          "evaluated": 131,
+          "wait_s": 1.3815815022680908,
+          "q8_ms": 35.51370690648118,
+          "compute_s": 11.705955411515276,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.979060707163699,
+          "wall_s": 17.578789124963805,
+          "wall_tps": 7.281502672913118,
+          "first_s": 3.411471125087701,
+          "total_s": 17.575018916046247,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.41888919854896,
+          "compute_s": 13.99688079673202,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.990964582978608,
+            "min": 8.979060707163699,
+            "max": 9.002868458793516
+          },
+          "wall_tps": {
+            "median": 7.270918756576287,
+            "min": 7.260334840239456,
+            "max": 7.281502672913118
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "select": {
+          "tps": {
+            "median": 9.619933552687366,
+            "min": 9.605265137667661,
+            "max": 9.63460196770707
+          },
+          "wall_tps": {
+            "median": 7.490057709008296,
+            "min": 7.475162222016322,
+            "max": 7.504953196000271
+          },
+          "wait_s": {
+            "median": 1.3524426669464447,
+            "min": 1.3233038316247985,
+            "max": 1.3815815022680908
+          },
+          "proposed": 126,
+          "accepted": 118
+        }
+      }
+    },
+    "code-t2": {
+      "case": "code",
+      "trial": 2,
+      "modes": [
+        "off",
+        "pipeline"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "348c4eff6ed84a393aa6515f4b89665b4c9fea69de2fdb38f676aecba27aee7c",
+        "predictions": "aa6d3df7c2f3fa8bbe86c4d1de4738cf4f326c8f31ac4f0fb493b848a57b065c",
+        "eog": false,
+        "first": "bb2af50cb4a5345512977225e7cca441a85f9d3b06240a036bfc70067698933b",
+        "logits": "3ab0b1de608c12d017c3435354d13ca816079d6ccc2c00a80c1306a15c32f3fe",
+        "routes": "2a64efc614aead87ac5746f1b0145b5ef5238c20fc523637adcfa7d5bf1a125a"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.426794049634703,
+          "wall_s": 291.70938712498173,
+          "wall_tps": 0.43879287280240625,
+          "first_s": 276.06238045799546,
+          "total_s": 291.1873669999186,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.96879599919202,
+          "compute_s": 14.937750641861637,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.50580913754925,
+          "wall_s": 20.176284916931763,
+          "wall_tps": 6.344081704188441,
+          "first_s": 3.7831487499643117,
+          "total_s": 17.180357542005368,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.013175881118513644,
+          "q8_ms": 42.899565016795364,
+          "compute_s": 12.879652443933663,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.78548683438927,
+          "wall_s": 17.965805749990977,
+          "wall_tps": 7.124645661943901,
+          "first_s": 3.4668431249447167,
+          "total_s": 17.96184316696599,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.90325251648457,
+          "compute_s": 14.347169486560206,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.910077201798234,
+          "wall_s": 16.766067459015176,
+          "wall_tps": 7.634467671855509,
+          "first_s": 3.4585219580912963,
+          "total_s": 16.28781891602557,
+          "spec": [
+            15,
+            10,
+            45,
+            43
+          ],
+          "evaluated": 129,
+          "wait_s": 0.008694414049386978,
+          "q8_ms": 43.28115004532438,
+          "compute_s": 12.647855941681206,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 1
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.905147134934756,
+          "wall_s": 16.913971917005256,
+          "wall_tps": 7.5677079652301655,
+          "first_s": 3.511763207963668,
+          "total_s": 16.3899256659206,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.007256243960000575,
+          "q8_ms": 43.02189673705345,
+          "compute_s": 12.675058022638169,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.716200320451351,
+          "wall_s": 18.085667375009507,
+          "wall_tps": 7.077427520140529,
+          "first_s": 3.5063769170083106,
+          "total_s": 18.081951958010904,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.405448648147264,
+          "compute_s": 14.461225612853498,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.75084357742031,
+            "min": 8.716200320451351,
+            "max": 8.78548683438927
+          },
+          "wall_tps": {
+            "median": 7.101036591042215,
+            "min": 7.077427520140529,
+            "max": 7.124645661943901
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.907612168366494,
+            "min": 9.905147134934756,
+            "max": 9.910077201798234
+          },
+          "wall_tps": {
+            "median": 7.601087818542837,
+            "min": 7.5677079652301655,
+            "max": 7.634467671855509
+          },
+          "wait_s": {
+            "median": 0.007975329004693776,
+            "min": 0.007256243960000575,
+            "max": 0.008694414049386978
+          },
+          "proposed": 92,
+          "accepted": 87
+        }
+      }
+    },
+    "code-t3": {
+      "case": "code",
+      "trial": 3,
+      "modes": [
+        "off",
+        "pipeline",
+        "large"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "348c4eff6ed84a393aa6515f4b89665b4c9fea69de2fdb38f676aecba27aee7c",
+        "predictions": "aa6d3df7c2f3fa8bbe86c4d1de4738cf4f326c8f31ac4f0fb493b848a57b065c",
+        "eog": false,
+        "first": "bb2af50cb4a5345512977225e7cca441a85f9d3b06240a036bfc70067698933b",
+        "logits": "3ab0b1de608c12d017c3435354d13ca816079d6ccc2c00a80c1306a15c32f3fe",
+        "routes": "2a64efc614aead87ac5746f1b0145b5ef5238c20fc523637adcfa7d5bf1a125a"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.355022790490091,
+          "wall_s": 292.5926513749873,
+          "wall_tps": 0.4374682665421933,
+          "first_s": 276.7948283329606,
+          "total_s": 292.09284729196224,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.583171074057475,
+          "compute_s": 15.07290481401844,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.440828757347745,
+          "wall_s": 18.75046949996613,
+          "wall_tps": 6.826495731225888,
+          "first_s": 3.4931013750610873,
+          "total_s": 16.986196457990445,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.006580750923603773,
+          "q8_ms": 43.27854985511424,
+          "compute_s": 12.997608321847396,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "large",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.390619124984575,
+          "wall_s": 19.021416458999738,
+          "wall_tps": 6.72925700753681,
+          "first_s": 3.499150041025132,
+          "total_s": 17.037327124970034,
+          "spec": [
+            12,
+            15,
+            57,
+            49
+          ],
+          "evaluated": 135,
+          "wait_s": 0.007138911634683609,
+          "q8_ms": 41.60582006717374,
+          "compute_s": 13.04672282250245,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.71394925498328,
+          "wall_s": 18.141133708064444,
+          "wall_tps": 7.055788356992209,
+          "first_s": 3.5072417919291183,
+          "total_s": 18.137554208980873,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.39416845667517,
+          "compute_s": 14.463247854681942,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.877614669609516,
+          "wall_s": 16.75970662489999,
+          "wall_tps": 7.637365191693133,
+          "first_s": 3.500008499948308,
+          "total_s": 16.399099458009005,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.006434706621803343,
+          "q8_ms": 43.13859547474099,
+          "compute_s": 12.70883944921402,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "large",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.806082088368886,
+          "wall_s": 16.936571625061333,
+          "wall_tps": 7.557609818187538,
+          "first_s": 3.5164861250668764,
+          "total_s": 16.498867250047624,
+          "spec": [
+            12,
+            15,
+            57,
+            49
+          ],
+          "evaluated": 135,
+          "wait_s": 0.006517290370538831,
+          "q8_ms": 41.5009044055471,
+          "compute_s": 12.8087359157524,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "large",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.802413068548574,
+          "wall_s": 17.017353916889988,
+          "wall_tps": 7.521733439001819,
+          "first_s": 3.5264595829648897,
+          "total_s": 16.49271254101768,
+          "spec": [
+            12,
+            15,
+            57,
+            49
+          ],
+          "evaluated": 135,
+          "wait_s": 0.007422661525197327,
+          "q8_ms": 41.513784262775836,
+          "compute_s": 12.80945827245994,
+          "free_bytes": 11848744960,
+          "prefetched": 42,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.88270198986074,
+          "wall_s": 17.41852554201614,
+          "wall_tps": 7.34849799377361,
+          "first_s": 3.520421582972631,
+          "total_s": 16.421048582997173,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.006792882224544883,
+          "q8_ms": 43.14183756476081,
+          "compute_s": 12.70473942944898,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.714496489421606,
+          "wall_s": 18.18468279193621,
+          "wall_tps": 7.038890997689557,
+          "first_s": 3.5236851669615135,
+          "total_s": 18.181589958025143,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.40055939243327,
+          "compute_s": 14.464169731585796,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.714222872202443,
+            "min": 8.71394925498328,
+            "max": 8.714496489421606
+          },
+          "wall_tps": {
+            "median": 7.047339677340883,
+            "min": 7.038890997689557,
+            "max": 7.055788356992209
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.880158329735128,
+            "min": 9.877614669609516,
+            "max": 9.88270198986074
+          },
+          "wall_tps": {
+            "median": 7.492931592733372,
+            "min": 7.34849799377361,
+            "max": 7.637365191693133
+          },
+          "wait_s": {
+            "median": 0.006613794423174113,
+            "min": 0.006434706621803343,
+            "max": 0.006792882224544883
+          },
+          "proposed": 94,
+          "accepted": 88
+        },
+        "large": {
+          "tps": {
+            "median": 9.80424757845873,
+            "min": 9.802413068548574,
+            "max": 9.806082088368886
+          },
+          "wall_tps": {
+            "median": 7.539671628594679,
+            "min": 7.521733439001819,
+            "max": 7.557609818187538
+          },
+          "wait_s": {
+            "median": 0.006969975947868079,
+            "min": 0.006517290370538831,
+            "max": 0.007422661525197327
+          },
+          "proposed": 114,
+          "accepted": 98
+        }
+      }
+    },
+    "code-t4": {
+      "case": "code",
+      "trial": 4,
+      "modes": [
+        "off",
+        "pipeline",
+        "utility"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "348c4eff6ed84a393aa6515f4b89665b4c9fea69de2fdb38f676aecba27aee7c",
+        "predictions": "aa6d3df7c2f3fa8bbe86c4d1de4738cf4f326c8f31ac4f0fb493b848a57b065c",
+        "eog": false,
+        "first": "bb2af50cb4a5345512977225e7cca441a85f9d3b06240a036bfc70067698933b",
+        "logits": "3ab0b1de608c12d017c3435354d13ca816079d6ccc2c00a80c1306a15c32f3fe",
+        "routes": "2a64efc614aead87ac5746f1b0145b5ef5238c20fc523637adcfa7d5bf1a125a"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.648105701772522,
+          "wall_s": 278.4138572079828,
+          "wall_tps": 0.45974723127513184,
+          "first_s": 263.23832883301657,
+          "total_s": 277.98635749996174,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.53061469645067,
+          "compute_s": 14.587808091258914,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.743287579660944,
+          "wall_s": 18.726461624959484,
+          "wall_tps": 6.835247499687594,
+          "first_s": 3.461318042012863,
+          "total_s": 16.509854459087364,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.0050035829190164804,
+          "q8_ms": 41.88313926647018,
+          "compute_s": 12.5926637238873,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.794063428744643,
+          "wall_s": 17.293247583089396,
+          "wall_tps": 7.401732924078862,
+          "first_s": 3.413581750006415,
+          "total_s": 16.422365249949507,
+          "spec": [
+            10,
+            16,
+            58,
+            51
+          ],
+          "evaluated": 134,
+          "wait_s": 0.004511459497734904,
+          "q8_ms": 39.478677295873815,
+          "compute_s": 12.495266012755547,
+          "free_bytes": 11848744960,
+          "prefetched": 36,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.918057099419833,
+          "wall_s": 17.643523667007685,
+          "wall_tps": 7.25478665235971,
+          "first_s": 3.32843770890031,
+          "total_s": 17.640049791894853,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.97642335669667,
+          "compute_s": 14.130245008845987,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.964441197916514,
+          "wall_s": 16.24271941697225,
+          "wall_tps": 7.880453802966699,
+          "first_s": 3.1565643749199808,
+          "total_s": 15.915481708943844,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.004276668187230825,
+          "q8_ms": 42.755686645024774,
+          "compute_s": 12.60024257372889,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 10.015149358894876,
+          "wall_s": 16.216548416996375,
+          "wall_tps": 7.893171636070515,
+          "first_s": 3.176699542091228,
+          "total_s": 15.884934167028405,
+          "spec": [
+            10,
+            16,
+            58,
+            51
+          ],
+          "evaluated": 134,
+          "wait_s": 0.004208583035506308,
+          "q8_ms": 40.31365043754687,
+          "compute_s": 12.54104442071241,
+          "free_bytes": 11848744960,
+          "prefetched": 36,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "utility",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 10.026290460380668,
+          "wall_s": 16.310340832918882,
+          "wall_tps": 7.847782048898683,
+          "first_s": 3.21978862490505,
+          "total_s": 15.979157291003503,
+          "spec": [
+            10,
+            16,
+            58,
+            51
+          ],
+          "evaluated": 134,
+          "wait_s": 0.004032333265058696,
+          "q8_ms": 40.31085790133402,
+          "compute_s": 12.535314062600259,
+          "free_bytes": 11848744960,
+          "prefetched": 36,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.961041217185176,
+          "wall_s": 16.4185099999886,
+          "wall_tps": 7.796078937740932,
+          "first_s": 3.2535966250579804,
+          "total_s": 16.03060233395081,
+          "spec": [
+            14,
+            11,
+            47,
+            44
+          ],
+          "evaluated": 130,
+          "wait_s": 0.005270877503789961,
+          "q8_ms": 42.78201673449011,
+          "compute_s": 12.606424128086566,
+          "free_bytes": 11848744960,
+          "prefetched": 43,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.793279908226388,
+          "wall_s": 17.986379708047025,
+          "wall_tps": 7.116496041876252,
+          "first_s": 3.4536156250396743,
+          "total_s": 17.983043457963504,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.86863498181593,
+          "compute_s": 14.34090672245089,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.85566850382311,
+            "min": 8.793279908226388,
+            "max": 8.918057099419833
+          },
+          "wall_tps": {
+            "median": 7.185641347117981,
+            "min": 7.116496041876252,
+            "max": 7.25478665235971
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.962741207550845,
+            "min": 9.961041217185176,
+            "max": 9.964441197916514
+          },
+          "wall_tps": {
+            "median": 7.838266370353815,
+            "min": 7.796078937740932,
+            "max": 7.880453802966699
+          },
+          "wait_s": {
+            "median": 0.004773772845510393,
+            "min": 0.004276668187230825,
+            "max": 0.005270877503789961
+          },
+          "proposed": 94,
+          "accepted": 88
+        },
+        "utility": {
+          "tps": {
+            "median": 10.020719909637773,
+            "min": 10.015149358894876,
+            "max": 10.026290460380668
+          },
+          "wall_tps": {
+            "median": 7.8704768424845994,
+            "min": 7.847782048898683,
+            "max": 7.893171636070515
+          },
+          "wait_s": {
+            "median": 0.004120458150282502,
+            "min": 0.004032333265058696,
+            "max": 0.004208583035506308
+          },
+          "proposed": 116,
+          "accepted": 102
+        }
+      }
+    },
+    "csv-t1": {
+      "case": "csv",
+      "trial": 1,
+      "modes": [
+        "off",
+        "pipeline"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "3ea49146480b850192656882d3b1e77f848709a6241c9d1cadda53230b273174",
+        "predictions": "78c9f3e3a53d6f08ebabb17383b7039f78846be8d2e7fc9ab7fe48260c6944f8",
+        "eog": false,
+        "first": "4e48fea767d8561a1b21668b48ab4dbc3031c42c69ba96b056158e206f5a3750",
+        "logits": "5dc24a4cd94c5120aa5d455ba7b2bffcf40bb739f8d0c2823f27e5c2fb6f864e",
+        "routes": "71ead1dd6107daba8c3720368343749cf01f4d546fd8a568cc757fec1b304b22"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.480419315749115,
+          "wall_s": 288.6581770419143,
+          "wall_tps": 0.44343105506903374,
+          "first_s": 273.1675070419442,
+          "total_s": 288.15405274997465,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.01363526320485,
+          "compute_s": 14.868157936766536,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.050758336400566,
+          "wall_s": 19.444861959083937,
+          "wall_tps": 6.58271579758904,
+          "first_s": 3.4745020419359207,
+          "total_s": 17.58017541700974,
+          "spec": [
+            12,
+            7,
+            33,
+            29
+          ],
+          "evaluated": 131,
+          "wait_s": 0.010494130314327776,
+          "q8_ms": 49.12285540888618,
+          "compute_s": 13.650265092687977,
+          "free_bytes": 11848744960,
+          "prefetched": 47,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.797558786178424,
+          "wall_s": 17.962074125069194,
+          "wall_tps": 7.126125808675613,
+          "first_s": 3.465585583006032,
+          "total_s": 17.95875241595786,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.132396692157585,
+          "compute_s": 14.327690994889283,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.333157359325067,
+          "wall_s": 17.49264879198745,
+          "wall_tps": 7.317359510392201,
+          "first_s": 3.4324112919857726,
+          "total_s": 17.12012799992226,
+          "spec": [
+            12,
+            7,
+            33,
+            29
+          ],
+          "evaluated": 131,
+          "wait_s": 0.026764008682221174,
+          "q8_ms": 49.405090726227336,
+          "compute_s": 13.382827096290612,
+          "free_bytes": 11848744960,
+          "prefetched": 47,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.358594681519865,
+          "wall_s": 17.38547770900186,
+          "wall_tps": 7.362466659959772,
+          "first_s": 3.418746832991019,
+          "total_s": 17.074673541937955,
+          "spec": [
+            12,
+            7,
+            33,
+            29
+          ],
+          "evaluated": 131,
+          "wait_s": 0.009554169257171452,
+          "q8_ms": 49.46322248550714,
+          "compute_s": 13.395599942057437,
+          "free_bytes": 11848744960,
+          "prefetched": 47,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.752452851179422,
+          "wall_s": 18.097640124964528,
+          "wall_tps": 7.072745347799919,
+          "first_s": 3.4835359170101583,
+          "total_s": 18.094123583985493,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 61.4209163413282,
+          "compute_s": 14.402832425917119,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.775005818678924,
+            "min": 8.752452851179422,
+            "max": 8.797558786178424
+          },
+          "wall_tps": {
+            "median": 7.099435578237766,
+            "min": 7.072745347799919,
+            "max": 7.126125808675613
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.345876020422466,
+            "min": 9.333157359325067,
+            "max": 9.358594681519865
+          },
+          "wall_tps": {
+            "median": 7.339913085175986,
+            "min": 7.317359510392201,
+            "max": 7.362466659959772
+          },
+          "wait_s": {
+            "median": 0.018159088969696313,
+            "min": 0.009554169257171452,
+            "max": 0.026764008682221174
+          },
+          "proposed": 66,
+          "accepted": 58
+        }
+      }
+    },
+    "jp-t1": {
+      "case": "jp",
+      "trial": 1,
+      "modes": [
+        "off",
+        "eager",
+        "select",
+        "pair"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "7669e700298eaaefb6255a923347dd18a95d83fb9564f6feb23f43bdf31f67f5",
+        "predictions": "4d2565d0fb19e57722677d21f16116217f72f57fc5bc586b6792698d050f047c",
+        "eog": false,
+        "first": "344cf163007869e89bc3dd19ab8743240a3b608139790fd018e1aa23cfbacdcb",
+        "logits": "5d8290396c530c154c00abb7bb87351ad1a16793f9d30b7e719df0c8caf14c98",
+        "routes": "ff72517ad1e07515ff29e225b96b7e54be624b05b601deebedb5ae2e86b90898"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.974007414878978,
+          "wall_s": 270.0376097499393,
+          "wall_tps": 0.47400804694772253,
+          "first_s": 255.30898320802953,
+          "total_s": 269.5353148750728,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 57.492232665672844,
+          "compute_s": 14.0473946266548,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "eager",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 7.282740128138277,
+          "wall_s": 22.80264912499115,
+          "wall_tps": 5.613382870489162,
+          "first_s": 3.3421594999963418,
+          "total_s": 20.80961141595617,
+          "spec": [
+            10,
+            44,
+            142,
+            67
+          ],
+          "evaluated": 202,
+          "wait_s": 1.4127379973651841,
+          "q8_ms": 36.41759288481901,
+          "compute_s": 15.37891879342633,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.849261333659953,
+          "wall_s": 18.66844962502364,
+          "wall_tps": 6.856487955401809,
+          "first_s": 3.3778484161011875,
+          "total_s": 17.76917945803143,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.456632127868943,
+          "q8_ms": 36.882784291152745,
+          "compute_s": 12.36874574754035,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pair",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.611531695156353,
+          "wall_s": 18.99570929200854,
+          "wall_tps": 6.738363807970537,
+          "first_s": 3.3203895000042394,
+          "total_s": 18.122082166024484,
+          "spec": [
+            73,
+            0,
+            73,
+            48
+          ],
+          "evaluated": 152,
+          "wait_s": 0.7121836302103475,
+          "q8_ms": 39.12010839041343,
+          "compute_s": 13.383145488570507,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.325528490125965,
+          "wall_s": 17.06009595899377,
+          "wall_tps": 7.502888630149864,
+          "first_s": 3.373681208002381,
+          "total_s": 17.056497832993045,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 57.59426380556815,
+          "compute_s": 13.513770143274522,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "eager",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 7.498131924688638,
+          "wall_s": 20.614951000083238,
+          "wall_tps": 6.20908582317189,
+          "first_s": 3.310034624999389,
+          "total_s": 20.261782124987803,
+          "spec": [
+            10,
+            44,
+            142,
+            67
+          ],
+          "evaluated": 202,
+          "wait_s": 1.487830582424067,
+          "q8_ms": 36.09878343811819,
+          "compute_s": 15.324600975305154,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.168958731045606,
+          "wall_s": 17.755081458948553,
+          "wall_tps": 7.20920375927017,
+          "first_s": 3.2950107499491423,
+          "total_s": 17.208772624959238,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.5035242955200374,
+          "q8_ms": 36.782463498880674,
+          "compute_s": 12.208465965268857,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pair",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.941693750123592,
+          "wall_s": 17.982968792086467,
+          "wall_tps": 7.117845861820508,
+          "first_s": 3.1232883750926703,
+          "total_s": 17.360648916102946,
+          "spec": [
+            73,
+            0,
+            73,
+            48
+          ],
+          "evaluated": 152,
+          "wait_s": 0.715257377596572,
+          "q8_ms": 39.00912389461687,
+          "compute_s": 13.343756667240545,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pair",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.940031317447206,
+          "wall_s": 17.937501334003173,
+          "wall_tps": 7.135887971049634,
+          "first_s": 3.2951869999524206,
+          "total_s": 17.516575874993578,
+          "spec": [
+            73,
+            0,
+            73,
+            48
+          ],
+          "evaluated": 152,
+          "wait_s": 0.7124881251947954,
+          "q8_ms": 39.03781442940126,
+          "compute_s": 13.35258590741879,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.188365702138189,
+          "wall_s": 17.610374083044007,
+          "wall_tps": 7.268442986866683,
+          "first_s": 3.2497331249760464,
+          "total_s": 17.16710912506096,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.468002088018693,
+          "q8_ms": 36.778990943655984,
+          "compute_s": 12.221333581048892,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "eager",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 7.505438136847348,
+          "wall_s": 20.77270079194568,
+          "wall_tps": 6.161933456896957,
+          "first_s": 3.2944194169249386,
+          "total_s": 20.296883499948308,
+          "spec": [
+            10,
+            44,
+            142,
+            67
+          ],
+          "evaluated": 202,
+          "wait_s": 1.4461877135327086,
+          "q8_ms": 36.14540713582458,
+          "compute_s": 15.352668630239908,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.326502816879644,
+          "wall_s": 17.07102670893073,
+          "wall_tps": 7.498084455168512,
+          "first_s": 3.364950624993071,
+          "total_s": 17.067188333021477,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 57.550805839546435,
+          "compute_s": 13.510301443958053,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 9.326015653502804,
+            "min": 9.325528490125965,
+            "max": 9.326502816879644
+          },
+          "wall_tps": {
+            "median": 7.500486542659188,
+            "min": 7.498084455168512,
+            "max": 7.502888630149864
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "eager": {
+          "tps": {
+            "median": 7.501785030767993,
+            "min": 7.498131924688638,
+            "max": 7.505438136847348
+          },
+          "wall_tps": {
+            "median": 6.185509640034423,
+            "min": 6.161933456896957,
+            "max": 6.20908582317189
+          },
+          "wait_s": {
+            "median": 1.4670091479783878,
+            "min": 1.4461877135327086,
+            "max": 1.487830582424067
+          },
+          "proposed": 284,
+          "accepted": 134
+        },
+        "select": {
+          "tps": {
+            "median": 9.178662216591897,
+            "min": 9.168958731045606,
+            "max": 9.188365702138189
+          },
+          "wall_tps": {
+            "median": 7.238823373068426,
+            "min": 7.20920375927017,
+            "max": 7.268442986866683
+          },
+          "wait_s": {
+            "median": 1.4857631917693652,
+            "min": 1.468002088018693,
+            "max": 1.5035242955200374
+          },
+          "proposed": 142,
+          "accepted": 110
+        },
+        "pair": {
+          "tps": {
+            "median": 8.940862533785399,
+            "min": 8.940031317447206,
+            "max": 8.941693750123592
+          },
+          "wall_tps": {
+            "median": 7.1268669164350715,
+            "min": 7.117845861820508,
+            "max": 7.135887971049634
+          },
+          "wait_s": {
+            "median": 0.7138727513956837,
+            "min": 0.7124881251947954,
+            "max": 0.715257377596572
+          },
+          "proposed": 146,
+          "accepted": 96
+        }
+      }
+    },
+    "jp-t2": {
+      "case": "jp",
+      "trial": 2,
+      "modes": [
+        "off",
+        "select",
+        "pipeline",
+        "hybrid"
+      ],
+      "cold": false,
+      "limit": 128,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "7669e700298eaaefb6255a923347dd18a95d83fb9564f6feb23f43bdf31f67f5",
+        "predictions": "4d2565d0fb19e57722677d21f16116217f72f57fc5bc586b6792698d050f047c",
+        "eog": false,
+        "first": "344cf163007869e89bc3dd19ab8743240a3b608139790fd018e1aa23cfbacdcb",
+        "logits": "5d8290396c530c154c00abb7bb87351ad1a16793f9d30b7e719df0c8caf14c98",
+        "routes": "ff72517ad1e07515ff29e225b96b7e54be624b05b601deebedb5ae2e86b90898"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 128,
+          "tps": 8.673210328569336,
+          "wall_s": 282.83108604105655,
+          "wall_tps": 0.45256694301778116,
+          "first_s": 267.67391050001606,
+          "total_s": 282.3348012090428,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.564256341951214,
+          "compute_s": 14.53871812277976,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.548899049272396,
+          "wall_s": 20.983221582951955,
+          "wall_tps": 6.100111915321667,
+          "first_s": 3.3255838750628754,
+          "total_s": 18.236436125007458,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.4794134520925581,
+          "q8_ms": 38.227895112328795,
+          "compute_s": 12.840348903388499,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.58354612266133,
+          "wall_s": 17.579778415965848,
+          "wall_tps": 7.281092910918102,
+          "first_s": 3.375992082990706,
+          "total_s": 16.682853291975334,
+          "spec": [
+            9,
+            13,
+            48,
+            42
+          ],
+          "evaluated": 133,
+          "wait_s": 0.007847912609577179,
+          "q8_ms": 42.99555185488929,
+          "compute_s": 12.830954706810655,
+          "free_bytes": 11848744960,
+          "prefetched": 40,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "hybrid",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.052769708570555,
+          "wall_s": 18.372938208049163,
+          "wall_tps": 6.966768110280986,
+          "first_s": 3.2454364999430254,
+          "total_s": 17.305631708004512,
+          "spec": [
+            28,
+            10,
+            58,
+            48
+          ],
+          "evaluated": 137,
+          "wait_s": 0.7042728695087135,
+          "q8_ms": 40.4010432962215,
+          "compute_s": 12.817152181178551,
+          "free_bytes": 11848744960,
+          "prefetched": 35,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.003354555486021,
+          "wall_s": 17.435476750019006,
+          "wall_tps": 7.341353599629013,
+          "first_s": 3.2934907079907134,
+          "total_s": 17.431895332993008,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 59.634506363601275,
+          "compute_s": 14.002461174896714,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.897757298406756,
+          "wall_s": 17.973505040979944,
+          "wall_tps": 7.121593685158097,
+          "first_s": 3.3185622500022873,
+          "total_s": 17.62074095895514,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.473608126747422,
+          "q8_ms": 38.08259369098846,
+          "compute_s": 12.663940121431311,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.951899738365919,
+          "wall_s": 16.517583917011507,
+          "wall_tps": 7.749317372510664,
+          "first_s": 3.3001004579709843,
+          "total_s": 16.105608875048347,
+          "spec": [
+            9,
+            13,
+            48,
+            42
+          ],
+          "evaluated": 133,
+          "wait_s": 0.00738141592592001,
+          "q8_ms": 43.13242257986418,
+          "compute_s": 12.620558144143548,
+          "free_bytes": 11848744960,
+          "prefetched": 40,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "hybrid",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.38263854477173,
+          "wall_s": 17.326212375075556,
+          "wall_tps": 7.387650412512147,
+          "first_s": 3.2862236249493435,
+          "total_s": 16.854550041956827,
+          "spec": [
+            28,
+            10,
+            58,
+            48
+          ],
+          "evaluated": 137,
+          "wait_s": 0.6830708304187283,
+          "q8_ms": 40.5427581395115,
+          "compute_s": 12.712587224889939,
+          "free_bytes": 11848744960,
+          "prefetched": 35,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "hybrid",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.34233676338477,
+          "wall_s": 17.52321750007104,
+          "wall_tps": 7.304594604243261,
+          "first_s": 3.343546250020154,
+          "total_s": 17.023794749984518,
+          "spec": [
+            28,
+            10,
+            58,
+            48
+          ],
+          "evaluated": 137,
+          "wait_s": 0.6993526242440566,
+          "q8_ms": 40.692689432490134,
+          "compute_s": 12.75832946684065,
+          "free_bytes": 11848744960,
+          "prefetched": 35,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 9.823895457617144,
+          "wall_s": 16.719031624961644,
+          "wall_tps": 7.655945803038915,
+          "first_s": 3.2942856249865144,
+          "total_s": 16.230212375056,
+          "spec": [
+            9,
+            13,
+            48,
+            42
+          ],
+          "evaluated": 133,
+          "wait_s": 0.008477414376102388,
+          "q8_ms": 43.72154049978268,
+          "compute_s": 12.783989810879788,
+          "free_bytes": 11848744960,
+          "prefetched": 40,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.700136795116403,
+          "wall_s": 18.526810624985956,
+          "wall_tps": 6.908906373090162,
+          "first_s": 3.3089310000650585,
+          "total_s": 18.005780417006463,
+          "spec": [
+            20,
+            17,
+            71,
+            55
+          ],
+          "evaluated": 143,
+          "wait_s": 1.5438363765133545,
+          "q8_ms": 38.955341850195275,
+          "compute_s": 12.92141143709653,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 128,
+          "tps": 8.844168142657871,
+          "wall_s": 17.680750124971382,
+          "wall_tps": 7.239511847363273,
+          "first_s": 3.3026473340578377,
+          "total_s": 17.677922125090845,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 127,
+          "wait_s": 0,
+          "q8_ms": 60.77612223172829,
+          "compute_s": 14.256479873047642,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.923761349071945,
+            "min": 8.844168142657871,
+            "max": 9.003354555486021
+          },
+          "wall_tps": {
+            "median": 7.290432723496143,
+            "min": 7.239511847363273,
+            "max": 7.341353599629013
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "select": {
+          "tps": {
+            "median": 8.79894704676158,
+            "min": 8.700136795116403,
+            "max": 8.897757298406756
+          },
+          "wall_tps": {
+            "median": 7.01525002912413,
+            "min": 6.908906373090162,
+            "max": 7.121593685158097
+          },
+          "wait_s": {
+            "median": 1.5087222516303882,
+            "min": 1.473608126747422,
+            "max": 1.5438363765133545
+          },
+          "proposed": 142,
+          "accepted": 110
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.887897597991532,
+            "min": 9.823895457617144,
+            "max": 9.951899738365919
+          },
+          "wall_tps": {
+            "median": 7.702631587774789,
+            "min": 7.655945803038915,
+            "max": 7.749317372510664
+          },
+          "wait_s": {
+            "median": 0.007929415151011199,
+            "min": 0.00738141592592001,
+            "max": 0.008477414376102388
+          },
+          "proposed": 96,
+          "accepted": 84
+        },
+        "hybrid": {
+          "tps": {
+            "median": 9.362487654078251,
+            "min": 9.34233676338477,
+            "max": 9.38263854477173
+          },
+          "wall_tps": {
+            "median": 7.346122508377704,
+            "min": 7.304594604243261,
+            "max": 7.387650412512147
+          },
+          "wait_s": {
+            "median": 0.6912117273313925,
+            "min": 0.6830708304187283,
+            "max": 0.6993526242440566
+          },
+          "proposed": 116,
+          "accepted": 96
+        }
+      }
+    },
+    "jp-t3": {
+      "case": "jp",
+      "trial": 3,
+      "modes": [
+        "off",
+        "pipeline"
+      ],
+      "cold": false,
+      "limit": 400,
+      "rounds": 2,
+      "identity": {
+        "input_hash": "7669e700298eaaefb6255a923347dd18a95d83fb9564f6feb23f43bdf31f67f5",
+        "predictions": "bcc261afced8b5f210da2a82050b6f5798457cf2d5cafe4e5d3ff3d29b2107be",
+        "eog": false,
+        "first": "344cf163007869e89bc3dd19ab8743240a3b608139790fd018e1aa23cfbacdcb",
+        "logits": "7dedd0c82fe412bd654c3be4ee86457a1ad1136a29b56c227b82b39cf8bb3323",
+        "routes": "dfc38ca4a4c4e10911f829ab8b5f99a4ddf5a38f1665953e8e95e8de2a97f208"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 0,
+          "visible": 400,
+          "tps": 8.40993782433555,
+          "wall_s": 322.90197041700594,
+          "wall_tps": 1.238766054860016,
+          "first_s": 274.8704633329762,
+          "total_s": 322.401406583027,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 399,
+          "wait_s": 0,
+          "q8_ms": 61.428936534937485,
+          "compute_s": 47.1131150485281,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 0,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 400,
+          "tps": 9.33998985124199,
+          "wall_s": 49.25049995898735,
+          "wall_tps": 8.121744963667258,
+          "first_s": 3.469708124990575,
+          "total_s": 46.276196916005574,
+          "spec": [
+            31,
+            48,
+            175,
+            150
+          ],
+          "evaluated": 424,
+          "wait_s": 0.03146337007638067,
+          "q8_ms": 42.227860058188305,
+          "compute_s": 41.23934312438681,
+          "free_bytes": 11848744960,
+          "prefetched": 127,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 400,
+          "tps": 8.703118905207361,
+          "wall_s": 49.288458499941044,
+          "wall_tps": 8.115490160855375,
+          "first_s": 3.3718160419957712,
+          "total_s": 49.28460458398331,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 399,
+          "wait_s": 0,
+          "q8_ms": 61.629704111866026,
+          "compute_s": 45.51035702067028,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 1,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 400,
+          "tps": 9.64855381523631,
+          "wall_s": 45.25948574999347,
+          "wall_tps": 8.837926312498098,
+          "first_s": 3.446432666038163,
+          "total_s": 44.892921125050634,
+          "spec": [
+            31,
+            48,
+            175,
+            150
+          ],
+          "evaluated": 424,
+          "wait_s": 0.03355770604684949,
+          "q8_ms": 42.5495845170263,
+          "compute_s": 40.87991709126934,
+          "free_bytes": 11848744960,
+          "prefetched": 127,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pipeline",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 400,
+          "tps": 9.656034252400827,
+          "wall_s": 45.2170029169647,
+          "wall_tps": 8.846229829397346,
+          "first_s": 3.39744587498717,
+          "total_s": 44.807810083031654,
+          "spec": [
+            31,
+            48,
+            175,
+            150
+          ],
+          "evaluated": 424,
+          "wait_s": 0.02995824592653662,
+          "q8_ms": 42.567541990182896,
+          "compute_s": 40.87836262977853,
+          "free_bytes": 11848744960,
+          "prefetched": 127,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "off",
+          "round": 2,
+          "inputs": 4182,
+          "skipped": 4160,
+          "visible": 400,
+          "tps": 8.630004362873924,
+          "wall_s": 49.62722654105164,
+          "wall_tps": 8.060091765739115,
+          "first_s": 3.369148415978998,
+          "total_s": 49.62320574990008,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 399,
+          "wait_s": 0,
+          "q8_ms": 62.20676199766402,
+          "compute_s": 45.89952812578923,
+          "free_bytes": 11848744960,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {
+        "off": {
+          "tps": {
+            "median": 8.666561634040644,
+            "min": 8.630004362873924,
+            "max": 8.703118905207361
+          },
+          "wall_tps": {
+            "median": 8.087790963297245,
+            "min": 8.060091765739115,
+            "max": 8.115490160855375
+          },
+          "wait_s": {
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "proposed": 0,
+          "accepted": 0
+        },
+        "pipeline": {
+          "tps": {
+            "median": 9.652294033818569,
+            "min": 9.64855381523631,
+            "max": 9.656034252400827
+          },
+          "wall_tps": {
+            "median": 8.842078070947721,
+            "min": 8.837926312498098,
+            "max": 8.846229829397346
+          },
+          "wait_s": {
+            "median": 0.031757975986693054,
+            "min": 0.02995824592653662,
+            "max": 0.03355770604684949
+          },
+          "proposed": 350,
+          "accepted": 300
+        }
+      }
+    },
+    "smoke-t1": {
+      "case": "smoke",
+      "trial": 1,
+      "modes": [
+        "off",
+        "pair",
+        "eager",
+        "select"
+      ],
+      "cold": false,
+      "limit": 12,
+      "rounds": 0,
+      "identity": {
+        "input_hash": "f2c094967f241f7fcedec5094865cc40d92d17ca33c9f72458ee0805723444e8",
+        "predictions": "7390228cd2dd41f0f407544df08c684aa2562ad2051b7ca306bbd8504bc62eba",
+        "eog": false,
+        "first": "ebb74d0d7051a3b3f4912079558dc416fb9bce7234bbba2f2fdb0be18f3ad930",
+        "logits": "51bd1c36fad4e143555420f3ff98a32c6fd4216503c7aabea4c8bc3bf856b1eb",
+        "routes": "a96540ae1d24c02fb9774b193b20ed4016f577cea94405683c1e13d67327fe80"
+      },
+      "rows": [
+        {
+          "policy": "off",
+          "round": 0,
+          "inputs": 64,
+          "skipped": 0,
+          "visible": 12,
+          "tps": 10.056657075797444,
+          "wall_s": 5.316278708982281,
+          "wall_tps": 2.25721800095338,
+          "first_s": 3.653626124956645,
+          "total_s": 4.788829208002426,
+          "spec": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "evaluated": 11,
+          "wait_s": 0,
+          "q8_ms": 57.45238429187366,
+          "compute_s": 1.0802894322852885,
+          "free_bytes": 12055199744,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "pair",
+          "round": 0,
+          "inputs": 64,
+          "skipped": 48,
+          "visible": 12,
+          "tps": 10.36513382271793,
+          "wall_s": 4.343258125009015,
+          "wall_tps": 2.7629027920082674,
+          "first_s": 1.0162294580368325,
+          "total_s": 2.1047585000051185,
+          "spec": [
+            5,
+            0,
+            5,
+            4
+          ],
+          "evaluated": 12,
+          "wait_s": 0.05746954190544784,
+          "q8_ms": 39.12109083789,
+          "compute_s": 0.9509847622936166,
+          "free_bytes": 11848781824,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "eager",
+          "round": 0,
+          "inputs": 64,
+          "skipped": 48,
+          "visible": 12,
+          "tps": 9.699143228183964,
+          "wall_s": 2.9805995830101892,
+          "wall_tps": 4.026035589752338,
+          "first_s": 1.0126041669864208,
+          "total_s": 2.1524961669929326,
+          "spec": [
+            2,
+            2,
+            8,
+            5
+          ],
+          "evaluated": 14,
+          "wait_s": 0.09076179121620953,
+          "q8_ms": 36.89572827010126,
+          "compute_s": 0.9927161868823434,
+          "free_bytes": 11848781824,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        },
+        {
+          "policy": "select",
+          "round": 0,
+          "inputs": 64,
+          "skipped": 48,
+          "visible": 12,
+          "tps": 10.245055115477797,
+          "wall_s": 2.9632597910240293,
+          "wall_tps": 4.049594313785461,
+          "first_s": 1.0114936659811065,
+          "total_s": 2.1831120409769937,
+          "spec": [
+            3,
+            0,
+            3,
+            3
+          ],
+          "evaluated": 11,
+          "wait_s": 0.08857149910181761,
+          "q8_ms": 43.34375145908229,
+          "compute_s": 0.9425228334313966,
+          "free_bytes": 11848781824,
+          "prefetched": 0,
+          "second": 0,
+          "not_ready": 0
+        }
+      ],
+      "timed": {}
+    }
+  }
+}
