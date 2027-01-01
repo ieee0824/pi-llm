@@ -20,13 +20,21 @@ pub(in crate::qwen4) fn silu_batch(lane: &Lane, x: &mut [f32]) -> Result<()> {
 }
 
 pub(in crate::qwen4) fn softmax_batch(lane: &Lane, x: &mut [f32]) -> Result<()> {
+    softmax_impl::<false>(lane, x)
+}
+
+pub(in crate::qwen4) fn softmax_masked_batch(lane: &Lane, x: &mut [f32]) -> Result<()> {
+    softmax_impl::<true>(lane, x)
+}
+
+fn softmax_impl<const MASKED: bool>(lane: &Lane, x: &mut [f32]) -> Result<()> {
     if x.len() > crate::qwen4::MAX_CTX {
         return Err("Q4 softmax bounds");
     }
     #[cfg(target_arch = "x86_64")]
     if lane.wide() {
         // SAFETY: guard verifies and preserves this CPU's wide state.
-        return lane.guard(|| unsafe { wide::softmax(x) });
+        return lane.guard(|| unsafe { wide::softmax::<MASKED>(x) });
     }
     #[cfg(not(target_arch = "x86_64"))]
     let _ = lane;
@@ -114,7 +122,7 @@ mod wide {
     }
 
     #[target_feature(enable = "avx512f,fma")]
-    pub(super) unsafe fn softmax(x: &mut [f32]) {
+    pub(super) unsafe fn softmax<const MASKED: bool>(x: &mut [f32]) {
         let max = x.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let max = _mm512_set1_ps(max);
         let mut sum = 0.0f64;
@@ -124,7 +132,25 @@ mod wide {
             // lanes contribute +0.0 after exponentiation, as in math::softmax.
             let y = unsafe {
                 let a = _mm512_maskz_loadu_ps(mask, row.as_ptr());
-                let y = _mm512_maskz_mov_ps(mask, exp16(_mm512_maskz_sub_ps(mask, a, max)));
+                let centered = _mm512_maskz_sub_ps(mask, a, max);
+                let y = if MASKED {
+                    // Test after subtraction: -inf - -inf is NaN and must
+                    // still take the usual repair path. Only exp(-inf) is
+                    // known to be +0, outside the rounding profile.
+                    let excluded = _mm512_cmpeq_epi32_mask(
+                        _mm512_castps_si512(centered),
+                        _mm512_set1_epi32(f32::NEG_INFINITY.to_bits() as i32),
+                    );
+                    let live = mask & !excluded;
+                    if live == 0 {
+                        _mm512_setzero_ps()
+                    } else {
+                        let e = exp16(_mm512_maskz_mov_ps(live, centered));
+                        _mm512_maskz_mov_ps(live, e)
+                    }
+                } else {
+                    _mm512_maskz_mov_ps(mask, exp16(centered))
+                };
                 _mm512_mask_storeu_ps(row.as_mut_ptr(), mask, y);
                 y
             };
@@ -180,7 +206,39 @@ mod tests {
         }
     }
 
+    fn compare_masked(lane: &Lane, input: &[f32]) {
+        let mut reference = input.to_vec();
+        softmax_batch(lane, &mut reference).unwrap();
+        let mut guarded = alloc::vec![123.5; input.len() + 2];
+        let actual = &mut guarded[1..1 + input.len()];
+        actual.copy_from_slice(input);
+        softmax_masked_batch(lane, actual).unwrap();
+        for (i, (a, b)) in actual.iter().zip(reference).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "masked n={} i={i}", input.len());
+        }
+        assert_eq!(guarded[0], 123.5);
+        assert_eq!(guarded[input.len() + 1], 123.5);
+    }
+
+    fn masked_cases(lane: &Lane) {
+        let neg = f32::NEG_INFINITY;
+        // Mix whole excluded rows, masked four-position groups, regular
+        // scores, and finite values needing repair, with every tail length.
+        let mut scores = [neg; 64];
+        scores[0..4].copy_from_slice(&[-0., 0., -89., -104.]);
+        scores[8..12].copy_from_slice(&[-1., -105., f32::MIN, -0.001]);
+        scores[32..36].copy_from_slice(&[-2., 0., -f32::MIN_POSITIVE, -87.]);
+        for n in 0..=scores.len() {
+            compare_masked(lane, &scores[..n]);
+        }
+        compare_masked(lane, &[neg; 17]);
+        compare_masked(lane, &[neg, 1., f32::INFINITY, f32::MIN]);
+        compare_masked(lane, &[neg, f32::NAN, 0., -0.]);
+        compare_masked(lane, &[f32::MIN, f32::MAX, neg, 0.]);
+    }
+
     fn exercise(lane: &Lane) {
+        masked_cases(lane);
         let edge = (126.5f32 * core::f32::consts::LN_2).to_bits();
         let mut v = alloc::vec![
             0.,
@@ -221,6 +279,7 @@ mod tests {
         ] {
             let mut scores = alloc::vec![f32::NEG_INFINITY; len];
             scores[len - 2..].copy_from_slice(&[0., 1.]);
+            compare_masked(lane, &scores);
             let mut expected = scores.clone();
             math::softmax(&mut expected);
             softmax_batch(lane, &mut scores).unwrap();
@@ -231,6 +290,7 @@ mod tests {
         }
         large.resize(crate::qwen4::MAX_CTX + 1, 1.);
         assert!(softmax_batch(lane, &mut large).is_err());
+        assert!(softmax_masked_batch(lane, &mut large).is_err());
         assert!(large.iter().all(|&v| v == 1.));
     }
 

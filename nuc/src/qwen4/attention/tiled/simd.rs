@@ -1,12 +1,15 @@
 //! Guard a bounded chunk on its owning CPU. All floating-point partial
 //! sums stay within a single guard, with the reference lane numbering.
-use super::{math, parallel::Lane, History, Result, BLOCK, GROUP, HEAD, KV, LANES};
+use super::{
+    math, parallel::Lane, selected_rows, History, Result, BLOCK, GROUP, HEAD, KEY_BLOCK, KV, LANES,
+};
 use core::arch::x86_64::*;
 use core::ops::Range;
 
 const GUARD_FLOATS: usize = (128 << 10) / size_of::<f32>();
 const COLS: usize = 4;
 const _: () = assert!(HEAD % COLS == 0 && HEAD % LANES == 0);
+const _: () = assert!(GUARD_FLOATS / KV > 0 && (GUARD_FLOATS / KV) % KEY_BLOCK == 0);
 
 impl History<'_> {
     pub(super) fn scores_wide(
@@ -19,6 +22,38 @@ impl History<'_> {
         for (chunk, keys) in self.keys.chunks(rows * KV).enumerate() {
             // SAFETY: guard enables and restores AVX-512 state for this worker.
             lane.guard(|| unsafe { self.qk(keys, chunk * rows, queries, probs) })?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn selected_scores_wide(
+        &self,
+        lane: &Lane,
+        queries: &[f32],
+        probs: &mut [f32],
+        keep: &[bool],
+    ) -> Result<()> {
+        let rows = GUARD_FLOATS / KV;
+        for (chunk, keys) in self.keys.chunks(rows * KV).enumerate() {
+            let first = chunk * rows;
+            let len = keys.len() / KV;
+            let blocks = &keep[first / KEY_BLOCK..][..len / KEY_BLOCK];
+            let mut runs = selected_rows(blocks, len);
+            let Some(start) = runs.next() else {
+                continue;
+            };
+            // At most one guard per original chunk, none if fully masked.
+            // SAFETY: all QK work stays inside this worker's AVX-512 guard.
+            lane.guard(|| unsafe {
+                for r in core::iter::once(start).chain(runs) {
+                    self.qk(
+                        &keys[r.start * KV..r.end * KV],
+                        first + r.start,
+                        queries,
+                        probs,
+                    );
+                }
+            })?;
         }
         Ok(())
     }
