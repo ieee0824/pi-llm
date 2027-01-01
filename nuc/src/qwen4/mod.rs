@@ -4,8 +4,14 @@
 use alloc::{vec, vec::Vec};
 mod attention;
 mod decoder;
-pub use decoder::{checkpoint::Checkpoint, prefill::Prefill, prefix::Template};
+pub use decoder::{
+    checkpoint::Checkpoint,
+    prefill::{Prefill, Verified},
+    prefix::Template,
+};
 mod dense;
+mod draft;
+pub use draft::Draft;
 mod parallel;
 pub use parallel::{Run, Stats, Tuning};
 mod gdn;
@@ -111,6 +117,7 @@ pub struct Runtime {
     decoder: decoder::Decoder,
     scratch: store::Scratch,
     group: Option<decoder::prefill::Group>,
+    spec: Option<decoder::prefill::Verification>,
 }
 
 pub struct Prediction<'a> {
@@ -124,6 +131,7 @@ impl Runtime {
         Ok(Self {
             decoder: decoder::Decoder::new(),
             group: None,
+            spec: None,
             scratch,
         })
     }

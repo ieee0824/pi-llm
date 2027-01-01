@@ -35,7 +35,17 @@ pub(super) struct State {
 }
 impl State {
     fn new(n: usize) -> Self {
-        let mut storage = vec![0.; n + 15];
+        Self::aligned(vec![0.; n + 15], n)
+    }
+    fn try_new(n: usize) -> Result<Self> {
+        let mut storage = Vec::new();
+        storage
+            .try_reserve_exact(n + 15)
+            .map_err(|_| "GDN state allocation")?;
+        storage.resize(n + 15, 0.);
+        Ok(Self::aligned(storage, n))
+    }
+    fn aligned(mut storage: Vec<f32>, n: usize) -> Self {
         let skip = storage.as_ptr().align_offset(64);
         assert!(skip <= 15);
         storage.truncate(n + skip);
@@ -75,6 +85,41 @@ pub(super) struct Gdn {
     filtered: Vec<f32>,
     delta: Vec<f32>,
     heads: Vec<f32>,
+}
+
+/// One possible stopping point inside a verified group. The 2 MiB state
+/// remains live until the *next* position swaps it into the proposal.
+/// Only the 3-sample convolution window needs copying at this position.
+pub(super) struct Rewind {
+    state: State,
+    history: Vec<[f32; 3]>,
+}
+
+impl Rewind {
+    pub(super) fn new() -> Result<Self> {
+        let mut history = Vec::new();
+        history
+            .try_reserve_exact(CHANNELS)
+            .map_err(|_| "GDN rewind allocation")?;
+        history.resize(CHANNELS, [0.; 3]);
+        Ok(Self {
+            state: State::try_new(STATE)?,
+            history,
+        })
+    }
+
+    pub(super) fn save_window(&mut self, layer: &Gdn) {
+        self.history.copy_from_slice(&layer.history);
+    }
+
+    pub(super) fn take_previous(&mut self, proposal: &mut State) {
+        core::mem::swap(&mut self.state, proposal);
+    }
+
+    pub(super) fn restore(&mut self, layer: &mut Gdn) {
+        core::mem::swap(&mut self.state, &mut layer.state);
+        core::mem::swap(&mut self.history, &mut layer.history);
+    }
 }
 
 // Match build_gdn_l2_norm: RMS with eps / HEAD, then a separate head scale.
@@ -462,6 +507,34 @@ impl Gdn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rewind_rotates_aligned_states_and_restores_matching_convolution() {
+        let mut layer = Gdn::new();
+        let mut next = proposal();
+        let mut saved = Rewind::new().unwrap();
+        for i in 1..=5 {
+            let sample = [i as f32, -0.0, -(i as f32)];
+            layer.history.fill(sample);
+            layer.state[STATE - 1] = sample[0];
+            let wanted = layer.state.as_ptr();
+            saved.save_window(&layer);
+            // projected() swaps the completed candidate and its predecessor.
+            core::mem::swap(&mut layer.state, &mut next);
+            saved.take_previous(&mut next);
+            assert_eq!(next.as_ptr().align_offset(64), 0);
+            assert_ne!(next.as_ptr(), wanted);
+            layer.history.fill([0.; 3]);
+            layer.state[STATE - 1] = -99.;
+            saved.restore(&mut layer);
+            assert_eq!(layer.state.as_ptr(), wanted);
+            assert_eq!(layer.state[STATE - 1], sample[0]);
+            assert!(layer
+                .history
+                .iter()
+                .all(|v| v.map(f32::to_bits) == sample.map(f32::to_bits)));
+        }
+    }
 
     #[test]
     fn causal_filter_uses_raw_samples_oldest_to_newest_per_channel() {

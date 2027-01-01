@@ -46,6 +46,8 @@ pub(crate) struct Session {
     receipt: Option<String>,
     prefill: Prefill,
     groups: [usize; 2],
+    spec: u8,
+    spec_last: [usize; 4],
 }
 
 // Optional diagnostics, consumed only on the BSP. Check all expert
@@ -169,7 +171,7 @@ impl Conversation {
             return None;
         }
         let mut points = Vec::new();
-        if let Some(old) = old {
+        if let Some(mut old) = old {
             if old.key.scope != key.scope {
                 report.reason = "scope";
             } else {
@@ -179,6 +181,15 @@ impl Conversation {
                     .zip(&q.tokens)
                     .take_while(|(a, b)| a == b)
                     .count();
+                // Monitoring changes no arithmetic. A verified prefix can
+                // serve an ordinary request, never the reverse. Discard the
+                // hash contexts for both slots on a downgrade.
+                if old.key.verify && !key.verify {
+                    old.key.verify = false;
+                    for point in &mut old.points {
+                        point.audit = None;
+                    }
+                }
                 if old.key == key {
                     report.reason = "miss";
                     // Preserve the ability to build both requested checkpoints
@@ -416,6 +427,21 @@ impl Session {
         }
         if !self.checked {
             return link.send("ERROR Q4 check required");
+        }
+        if cmd == "SPEC LAST" {
+            let [p, q, tried, accepted] = self.spec_last;
+            return link.send(&format!("Q4 SPEC LAST {p} {q} {tried} {accepted}"));
+        }
+        if cmd == "SPEC" || cmd.starts_with("SPEC ") {
+            match cmd.as_bytes() {
+                b"SPEC" => (),
+                [b'S', b'P', b'E', b'C', b' ', digit @ b'0'..=b'5'] => {
+                    // Decode only. The prompt checkpoints contain no draft history.
+                    self.spec = *digit - b'0';
+                }
+                _ => return link.send("ERROR Q4 spec"),
+            }
+            return link.send(&format!("Q4 SPEC {}", self.spec));
         }
         if cmd == "OPT LAST" {
             if self.last.is_none() {
@@ -1024,6 +1050,17 @@ impl Session {
             return link.send("ERROR Q4 logit memory");
         }
         let input = q.tokens.len();
+        self.spec_last = [0; 4];
+        let speculate = self.spec != 0 && q.limit >= 3 && self.prefill == Prefill::Mix4;
+        let mut draft = if speculate {
+            if let Err(e) = rt.prepare_spec() {
+                return link.send(&format!("ERROR Q4 start {e}"));
+            }
+            Some(qwen4::Draft::new(&q.tokens))
+        } else {
+            None
+        };
+        let mut spec_counts = [0usize; 4];
         let mut run = match Run::new(&name, width, qwen4::wide_available()) {
             Ok(r) => r,
             Err(e) => return link.send(&format!("ERROR Q4 start {e}")),
@@ -1115,20 +1152,60 @@ impl Session {
             link.send(&format!("Q4 INPUT {pos}"))?;
         }
         let mut pos = skip;
-        while pos < input + q.limit - 1 {
+        'generate: while pos < input + q.limit - 1 {
             let size = self.prefill.group(pos, input, capture);
-            let end = pos + size;
+            let mut end = pos + size;
             let project = pos + 1 >= input;
+            // First prediction stays scalar for exact TTFT, score diagnostics
+            // and the measurement boundary. Never speculate beyond the limit.
+            let remaining = q.limit - predicted;
+            let (pieces, proposed) = match (&draft, self.spec) {
+                (Some(_), _) if predicted == 0 || remaining < 2 => ([0; 3], 0),
+                (Some(_), 5) if remaining >= 4 => ([next; 3], 3),
+                (Some(_), 4 | 5) => ([next; 3], 1),
+                (Some(d), mode) => d.propose(mode, remaining),
+                (None, _) => ([0; 3], 0),
+            };
             // A compute or state-check failure latches. A disconnect while
             // sending a result can be recovered by starting a new question.
             self.failed = true;
-            let result = if size > 1 {
+            let one;
+            let result = if proposed != 0 {
+                let ids = [next, pieces[0], pieces[1], pieces[2]];
+                let batch = rt.verify_with(&source, &ids[..=proposed], &run)?;
+                let committed = batch.ids.len();
+                if !(1..=proposed + 1).contains(&committed)
+                    || committed > remaining
+                    || batch.logits.len() != committed * qwen4::VOCAB
+                {
+                    return Err("Q4 verify length");
+                }
+                end = pos + committed;
+                spec_counts[usize::from(proposed == 3)] += 1;
+                spec_counts[2] += proposed;
+                spec_counts[3] += committed - 1;
+                if let Some(d) = &mut draft {
+                    d.feedback(proposed, committed - 1);
+                }
+                for row in batch.logits.chunks_exact(qwen4::VOCAB) {
+                    source.trace(40, "result_output", row);
+                }
+                Some(batch)
+            } else if size > 1 {
                 rt.prefill_with(&source, &q.tokens[pos..end], self.prefill, &run)?;
                 groups[usize::from(size == 4)] += 1;
                 None
             } else {
                 let piece = q.tokens.get(pos).copied().unwrap_or(next);
-                rt.forward_with(&source, piece, project, Some(&run))?
+                if let Some(y) = rt.forward_with(&source, piece, project, Some(&run))? {
+                    one = [y.ids];
+                    Some(qwen4::Verified {
+                        ids: &one,
+                        logits: y.logits,
+                    })
+                } else {
+                    None
+                }
             };
             if micro::state()? != before {
                 return Err("Q4 state");
@@ -1183,31 +1260,40 @@ impl Session {
                         link.send(&format!("Q4 INPUT {i}"))?;
                     }
                 }
-                Some(y) => {
-                    if predicted == 0 && q.scores {
-                        scores.extend_from_slice(y.logits);
-                    }
-                    let [a, b] = y.ids;
-                    stop = qwen4::end_token(a);
-                    // Keep just one ACK in flight. The final line of every
-                    // question includes the previous and current drains.
-                    let pipeline = overlap && !stop && predicted + 1 < q.limit;
-                    let payload = format!(
-                        "Q4 TOKEN {pos} {a} {b} {:08x} {:08x}",
-                        y.logits[a as usize].to_bits(),
-                        y.logits[b as usize].to_bits()
-                    );
-                    let started = emit_clock();
-                    let deferred = link.token(&payload, pipeline, overlap)?;
-                    emit_ticks = emit_ticks.wrapping_add(emit_clock().wrapping_sub(started));
-                    if deferred && !pipeline {
-                        return Err("Q4 unexpected deferred ACK");
-                    }
-                    early += u64::from(deferred);
-                    predicted += 1;
-                    next = a;
-                    if stop {
-                        break;
+                Some(batch) => {
+                    for (pos, (&[a, b], logits)) in (pos..end).zip(
+                        batch
+                            .ids
+                            .iter()
+                            .zip(batch.logits.chunks_exact(qwen4::VOCAB)),
+                    ) {
+                        if predicted == 0 && q.scores {
+                            scores.extend_from_slice(logits);
+                        }
+                        stop = qwen4::end_token(a);
+                        // Keep just one ACK in flight. The final line of every
+                        // question includes the previous and current drains.
+                        let pipeline = overlap && !stop && predicted + 1 < q.limit;
+                        let payload = format!(
+                            "Q4 TOKEN {pos} {a} {b} {:08x} {:08x}",
+                            logits[a as usize].to_bits(),
+                            logits[b as usize].to_bits()
+                        );
+                        let started = emit_clock();
+                        let deferred = link.token(&payload, pipeline, overlap)?;
+                        emit_ticks = emit_ticks.wrapping_add(emit_clock().wrapping_sub(started));
+                        if deferred && !pipeline {
+                            return Err("Q4 unexpected deferred ACK");
+                        }
+                        early += u64::from(deferred);
+                        predicted += 1;
+                        next = a;
+                        if stop {
+                            break 'generate;
+                        }
+                        if let Some(d) = &mut draft {
+                            d.push(a);
+                        }
                     }
                 }
             }
@@ -1287,6 +1373,7 @@ impl Session {
             self.prefix.skipped = skip;
         }
         self.groups = groups;
+        self.spec_last = spec_counts;
         self.failed = false;
         link.send(&format!("Q4 END {predicted} {} {count}", u8::from(stop)))?;
         // First-position logits are diagnostics after the timed reply.

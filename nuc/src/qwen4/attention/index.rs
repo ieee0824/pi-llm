@@ -10,6 +10,7 @@ mod wide;
 
 pub(super) const GROUP: usize = 4;
 const DIM: usize = 128;
+pub(super) type PooledKey = [f32; DIM];
 const HEADS: usize = 4;
 type Query = [f32; HEADS * DIM];
 const KEEP: usize = 512;
@@ -25,6 +26,19 @@ pub(in crate::qwen4) struct Index {
 }
 
 impl Index {
+    // A speculative suffix can complete and normalize a partially accumulated
+    // block. Restore the exact partial sum. All newly started blocks will be
+    // overwritten from their first row, and each query recomputes the mask.
+    pub(super) fn partial(&self, end: usize) -> Option<&PooledKey> {
+        (self.enabled && end % GROUP != 0).then(|| &self.pooled[end / GROUP])
+    }
+
+    pub(super) fn rewind(&mut self, end: usize, key: &PooledKey) {
+        if self.enabled && end % GROUP != 0 {
+            self.pooled[end / GROUP] = *key;
+        }
+    }
+
     pub(super) fn fixture(&mut self, len: usize) -> Result<()> {
         self.enabled = len > DENSE;
         if self.enabled {
@@ -173,6 +187,57 @@ fn scalar(query: &Query, key: &[f32; DIM], scale: f32) -> Result<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reject_suffix_that_finished_a_partial_qsa_block() {
+        use super::super::{Attention, Rewind};
+
+        struct Input(f32);
+        impl Weights for Input {
+            fn read(&self, _: usize, _: &str, _: usize, dst: &mut [f32]) -> Result<()> {
+                dst.fill(1.);
+                Ok(())
+            }
+            fn mv(
+                &mut self,
+                _: usize,
+                _: &str,
+                _: usize,
+                _: &[f32],
+                dst: &mut [f32],
+            ) -> Result<()> {
+                for (i, value) in dst.iter_mut().enumerate() {
+                    *value = self.0 + (i % 17) as f32;
+                }
+                Ok(())
+            }
+        }
+        let mut layer = Attention::new();
+        layer.index.enabled = true;
+        layer.tiled = true;
+        let mut saved = Rewind::default();
+        for end in 4093..=4096 {
+            const FIRST: usize = 4092;
+            for pos in FIRST..end {
+                layer.index.update(&mut Input(1.), 3, pos, &[]).unwrap();
+            }
+            layer.next = end;
+            let expected = layer.index.pooled[FIRST / GROUP];
+            saved.save(&layer);
+            for pos in end..end + 3 {
+                layer.index.update(&mut Input(-3.), 3, pos, &[]).unwrap();
+            }
+            layer.next += 3;
+            layer.finite_v = false;
+            assert!(saved.restore(&mut layer, end, end + 2).is_err());
+            saved.restore(&mut layer, end, end + 3).unwrap();
+            assert!(layer.live_cursor(end, true) && layer.finite_v);
+            assert_eq!(
+                layer.index.pooled[FIRST / GROUP].map(f32::to_bits),
+                expected.map(f32::to_bits)
+            );
+        }
+    }
 
     #[test]
     fn selection_and_tail() {

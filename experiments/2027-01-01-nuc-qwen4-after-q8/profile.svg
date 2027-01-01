@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="722" viewBox="0 0 1100 722" role="img" aria-labelledby="title desc">
+<title id="title">NUCでのQwen4の生成時間の内訳</title>
+<desc id="desc">短文と4Kの継続生成を共通の時間軸で比較し、新規・追記・再送の初回予測を割合と秒数で示す。</desc>
+<rect width="1100" height="722" fill="white"/>
+<g font-family="'Hiragino Sans','Yu Gothic','Noto Sans CJK JP',system-ui,sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="36.00" y="41" text-anchor="start" font-size="26" font-weight="700" fill="#14283e">Qwen4 の生成時間の内訳</text>
+<text x="1064.00" y="40" text-anchor="end" font-size="16" font-weight="400" fill="#475d70">NUC11PAHi3  ·  4スレッド  ·  Qwen4-35B-A3B  Q4_K_M</text>
+<text x="36.00" y="69" text-anchor="start" font-size="15" font-weight="400" fill="#475d70">短文は38入力・96予測、4Kは4,182入力・400予測。継続生成はそれぞれ4件の平均。</text>
+<text x="36.00" y="111" text-anchor="start" font-size="21" font-weight="700" fill="#14283e">継続生成</text>
+<text x="148.00" y="110" text-anchor="start" font-size="16" font-weight="400" fill="#475d70">初回を除く平均受信間隔（ms/予測）</text>
+<text x="1064.00" y="110" text-anchor="end" font-size="16" font-weight="700" fill="#aa342b">目標  10 tok/s（100 ms/予測）</text>
+<rect x="150.00" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="150.00" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">0</text>
+<rect x="279.67" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="279.67" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">20</text>
+<rect x="409.33" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="409.33" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">40</text>
+<rect x="539.00" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="539.00" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">60</text>
+<rect x="668.67" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="668.67" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">80</text>
+<rect x="798.33" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="798.33" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#aa342b">100</text>
+<rect x="928.00" y="133" width="1.00" height="105" fill="#d7e1e9"/>
+<text x="928.00" y="261" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">120</text>
+<text x="36.00" y="165" text-anchor="start" font-size="18" font-weight="600" fill="#14283e">短文</text>
+<rect x="150.00" y="140" width="372.20" height="36" fill="#285ca6"/>
+<rect x="522.20" y="140" width="98.87" height="36" fill="#008371"/>
+<rect x="621.07" y="140" width="3.70" height="36" fill="#e3a339"/>
+<rect x="624.77" y="140" width="133.89" height="36" fill="#8977b3"/>
+<rect x="758.66" y="140" width="6.36" height="36" fill="#acbed0"/>
+<text x="1064.00" y="165" text-anchor="end" font-size="19" font-weight="700" fill="#14283e">94.86 ms</text>
+<text x="36.00" y="220" text-anchor="start" font-size="18" font-weight="600" fill="#14283e">4K</text>
+<rect x="150.00" y="195" width="396.81" height="36" fill="#285ca6"/>
+<rect x="546.81" y="195" width="107.02" height="36" fill="#008371"/>
+<rect x="653.83" y="195" width="71.81" height="36" fill="#e3a339"/>
+<rect x="725.65" y="195" width="159.27" height="36" fill="#8977b3"/>
+<rect x="884.92" y="195" width="6.38" height="36" fill="#acbed0"/>
+<text x="1064.00" y="220" text-anchor="end" font-size="19" font-weight="700" fill="#14283e">114.34 ms</text>
+<path d="M798.33 129v113" stroke="#ffffff" stroke-width="5" stroke-dasharray="6 4"/>
+<path d="M798.33 129v113" stroke="#aa342b" stroke-width="2.5" stroke-dasharray="6 4"/>
+<rect x="28.00" y="281" width="1044.00" height="106" fill="#f3f6f9"/>
+<text x="46.00" y="317" text-anchor="start" font-size="15" font-weight="400" fill="#475d70">ms/予測</text>
+<text x="46.00" y="343" text-anchor="start" font-size="16" font-weight="600" fill="#14283e">短文</text>
+<text x="46.00" y="372" text-anchor="start" font-size="16" font-weight="600" fill="#14283e">4K</text>
+<rect x="169.00" y="292" width="76.00" height="4" fill="#285ca6"/>
+<text x="207.00" y="317" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">Q8 投影</text>
+<text x="207.00" y="343" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">57.41</text>
+<text x="207.00" y="372" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">61.21</text>
+<rect x="319.00" y="292" width="76.00" height="4" fill="#008371"/>
+<text x="357.00" y="317" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">選択専門家</text>
+<text x="357.00" y="343" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">15.25</text>
+<text x="357.00" y="372" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">16.51</text>
+<rect x="522.00" y="292" width="76.00" height="4" fill="#e3a339"/>
+<text x="560.00" y="317" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">主注意＋索引採点・選択</text>
+<text x="560.00" y="343" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">0.57</text>
+<text x="560.00" y="372" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">11.08</text>
+<rect x="748.00" y="292" width="76.00" height="4" fill="#8977b3"/>
+<text x="786.00" y="317" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">その他のモデル計算</text>
+<text x="786.00" y="343" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">20.65</text>
+<text x="786.00" y="372" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">24.57</text>
+<rect x="944.00" y="292" width="76.00" height="4" fill="#acbed0"/>
+<text x="982.00" y="317" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">モデル外</text>
+<text x="982.00" y="343" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">0.98</text>
+<text x="982.00" y="372" text-anchor="middle" font-size="17" font-weight="400" fill="#14283e">0.98</text>
+<text x="36.00" y="432" text-anchor="start" font-size="21" font-weight="700" fill="#14283e">初回予測まで</text>
+<text x="201.00" y="431" text-anchor="start" font-size="16" font-weight="400" fill="#475d70">平均時間に占める割合と所要秒数</text>
+<rect x="150.00" y="485" width="1.00" height="153" fill="#d7e1e9"/>
+<text x="150.00" y="473" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">0%</text>
+<rect x="277.50" y="485" width="1.00" height="153" fill="#d7e1e9"/>
+<text x="277.50" y="473" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">25%</text>
+<rect x="405.00" y="485" width="1.00" height="153" fill="#d7e1e9"/>
+<text x="405.00" y="473" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">50%</text>
+<rect x="532.50" y="485" width="1.00" height="153" fill="#d7e1e9"/>
+<text x="532.50" y="473" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">75%</text>
+<rect x="660.00" y="485" width="1.00" height="153" fill="#d7e1e9"/>
+<text x="660.00" y="473" text-anchor="middle" font-size="15" font-weight="400" fill="#475d70">100%</text>
+<rect x="735.00" y="460" width="13.00" height="13" fill="#263f58"/>
+<text x="804.00" y="473" text-anchor="end" font-size="16" font-weight="600" fill="#14283e">モデル</text>
+<rect x="849.00" y="460" width="13.00" height="13" fill="#acbed0"/>
+<text x="934.00" y="473" text-anchor="end" font-size="16" font-weight="600" fill="#14283e">モデル外</text>
+<text x="1064.00" y="473" text-anchor="end" font-size="16" font-weight="600" fill="#14283e">合計</text>
+<text x="36.00" y="516" text-anchor="start" font-size="18" font-weight="600" fill="#14283e">新規</text>
+<rect x="150.00" y="491" width="505.20" height="36" fill="#263f58"/>
+<rect x="655.20" y="491" width="4.80" height="36" fill="#acbed0"/>
+<text x="402.60" y="515" text-anchor="middle" font-size="16" font-weight="600" fill="white">99.1%</text>
+<text x="804.00" y="516" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">259.69 秒</text>
+<text x="934.00" y="516" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">2.47 秒</text>
+<text x="1064.00" y="516" text-anchor="end" font-size="17" font-weight="700" fill="#14283e">262.16 秒</text>
+<text x="36.00" y="568" text-anchor="start" font-size="18" font-weight="600" fill="#14283e">追記</text>
+<rect x="150.00" y="543" width="427.79" height="36" fill="#263f58"/>
+<rect x="577.79" y="543" width="82.21" height="36" fill="#acbed0"/>
+<text x="363.90" y="567" text-anchor="middle" font-size="16" font-weight="600" fill="white">83.9%</text>
+<text x="618.90" y="567" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">16.1%</text>
+<text x="804.00" y="568" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">9.49 秒</text>
+<text x="934.00" y="568" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">1.82 秒</text>
+<text x="1064.00" y="568" text-anchor="end" font-size="17" font-weight="700" fill="#14283e">11.31 秒</text>
+<text x="36.00" y="620" text-anchor="start" font-size="18" font-weight="600" fill="#14283e">再送</text>
+<rect x="150.00" y="595" width="241.28" height="36" fill="#263f58"/>
+<rect x="391.28" y="595" width="268.72" height="36" fill="#acbed0"/>
+<text x="270.64" y="619" text-anchor="middle" font-size="16" font-weight="600" fill="white">47.3%</text>
+<text x="525.64" y="619" text-anchor="middle" font-size="16" font-weight="600" fill="#14283e">52.7%</text>
+<text x="804.00" y="620" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">1.64 秒</text>
+<text x="934.00" y="620" text-anchor="end" font-size="17" font-weight="400" fill="#14283e">1.83 秒</text>
+<text x="1064.00" y="620" text-anchor="end" font-size="17" font-weight="700" fill="#14283e">3.47 秒</text>
+<text x="36.00" y="670" text-anchor="start" font-size="15" font-weight="400" fill="#475d70">新規は4,066入力。追記と再送は4,182入力のうち、それぞれ4,048位置、4,160位置を再利用。</text>
+<text x="36.00" y="697" text-anchor="start" font-size="15" font-weight="400" fill="#475d70">モデル外はMacの受信時間からモデル時間を引いた差で、通知や同期なども含む。数値は各項目で丸めた。</text>
+</g></svg>

@@ -131,6 +131,46 @@ pub(super) struct Hc {
     kernel: Vec<f32>,
 }
 
+/// Undo exactly one PLE step, including an EOS in the rejected suffix.
+/// Only the oldest of the nine dilated-convolution rows was overwritten.
+pub(super) struct Rewind {
+    pos: usize,
+    prev: [u32; 2],
+    row: Vec<f32>,
+}
+
+impl Rewind {
+    pub(super) fn new() -> Result<Self> {
+        let mut row = Vec::new();
+        row.try_reserve_exact(WIDE)
+            .map_err(|_| "PLE rewind allocation")?;
+        row.resize(WIDE, 0.);
+        Ok(Self {
+            pos: 0,
+            prev: [EOS; 2],
+            row,
+        })
+    }
+
+    pub(super) fn before(&mut self, mixer: &Hc) {
+        self.pos = mixer.next_pos;
+        self.prev = mixer.prev;
+        let start = self.pos % HISTORY * WIDE;
+        self.row.copy_from_slice(&mixer.history[start..][..WIDE]);
+    }
+
+    pub(super) fn restore(&self, mixer: &mut Hc, pos: usize) -> Result<()> {
+        if self.pos != pos || mixer.next_pos != pos + 1 {
+            return Err("PLE rewind position");
+        }
+        let start = pos % HISTORY * WIDE;
+        mixer.history[start..][..WIDE].copy_from_slice(&self.row);
+        mixer.prev = self.prev;
+        mixer.next_pos = pos;
+        Ok(())
+    }
+}
+
 fn names(layer: usize, ffn: bool) -> Result<(&'static str, &'static str, &'static str)> {
     let (norm, down, up) = match (layer, ffn) {
         (LAYERS, false) => (
@@ -791,6 +831,34 @@ mod tests {
         x.fill(0.0);
         hc.ple(&mut w, 0, 248_319, &mut x).unwrap();
         close(x[0], 1.0 + math::silu(8.0 * norm_const(1.0)));
+    }
+
+    #[test]
+    fn reverse_ple_steps_recover_dilated_rows_across_wrap_and_eos() {
+        let mut hc = Hc::new();
+        hc.next_pos = HISTORY - 1;
+        hc.prev = [301, 405];
+        for (i, v) in hc.history.iter_mut().enumerate() {
+            *v = (i + 1) as f32;
+        }
+        let expected = hc.history.clone();
+        let mut w = Synthetic {
+            value: 2.,
+            ..Synthetic::default()
+        };
+        let mut x = vec![0.; WIDE];
+        let mut undo: [Rewind; 3] = core::array::from_fn(|_| Rewind::new().unwrap());
+        for (i, token) in [EOS, 302, 303].into_iter().enumerate() {
+            undo[i].before(&hc);
+            hc.ple(&mut w, HISTORY - 1 + i, token, &mut x).unwrap();
+        }
+        assert!(undo[0].restore(&mut hc, HISTORY - 1).is_err());
+        for i in (0..3).rev() {
+            undo[i].restore(&mut hc, HISTORY - 1 + i).unwrap();
+        }
+        assert_eq!(hc.next_pos, HISTORY - 1);
+        assert_eq!(hc.prev, [301, 405]);
+        assert_eq!(hc.history, expected);
     }
 
     #[test]

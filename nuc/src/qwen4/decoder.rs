@@ -3,6 +3,7 @@
 pub(super) mod checkpoint;
 pub(super) mod prefill;
 pub(super) mod prefix;
+pub(super) mod rollback;
 use super::{
     attention::Attention,
     gdn::Gdn,

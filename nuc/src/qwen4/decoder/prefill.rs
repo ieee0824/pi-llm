@@ -1,6 +1,7 @@
-//! Bounded traversal of known, non-projecting input positions. Only
-//! independent projections can share weights between positions.
-//! All mutable histories stay in one Decoder, in causal order.
+//! Bounded traversal for prompt prefill and greedy draft verification.
+//! Independent projections can share weights between positions. Mutable
+//! histories advance causally and publish only the committed prefix.
+use super::rollback::Rollback;
 use super::{prefix, AttentionLayer, Decoder, Result, Weights, D, LAYERS, MAX_CTX, VOCAB};
 use crate::qwen4::attention::{KV, Q};
 use crate::qwen4::{gdn::QKVZ, hc, moe::Route, parallel::ticks, quant, Run, Runtime, Source};
@@ -8,6 +9,9 @@ use alloc::{vec, vec::Vec};
 const _: () = assert!(2 * Q + 2 * KV <= QKVZ && Q == crate::qwen4::gdn::VALUES);
 
 mod experts;
+mod verify;
+pub(in crate::qwen4) use verify::Verification;
+pub use verify::Verified;
 #[cfg(test)]
 mod test;
 
@@ -268,6 +272,21 @@ impl Decoder {
         g: &mut Group,
         method: Prefill,
     ) -> Result<()> {
+        self.traverse(w, ids, g, method, None)?;
+        self.publish(w, ids, g, ids.len());
+        Ok(())
+    }
+
+    /// Leave the decoder invalid and its public position unchanged until
+    /// we know which positions (and corresponding routes) can be committed.
+    fn traverse(
+        &mut self,
+        w: &mut impl Weights,
+        ids: &[u32],
+        g: &mut Group,
+        method: Prefill,
+        mut rollback: Option<&mut Rollback>,
+    ) -> Result<()> {
         self.check_group(ids, method)?;
         self.valid = false;
         let n = ids.len();
@@ -298,6 +317,9 @@ impl Decoder {
                 .enumerate()
             {
                 if l == 1 {
+                    if let Some(rb) = rollback.as_deref_mut() {
+                        rb.before_ple(i, &self.mixer)?;
+                    }
                     self.mixer.ple(w, self.pos + i, ids[i], residual)?;
                 }
                 if !method.mixer(false) {
@@ -373,6 +395,9 @@ impl Decoder {
                             .then_some((&g.tiles[..(2 * Q + 2 * KV) / 8], i)),
                     )?,
                 }
+                if let Some(rb) = rollback.as_deref_mut() {
+                    rb.after(i, n, l, a, &mut self.proposal)?;
+                }
                 if !defer {
                     hc::combine(residual, &self.output, gates[i]);
                 }
@@ -418,10 +443,14 @@ impl Decoder {
         if g.routes.len() != n * LAYERS {
             return Err("Q4 prefill routes");
         }
+        Ok(())
+    }
+
+    fn publish(&mut self, w: &impl Weights, ids: &[u32], g: &Group, committed: usize) {
         // Each successful layer appended exactly one route per position.
         // Replay the payloads, not digests of the individual positions.
-        for (i, &token) in ids.iter().enumerate() {
-            for (layer, events) in g.routes.chunks_exact(n).enumerate() {
+        for (i, &token) in ids[..committed].iter().enumerate() {
+            for (layer, events) in g.routes.chunks_exact(ids.len()).enumerate() {
                 events[i].emit(w, layer);
             }
             if let Some(&id) = prefix::IDS.get(self.pos) {
@@ -430,6 +459,5 @@ impl Decoder {
             self.pos += 1;
         }
         self.valid = true;
-        Ok(())
     }
 }

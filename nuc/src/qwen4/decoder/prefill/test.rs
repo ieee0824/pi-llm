@@ -77,6 +77,8 @@ struct Synthetic {
     fail: bool,
     fail_down: bool,
     fail_mix: bool,
+    fail_vocab: bool,
+    force_end: bool,
     mixed: [usize; 2],
     calls: usize,
     quads: usize,
@@ -89,6 +91,8 @@ impl Synthetic {
             fail: false,
             fail_down: false,
             fail_mix: false,
+            fail_vocab: false,
+            force_end: false,
             mixed: [0; 2],
             calls: 0,
             quads: 0,
@@ -135,6 +139,9 @@ impl Weights for Synthetic {
                 _ => 0,
             };
             *v = Self::project(layer + offset, x, i);
+        }
+        if name == "output.weight" && self.force_end {
+            y[248046] = 1000.;
         }
         Ok(())
     }
@@ -185,6 +192,21 @@ impl Weights for Synthetic {
         op: Batch,
     ) -> Result<()> {
         let (cols, rows) = match name {
+            "output.weight" => {
+                assert_eq!(layer, LAYERS);
+                assert_eq!(
+                    op,
+                    if q.len() == 2 {
+                        Batch::Pair
+                    } else {
+                        Batch::Quad
+                    }
+                );
+                if self.fail_vocab {
+                    return Err("interrupted vocabulary projection");
+                }
+                (D, VOCAB)
+            }
             "attn_qkv_gate.weight" => (D, QKVZ),
             "attn_q.weight" => (D, 2 * Q),
             "attn_k.weight" | "attn_v.weight" => (D, KV),
@@ -219,6 +241,75 @@ impl Weights for Synthetic {
             ));
         }
     }
+}
+
+#[test]
+fn verified_prefix_preserves_routes_scores_and_next_scalar_step() {
+    use crate::qwen4::{decoder::best_two, end_token};
+    // Alternating widths, every possible rejection offset, and a final
+    // scalar step. Reuse one workspace throughout, including after a reset.
+    let schedule = [(4, 1), (2, 2), (4, 3), (4, 2), (2, 1), (4, 4)];
+    let length = 1 + schedule.iter().map(|&(_, k)| k).sum::<usize>();
+    let mut d = Decoder::new();
+    let mut g = Group::new();
+    let mut spec = Verification::new().unwrap();
+    let mut w = Synthetic::new();
+    let mut tokens = vec![79];
+    let mut expected = Vec::new();
+    let mut top = Vec::new();
+    d.enable_index();
+    for i in 0..length {
+        let logits = d.step(&mut w, tokens[i], true).unwrap();
+        let pair = best_two(logits).unwrap();
+        assert!(!end_token(pair[0]));
+        top.push(pair);
+        tokens.push(pair[0]);
+        expected.extend(logits.iter().map(|v| v.to_bits()));
+    }
+    let routes = w.routes.take();
+    d.reset();
+    d.enable_index();
+    let mut pos = 0;
+    for (n, k) in schedule {
+        let mut ids = [248044; MAX];
+        ids[..k].copy_from_slice(&tokens[pos..pos + k]);
+        // A proposed EOS is intentionally wrong after the matching prefix.
+        let y = d.verify(&mut w, &ids[..n], &mut g, &mut spec).unwrap();
+        assert_eq!(y.ids, &top[pos..pos + k]);
+        assert!(y
+            .logits
+            .iter()
+            .map(|v| v.to_bits())
+            .eq(expected[pos * VOCAB..(pos + k) * VOCAB].iter().copied()));
+        pos += k;
+        assert_eq!(d.pos, pos);
+        assert_eq!(w.routes.borrow().len(), pos * LAYERS * 2);
+    }
+    let logits = d.step(&mut w, tokens[pos], true).unwrap();
+    assert!(logits
+        .iter()
+        .map(|v| v.to_bits())
+        .eq(expected[pos * VOCAB..].iter().copied()));
+    assert_eq!(w.routes.take(), routes);
+
+    // Matching an end marker must not cause publication of another token.
+    w.force_end = true;
+    let ids = [17, 248046, 248046, 248046];
+    let y = d.verify(&mut w, &ids, &mut g, &mut spec).unwrap();
+    assert_eq!(y.ids.len(), 1);
+    assert_eq!(y.ids[0][0], 248046);
+    assert_eq!(y.logits.len(), VOCAB);
+    assert_eq!(w.routes.take().len(), 2 * LAYERS);
+
+    w.fail_vocab = true;
+    assert!(matches!(
+        d.verify(&mut w, &ids, &mut g, &mut spec),
+        Err("interrupted vocabulary projection")
+    ));
+    assert!(w.routes.borrow().is_empty());
+    assert!(d.step(&mut w, 77, true).is_err());
+    assert!(!d.valid);
+    w.run.validate().unwrap();
 }
 
 #[test]

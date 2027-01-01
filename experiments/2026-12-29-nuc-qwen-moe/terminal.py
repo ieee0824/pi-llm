@@ -1,6 +1,7 @@
 """Mac text client for the resident CPU-only Qwen4 image. No upload or reset."""
 import argparse
 import codecs
+from contextlib import contextmanager
 from functools import cache
 import io
 from pathlib import Path
@@ -49,6 +50,7 @@ MIX_PREFILL = ("mixq4", "mixb4", "mix4")
 BLOCK_PREFILL = ("share4", "quad4", "both4")
 EXTRA_PREFILL = ("qkv4", "proj4", *BLOCK_PREFILL, *MIX_PREFILL)
 PREFILL = ("off","order2","order4","reuse2","reuse4","pair2","pair4", *EXTRA_PREFILL)
+SPEC_MODES = ("off", "pair", "auto", "strict")
 # Older SMP 2 guests do not have the shared Q8 offset or prefix support.
 SEEDED = {"sfast":"pfast", "s8fast":"p8fast", "srfast":"rfast"}
 PACKED = frozenset((*SEEDED, *ALL_PLANS, "p8", "p16", "pall", "prows", "pgates", "pfast", "p8fast", "p16fast", "rfast"))
@@ -255,6 +257,43 @@ def projection_settings(q):
     return match.groups()
 
 
+def spec_setting(q):
+    reply = q.ask("Q4 SPEC")
+    if reply == "ERROR Q4 command":
+        return None
+    m = re.fullmatch(r"Q4 SPEC ([0-5])", reply)
+    require(m, "先読み設定を確認できません")
+    return int(m[1])
+
+
+@contextmanager
+def question_spec(q, previous, requested):
+    """Change SPEC around decode, outside its SESSION USE / ASK sequence."""
+    if previous == requested:
+        yield
+        return
+
+    def select(mode):
+        cmd = f"Q4 SPEC {mode}"
+        require(q.ask(cmd) == cmd, "先読み設定の切り替えを確認できません")
+
+    try:
+        select(requested)
+        yield
+    except (OSError, EOFError, KeyboardInterrupt):
+        # No resync or replay on a broken or interrupted socket.
+        raise
+    except Exception:
+        # Preserve the original failure if the guest is no longer responsive.
+        try:
+            select(previous)
+        except (OSError, EOFError, ValueError):
+            pass
+        raise
+    else:
+        select(previous)
+
+
 def prefer_large_projections(q):
     # Changing OPT discards the guest's session. Leave experiments and
     # existing checkpoints alone, and never send setters to legacy images.
@@ -324,8 +363,13 @@ def encode_question(prompt,limit):
 
 
 def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,
-             q8=None,log=None,timeout=None,progress=None,session=None):
+             q8=None,log=None,timeout=None,progress=None,session=None,spec=None):
     valid_question(ids,limit)
+    requested = None
+    if spec is not None:
+        require(spec in SPEC_MODES and not baseline and threads in (None, 4)
+                and prefill in (None, "mix4"), "先読みには4スレッドと mix4 が必要です")
+        requested = SPEC_MODES.index(spec)
     if session is not None:
         valid_session(session, len(ids))
         require(log is None and not baseline and not no_prefix and threads in (None, 4),
@@ -339,6 +383,8 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
     with client(**kwargs) as channel:
         pages,state,wide=channel.hello()
         require(pages==COUNT,"Qwen4 upload incomplete")
+        previous = spec_setting(channel) if spec is not None else None
+        require(spec is None or previous is not None, "先読みに対応したEFIが必要です")
         level,prefill=configure(channel,threads,baseline,q8=q8,prefill=prefill,auto_opt=log is None)
         header = groups = None
         if level == 2 and not baseline and threads in (None, 4):
@@ -346,10 +392,30 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
             if header is not None:
                 groups = prompt_groups(channel, prefill or DEFAULT_PREFILL)
         require(groups is not None or prefill in (None, "off"), "入力のまとめ処理に対応したEFIが必要です")
+        # An output callback can fail while frames remain in the socket.
+        # For temporary modes, finish reading the reply before restoring SPEC.
+        callback_error = None
+
+        def deferred(callback):
+            def invoke(*args):
+                nonlocal callback_error
+                if callback_error is None:
+                    try:
+                        callback(*args)
+                    except Exception as exc:
+                        callback_error = exc
+            return invoke
+
+        if previous != requested:
+            render = deferred(render)
+            if progress is not None:
+                progress = deferred(progress)
         options = {} if progress is None else {"progress": progress}
         if session is not None:
             options["session"] = session
-        result,_=channel.decode(ids,limit,False,wide=wide,show=render,**options)
+        require(spec is None or groups and groups[0] == "mix4", "先読みには mix4 が必要です")
+        with question_spec(channel, previous, requested):
+            result,_=channel.decode(ids,limit,False,wide=wide,show=render,**options)
         if header is not None:
             header = header_state(channel)
             require(header is not None and header[0] == int(not no_prefix)
@@ -367,6 +433,8 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
             twos = rest//2 if method!="off" else 0
             require(prompt_groups(channel)==(method,twos,fours), "入力の分担数が一致しません")
         channel.state(state)
+    if callback_error is not None:
+        raise callback_error
     emit(display(decoder.decode(b"",final=True)))
     return result,header
 
@@ -382,10 +450,10 @@ def clear_session(timeout=10):
         return cleared
 
 
-def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None):
+def ask(prompt,limit,pieces,*,threads=None,baseline=False,no_prefix=False,prefill=None,q8=None,log=None,spec=None):
     ids=encode_question(prompt,limit)
     result,header=generate(ids,limit,pieces,lambda text:print(text,end="",flush=True),
-                           threads=threads,baseline=baseline,no_prefix=no_prefix,prefill=prefill,q8=q8,log=log)
+                           threads=threads,baseline=baseline,no_prefix=no_prefix,prefill=prefill,q8=q8,log=log,spec=spec)
     print(flush=True)
     t=timing(result)
     speed="—" if t["tps"] is None else f'{t["tps"]:.2f}'
@@ -412,16 +480,31 @@ def last_counts(q, name, size):
     line = q.ask(command)
     if line == "ERROR Q4 no stats":
         return None
-    require(re.fullmatch(command + r"(?: (?:0|[1-9][0-9]{0,5})){" + str(size) + "}", line),
+    # Up to 80 mixer projections per position, including speculative work.
+    digits = 6 if name in ("MIXER", "EXPERT") else 5
+    require(re.fullmatch(command + rf"(?: (?:0|[1-9][0-9]{{0,{digits}}})){{{size}}}", line),
             f"{name} の集計が不正です")
     return tuple(map(int, line.split()[3:]))
 
 
-def batch_status(q, plan, groups):
+def spec_counts(q):
+    counts = last_counts(q, "SPEC", 4)
+    require(counts is not None, "先読みの集計を確認できません")
+    pairs, quads, proposed, accepted = counts
+    require(proposed == pairs + 3*quads and accepted <= proposed
+            and pairs + quads + accepted < MAX_OUTPUT, "先読みの集計が不正です")
+    return counts
+
+
+def batch_status(q, plan, groups, spec=None):
     """Inspect only the counters supported by the currently active modes."""
     if not groups:
         return []
     method, twos, fours = groups
+    if method == "mix4" and spec is not None:
+        # Expert and HC work includes rejected proposals. PREFILL does not.
+        twos += spec[0]
+        fours += spec[1]
     batches, positions = twos + fours, 2*twos + 4*fours
     info = []
     if plan in JOINT:
@@ -471,7 +554,9 @@ def status():
             require(not groups or groups[0]=="off" or (width == 4 and (
                     plan in ALL_PLANS or (plan == "sfast" and groups[0] not in EXTRA_PREFILL))),
                     "入力方式とCPU設定が一致しません")
-            batches = batch_status(q, plan, groups)
+            spec = spec_setting(q) if context == MAX_CTX else None
+            counts = spec_counts(q) if spec is not None else None
+            batches = batch_status(q, plan, groups, counts)
             opt = projection_settings(q) if plan == "nt-ar-bc-du16-tvfast" else None
     state="生成可能" if n==COUNT else "転送待ち"
     print(f"Qwen4-35B-A3B  {state}  {n}/{COUNT}  VNNI {wide}")
@@ -496,6 +581,10 @@ def status():
             print(f"入力の計算方式 {groups[0]}  前回 2位置×{groups[1]}組、4位置×{groups[2]}組")
         if opt is not None:
             print(f"Vの選択方式 {opt[0]}  Q8の行列分割 {opt[1]}")
+        if spec is not None:
+            name = (*SPEC_MODES, "診断2位置", "診断4位置")[spec]
+            pairs, quads, proposed, accepted = counts
+            print(f"先読み設定 {name}  前回 2位置×{pairs}組、4位置×{quads}組  候補{proposed}個中{accepted}個採択")
         for line in batches:
             print(line)
 
@@ -543,6 +632,8 @@ def main():
     p.add_argument("--no-prefix", action="store_true", help="共通の先頭16トークンも毎回計算する")
     p.add_argument("--q8", metavar="MODE", choices=ALL_PLANS, help="4スレッドの行列計算方式。追加配置を要求する方式では初回にRAMを使います")
     p.add_argument("--prefill", metavar="MODE", choices=PREFILL, help="4スレッドでの入力処理（off で逐次）")
+    p.add_argument("--spec", choices=SPEC_MODES,
+                   help="質問ごとの先読み（4スレッド、mix4）。off は逐次、pair は2位置、auto は2・4位置、strict は候補を絞ります")
     p.add_argument("prompt", nargs="?", help="質問文。対話の終了は /detach")
     a=p.parse_args()
     if a.limit is not None:
@@ -551,6 +642,9 @@ def main():
         p.error("--q8 は4スレッドの生成に使えます。")
     if a.prefill not in (None, "off") and (a.baseline or a.threads in (1,2)):
         p.error("--prefill のまとめ処理は4スレッドで使えます。")
+    if a.spec is not None and (a.baseline or a.threads in (1,2) or a.status or a.clear_prefix
+                               or a.prefill not in (None, "mix4")):
+        p.error("--spec は4スレッド、mix4 の生成に使えます。")
     if a.clear_prefix:
         if (a.prompt is not None or a.threads or a.baseline or a.prefill is not None
                 or a.no_prefix or a.limit is not None):
@@ -565,8 +659,12 @@ def main():
     if a.limit is None:
         a.limit = 64
     pieces=vocabulary()
+    options = dict(threads=a.threads, baseline=a.baseline, no_prefix=a.no_prefix,
+                   prefill=a.prefill, q8=a.q8)
+    if a.spec is not None:
+        options["spec"] = a.spec
     if a.prompt is not None:
-        ask(a.prompt,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill,q8=a.q8)
+        ask(a.prompt,a.limit,pieces,**options)
         return
     print("Qwen4-35B-A3B　各行が独立した質問です。/detach で終了します。",file=sys.stderr)
     while True:
@@ -578,7 +676,7 @@ def main():
             return
         if text.strip():
             try:
-                ask(text,a.limit,pieces,threads=a.threads,baseline=a.baseline,no_prefix=a.no_prefix,prefill=a.prefill,q8=a.q8)
+                ask(text,a.limit,pieces,**options)
             except ValueError as e:
                 if str(e) not in ("question length", "question bounds"):
                     raise
