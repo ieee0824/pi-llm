@@ -362,8 +362,95 @@ def encode_question(prompt,limit):
     return ids
 
 
+class OpenCodeLink:
+    """One private launcher, serialized by the HTTP server's board lock."""
+    def __init__(self, timeout=10):
+        self.timeout = timeout
+        self._open = self._busy = False
+        self._owner = self._channel = self._hello = None
+
+    def __enter__(self):
+        require(not self._open, "OpenCode link already open")
+        self._open = True
+        return self
+
+    def __exit__(self, *error):
+        self._open = False
+        if error[0] is not None or self._channel is None:
+            self._close(*error)
+            return
+        try:
+            self._channel.sock.settimeout(self.timeout)
+            self._close(*error)
+        except (EOFError, OSError):
+            # The guest may already have closed an idle socket. There is
+            # no outstanding request here. Do not reconnect just to detach.
+            self._close(*sys.exc_info())
+
+    def _close(self, *error):
+        owner = self._owner
+        self._owner = self._channel = self._hello = None
+        if owner is not None:
+            # client() sends DETACH only on normal exit. Never write another
+            # command to a socket which may have unread reply frames.
+            owner.__exit__(*error)
+
+    def _probe(self, timeout):
+        q = self._channel
+        pages, state, wide = self._hello
+        previous = q.sock.gettimeout()
+        try:
+            # Bound an idle check without shortening the inference timeout.
+            q.sock.settimeout(timeout)
+            q.ask("PING", "PONG")
+            q.state(state)
+            require(q.status() == (pages, wide, 1), "モデルの常駐状態が変わりました")
+        finally:
+            q.sock.settimeout(previous)
+
+    @contextmanager
+    def connection(self, timeout=None):
+        require(self._open and not self._busy, "OpenCode link closed or busy")
+        timeout = self.timeout if timeout is None else timeout
+        self._busy = True
+        try:
+            if self._owner is not None:
+                try:
+                    self._probe(timeout)
+                except (EOFError, OSError):
+                    # The guest expires idle connections. Recover only here,
+                    # before any request or session reservation is sent.
+                    self._close(*sys.exc_info())
+            if self._owner is None:
+                owner = client(timeout=timeout)
+                self._channel = owner.__enter__()
+                self._owner = owner
+                self._hello = self._channel.hello()
+                require(self._hello[0] == COUNT, "Qwen4 upload incomplete")
+            yield self._channel, self._hello
+        except BaseException:
+            self._close(*sys.exc_info())
+            raise
+        finally:
+            self._busy = False
+
+
+@contextmanager
+def connection(link, timeout, log=None):
+    if link is not None:
+        require(log is None, "OpenCode link requires wire logging disabled")
+        with link.connection(timeout=timeout) as pair:
+            yield pair
+        return
+    kwargs = {} if log is None else {"log": log}
+    if timeout is not None:
+        kwargs["timeout"] = timeout
+    with client(**kwargs) as q:
+        yield q, q.hello()
+
+
 def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False,prefill=None,
-             q8=None,log=None,timeout=None,progress=None,session=None,spec=None,drafter=None):
+             q8=None,log=None,timeout=None,progress=None,session=None,spec=None,drafter=None,link=None):
     valid_question(ids,limit)
     if drafter is not None:
         require(spec is None and not baseline and threads in (None, 4)
@@ -384,11 +471,7 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
     decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
     def render(t):
         emit(display(decoder.decode(pieces[t])))
-    kwargs={} if log is None else {"log":log}
-    if timeout is not None:
-        kwargs["timeout"]=timeout
-    with client(**kwargs) as channel:
-        pages,state,wide=channel.hello()
+    with connection(link, timeout, log) as (channel, (pages, state, wide)):
         require(pages==COUNT,"Qwen4 upload incomplete")
         previous = spec_setting(channel) if spec is not None else None
         require(spec is None or previous is not None, "先読みに対応したEFIが必要です")
@@ -451,10 +534,9 @@ def generate(ids,limit,pieces,emit,*,threads=None,baseline=False,no_prefix=False
     return result,header
 
 
-def clear_session(timeout=10):
+def clear_session(timeout=10, *, link=None):
     """Release only the conversation checkpoints; False means legacy EFI."""
-    with client(timeout=timeout) as q:
-        pages, state, wide = q.hello()
+    with connection(link, timeout) as (q, (pages, state, wide)):
         require(pages == COUNT, "Qwen4 upload incomplete")
         cleared = q.clear_session()
         q.state(state)

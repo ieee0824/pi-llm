@@ -20,6 +20,7 @@ def configured():
 class OpenCodeDraft:
     def __init__(self, policy):
         self.policy = policy
+        self.target = None
         self.enabled = False
 
     def disable(self, reason):
@@ -49,7 +50,7 @@ class OpenCodeDraft:
         try:
             try:
                 self.worker = stack.enter_context(
-                    SmallDraft(DEFAULT_HELPER, DEFAULT_MODEL, self.policy, quiet=True))
+                    SmallDraft(DEFAULT_HELPER, DEFAULT_MODEL, self.policy, quiet=True, target=self.target))
             except Exception as exc:
                 self.disable(type(exc).__name__)
             # Never catch a target/transport error or retry an issued ASK.

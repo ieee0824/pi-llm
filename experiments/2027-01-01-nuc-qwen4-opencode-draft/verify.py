@@ -60,7 +60,7 @@ def trial(case, enabled, row, baseline):
         results.append(result)
         return result, header
 
-    with TemporaryDirectory() as tmp, patch.dict(os.environ, NUC_SESSION_CACHE="0"):
+    with TemporaryDirectory() as tmp, patch.dict(os.environ, NUC_SESSION_CACHE="0", NUC_OPENCODE_FAST="0"):
         project = Path(tmp) / "project"
         project.mkdir()
         if enabled:

@@ -258,6 +258,105 @@ class Adapter(unittest.TestCase):
             self.assertEqual(h.server.busy.locked(), busy)
         return h.wfile.getvalue().split(b"\r\n\r\n", 1)
 
+    def preview(self, pieces, *, fast=True, standalone=False, eog=True):
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), pieces=[],
+                                 fast=fast, standalone=standalone)
+        output = io.BytesIO()
+        seen = []
+
+        def run(ids, limit, vocabulary, emit, timeout, progress=None):
+            for piece in pieces:
+                emit(piece)
+                payload = output.getvalue()
+                self.assertNotIn(b'"tool_calls":', payload)
+                seen.append(payload.count(b'"content":'))
+            return dict(tokens=[1]*len(pieces), eog=eog), None
+
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            _, wire = self.request(server=server, writer=output)
+        frames = [json.loads(s[6:]) for s in wire.splitlines() if s.startswith(b"data: {")]
+        choices = [c for f in frames for c in f.get("choices", [])]
+        text = "".join(c["delta"].get("content", "") for c in choices)
+        calls = [call for c in choices for call in c["delta"].get("tool_calls", [])]
+        if not any("error" in f for f in frames):
+            self.assertEqual(wire.count(b"data: [DONE]"), 1)
+            self.assertEqual(frames[-1]["usage"]["completion_tokens"], len(pieces))
+            self.assertEqual(sum(c["finish_reason"] is not None for c in choices), 1)
+        return seen, text, calls, frames
+
+    def test_preview_streams_plain_text_once_after_disambiguation(self):
+        self.enable_read()
+        pieces = ["", " \n", "```", "py", "thon\n", "答え", "\n```"]
+        seen, text, calls, frames = self.preview(pieces)
+        self.assertEqual(seen, [0, 0, 0, 1, 2, 3, 4])
+        self.assertEqual(text, "".join(pieces))
+        self.assertFalse(calls)
+        self.assertEqual(frames[-2]["choices"][0]["finish_reason"], "stop")
+        for options in (dict(fast=False), dict(standalone=True)):
+            seen, text, calls, _ = self.preview(pieces, **options)
+            self.assertFalse(any(seen))
+            self.assertEqual(text, "".join(pieces))
+            self.assertFalse(calls)
+
+    def test_preview_buffers_calls_and_never_exposes_required_prose(self):
+        call = json.dumps(self.enable_read())
+        for wrapped in (call, "<tool_call>" + call + "</tool_call>", "```json\n" + call + "\n```"):
+            seen, text, calls, _ = self.preview(list(" \n" + wrapped))
+            self.assertFalse(any(seen))
+            self.assertEqual(text, "")
+            self.assertEqual([c["function"]["name"] for c in calls], ["read"])
+        for choice in ("required", dict(type="function", function=dict(name="read"))):
+            self.body["tool_choice"] = choice
+            seen, text, calls, frames = self.preview(["違う", "応答"])
+            self.assertFalse(any(seen) or text or calls)
+            self.assertIn("error", frames[-1])
+
+    def test_preview_never_reinterprets_late_write_as_call(self):
+        spec = dict(properties={k: {"type": "string"} for k in ("path", "content")},
+                    required=["path", "content"])
+        self.body["tools"] = [dict(type="function", function=dict(name="write", parameters=spec))]
+        proposal = "<write>\na.py\npass\n</write>"
+        seen, text, calls, _ = self.preview(list(proposal))
+        self.assertFalse(any(seen) or text)
+        self.assertEqual([c["function"]["name"] for c in calls], ["write"])
+        for suffix in (proposal, '{"name":"write","arguments":{"path":"a.py","content":"pass"}}'):
+            for pieces in (["例です。\n", "  ", suffix[:1], suffix[1:]], ["例です。\n  " + suffix]):
+                seen, text, calls, _ = self.preview(pieces)
+                self.assertEqual(seen[0], 1)
+                self.assertFalse(calls)
+                self.assertTrue(text.startswith("例です。\n"))
+                self.assertEqual(text.count(suffix), 1)
+                self.assertLess(text.index("保存されていません"), text.index(suffix))
+        seen, text, calls, frames = self.preview(list(proposal), eog=False)
+        self.assertFalse(any(seen) or calls)
+        self.assertIn("保存されていません", text)
+        self.assertEqual(frames[-2]["choices"][0]["finish_reason"], "length")
+
+    def test_preview_disconnect_does_not_interrupt_generation(self):
+        self.enable_read()
+        events = []
+
+        class Closed(io.BytesIO):
+            def write(self, data):
+                if b'"content":' in data:
+                    events.append("closed")
+                    raise BrokenPipeError()
+                return super().write(data)
+
+        def run(ids, limit, pieces, emit, timeout, progress):
+            emit("one")
+            emit("two")
+            events.append("done")
+            return dict(tokens=[1, 2], eog=True), None
+
+        server = SimpleNamespace(auth=b"Bearer dummy", busy=threading.Lock(), fast=True, pieces=[])
+        with patch.object(oc.terminal, "encode_question", return_value=[7]), \
+                patch.object(oc.terminal, "generate", side_effect=run):
+            self.request(writer=Closed(), server=server)
+        self.assertEqual(events, ["closed", "done"])
+        self.assertFalse(server.busy.locked())
+
     def test_draft_scoped_to_generation_and_only_complete_tool_calls(self):
         call = self.enable_read()
         reservation = ("a"*32, 65, 2)
