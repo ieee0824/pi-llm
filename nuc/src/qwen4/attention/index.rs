@@ -1,10 +1,17 @@
 //! Qwen4 text QSA. Keep KV in chronological order. Select complete blocks
 //! with one pooled key each and leave the partial tail unmasked.
-use super::{math, Result, Weights, MAX_CTX};
+use super::{math, parallel, Result, Weights, MAX_CTX};
 use alloc::{vec, vec::Vec};
 
-const GROUP: usize = 4;
+mod probe;
+pub(super) use probe::check_qsa;
+#[cfg(target_arch = "x86_64")]
+mod wide;
+
+pub(super) const GROUP: usize = 4;
 const DIM: usize = 128;
+const HEADS: usize = 4;
+type Query = [f32; HEADS * DIM];
 const KEEP: usize = 512;
 pub(super) const DENSE: usize = GROUP * (KEEP + 1) - 1;
 const BLOCKS: usize = MAX_CTX / GROUP;
@@ -21,13 +28,13 @@ impl Index {
     pub(super) fn fixture(&mut self, len: usize) -> Result<()> {
         self.enabled = len > DENSE;
         if self.enabled {
-            let mut query = [0.; 4 * DIM];
+            let mut query = [0.; HEADS * DIM];
             query[0] = 1.;
             for (i, key) in self.pooled.iter_mut().enumerate() {
                 key.fill(0.);
                 key[0] = ((i * 617) % BLOCKS) as f32;
             }
-            self.rank(len / GROUP, &query)?;
+            self.rank(len / GROUP, &query, None)?;
             let n = len / GROUP;
             if self.keep[..n].iter().filter(|&&b| b).count() != KEEP {
                 return Err("Q4 index budget");
@@ -81,39 +88,60 @@ impl Index {
         if pos < DENSE {
             return Ok(());
         }
-        let mut query = [0.; 4 * DIM];
+        let mut query = [0.; HEADS * DIM];
         w.mv(layer, "indexer.q_proj.weight", 0, x, &mut query)?;
         w.read(layer, "indexer.q_norm.weight", 0, &mut scale)?;
         for q in query.chunks_exact_mut(DIM) {
             math::rms(q, &scale);
             math::rope(q, pos);
         }
-        self.rank((pos + 1) / GROUP, &query)
+        self.rank((pos + 1) / GROUP, &query, w.work())
     }
 
-    fn rank(&mut self, count: usize, query: &[f32]) -> Result<()> {
-        self.order.clear();
+    fn rank(&mut self, count: usize, query: &Query, run: Option<&parallel::Run>) -> Result<()> {
+        let start = parallel::ticks();
         let scale = 1.0 / math::sqrt(DIM as f32);
-        for (id, key) in self.pooled[..count].iter().enumerate() {
-            let mut score = 0.;
-            for head in query.chunks_exact(DIM) {
-                let dot = math::dot(head, key);
-                if !dot.is_finite() {
-                    return Err("Q4 invalid index dot");
+        let keys = &self.pooled[..count];
+        if let Some(r) = run.filter(|r| r.qsa() & 1 != 0) {
+            // Split by complete keys. Write results at chronological offsets
+            // so equal-score heap comparisons see exactly the scalar order.
+            self.order.resize(count, (0., 0));
+            #[cfg(target_arch = "x86_64")]
+            let simd = r.simd();
+            r.split(&mut self.order, 1, |_lane, first, rows| {
+                let keys = &keys[first..][..rows.len()];
+                #[cfg(target_arch = "x86_64")]
+                if simd {
+                    return wide::scores(_lane, query, keys, first, rows, scale);
                 }
-                score = math::fma(dot.max(0.), scale, score);
+                for (i, (key, row)) in keys.iter().zip(rows).enumerate() {
+                    *row = (scalar(query, key, scale)?, first + i);
+                }
+                Ok(())
+            })?;
+        } else {
+            self.order.clear();
+            for (id, key) in keys.iter().enumerate() {
+                self.order.push((scalar(query, key, scale)?, id));
             }
-            if !score.is_finite() {
-                return Err("Q4 invalid index score");
-            }
-            self.order.push((score, id));
         }
+        if let Some(r) = run {
+            r.record_qsa(0, start);
+        }
+        let start = parallel::ticks();
         super::super::rank::blocks(&mut self.order, KEEP);
         self.keep[..count].fill(false);
         for &(_, id) in &self.order[..KEEP] {
             self.keep[id] = true;
         }
+        if let Some(r) = run {
+            r.record_qsa(1, start);
+        }
         Ok(())
+    }
+
+    pub(super) fn selected(&self, len: usize) -> Option<&[bool]> {
+        (self.enabled && len > DENSE).then(|| &self.keep[..len / GROUP])
     }
 
     pub(super) fn mask(&self, dots: &mut [f32]) {
@@ -127,6 +155,21 @@ impl Index {
     }
 }
 
+fn scalar(query: &Query, key: &[f32; DIM], scale: f32) -> Result<f32> {
+    let mut score = 0.;
+    for head in query.chunks_exact(DIM) {
+        let dot = math::dot(head, key);
+        if !dot.is_finite() {
+            return Err("Q4 invalid index dot");
+        }
+        score = math::fma(dot.max(0.), scale, score);
+    }
+    if !score.is_finite() {
+        return Err("Q4 invalid index score");
+    }
+    Ok(score)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,6 +177,7 @@ mod tests {
     #[test]
     fn selection_and_tail() {
         let mut idx = Index::new();
+        assert!(idx.selected(MAX_CTX).is_none());
         idx.enabled = true;
         let mut query = [0.; 4 * DIM];
         query[0] = 1.;
@@ -161,8 +205,9 @@ mod tests {
         ] {
             let n = len / GROUP;
             if n > KEEP {
-                idx.rank(n, &query).unwrap();
+                idx.rank(n, &query, None).unwrap();
             }
+            assert_eq!(idx.selected(len), (len > DENSE).then(|| &idx.keep[..n]));
             let mut dots = vec![0.; len];
             idx.mask(&mut dots);
             let cut = n.saturating_sub(KEEP) * GROUP;
@@ -172,9 +217,9 @@ mod tests {
             assert!(dots[..cut].iter().all(|x| *x == 0.));
             assert!(dots[cut..].iter().all(|x| *x > 0.));
         }
-        idx.rank(BLOCKS, &[0.; 4 * DIM]).unwrap();
+        idx.rank(BLOCKS, &[0.; 4 * DIM], None).unwrap();
         assert!(idx.keep.iter().enumerate().all(|(i, &ok)| ok == (i < KEEP)));
         idx.pooled[0][0] = f32::NAN;
-        assert!(idx.rank(BLOCKS, &query).is_err());
+        assert!(idx.rank(BLOCKS, &query, None).is_err());
     }
 }

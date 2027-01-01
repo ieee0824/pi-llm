@@ -1,7 +1,11 @@
 //! Each job owns four Q heads, all sharing one K/V head. K remains
 //! time-major. V stores a cache line of 16 chronological values per
 //! channel, matching the scalar FMA lanes without duplicating history.
-use super::{math, parallel, Attention, Result, HEAD, HEADS, KV, KV_HEADS, MAX_CTX};
+use super::{
+    index::GROUP as KEY_BLOCK, math, parallel, Attention, Result, HEAD, HEADS, KV, KV_HEADS,
+    MAX_CTX,
+};
+use core::ops::Range;
 
 #[cfg(target_arch = "x86_64")]
 mod simd;
@@ -44,7 +48,15 @@ impl Attention {
         let qg = &self.qg;
         let index = &self.index;
         let simd = run.simd();
+        let qsa = run.qsa();
+        let selected = if qsa & 6 != 0 {
+            index.selected(len)
+        } else {
+            None
+        };
+        let sparse_keys = selected.filter(|_| qsa & 2 != 0);
         let batch_softmax = run.silu();
+        let masked_softmax = batch_softmax && selected.is_some() && qsa & 4 != 0;
         let vector_gate = run.vector_gate();
         run.split2(
             &mut self.pooled,
@@ -73,12 +85,18 @@ impl Attention {
                         math::rms(q, qscale);
                         rotation.apply(q);
                     }
-                    hist.scores(lane, simd, dst, probs)?;
+                    if let Some(keep) = sparse_keys {
+                        hist.selected_scores(lane, simd, dst, probs, keep)?;
+                    } else {
+                        hist.scores(lane, simd, dst, probs)?;
+                    }
                     for p in probs.chunks_exact_mut(stride) {
-                        // Only live positions participate, even on a partial
-                        // final cache line. The score guard has returned.
+                        // Overwrite every skipped score (possibly a stale NaN)
+                        // before any reduction. Never include stride padding.
                         index.mask(&mut p[..len]);
-                        if batch_softmax {
+                        if masked_softmax {
+                            math::softmax_masked_batch(lane, &mut p[..len])?;
+                        } else if batch_softmax {
                             math::softmax_batch(lane, &mut p[..len])?;
                         } else {
                             math::softmax(&mut p[..len]);
@@ -117,6 +135,27 @@ struct History<'a> {
     start: usize,
 }
 
+// Adjacent selected blocks share the dense QK loop. Only complete blocks
+// have selection bits. The last one to three rows are always live.
+fn selected_rows(keep: &[bool], len: usize) -> impl Iterator<Item = Range<usize>> + '_ {
+    debug_assert_eq!(keep.len(), len / KEY_BLOCK);
+    let mut pos = 0;
+    core::iter::from_fn(move || {
+        while pos / KEY_BLOCK < keep.len() && !keep[pos / KEY_BLOCK] {
+            pos += KEY_BLOCK;
+        }
+        if pos >= len {
+            return None;
+        }
+        let first = pos;
+        pos += KEY_BLOCK;
+        while pos < len && (pos / KEY_BLOCK == keep.len() || keep[pos / KEY_BLOCK]) {
+            pos += KEY_BLOCK;
+        }
+        Some(first..pos.min(len))
+    })
+}
+
 impl History<'_> {
     fn scores(
         &self,
@@ -135,6 +174,33 @@ impl History<'_> {
         {
             for (s, row) in p.iter_mut().zip(self.keys.chunks_exact(KV)) {
                 *s = math::dot(q, &row[self.start..][..HEAD]) * (1.0 / 16.0);
+            }
+        }
+        Ok(())
+    }
+
+    // The caller masks all omitted scores immediately after this returns.
+    fn selected_scores(
+        &self,
+        _lane: &parallel::Lane,
+        _simd: bool,
+        queries: &[f32],
+        probs: &mut [f32],
+        keep: &[bool],
+    ) -> Result<()> {
+        #[cfg(target_arch = "x86_64")]
+        if _simd {
+            return self.selected_scores_wide(_lane, queries, probs, keep);
+        }
+        for rows in selected_rows(keep, self.len) {
+            let keys = &self.keys[rows.start * KV..rows.end * KV];
+            for (q, p) in queries
+                .chunks_exact(HEAD)
+                .zip(probs.chunks_exact_mut(self.stride))
+            {
+                for (s, row) in p[rows.clone()].iter_mut().zip(keys.chunks_exact(KV)) {
+                    *s = math::dot(q, &row[self.start..][..HEAD]) * (1.0 / 16.0);
+                }
             }
         }
         Ok(())
@@ -170,6 +236,69 @@ impl History<'_> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn sparse_qk_skips_empty_guards_and_keeps_partial_blocks() {
+    // First 64 keys entirely excluded, second chunk fragmented, third
+    // entirely selected. A partial block can follow any of the three.
+    let keys: alloc::vec::Vec<_> = (0..195 * KV).map(|i| (i % 137) as f32 / 53.).collect();
+    let q: [f32; GROUP * HEAD] = core::array::from_fn(|i| (i % 61) as f32 / 29. - 1.);
+    let keep: [bool; 192 / KEY_BLOCK] =
+        core::array::from_fn(|i| i >= 32 || (i >= 16 && i % 3 != 0));
+    for wide in [false, true] {
+        if wide && !super::super::wide_available() {
+            continue;
+        }
+        let run = parallel::Run::new("kv", 1, wide).unwrap();
+        for len in [63usize, 64, 65, 66, 67, 127, 128, 129, 130, 131, 192, 195] {
+            let stride = len.next_multiple_of(LANES);
+            let hist = History {
+                keys: &keys[..len * KV],
+                values: &[],
+                len,
+                stride,
+                start: HEAD,
+            };
+            let mut dense = alloc::vec![f32::NAN; GROUP * stride];
+            let mut got = dense.clone();
+            hist.scores(run.local(), false, &q, &mut dense).unwrap();
+            let selected = &keep[..len / KEY_BLOCK];
+            let before = run.stats().entered[0];
+            hist.selected_scores(run.local(), wide, &q, &mut got, selected)
+                .unwrap();
+            let guards = if wide {
+                len.div_ceil(64) - usize::from(len >= 64)
+            } else {
+                0
+            };
+            assert_eq!(run.stats().entered[0] - before, guards);
+            for (i, &score) in got.iter().enumerate() {
+                let pos = i % stride;
+                if pos < len && selected.get(pos / KEY_BLOCK).copied().unwrap_or(true) {
+                    assert_eq!(score.to_bits(), dense[i].to_bits());
+                } else {
+                    assert!(score.is_nan());
+                }
+            }
+        }
+        run.validate().unwrap();
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn independent_qsa_paths_match_the_dense_oracle() {
+    let wide = super::super::wide_available();
+    // The probe poisons reused score and value lanes before each request.
+    for (flags, len) in [(7, 2051), (2, 2052), (4, 2054), (6, 4095), (0, 4096)] {
+        let mut run = parallel::Run::new("fast", 4, wide).unwrap();
+        run.set_qsa(flags).unwrap();
+        super::probe::check(&run, len).unwrap();
+        run.validate().unwrap();
+        assert_eq!(run.stats().jobs, 1);
     }
 }
 

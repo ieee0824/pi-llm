@@ -265,6 +265,8 @@ pub struct Run {
     profile: [Cell<u64>; 7],
     total: Cell<u64>,
     q8prep: Cell<u64>,
+    qsa: u8,
+    qsa_profile: [Cell<u64>; 2],
     inputs: Cell<usize>,
     bundles: Cell<usize>,
     shared: Cell<usize>,
@@ -349,6 +351,8 @@ impl Run {
             profile: Default::default(),
             total: Cell::new(0),
             q8prep: Cell::new(0),
+            qsa: Self::QSA_DEFAULT,
+            qsa_profile: Default::default(),
             inputs: Cell::new(0),
             bundles: Cell::new(0),
             shared: Cell::new(0),
@@ -518,6 +522,31 @@ impl Run {
         self.q8prep
             .set(self.q8prep.get().wrapping_add(ticks().wrapping_sub(start)));
     }
+    pub const QSA_DEFAULT: u8 = 7;
+    // Independent controls for index scoring, selected keys and masked exp.
+    pub fn set_qsa(&mut self, flags: u8) -> Result<()> {
+        if flags > 7 {
+            return Err("Q4 qsa");
+        }
+        self.qsa = flags;
+        Ok(())
+    }
+    pub(super) fn qsa(&self) -> u8 {
+        // Keep the single-thread reference and non-tiled plans independent.
+        if self.kv() {
+            self.qsa
+        } else {
+            0
+        }
+    }
+    // BSP wall clock around each phase, including dispatch and join.
+    pub(super) fn record_qsa(&self, kind: usize, start: u64) {
+        let total = &self.qsa_profile[kind];
+        total.set(total.get().wrapping_add(ticks().wrapping_sub(start)));
+    }
+    pub fn qsa_cost(&self) -> [u64; 2] {
+        self.qsa_profile.each_ref().map(Cell::get)
+    }
     /// Inclusive model, Q8 projection and activation ticks at the same boundary.
     pub fn q8_cost(&self) -> [u64; 3] {
         [self.total.get(), self.profile[1].get(), self.q8prep.get()]
@@ -657,6 +686,19 @@ impl Drop for Run {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn qsa_controls() {
+        assert_eq!(Run::new("base", 1, false).unwrap().qsa(), 0);
+        let mut r = Run::new("fast", 4, false).unwrap();
+        assert_eq!(r.qsa(), Run::QSA_DEFAULT);
+        for flags in 0..8 {
+            r.set_qsa(flags).unwrap();
+            assert_eq!(r.qsa(), flags);
+        }
+        assert!(r.set_qsa(8).is_err());
+        assert_eq!(r.qsa(), 7);
+        assert_eq!(r.qsa_cost(), [0, 0]);
+    }
     #[test]
     fn whole_units_bounds_and_join_on_failure() {
         for count in [1, 2, 4] {

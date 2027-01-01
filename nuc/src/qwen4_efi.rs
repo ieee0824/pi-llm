@@ -30,6 +30,8 @@ pub(crate) struct Session {
     mode: Option<(String, usize, bool)>,
     last: Option<String>,
     phase: [[u64; 3]; 2],
+    qsa: Option<u8>,
+    qsa_ticks: [[u64; 2]; 2],
     decode: [u64; 9],
     peak: [usize; 4],
     stream: [usize; 4],
@@ -113,6 +115,7 @@ struct SessionKey {
     mode: String,
     prefill: Prefill,
     indexed: bool,
+    qsa: u8,
     verify: bool,
     // Reissuing PACK for a resident layout is harmless.
     layout: [usize; 6],
@@ -410,6 +413,28 @@ impl Session {
         }
         if !self.checked {
             return link.send("ERROR Q4 check required");
+        }
+        if cmd == "QSA LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [[a, b], [c, d]] = self.qsa_ticks;
+            return link.send(&format!("Q4 QSA LAST {a} {b} {c} {d}"));
+        }
+        if cmd == "QSA" || cmd.starts_with("QSA ") {
+            let current = self.qsa.unwrap_or(Run::QSA_DEFAULT);
+            let flags = match cmd.as_bytes() {
+                b"QSA" => current,
+                [b'Q', b'S', b'A', b' ', digit @ b'0'..=b'7'] => *digit - b'0',
+                _ => return link.send("ERROR Q4 qsa"),
+            };
+            if flags != current {
+                self.qsa = Some(flags);
+                self.last = None;
+                self.receipt = None;
+                self.conversation = None;
+            }
+            return link.send(&format!("Q4 QSA {flags}"));
         }
         if cmd == "SESSION" {
             return link.send("Q4 SESSION 1 2");
@@ -796,7 +821,14 @@ impl Session {
                 && probe_ready
                 && (Run::decode_name(name) || name == "kp-tvfast")
                 && Run::decode_supported(name);
+            let index_len = match what {
+                "qsa" => Some(4191),
+                "qsa32" => Some(qwen4::MAX_CTX),
+                _ => None,
+            }
+            .filter(|_| name == "fast" && width == 4 && qwen4::wide_available());
             let length = if what == "rows"
+                || index_len.is_some()
                 || line
                 || decode
                 || stream
@@ -817,13 +849,16 @@ impl Session {
                 return link.send("ERROR Q4 config");
             };
             let before = micro::state()?;
-            let run = match Run::new(name, width, qwen4::wide_available()) {
+            let mut run = match Run::new(name, width, qwen4::wide_available()) {
                 Ok(r) => r,
                 Err(e) => return link.send(&format!("ERROR Q4 test {e}")),
             };
+            run.set_qsa(self.qsa.unwrap_or(Run::QSA_DEFAULT))?;
             self.failed = true;
             let mut shape = [0u64; 5];
-            let result = if line {
+            let result = if let Some(len) = index_len {
+                qwen4::qsa_probe(&run, len)
+            } else if line {
                 qwen4::line_probe(&run, what, &mut shape)
             } else if dense {
                 qwen4::exact_probe(&run, what == "dense-lite")
@@ -965,6 +1000,8 @@ impl Session {
             Ok(r) => r,
             Err(e) => return link.send(&format!("ERROR Q4 start {e}")),
         };
+        let qsa = self.qsa.unwrap_or(Run::QSA_DEFAULT);
+        run.set_qsa(qsa)?;
         if verify {
             run.monitor_guards();
         }
@@ -999,6 +1036,7 @@ impl Session {
                 mode: name.clone(),
                 prefill: self.prefill,
                 indexed: q.needs_index(),
+                qsa,
                 verify,
                 layout: [a, b, c, d, rt.line_bytes(), rt.exact_size()],
             };
@@ -1068,6 +1106,7 @@ impl Session {
             self.failed = false;
             if pos + 1 == input {
                 self.phase[0] = run.q8_cost();
+                self.qsa_ticks[0] = run.qsa_cost();
                 first = run.stats();
             }
             match result {
@@ -1146,6 +1185,7 @@ impl Session {
         self.failed = true;
         run.validate()?;
         self.phase[1] = run.q8_cost();
+        self.qsa_ticks[1] = run.qsa_cost();
         self.joint = run.joint_counts();
         self.experts = run.expert_counts();
         self.mixers = run.mixer_counts();

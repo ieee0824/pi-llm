@@ -428,6 +428,13 @@ pub fn prefill_probe(run: &Run) -> Result<u64> {
     Ok(n as u64)
 }
 
+/// Verify the learned index independently of main attention and projection.
+pub fn qsa_probe(run: &Run, len: usize) -> Result<u64> {
+    let ticks = attention::check_qsa(run, len)?;
+    run.validate()?;
+    Ok(ticks)
+}
+
 /// Matrix (None), recurrent (0), or causal attention (1..=MAX_CTX) probe.
 pub fn probe(run: &Run, length: Option<usize>) -> Result<u64> {
     let value = match length {

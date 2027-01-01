@@ -5,7 +5,7 @@ mod coefficients;
 mod sigmoid;
 mod silu;
 pub(super) use sigmoid::{sigmoid_batch, sigmoid_mix};
-pub(super) use silu::{silu_batch, softmax_batch};
+pub(super) use silu::{silu_batch, softmax_batch, softmax_masked_batch};
 
 #[inline]
 pub(super) fn sqrt(x: f32) -> f32 {

@@ -212,6 +212,10 @@ impl Attention {
     }
 }
 
+pub(super) fn check_qsa(run: &parallel::Run, len: usize) -> Result<u64> {
+    index::check_qsa(run, len)
+}
+
 /// Check against the scalar path, returning TSC for just the selected
 /// one-layer attention kernel (no projections, setup or comparisons).
 pub(super) fn probe(run: &parallel::Run, len: usize) -> Result<u64> {
