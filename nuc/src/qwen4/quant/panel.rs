@@ -118,13 +118,40 @@ impl Input {
             return false;
         }
         // SAFETY: complete input lanes, scales, weights and output extent.
-        unsafe { Self::quad_impl(inputs, data, out) };
+        unsafe { Self::quad_impl::<false>(inputs, data, out, [&[]; 4]) };
         true
     }
 
     #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
     #[inline(never)]
-    unsafe fn quad_impl(inputs: &[Self; 4], data: &[u8], out: &mut [[f32; 8]; 4]) {
+    pub(in super::super) unsafe fn panels_q8_quad_seeded(
+        inputs: &[Self; 4],
+        data: &[u8],
+        out: &mut [[f32; 8]; 4],
+        seeds: &[[i32; 4]],
+    ) -> bool {
+        if seeds.len() != 4 * QKV_BLOCKS
+            || data.len() != QKV_TILE
+            || inputs
+                .iter()
+                .any(|x| x.k || x.n != QKV_COLS || x.q.len() < QKV_COLS || x.d.len() < QKV_BLOCKS)
+        {
+            return false;
+        }
+        let by_input = core::array::from_fn(|i| &seeds[i * QKV_BLOCKS..][..QKV_BLOCKS]);
+        // SAFETY: one complete table per input, including the last block.
+        unsafe { Self::quad_impl::<true>(inputs, data, out, by_input) };
+        true
+    }
+
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    #[inline(never)]
+    unsafe fn quad_impl<const SEEDED: bool>(
+        inputs: &[Self; 4],
+        data: &[u8],
+        out: &mut [[f32; 8]; 4],
+        seeds: [&[[i32; 4]]; 4],
+    ) {
         let (scales, weights) = data.split_at(QKV_BLOCKS * SCALES);
         let first = _mm512_setr_epi32(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3);
         let last = _mm512_setr_epi32(4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7);
@@ -136,11 +163,11 @@ impl Input {
             unsafe {
                 let e = Block::load(scales, weights, i);
                 for p in 0..4 {
-                    e.apply::<false>(&inputs[p], i, first, last, &mut even[p], &[]);
+                    e.apply::<SEEDED>(&inputs[p], i, first, last, &mut even[p], seeds[p]);
                 }
                 let o = Block::load(scales, weights, i + 1);
                 for p in 0..4 {
-                    o.apply::<false>(&inputs[p], i + 1, first, last, &mut odd[p], &[]);
+                    o.apply::<SEEDED>(&inputs[p], i + 1, first, last, &mut odd[p], seeds[p]);
                 }
             }
         }

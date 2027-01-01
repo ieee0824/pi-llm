@@ -1,5 +1,6 @@
 """Strict, one-client Qwen4 protocol for the directly attached NUC and QEMU."""
 import contextlib
+import hashlib
 from itertools import islice
 import math
 from pathlib import Path
@@ -57,6 +58,19 @@ def valid_session(session, length):
     require(isinstance(scope, str) and re.fullmatch("[0-9a-f]{32}", scope)
             and type(body_end) is int and 1 <= body_end <= length
             and type(slots) is int and slots in (1, 2), "invalid session request")
+
+
+# SHA256 of 272 little-endian u32s for the fixed, local OpenCode tool
+# description. The firmware independently pins this prefix before reuse.
+GUIDE_CHECK = 272
+GUIDE_POS = 256
+GUIDE_HASH = "10419a952046aef34c9cf88948bfa0b9b8de1dd2af8f40a8decccb14d868fc36"
+
+
+def public_guide(ids, end):
+    if not GUIDE_CHECK < end <= len(ids):
+        return False
+    return hashlib.sha256(struct.pack(f"<{GUIDE_CHECK}I", *ids[:GUIDE_CHECK])).hexdigest() == GUIDE_HASH
 
 
 class _Draft:
@@ -207,16 +221,28 @@ class Channel:
         self.ask("Q4 SESSION CLEAR", "Q4 SESSION CLEARED")
         return True
 
-    def session_last(self, length, body_end, slots):
+    def guide_state(self, clear=False):
+        reply = self.ask("Q4 GUIDE CLEAR" if clear else "Q4 GUIDE")
+        if reply == "ERROR Q4 command":
+            return None
+        require(reply in ("Q4 GUIDE 1 256 0", "Q4 GUIDE 1 256 1") and (not clear or reply.endswith(" 0")),
+                "invalid public guide reply")
+        return reply.endswith(" 1")
+
+    def session_last(self, length, body_end, slots, *, guide=False):
         reply = self.ask("Q4 SESSION LAST")
         match = re.fullmatch(r"Q4 SESSION LAST" + r" (0|[1-9][0-9]{0,4})"*4
-                             + r" (0|[1-9][0-9]{0,8}) (hit|cold|scope|config|memory|short|miss|unsupported)",
+                             + r" (0|[1-9][0-9]{0,8}) (hit|guide|cold|scope|config|memory|short|miss|unsupported)",
                              reply)
         require(match, "invalid session receipt")
         lcp, skipped, newest, second, size = map(int, match.groups()[:5])
         reason = match[6]
-        require(lcp <= length and skipped <= min(lcp, newest) and skipped < length and skipped % 16 == 0
-                and (skipped == 0 or skipped > 16) and (reason == "hit") == bool(skipped)
+        public = reason == "guide"
+        require(not public or (guide and body_end > GUIDE_CHECK and skipped == GUIDE_POS),
+                "unexpected public restore")
+        require(lcp <= length and skipped <= newest and (public or skipped <= lcp)
+                and skipped < length and skipped % 16 == 0
+                and (skipped == 0 or skipped > 16) and (reason in ("hit", "guide")) == bool(skipped)
                 and (not lcp or reason not in ("cold", "scope", "short", "unsupported")),
                 "inconsistent session hit")
         end = (body_end - 1) // 16 * 16
@@ -230,8 +256,9 @@ class Channel:
         return dict(lcp=lcp, skipped=skipped, points=points, bytes=size, reason=reason)
 
     def decode(self, ids, limit, scores, *, wide=True, show=None, progress=None, session=None,
-               drafter=None):
+               drafter=None, guide=False):
         valid_question(ids, limit)
+        require(not guide or session is not None, "public guide requires session")
         if session is not None:
             valid_session(session, len(ids))
             # Full wire logs include the scope and prompt IDs, even on legacy fallback.
@@ -253,7 +280,9 @@ class Channel:
         reserved = session is not None and self.session_supported()
         if reserved:
             scope, body_end, slots = session
-            self.ask(f"Q4 SESSION USE {scope} {body_end} {slots}", "Q4 SESSION READY")
+            guide = guide and public_guide(ids, body_end) and self.guide_state() is not None
+            extra = " GUIDE" if guide else ""
+            self.ask(f"Q4 SESSION USE {scope} {body_end} {slots}{extra}", "Q4 SESSION READY")
         start = time.monotonic()
         self.ask(cmd, f"Q4 START {len(ids)} {limit}")
         for pos in range(len(ids)-1):
@@ -303,7 +332,7 @@ class Channel:
         result = dict(input=ids,limit=limit,tokens=predictions,eog=ended,received_s=stamps,
                       total_s=total,calls=calls,ask_s=start,done_s=time.monotonic())
         if reserved:
-            result["session"] = self.session_last(len(ids), body_end, slots)
+            result["session"] = self.session_last(len(ids), body_end, slots, guide=guide)
         if draft and draft.error is not None:
             raise draft.error
         return result, data

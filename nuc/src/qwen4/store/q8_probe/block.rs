@@ -114,3 +114,50 @@ fn separate_widths_and_quads_require_wide_support() {
     }
     run.validate().unwrap();
 }
+
+/// Synthetic input IDs are unnecessary. Check all output rows against
+/// scalar GGUF, with different inputs on either side of each quartet.
+pub(in crate::qwen4) fn input_groups(run: &Run) -> Result<usize> {
+    let mut seed = 0xbc75a531;
+    let mut inputs: [Input; 16] = core::array::from_fn(|_| Input::new());
+    let mut scalar = Input::new();
+    let mut count = 0;
+    for (cols, op) in [(512, Batch::Pair), (2048, Batch::Quad), (4096, Batch::Pair)] {
+        const ROWS: usize = 32;
+        let (t, data) = fixture(cols, ROWS, &mut seed)?;
+        let stride = t.bytes(cols)?;
+        let cache = Cache::one(t, &data)?;
+        let mut x = vec![0.; 16 * cols];
+        let mut expected = [[0u32; ROWS]; 16];
+        for (p, values) in x.chunks_exact_mut(cols).enumerate() {
+            for (i, v) in values.iter_mut().enumerate() {
+                if p != 10 {
+                    *v = (((i * 29 + p * 19) % 239) as f32 - 121.) / (p + 1) as f32;
+                }
+            }
+            scalar.prepare(values, false)?;
+            for (y, row) in expected[p].iter_mut().zip(data.data.chunks_exact(stride)) {
+                *y = scalar.dot(row).to_bits();
+            }
+        }
+        for n in [8, 16] {
+            let mut y = [[[f32::NAN; 8]; 16]; ROWS / 8];
+            cache.project_batch(run, t, &x[..n * cols], &mut inputs[..n], &mut y, op)?;
+            for (r, tile) in y.iter().enumerate() {
+                for (p, row) in tile.iter().enumerate() {
+                    for (k, &v) in row.iter().enumerate() {
+                        if p < n {
+                            if !v.is_finite() || v.to_bits() != expected[p][r * 8 + k] {
+                                return Err("Q4 prompt probe mismatch");
+                            }
+                            count += 1;
+                        } else if !v.is_nan() {
+                            return Err("Q4 prompt probe overwrite");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(count)
+}

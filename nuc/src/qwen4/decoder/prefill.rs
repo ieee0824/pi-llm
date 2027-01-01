@@ -22,8 +22,12 @@ pub(in crate::qwen4) enum Batch {
     Quad,
 }
 
+// Keep the verification/vocabulary tiles at four. Only known input
+// positions get the larger layer-local workspace.
 const MAX: usize = 4;
-pub(in crate::qwen4) type Tile = [[f32; 8]; MAX];
+pub(in crate::qwen4) const PROMPT: usize = 16;
+pub(in crate::qwen4) type Tile<const N: usize = MAX> = [[f32; 8]; N];
+pub(in crate::qwen4) type PromptTile = Tile<PROMPT>;
 
 /// A grouped decoder remains invalid until all deferred projections
 /// succeed. A single-token call always uses Output, preserving rollback.
@@ -41,8 +45,12 @@ impl Destination<'_> {
     }
 }
 
-pub(in crate::qwen4) fn gather(tiles: &[Tile], position: usize, dst: &mut [f32]) -> Result<()> {
-    if position >= MAX || tiles.len().checked_mul(8) != Some(dst.len()) {
+pub(in crate::qwen4) fn gather<const N: usize>(
+    tiles: &[Tile<N>],
+    position: usize,
+    dst: &mut [f32],
+) -> Result<()> {
+    if position >= N || tiles.len().checked_mul(8) != Some(dst.len()) {
         return Err("Q4 projection tiles");
     }
     for (row, tile) in dst.chunks_exact_mut(8).zip(tiles) {
@@ -137,7 +145,7 @@ impl Prefill {
     }
 
     fn input_batch(self, n: usize) -> Batch {
-        if n == 4
+        if n >= 4
             && matches!(
                 self,
                 Self::Quad4 | Self::Both4 | Self::MixQ4 | Self::MixB4 | Self::Mix4
@@ -169,6 +177,27 @@ impl Prefill {
         }
     }
 
+    /// Checkpoints (including the fixed header) are multiples of 16.
+    /// Start a wide traversal only at an aligned position. Never cross
+    /// an earlier boundary, or the first token that needs logits.
+    pub fn input_group(
+        self,
+        pos: usize,
+        input: usize,
+        capture: bool,
+        plan: crate::qwen4::InputPlan,
+    ) -> usize {
+        if self == Self::Mix4 {
+            let left = input.saturating_sub(1).saturating_sub(pos);
+            for n in [16, 8] {
+                if n <= plan.width() && left >= n && pos % n == 0 {
+                    return n;
+                }
+            }
+        }
+        self.group(pos, input, capture)
+    }
+
     /// Never include the position that produces the first prediction.
     /// A capture ends exactly at the fixed checkpoint boundary.
     pub fn group(self, pos: usize, input: usize, capture: bool) -> usize {
@@ -189,8 +218,9 @@ impl Prefill {
 pub(in crate::qwen4) struct Group {
     residual: Vec<f32>,
     inputs: Vec<f32>,
-    q: [quant::Input; MAX],
-    tiles: Vec<Tile>,
+    q: [quant::Input; PROMPT],
+    tiles: Vec<PromptTile>,
+    mix_tiles: Vec<Tile>,
     heads: Vec<f32>,
     routes: Vec<Route>,
 }
@@ -198,13 +228,14 @@ pub(in crate::qwen4) struct Group {
 impl Group {
     pub(in crate::qwen4) fn new() -> Self {
         Self {
-            residual: vec![0.; MAX * 4 * D],
-            inputs: vec![0.; MAX * D],
+            residual: vec![0.; PROMPT * 4 * D],
+            inputs: vec![0.; PROMPT * D],
             q: core::array::from_fn(|_| quant::Input::new()),
-            tiles: vec![[[0.; 8]; MAX]; QKVZ / 8],
+            tiles: vec![[[0.; 8]; PROMPT]; QKVZ / 8],
+            mix_tiles: vec![[[0.; 8]; MAX]; QKVZ / 8],
             // Between attention steps, double as four full HC norms.
-            heads: vec![0.; MAX * 4 * D],
-            routes: Vec::with_capacity(MAX * LAYERS),
+            heads: vec![0.; PROMPT * 4 * D],
+            routes: Vec::with_capacity(PROMPT * LAYERS),
         }
     }
 }
@@ -225,7 +256,7 @@ impl<S: Source> Source for RoutesOnly<'_, S> {
 }
 
 impl Runtime {
-    /// Process exactly two or four consecutive known prompt tokens with
+    /// Process an aligned group of known prompt tokens with
     /// no logits. On success emit only router traces, in token-major order.
     /// A failed computation requires reset or a complete template restore.
     pub fn prefill_with(
@@ -238,6 +269,7 @@ impl Runtime {
         let start = ticks();
         if !run.supports_prefill()
             || (method.extended() && run.seeded())
+            || ids.len() > run.prompt.width()
             || self.panel_info().is_none()
         {
             return Err("Q4 prefill unavailable");
@@ -255,8 +287,8 @@ impl Runtime {
 impl Decoder {
     fn check_group(&self, ids: &[u32], method: Prefill) -> Result<()> {
         if !self.valid
-            || !matches!(ids.len(), 2 | 4)
-            || ids.len() > method.width()
+            || !(matches!(ids.len(), 2 | 4) && ids.len() <= method.width()
+                || method == Prefill::Mix4 && matches!(ids.len(), 8 | 16))
             || ids.iter().any(|&id| id as usize >= VOCAB)
             || !matches!(self.pos.checked_add(ids.len()), Some(n) if n <= MAX_CTX)
         {
@@ -288,10 +320,13 @@ impl Decoder {
         mut rollback: Option<&mut Rollback>,
     ) -> Result<()> {
         self.check_group(ids, method)?;
+        if rollback.is_some() && ids.len() > MAX {
+            return Err("Q4 verify width");
+        }
         self.valid = false;
         let n = ids.len();
         let op = method.input_batch(n);
-        let mut gates = [[0.0; 4]; MAX];
+        let mut gates = [[0.0; 4]; PROMPT];
         g.routes.clear();
         for (&id, residual) in ids
             .iter()
@@ -336,7 +371,7 @@ impl Decoder {
                     &mut gates[..n],
                     &mut g.heads[..n * 4 * D],
                     &mut g.q[..n],
-                    &mut g.tiles,
+                    &mut g.mix_tiles,
                 )?;
             }
             let linear_batch = matches!(a, AttentionLayer::Linear(_))

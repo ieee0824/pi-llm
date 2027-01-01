@@ -1,4 +1,4 @@
-//! One job for two or four positions. A worker can reuse the three
+//! One job for up to sixteen positions. A worker can reuse the three
 //! matrices for two occurrences of one expert without changing the
 //! model's selection order or sharing any output with another worker.
 use super::{
@@ -7,7 +7,7 @@ use super::{
 };
 use crate::qwen4::moe::Selection;
 
-const MAX: usize = 4 * USED;
+const MAX: usize = crate::qwen4::decoder::prefill::PROMPT * USED;
 const LANES: usize = 4;
 
 // Indices into the flattened [position][rank] array. A same-ID pair
@@ -23,7 +23,7 @@ fn expert(ids: &[Selection], i: usize) -> usize {
 }
 
 pub(super) fn schedule(ids: &[Selection]) -> Result<Order> {
-    if !matches!(ids.len(), 2 | 4) {
+    if !matches!(ids.len(), 2 | 4 | 8 | 16) {
         return Err("Q4 expert group size");
     }
     let n = ids.len() * USED;
@@ -72,6 +72,9 @@ impl View<'_> {
         crossing: &[u8],
         dst: [&mut [f32]; 2],
     ) -> Result<()> {
+        if let Some(word) = self.packed {
+            return super::super::stream::expert_pair(lane, q, self.first, self.stride, dst, word);
+        }
         let mid = if self.crossed {
             &crossing[..self.stride]
         } else {
@@ -160,7 +163,11 @@ pub(in crate::qwen4::store) fn grouped(
     let order = schedule(ids)?;
     let options = run.expert_plan;
     let n = ids.len() * USED;
-    if !options.group || x.len() != ids.len() * D || out.len() != x.len() {
+    if !options.group
+        || ids.len() > run.prompt.width()
+        || x.len() != ids.len() * D
+        || out.len() != x.len()
+    {
         return Err("Q4 grouped expert dimensions");
     }
     // Only the BSP can grow the scratch. No user of it is live here.
@@ -174,12 +181,41 @@ pub(in crate::qwen4::store) fn grouped(
         prepare(run.local(), options.vector, input, v)?;
     }
     let inputs = &s.grouped_inputs;
-    let mut views = [[View::default(); 3]; MAX];
+    // Keep the large array off the firmware stack. These borrows end
+    // before the source or any of the pinned pages can be released.
+    let mut views = alloc::vec::Vec::new();
+    views.try_reserve_exact(n).map_err(|_| "Q4 expert views")?;
+    views.resize(n, [View::default(); 3]);
     let weights = matrices(layer)?;
-    for (slot, (v, &ix)) in s.slots[..n]
+    let packed = run.stream_q4().filter(|_| run.prompt.packed());
+    let mut packed_count = 0;
+    for (i, (slot, (v, &ix))) in s.slots[..n]
         .iter_mut()
         .zip(views.iter_mut().zip(&order.slot))
+        .enumerate()
     {
+        // Paired and single kernels are independently selectable. Leave
+        // the original row-major pair path available in the same image.
+        let streams = if options.paired && expert(ids, ix) == expert(ids, order.slot[i ^ 1]) {
+            run.prompt
+                .packed_pair()
+                .filter(|_| run.stream_q4().is_some())
+        } else {
+            packed
+        };
+        if let Some(word) = streams {
+            let panels = s.packed.as_ref().ok_or("Q4 packed experts missing")?;
+            for (which, (view, t)) in v.iter_mut().zip(weights).enumerate() {
+                *view = View {
+                    first: panels.matrix(layer, which, expert(ids, ix))?,
+                    stride: quant::stream::stride(t.cols)?,
+                    packed: Some(word),
+                    ..View::default()
+                };
+            }
+            packed_count += 1;
+            continue;
+        }
         for ((view, t), row) in v
             .iter_mut()
             .zip(weights)
@@ -224,6 +260,7 @@ pub(in crate::qwen4::store) fn grouped(
             }
         }
     }
+    run.record_input(1, packed_count);
     run.record_experts(ids.len(), order.pairs);
     Ok(())
 }
@@ -234,9 +271,9 @@ mod tests {
 
     #[test]
     fn order_is_invertible_maximal_and_balanced() {
-        for n in [2, 4] {
+        for n in [2, 4, 8, 16] {
             for shift in [0, 1, 3, 7, 8, 43] {
-                let choices: [Selection; 4] = core::array::from_fn(|p| {
+                let choices: [Selection; 16] = core::array::from_fn(|p| {
                     core::array::from_fn(|r| ((p * shift + r + 251) % 256, (r + 1) as f32))
                 });
                 let ids = &choices[..n];

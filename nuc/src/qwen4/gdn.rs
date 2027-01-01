@@ -383,7 +383,7 @@ impl Gdn {
         x: &[f32],
         out: Destination<'_>,
         proposal: &mut State,
-        tiles: &[super::decoder::prefill::Tile],
+        tiles: &[super::decoder::prefill::PromptTile],
         position: usize,
     ) -> Result<()> {
         if x.len() != D || !out.valid() || !w.work().is_some_and(Run::gdn) {

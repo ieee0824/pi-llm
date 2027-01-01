@@ -29,6 +29,53 @@ def token(pos, a):
     return f"Q4 TOKEN {pos} {a} 1 40000000 3f800000"
 
 
+class TestGuide(unittest.TestCase):
+    def test_public_prefix_pin_and_length(self):
+        ids = [23]*285
+        with patch.object(channel,"GUIDE_HASH",channel.hashlib.sha256(
+                channel.struct.pack("<272I",*ids[:272])).hexdigest()):
+            self.assertTrue(channel.public_guide(ids,278))
+            self.assertFalse(channel.public_guide(ids,272))
+            ids[272] += 1
+            self.assertTrue(channel.public_guide(ids,278))
+            ids[271] += 1
+            self.assertFalse(channel.public_guide(ids,278))
+
+    def test_public_restore_receipt_is_explicit_and_bounded(self):
+        size = 2*channel.SESSION_BYTES
+        for n, enabled in [(0,True), (240,True), (256,False), (272,True), (256,True)]:
+            conn = channel.Channel(Fake(f"Q4 SESSION LAST 0 {n} 272 256 {size} guide"))
+            if n == 256 and enabled:
+                self.assertEqual(conn.session_last(285,278,2,guide=enabled)["reason"],"guide")
+            else:
+                with self.assertRaises(ValueError):
+                    conn.session_last(285,278,2,guide=enabled)
+
+    def test_decline_unknown_legacy_and_avoid_query_on_nonmatch(self):
+        ids = [23]*285
+        for supported,match in [(False,True),(True,False),(True,True)]:
+            session = ("a"*32,278,2)
+            lines = ["Q4 SESSION 1 2"]
+            if match:
+                lines.append("Q4 GUIDE 1 256 1" if supported else "ERROR Q4 command")
+            receipt = "256 272 256 132317184 guide" if supported and match else "0 272 256 132317184 cold"
+            wire = Fake(*lines,"Q4 SESSION READY","Q4 START 285 1",
+                        *(f"Q4 INPUT {i}" for i in range(284)),token(284,3),
+                        "Q4 END 1 0 5","Q4 DONE", "Q4 SESSION LAST 0 "+receipt)
+            with patch.object(channel, "public_guide",return_value=match):
+                result, _ = channel.Channel(wire).decode(ids,1,False,session=session,guide=True)
+            self.assertEqual(b"Q4 GUIDE\n" in wire.sent,match)
+            self.assertEqual(wire.sent[1+int(match)].endswith(b" GUIDE\n"),supported and match)
+            self.assertEqual(result["session"]["skipped"], 256 if supported and match else 0)
+            self.assertEqual(len([v for v in wire.sent if v.startswith(b"Q4 ASK ")]),1)
+
+    def test_no_session_no_public_guide(self):
+        wire=Fake()
+        with self.assertRaises(ValueError):
+            channel.Channel(wire).decode([2],1,False,guide=True)
+        self.assertEqual(wire.sent,[])
+
+
 class TestDraft(unittest.TestCase):
     def test_offer_after_bonus_correction_and_scalar(self):
         scope = "a"*32

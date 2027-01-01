@@ -18,6 +18,8 @@ use pillm_nuc::{
 use sha2::{Digest, Sha256};
 use uefi::boot::AllocateType;
 
+mod guide;
+
 const FRAME: usize = 4 << 20;
 const MANIFEST: &[u8; COUNT * 32] = include_bytes!("qwen4/pages.sha256");
 
@@ -66,9 +68,12 @@ pub(crate) struct Session {
     mixers: [usize; 4],
     prefix: Prefix,
     conversation: Option<Conversation>,
+    guide: Option<guide::Guide>,
     receipt: Option<String>,
     prefill: Prefill,
     groups: [usize; 2],
+    input_plan: qwen4::InputPlan,
+    input_stats: [usize; 6],
     spec: u8,
     spec_last: [usize; 4],
 }
@@ -105,6 +110,7 @@ pub(crate) struct Reservation {
     scope: [u8; 32],
     body_end: usize,
     slots: usize,
+    guide: bool,
 }
 
 impl Reservation {
@@ -116,6 +122,11 @@ impl Reservation {
         let slots = match args.next()? {
             "1" => 1,
             "2" => 2,
+            _ => return None,
+        };
+        let guide = match args.next() {
+            None => false,
+            Some("GUIDE") if body_end > 272 => true,
             _ => return None,
         };
         if args.next().is_some()
@@ -132,11 +143,12 @@ impl Reservation {
             scope,
             body_end,
             slots,
+            guide,
         })
     }
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct SessionKey {
     scope: [u8; 32],
     mode: String,
@@ -374,6 +386,39 @@ impl Source for Resident<'_> {
     }
 }
 
+struct Progress {
+    batch: usize,
+    lines: String,
+    sends: usize,
+}
+
+impl Progress {
+    fn new(burst: bool) -> Self {
+        // Longest line including LF is 15 bytes. Even an entire burst
+        // fits a single Ethernet MTU and the existing 8192-byte TX ring.
+        Self {
+            batch: if burst { 64 } else { 1 },
+            lines: String::with_capacity(64 * 16),
+            sends: 0,
+        }
+    }
+
+    fn send(&mut self, link: &mut impl Link, start: usize, end: usize) -> Check<()> {
+        for base in (start..end).step_by(self.batch) {
+            self.lines.clear();
+            for i in base..(base + self.batch).min(end) {
+                if i != base {
+                    self.lines.push('\n');
+                }
+                write!(self.lines, "Q4 INPUT {i}").map_err(|_| "Q4 input progress")?;
+            }
+            link.send(&self.lines)?;
+            self.sends += 1;
+        }
+        Ok(())
+    }
+}
+
 impl Session {
     pub(crate) fn active(&self) -> bool {
         self.failed || !self.chunks.is_empty()
@@ -473,6 +518,46 @@ impl Session {
             }
             return link.send(&format!("Q4 SPEC {}", self.spec));
         }
+        if cmd == "BATCH TEST" && self.chunks.is_empty() {
+            if !qwen4::wide_available() || !Run::decode_supported("nt-ar-bc-du16-tvfast") {
+                return link.send("ERROR Q4 config");
+            }
+            let before = micro::state()?;
+            self.failed = true;
+            let n = qwen4::input_probe()?;
+            if micro::state()? != before {
+                return Err("Q4 input probe restore");
+            }
+            self.failed = false;
+            return link.send(&format!("Q4 BATCH TEST {n}"));
+        }
+        if cmd == "BATCH LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [eight, sixteen, sends, exact, packed, seeds] = self.input_stats;
+            return link.send(&format!(
+                "Q4 BATCH LAST {eight} {sixteen} {sends} {exact} {packed} {seeds}"
+            ));
+        }
+        if let Some(params) = cmd.strip_prefix("BATCH ") {
+            let Some(plan) = qwen4::InputPlan::parse(params) else {
+                return link.send("ERROR Q4 batch");
+            };
+            if self.input_plan != plan {
+                self.input_plan = plan;
+                self.last = None;
+                self.conversation = None;
+                self.guide = None;
+                self.receipt = None;
+                self.prefix.cached = None;
+                self.prefix.skipped = 0;
+            }
+            return link.send(&format!("Q4 BATCH {plan}"));
+        }
+        if cmd == "BATCH" {
+            return link.send(&format!("Q4 BATCH {}", self.input_plan));
+        }
         if cmd == "OPT LAST" {
             if self.last.is_none() {
                 return link.send("ERROR Q4 no stats");
@@ -491,6 +576,7 @@ impl Session {
                 self.last = None;
                 self.receipt = None;
                 self.conversation = None;
+                self.guide = None;
             }
             return link.send(&format!("Q4 OPT {config}"));
         }
@@ -516,8 +602,19 @@ impl Session {
                 self.last = None;
                 self.receipt = None;
                 self.conversation = None;
+                self.guide = None;
             }
             return link.send(&format!("Q4 QSA {flags}"));
+        }
+        if cmd == "GUIDE" || cmd == "GUIDE CLEAR" {
+            if cmd == "GUIDE CLEAR" {
+                self.guide = None;
+            }
+            return link.send(&format!(
+                "Q4 GUIDE 1 {} {}",
+                guide::POS,
+                u8::from(self.guide.is_some())
+            ));
         }
         if cmd == "SESSION" {
             return link.send("Q4 SESSION 1 2");
@@ -748,6 +845,9 @@ impl Session {
             }
             self.failed = false;
             return link.send(&format!("Q4 PREFIX TEST {bytes}"));
+        }
+        if cmd == "PREFIX CLEAR" {
+            self.guide = None;
         }
         if cmd == "PREFIX" || cmd.starts_with("PREFIX ") {
             return link.send(&self.prefix.control(cmd));
@@ -1070,6 +1170,9 @@ impl Session {
         external: bool,
     ) -> Check<()> {
         let previous = self.conversation.take();
+        // Take ownership before any decoder write. An interrupted, unrelated
+        // or incompatible request must not leave a stale public K/V owner.
+        let previous_guide = self.guide.take();
         self.receipt = None;
         let before = micro::state()?;
         if self.runtime.is_none() {
@@ -1102,6 +1205,16 @@ impl Session {
         let qsa = self.qsa.unwrap_or(Run::QSA_DEFAULT);
         run.set_qsa(qsa)?;
         run.tune(self.tuning);
+        // The optional wider schedule only applies to known prompt IDs on
+        // the tested four-lane plan. Verification and decode remain unchanged.
+        let plan = if self.prefill == Prefill::Mix4 && width == 4 && name == "nt-ar-bc-du16-tvfast"
+        {
+            self.input_plan
+        } else {
+            qwen4::InputPlan::default()
+        };
+        run.input_plan(plan);
+        self.input_stats = [0; 6];
         if verify {
             run.monitor_guards();
         }
@@ -1143,9 +1256,30 @@ impl Session {
             };
             Conversation::prepare(previous, key, &q, r, &mut report)
         });
+        let public = request
+            .as_ref()
+            .is_some_and(|r| r.guide && guide::matches(&q.tokens, r.body_end))
+            && conversation.is_some()
+            && report.targets.iter().all(|&p| p == 0 || p >= guide::POS);
+        let mut saved_guide = previous_guide
+            .filter(|g| public && conversation.as_ref().is_some_and(|c| g.compatible(&c.key)));
         if let Some(current) = &mut conversation {
             self.failed = true;
-            if let Some(audit) = current.resume(rt, &q, &mut report)? {
+            if let Some(g) = saved_guide.as_mut().filter(|_| report.skip < guide::POS) {
+                if let Some(audit) = g.restore(rt, &q)? {
+                    source.1 = Some(RefCell::new(audit));
+                }
+                report.reason = "guide";
+                report.skip = guide::POS;
+                current
+                    .points
+                    .truncate(if report.targets[1] == 0 { 1 } else { 2 });
+                // The earlier requested session boundary can coincide with
+                // the public one. It must still have its own private slot.
+                if let Some(i) = report.targets.iter().position(|&p| p == guide::POS) {
+                    current.capture(i, guide::POS, rt, &q, &source)?;
+                }
+            } else if let Some(audit) = current.resume(rt, &q, &mut report)? {
                 source.1 = Some(RefCell::new(audit));
             }
             if micro::state()? != before {
@@ -1181,15 +1315,18 @@ impl Session {
         let pending_start = link.pending_ticks();
         let mut early = 0;
         let mut emit_ticks = 0_u64;
-        // Keep the original per-position wire contract on cache hits.
-        for pos in 0..skip {
-            link.send(&format!("Q4 INPUT {pos}"))?;
-        }
+        // Keep every per-position line, including on cache hits. Only the
+        // number of synchronous TCP drains changes.
+        let mut progress = Progress::new(plan.burst());
+        progress.send(link, 0, skip)?;
         let mut pos = skip;
         'generate: while pos < input + q.limit - 1 {
-            let size = self.prefill.group(pos, input, capture);
+            let size = self.prefill.input_group(pos, input, capture, plan);
             let mut end = pos + size;
             let project = pos + 1 >= input;
+            if pos + 1 == input {
+                run.input_plan(qwen4::InputPlan::default());
+            }
             // First prediction stays scalar for exact TTFT, score diagnostics
             // and the measurement boundary. Never speculate beyond the limit.
             let remaining = q.limit - predicted;
@@ -1228,7 +1365,18 @@ impl Session {
                 Some(batch)
             } else if size > 1 {
                 rt.prefill_with(&source, &q.tokens[pos..end], self.prefill, &run)?;
-                groups[usize::from(size == 4)] += 1;
+                // PREFILL reports equivalent quads for existing clients.
+                // BATCH LAST reports the actual 8/16-position traversals.
+                match size {
+                    2 => groups[0] += 1,
+                    4 | 8 | 16 => {
+                        groups[1] += size / 4;
+                        if size > 4 {
+                            self.input_stats[usize::from(size == 16)] += 1;
+                        }
+                    }
+                    _ => return Err("Q4 input width"),
+                }
                 None
             } else {
                 let piece = q.tokens.get(pos).copied().unwrap_or(next);
@@ -1265,6 +1413,15 @@ impl Session {
                         }
                         self.failed = false;
                     }
+                    if public && end == guide::POS {
+                        self.failed = true;
+                        let key = &conversation.as_ref().ok_or("Q4 guide owner")?.key;
+                        saved_guide = guide::Guide::capture(key, rt, &q, &source)?;
+                        if micro::state()? != before {
+                            return Err("Q4 guide capture");
+                        }
+                        self.failed = false;
+                    }
                     if capture && end == Template::POSITIONS {
                         self.failed = true;
                         let audit = source
@@ -1291,9 +1448,7 @@ impl Session {
                         }
                         self.failed = false;
                     }
-                    for i in pos..end {
-                        link.send(&format!("Q4 INPUT {i}"))?;
-                    }
+                    progress.send(link, pos, end)?;
                 }
                 Some(batch) => {
                     for (pos, (&[a, b], logits)) in (pos..end).zip(
@@ -1363,6 +1518,8 @@ impl Session {
         self.decode[8] =
             (stats.entered.iter().sum::<usize>() - first.entered.iter().sum::<usize>()) as u64;
         // Whole request, not just decode. Normal runs do not instrument individual guards.
+        self.input_stats[2] = progress.sends;
+        self.input_stats[3..].copy_from_slice(&run.input_counts());
         self.peak = run.peak_guards();
         let ids = run.ids();
         drop(run);
@@ -1423,6 +1580,7 @@ impl Session {
         link.send("Q4 DONE")?;
         self.receipt = request.map(|_| report.receipt());
         self.conversation = conversation;
+        self.guide = saved_guide;
         Ok(())
     }
 }

@@ -13,7 +13,7 @@ mod dense;
 mod draft;
 pub use draft::Draft;
 mod parallel;
-pub use parallel::{Run, Stats, Tuning};
+pub use parallel::{InputPlan, Run, Stats, Tuning};
 mod gdn;
 mod hc;
 mod math;
@@ -59,13 +59,13 @@ trait Weights {
         }
         Ok(())
     }
-    fn q8_batch(
+    fn q8_batch<const N: usize>(
         &mut self,
         _layer: usize,
         _name: &str,
         _x: &[f32],
         _q: &mut [quant::Input],
-        _out: &mut [decoder::prefill::Tile],
+        _out: &mut [decoder::prefill::Tile<N>],
         _op: decoder::prefill::Batch,
     ) -> Result<()> {
         Err("Q4 prefill unsupported")
@@ -434,6 +434,23 @@ pub fn prefill_probe(run: &Run) -> Result<u64> {
     let n = store::pages::prefill(run)?;
     run.validate()?;
     Ok(n as u64)
+}
+
+/// Exercise only synthetic local matrices, before a model can be uploaded.
+pub fn input_probe() -> Result<usize> {
+    let mut run = Run::new("nt-ar-bc-du16-tvfast", 4, wide_available())?;
+    let mut checked = 0;
+    for plan in ["16 0", "16 63"] {
+        run.input_plan(InputPlan::parse(plan).ok_or("Q4 input plan")?);
+        checked += store::q8_probe::input_groups(&run)?;
+        checked += store::pages::check_mixer(&run, true)?;
+    }
+    checked += store::check_stream_pair(&run)?;
+    run.validate()?;
+    if run.input_counts() != [12, 0, 24] || checked != 5760 {
+        return Err("Q4 input probe coverage");
+    }
+    Ok(checked)
 }
 
 /// Verify the learned index independently of main attention and projection.

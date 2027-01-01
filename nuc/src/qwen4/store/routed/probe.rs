@@ -106,3 +106,63 @@ pub(in crate::qwen4) fn check_k(run: &Run) -> Result<usize> {
     }
     Ok(count)
 }
+
+/// Check the shared 16-row layout for both expert shapes against scalar Q4_K,
+/// including a zero activation, negative groups and a nonempty tile tail.
+pub(in crate::qwen4) fn check_stream_pair(run: &Run) -> Result<usize> {
+    let lane = run.local();
+    if !lane.wide() {
+        return Err("Q4 packed pair CPU");
+    }
+    const ROWS: usize = 48;
+    let mut seed = 0x1514_7e07u32;
+    let mut count = 0;
+    for cols in [INNER, D] {
+        let row = cols / 256 * 144;
+        let mut src = vec![0u8; ROWS * row];
+        for block in src.chunks_exact_mut(144) {
+            for byte in block.iter_mut() {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                *byte = (seed >> 24) as u8;
+            }
+            block[1] = 0x28;
+            block[3] = 0x1c;
+        }
+        let stride = quant::stream::stride(cols)?;
+        let mut data = vec![0; ROWS * stride];
+        quant::stream::pack(&src, cols, &mut data)?;
+        for zero in [false, true] {
+            let mut q = [quant::Input::new(), quant::Input::new()];
+            let mut expected = [[0; ROWS]; 2];
+            for (i, input) in q.iter_mut().enumerate() {
+                let mut x = vec![0.; cols];
+                if !zero || i == 1 {
+                    for (j, a) in x.iter_mut().enumerate() {
+                        *a = ((i * 31 + j * (17 + i)) % 257) as f32 / 8. - 16.;
+                    }
+                }
+                input.prepare(&x, true)?;
+                for (k, bytes) in src.chunks_exact(row).enumerate() {
+                    expected[i][k] = input.dot(bytes).to_bits();
+                }
+            }
+            for word in [false, true] {
+                let v = View {
+                    first: &data,
+                    last: &[],
+                    stride,
+                    crossed: false,
+                    packed: Some(word),
+                };
+                let mut out = [[f32::NAN; ROWS]; 2];
+                let [a, b] = &mut out;
+                v.pair(lane, [&q[0], &q[1]], &[], [a, b])?;
+                if out.map(|y| y.map(f32::to_bits)) != expected {
+                    return Err("Q4 paired stream mismatch");
+                }
+                count += 2 * ROWS;
+            }
+        }
+    }
+    Ok(count)
+}

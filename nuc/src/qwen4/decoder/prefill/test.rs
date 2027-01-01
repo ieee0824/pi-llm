@@ -182,13 +182,13 @@ impl Weights for Synthetic {
         self.mixed[ffn as usize] += 1;
         Ok(())
     }
-    fn q8_batch(
+    fn q8_batch<const N: usize>(
         &mut self,
         layer: usize,
         name: &str,
         x: &[f32],
         q: &mut [quant::Input],
-        out: &mut [Tile],
+        out: &mut [Tile<N>],
         op: Batch,
     ) -> Result<()> {
         let (cols, rows) = match name {
@@ -216,7 +216,8 @@ impl Weights for Synthetic {
             _ => panic!("unexpected projection"),
         };
         if op == Batch::Quad {
-            assert_eq!((cols, q.len()), (D, 4));
+            assert_eq!(cols, D);
+            assert!(matches!(q.len(), 4 | 8 | 16));
             self.quads += 1;
         }
         assert_eq!(q.len() * cols, x.len());
@@ -459,5 +460,77 @@ fn session_branch_reuses_live_kv_and_retires_later_states() {
         .prefill(&mut w, &ids[32..36], &mut g, Prefill::Mix4)
         .is_err());
     assert!(earlier.resume(&mut d, &ids, true).is_err());
+    w.run.validate().unwrap();
+}
+
+#[test]
+fn prompt_groups_stop_at_capture_boundaries_and_preserve_the_tail() {
+    use crate::qwen4::InputPlan;
+    for name in ["4 0", "8 63", "16 63"] {
+        let plan = InputPlan::parse(name).unwrap();
+        for input in (1..100).chain(2047..2067).chain(MAX_CTX - 31..=MAX_CTX) {
+            for start in [0, 16, 32, 2048] {
+                if start >= input {
+                    continue;
+                }
+                let mut pos = start;
+                let mut groups = [0; 2];
+                while pos + 1 < input {
+                    let n = Prefill::Mix4.input_group(pos, input, true, plan);
+                    assert!(matches!(n, 1 | 2 | 4 | 8 | 16));
+                    assert!(n <= plan.width() && pos + n < input);
+                    assert_eq!(pos / 16, (pos + n - 1) / 16);
+                    groups[0] += usize::from(n == 2);
+                    groups[1] += n / 4;
+                    pos += n;
+                }
+                assert_eq!(
+                    groups,
+                    [(input - 1 - start) % 4 / 2, (input - 1 - start) / 4]
+                );
+                assert_eq!(Prefill::Mix4.input_group(pos, input, false, plan), 1);
+                assert!(Prefill::Both4.input_group(start, input, false, plan) <= 4);
+            }
+        }
+    }
+}
+
+#[test]
+fn wide_prompt_preserves_each_route_and_every_logit() {
+    let mut d = Decoder::new();
+    let mut g = Group::new();
+    let mut w = Synthetic::new();
+    let ids: [u32; 25] = core::array::from_fn(|i| ((i * 137 + 11) % 751) as u32);
+    for &id in &ids[..24] {
+        d.step(&mut w, id, false).unwrap();
+    }
+    let scores: Vec<_> = d
+        .step(&mut w, ids[24], true)
+        .unwrap()
+        .iter()
+        .map(|v| v.to_bits())
+        .collect();
+    let routes = w.routes.take();
+    for pattern in [[16, 8], [8, 16]] {
+        d.reset();
+        let mut pos = 0;
+        for n in pattern {
+            d.prefill(&mut w, &ids[pos..pos + n], &mut g, Prefill::Mix4)
+                .unwrap();
+            pos += n;
+        }
+        assert!(d
+            .step(&mut w, ids[pos], true)
+            .unwrap()
+            .iter()
+            .map(|v| v.to_bits())
+            .eq(scores.iter().copied()));
+        assert_eq!(w.routes.take(), routes);
+    }
+    d.reset();
+    assert!(d
+        .verify(&mut w, &ids[..8], &mut g, &mut Verification::new().unwrap())
+        .is_err());
+    assert!(d.valid && d.pos == 0);
     w.run.validate().unwrap();
 }

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from threading import Event
 import unittest
 from unittest.mock import Mock, patch
 
@@ -79,6 +80,90 @@ class OpenCodeDraftTests(unittest.TestCase):
             factory.return_value.__exit__.assert_called_once()
         self.assertIsNone(self.d.worker)
         self.assertFalse(self.d.enabled)
+
+    def test_start_in_parallel_and_offer_only_when_ready(self):
+        self.d.probe(self.q)
+        self.d.overlap = True
+        started, release = Event(), Event()
+
+        def slow(ids):
+            started.set()
+            self.assertTrue(release.wait(5))
+
+        with patch.object(draft, "SmallDraft") as factory:
+            helper = factory.return_value.__enter__.return_value
+            helper.prime.side_effect = slow
+            helper.propose.return_value = [42]
+            with self.d.request() as worker:
+                self.assertFalse(factory.called)
+                ids = [7]
+                worker.prime(ids)
+                try:
+                    self.assertTrue(started.wait(5))
+                    ids.append(8)
+                    self.assertEqual(worker.propose([11], 6), [])
+                    worker.ahead()
+                    helper.ahead.assert_not_called()
+                    helper.propose.assert_not_called()
+                finally:
+                    release.set()
+                worker.pending.result(timeout=5)
+                helper.prime.assert_called_once_with([7])
+                self.assertEqual(worker.propose([11,12], 5), [42])
+                helper.propose.assert_called_once_with([11,12], 5)
+                worker.ahead()
+                helper.ahead.assert_called_once()
+            factory.return_value.__exit__.assert_called_once()
+        self.assertIsNone(self.d.worker)
+
+    def test_parallel_target_disconnect_cleanup(self):
+        self.d.probe(self.q)
+        self.d.overlap = True
+        with patch.object(draft, "SmallDraft") as factory:
+            factory.return_value.__exit__.side_effect = BrokenPipeError("local")
+            with self.assertRaisesRegex(EOFError, "target"):
+                with self.d.request() as worker:
+                    worker.prime([1])
+                    raise EOFError("target")
+            factory.return_value.__exit__.assert_called_once()
+            self.assertTrue(worker.pending.done())
+        self.assertIsNone(self.d.worker)
+        self.assertFalse(self.d.enabled)
+
+    def test_parallel_helper_failure_keeps_the_request(self):
+        self.d.probe(self.q)
+        self.d.overlap = True
+        with patch.object(draft, "SmallDraft") as factory:
+            factory.return_value.__enter__.side_effect = RuntimeError("private")
+            with self.d.request() as worker:
+                worker.prime([7])
+                worker.pending.result(timeout=5)
+                self.assertEqual(worker.propose([12], 3), [])
+                worker.ahead()
+            with self.d.request() as worker:
+                self.assertIsNone(worker)
+            factory.assert_called_once()
+        self.assertNotIn("private", self.log.getvalue())
+
+    def test_parallel_wire_does_not_wait_for_helper(self):
+        self.d.probe(self.q)
+        self.d.overlap = True
+        wire = Fake("Q4 DRAFT 1 3", "Q4 START 1 3", token(0,8), "Q4 DRAFT 1 2",
+                    token(1,9), token(2,10), "Q4 END 3 0 8", "Q4 DONE")
+        release = Event()
+        with closing(channel.Channel(wire)) as q, patch.object(draft, "SmallDraft") as factory:
+            helper = factory.return_value.__enter__.return_value
+            helper.prime.side_effect = lambda ids: release.wait(5)
+            with self.d.request() as worker:
+                try:
+                    result, _ = q.decode([7],3,False,drafter=worker)
+                    self.assertEqual([int(x[0]) for x in result["tokens"]], [8,9,10])
+                    self.assertFalse(worker.pending.done())
+                finally:
+                    release.set()
+            helper.propose.assert_not_called()
+            factory.return_value.__exit__.assert_called_once()
+        self.assertEqual(wire.sent, [b"Q4 DRAFT\n", b"Q4 DRAFT ASK 3 0 7\n", b"Q4 OFFER 1\n"])
 
     def test_failure_after_offer_keeps_confirmed_tokens_and_session(self):
         self.d.probe(self.q)

@@ -10,7 +10,7 @@ struct Plan {
     columns: usize,
 }
 
-fn plan(t: Tensor, n: usize) -> Result<Plan> {
+fn plan(t: Tensor, n: usize, large: bool) -> Result<Plan> {
     if !matches!(n, 2 | 4)
         || !matches!(t.kind, Kind::Q8 | Kind::Bf16)
         || !matches!(t.cols, 256 | 8192)
@@ -23,13 +23,17 @@ fn plan(t: Tensor, n: usize) -> Result<Plan> {
     }
     // A long eight-row panel fits for one input only. Split K so
     // the FP32/FP64 partials can cross a CPU restore point as plain data.
+    let scale = if large { 4 } else { 1 };
     let (tiles, columns) = if t.cols == 8192 {
-        (1, t.cols / n)
+        (1, t.cols / n.min(4).div_ceil(scale))
     } else {
-        (16 / n, t.cols)
+        (16 * scale / n, t.cols)
     };
     let charged_rows = tiles * 8 * n;
-    if charged_rows > 128 || t.bytes(columns)? * charged_rows > 128 << 10 || columns % 64 != 0 {
+    if charged_rows > 128 * scale
+        || t.bytes(columns)? * charged_rows > (128 * scale) << 10
+        || columns % 64 != 0
+    {
         return Err("Q4 HC guard budget");
     }
     Ok(Plan { tiles, columns })
@@ -47,7 +51,8 @@ impl Cache {
         crossing: &mut [u8],
     ) -> Result<()> {
         let n = q.len();
-        let limits = plan(t, n)?;
+        let large = run.prompt.larger() && run.local().single_rows(1) == 512;
+        let limits = plan(t, n, large)?;
         let stride = t.bytes(t.cols)?;
         let rows = t.rows / 8 * 8;
         let output = t.rows.div_ceil(8);
@@ -84,6 +89,31 @@ impl Cache {
             }
             x
         };
+        // Only the wide budget can cover an entire 8192-column BF16
+        // reduction for four positions. The four injection rows below still
+        // use the original GGUF bytes and the rounded FP32 input.
+        #[cfg(target_arch = "x86_64")]
+        let exact = if t.kind == Kind::Bf16
+            && run.prompt.exact()
+            && run.exact_dense() == Some(true)
+            && limits.columns == t.cols
+        {
+            self.exact
+                .as_ref()
+                .ok_or("Q4 exact HC missing")?
+                .batch(ix, x)?
+        } else {
+            None
+        };
+        #[cfg(target_arch = "x86_64")]
+        let (matrix, scaled) = if let Some((m, values)) = &exact {
+            run.record_input(0, n);
+            (*m, Some(&values[..]))
+        } else {
+            (matrix, None)
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let scaled = None;
         let q = &*q;
         let (mut left, tail) = dst.split_at_mut(rows / 8);
         let tile_bytes = stride * 8;
@@ -102,11 +132,14 @@ impl Cache {
             run.split(out, 1, |lane, start, tiles| {
                 let bytes = &data[start * tile_bytes..][..tiles.len() * tile_bytes];
                 match q.try_into() {
-                    Ok(pair) => worker::<2>(lane, t, x, pair, tiles, bytes, tile_bytes, limits),
+                    Ok(pair) => {
+                        worker::<2>(lane, t, x, scaled, pair, tiles, bytes, tile_bytes, limits)
+                    }
                     Err(_) => worker::<4>(
                         lane,
                         t,
                         x,
+                        scaled,
                         q.try_into().map_err(|_| "Q4 HC inputs")?,
                         tiles,
                         bytes,
@@ -151,13 +184,17 @@ fn worker<const N: usize>(
     lane: &Lane,
     t: Tensor,
     x: &[f32],
+    scaled: Option<&[f64]>,
     q: &[Input; N],
     dst: &mut [Tile],
     data: &[u8],
     tile_bytes: usize,
     limits: Plan,
 ) -> Result<()> {
-    use crate::qwen4::{dense::mix_bf16, quant::MixPartial};
+    use crate::qwen4::{
+        dense::{mix_bf16, mix_exact},
+        quant::MixPartial,
+    };
     for (tiles, bytes) in dst
         .chunks_mut(limits.tiles)
         .zip(data.chunks(limits.tiles * tile_bytes))
@@ -179,6 +216,8 @@ fn worker<const N: usize>(
                         unsafe {
                             if t.kind == Kind::Q8 {
                                 Input::mix_q8(q, b, out, &mut fp32, range.clone())
+                            } else if let Some(v) = scaled {
+                                mix_exact::<N>(v, b, out)
                             } else {
                                 mix_bf16(x, b, out, &mut fp64, range.clone())
                             }
@@ -198,6 +237,7 @@ fn worker<const N: usize>(
     _: &Lane,
     _: Tensor,
     _: &[f32],
+    _: Option<&[f64]>,
     _: &[Input; N],
     _: &mut [Tile],
     _: &[u8],
@@ -219,22 +259,27 @@ fn both_widths_charge_all_positions_to_the_same_guard_limits() {
                     experts: 1,
                     start: 0,
                 };
-                let p = plan(t, n).unwrap();
+                let p = plan(t, n, false).unwrap();
+                let large = plan(t, n, true).unwrap();
+                assert_eq!(large.columns, cols);
+                assert!(large.tiles * 8 * n <= 512);
+                assert!(large.tiles * 8 * n * t.bytes(large.columns).unwrap() <= 512 << 10);
                 assert_eq!(cols % p.columns, 0);
                 assert!(p.tiles * 8 * n <= 128);
                 assert!(p.tiles * 8 * n * t.bytes(p.columns).unwrap() <= 128 << 10);
                 assert!(cols == p.columns || p.tiles == 1);
-                assert!(plan(t, 3).is_err());
-                assert!(plan(Tensor { rows: 259, ..t }, n).is_err());
+                assert!(plan(t, 3, false).is_err());
+                assert!(plan(Tensor { rows: 259, ..t }, n, false).is_err());
                 assert!(plan(
                     Tensor {
                         kind: Kind::F32,
                         ..t
                     },
-                    n
+                    n,
+                    false
                 )
                 .is_err());
-                assert!(plan(Tensor { cols: 2048, ..t }, n).is_err());
+                assert!(plan(Tensor { cols: 2048, ..t }, n, false).is_err());
             }
         }
     }
