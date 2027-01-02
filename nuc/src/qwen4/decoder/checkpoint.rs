@@ -1,5 +1,6 @@
 //! Opt-in, single-branch conversation state. Only the recurrent layers and
 //! PLE need copying. K/V and the QSA index stay in their chronological slots.
+//! A checkpoint always includes a complete index, even in the dense region.
 //! The owner matches the complete token prefix, conversation and execution plan
 //! before restoration. The decoder independently checks that the rows are live.
 use super::{prefix, AttentionLayer, Decoder, Result, MAX_CTX};
@@ -19,7 +20,6 @@ pub struct Checkpoint {
     pos: usize,
     tag: u64,
     prev: [u32; 2],
-    indexed: bool,
     header: bool,
 }
 
@@ -54,7 +54,6 @@ impl Checkpoint {
             pos: 0,
             tag: 0,
             prev: [0; 2],
-            indexed: false,
             header: false,
         })
     }
@@ -63,27 +62,15 @@ impl Checkpoint {
         self.pos
     }
 
-    pub fn capture(
-        &mut self,
-        rt: &mut Runtime,
-        tokens: &[u32],
-        pos: usize,
-        indexed: bool,
-    ) -> Result<()> {
-        self.save(&mut rt.decoder, tokens, pos, indexed)
+    pub fn capture(&mut self, rt: &mut Runtime, tokens: &[u32], pos: usize) -> Result<()> {
+        self.save(&mut rt.decoder, tokens, pos)
     }
 
-    pub fn restore(&mut self, rt: &mut Runtime, tokens: &[u32], indexed: bool) -> Result<()> {
-        self.resume(&mut rt.decoder, tokens, indexed)
+    pub fn restore(&mut self, rt: &mut Runtime, tokens: &[u32]) -> Result<()> {
+        self.resume(&mut rt.decoder, tokens)
     }
 
-    pub(super) fn save(
-        &mut self,
-        d: &mut Decoder,
-        tokens: &[u32],
-        pos: usize,
-        indexed: bool,
-    ) -> Result<()> {
+    pub(super) fn save(&mut self, d: &mut Decoder, tokens: &[u32], pos: usize) -> Result<()> {
         self.pos = 0;
         if !d.valid
             || d.pos != pos
@@ -95,7 +82,6 @@ impl Checkpoint {
         {
             return Err("Q4 session boundary");
         }
-        self.indexed = indexed;
         self.header = d.is_header;
         self.prev = [tokens[pos - 1], tokens[pos - 2]];
         self.transfer(d, pos, false)?;
@@ -112,14 +98,13 @@ impl Checkpoint {
         Ok(())
     }
 
-    pub(super) fn resume(&mut self, d: &mut Decoder, tokens: &[u32], indexed: bool) -> Result<()> {
+    pub(super) fn resume(&mut self, d: &mut Decoder, tokens: &[u32]) -> Result<()> {
         let p = self.pos;
         if !d.valid
             || p == 0
             || p > d.pos
             || p >= tokens.len()
             || tokens.len() > MAX_CTX
-            || indexed != self.indexed
             || self.tag == 0
             || d.saved[p / ALIGN] != self.tag
             || tokens.starts_with(&prefix::IDS) != self.header
@@ -129,7 +114,7 @@ impl Checkpoint {
         }
         for layer in &d.layers {
             if let AttentionLayer::Full(a) = layer {
-                if !a.live_cursor(d.pos, indexed) {
+                if !a.live_cursor(d.pos) {
                     return Err("Q4 stale session KV");
                 }
             }
@@ -149,7 +134,7 @@ impl Checkpoint {
         for layer in &mut d.layers {
             match layer {
                 AttentionLayer::Linear(g) => g.template(&mut copy)?,
-                AttentionLayer::Full(a) => a.checkpoint(pos, self.indexed, restoring)?,
+                AttentionLayer::Full(a) => a.checkpoint(pos, restoring)?,
             }
         }
         if copy.offset != FLOATS {
@@ -171,18 +156,18 @@ impl Checkpoint {
         let mut d = Decoder::new();
         let mut ids = alloc::vec![88; P + 32];
         ids[P - 1] = 248_044; // EOS resets the PLE ID pair but not its history.
-        if t.save(&mut d, &ids, P, true).is_ok() || t.resume(&mut d, &ids, true).is_ok() {
+        if t.save(&mut d, &ids, P).is_ok() || t.resume(&mut d, &ids).is_ok() {
             return Err("Q4 early session");
         }
         let pattern = |i: usize| 0x3e80_0000 ^ i as u32;
         for (i, x) in t.data.iter_mut().enumerate() {
             *x = f32::from_bits(pattern(i));
         }
-        t.indexed = true;
+        d.enable_index();
         t.prev = [ids[P - 1], ids[P - 2]];
         t.transfer(&mut d, P, true)?;
         t.data.fill(0.);
-        t.save(&mut d, &ids, P, true)?;
+        t.save(&mut d, &ids, P)?;
         if t.data
             .iter()
             .enumerate()
@@ -196,12 +181,18 @@ impl Checkpoint {
             }
         }
         d.mixer.reset();
-        if t.resume(&mut d, &ids, false).is_ok() {
+        // Losing even one layer's index must fail before changing any cursor.
+        let AttentionLayer::Full(a) = &mut d.layers[3] else {
+            return Err("Q4 session attention");
+        };
+        a.index.enabled = false;
+        if t.resume(&mut d, &ids) != Err("Q4 stale session KV") {
             return Err("Q4 session index mismatch");
         }
-        t.resume(&mut d, &ids, true)?;
+        d.enable_index();
+        t.resume(&mut d, &ids)?;
         t.data.fill(0.);
-        t.save(&mut d, &ids, P, true)?;
+        t.save(&mut d, &ids, P)?;
         if t.data
             .iter()
             .enumerate()
@@ -210,8 +201,9 @@ impl Checkpoint {
             return Err("Q4 session round trip");
         }
         d.reset();
+        d.enable_index();
         t.transfer(&mut d, P, true)?;
-        if t.resume(&mut d, &ids, true).is_ok() {
+        if t.resume(&mut d, &ids).is_ok() {
             return Err("Q4 stale session accepted");
         }
         Ok(Self::BYTES)

@@ -138,12 +138,20 @@ impl Runtime {
     pub fn reset(&mut self) {
         self.decoder.reset();
     }
-    /// Long requests need index keys from the very first input position.
+    /// A standalone request has a known upper bound on its final position.
     pub fn reset_for(&mut self, q: &Question) {
-        self.reset();
         if q.needs_index() {
-            self.decoder.enable_index();
+            self.reset_indexed();
+        } else {
+            self.reset();
         }
+    }
+    /// Use for every reusable conversation, including a short first turn.
+    /// A later turn can need pooled keys from the very first input position.
+    /// Query projection and selection still start only after DENSE_CTX.
+    pub fn reset_indexed(&mut self) {
+        self.reset();
+        self.decoder.enable_index();
     }
     /// Prepare only immutable Q8 and BF16 matrix views of the pinned GGUF.
     /// The EFI never changes its resident model while this runtime exists.

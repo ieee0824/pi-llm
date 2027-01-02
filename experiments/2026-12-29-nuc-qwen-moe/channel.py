@@ -24,6 +24,7 @@ VOCAB = 248320
 EOG = frozenset((248044, 248046, 248063, 248064, 248065))
 MAX_CTX = 32768
 MAX_OUTPUT = 1024
+SESSION_INDEX = "Q4 INDEX 1 2051"
 LEGACY = (2048, 128)
 # FP32 GDN state and convolution in 30 layers, plus the PLE history.
 # The live K/V and QSA index stay in the decoder, shared across these slots.
@@ -214,6 +215,12 @@ class Channel:
             return False
         require(reply == "Q4 SESSION 1 2", "unsupported Q4 session cache")
         return True
+
+    def indexed_sessions(self):
+        """Capability only. Never invalidate a live session to query it."""
+        reply = self.ask("Q4 INDEX")
+        require(reply in ("ERROR Q4 command", SESSION_INDEX), "unknown session index policy")
+        return reply == SESSION_INDEX
 
     def clear_session(self):
         if not self.session_supported():

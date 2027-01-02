@@ -108,15 +108,15 @@ impl Attention {
         self.finite_v = true;
     }
 
-    pub(super) fn live_cursor(&self, pos: usize, indexed: bool) -> bool {
-        self.tiled && self.next == pos && self.index.enabled == indexed
+    pub(super) fn live_cursor(&self, pos: usize) -> bool {
+        self.tiled && self.next == pos && self.index.enabled
     }
 
     // The decoder validates ownership of the complete K/V and pooled-index
     // prefix before rewinding. Tiles and index blocks past end are overwritten
     // from their first element. rank() rebuilds the per-query selection.
-    pub(super) fn checkpoint(&mut self, end: usize, indexed: bool, restoring: bool) -> Result<()> {
-        if end % tiled::LANES != 0 || end % 4 != 0 || end >= MAX_CTX {
+    pub(super) fn checkpoint(&mut self, end: usize, restoring: bool) -> Result<()> {
+        if end % tiled::LANES != 0 || end % index::GROUP != 0 || end >= MAX_CTX {
             return Err("Q4 session tile boundary");
         }
         if restoring {
@@ -124,8 +124,7 @@ impl Attention {
             // Never assume an existing V prefix has become finite.
             self.next = end;
             self.tiled = true;
-            self.index.enabled = indexed;
-        } else if !self.live_cursor(end, indexed) {
+        } else if !self.live_cursor(end) {
             return Err("Q4 session KV");
         }
         Ok(())

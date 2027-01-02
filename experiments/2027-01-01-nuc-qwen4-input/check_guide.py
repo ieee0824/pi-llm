@@ -39,6 +39,7 @@ def fixtures(path):
 
 def run(q, out, ids, mode, *, clear_guide=False):
     ready(q)
+    indexed = q.indexed_sessions()
     prior = terminal.input_plan(q)
     require(prior in ((4,0), terminal.INPUT_DEFAULT), "custom guest already active")
     require(q.guide_state(clear=clear_guide) is False, "missing GUIDE or existing public header")
@@ -76,9 +77,11 @@ def run(q, out, ids, mode, *, clear_guide=False):
         with patch.object(channel,"public_guide",return_value=True):
             ask("different",True,cached=False)
         ask("b",True)
-        ask("long",True)  # Changed from unindexed to indexed.
+        # Old guests cannot reuse a header when the length crosses the
+        # selection boundary. New guests keep the index in both directions.
+        ask("long",True,public=indexed)
         ask("long",True,public=True)
-        ask("a",True)     # Indexed -> unindexed must recompute again.
+        ask("a",True,public=indexed)
         select(q, CONTROL)
         require(q.guide_state() is False, "plan change did not retire public state")
         select(q,mode)

@@ -24,6 +24,35 @@ def after(vm):
 
 
 class Switch(unittest.TestCase):
+    def test_index_upgrade_requires_input2_and_an_idle_session(self):
+        for vm in (False, True):
+            batch = "Q4 BATCH 4 0" if vm else "Q4 BATCH 16 127"
+            guide = "Q4 GUIDE 1 256 " + ("0" if vm else "1")
+            lines = before(vm)[:-3] + [batch, guide, "ERROR Q4 command", "BYE"]
+            old = Wire(None, lines)
+            with closing(Channel(old)) as q:
+                state, wide = upgrade.leave_old(q, vm, index=True)
+                self.assertEqual(old.sent[-2:], [b"Q4 INDEX\n", b"QUIT\n"])
+            for bad, replacement in [(batch, "Q4 BATCH 16 63"), (guide, "ERROR Q4 command"),
+                                     ("ERROR Q4 session", "Q4 SESSION LAST 48 48 48 32 0 hit"),
+                                     ("ERROR Q4 command", upgrade.INDEX)]:
+                wrong = lines.copy()
+                wrong[len(lines)-1-lines[::-1].index(bad)] = replacement
+                old = Wire(None, wrong)
+                with closing(Channel(old)) as q:
+                    with self.assertRaises(ValueError):
+                        upgrade.leave_old(q, vm, index=True)
+                    self.assertNotIn(b"QUIT\n", old.sent)
+            for version in [upgrade.INDEX, "ERROR Q4 command", "Q4 INDEX 1 2048"]:
+                replies = after(vm)
+                replies.insert(-2, version)
+                with closing(Channel(Wire(None, replies))) as q:
+                    if version == upgrade.INDEX:
+                        upgrade.verify_new(q, vm, state, wide, index=True)
+                    else:
+                        with self.assertRaises(ValueError):
+                            upgrade.verify_new(q, vm, state, wide, index=True)
+
     def test_success(self):
         for vm in [False, True]:
             old = Wire(None, before(vm))
@@ -78,6 +107,12 @@ class Switch(unittest.TestCase):
             image = b"Q4 BATCH TEST Q4 input probe Q4 GUIDE 1 "
             upgrade.candidate(image)
             prior.assert_called_once_with(image)
+            indexed = image + upgrade.INDEX.encode()
+            upgrade.candidate(indexed, index=True)
+            with self.assertRaises(ValueError):
+                upgrade.candidate(image, index=True)
+            with self.assertRaises(ValueError):
+                upgrade.candidate(indexed)
             for bad in [b"Q4 BATCH ", b"Q4 input probe", b"Q4 BATCH TEST Q4 input probe"]:
                 with self.assertRaises(ValueError):
                     upgrade.candidate(bad)

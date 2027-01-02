@@ -58,7 +58,7 @@ impl Guide {
         {
             return Err("Q4 guide capture audit");
         }
-        state.capture(rt, &q.tokens, POS, key.indexed)?;
+        state.capture(rt, &q.tokens, POS)?;
         Ok(Some(Self {
             key: Self::public(key),
             point: Point { state, audit },
@@ -71,7 +71,7 @@ impl Guide {
         }
         // Checks chronological ownership of K/V, the index and the last two
         // PLE IDs. The model and layout cannot change during a request.
-        self.point.state.restore(rt, &q.tokens, self.key.indexed)?;
+        self.point.state.restore(rt, &q.tokens)?;
         Ok(self.point.audit.clone())
     }
 }
