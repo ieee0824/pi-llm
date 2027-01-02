@@ -1,5 +1,6 @@
-"""Small-draft-to-input loopback handoff, followed by serial TGL and SKX checks."""
+"""Signed loopback input upgrade, followed by serial TGL and SKX checks."""
 import argparse
+from functools import partial
 import hashlib
 import os
 from pathlib import Path
@@ -30,11 +31,14 @@ def settings(ask):
             ask("Q4 BATCH", cmd)
 
 
-def serial_check(ask, cpu):
+def serial_check(ask, cpu, *, index=False):
     state = ask("VSTATE")
     vm_small.serial_check(ask, cpu)
     settings(ask)
     switch_input.probe(ask, cpu == TGL)
+    if index:
+        ask("Q4 INDEX", switch_input.INDEX)
+        ask("Q4 INDEX 0", "ERROR Q4 command")
     ask("VSTATE", state)
 
 
@@ -57,7 +61,8 @@ def qemu(args):
     require((stage / "nuc.cfg").read_bytes() == b"ram tcp 10.0.2.15 10.0.2.100 24041\n",
             "wrong VM profile")
     previous = hashlib.sha256(args.old.read_bytes()).hexdigest()
-    require(previous in (PREVIOUS, FIRST), "unexpected predecessor")
+    allowed = (switch_input.SECOND,) if args.index else (PREVIOUS, FIRST)
+    require(previous in allowed, "unexpected predecessor")
     options = SimpleNamespace(stage=stage, old=args.old, old_sha=previous,
                               new=args.efi, sha=args.sha, console=args.out/"switch.console",
                               log=args.out/"switch.log", from_line=True, from_long=True,
@@ -65,7 +70,8 @@ def qemu(args):
                               from_block=False, from_expert=False, from_mixer=False,
                               from_decode=False, from_batch=False, from_smp2=False,
                               from_prefix=False)
-    session.vm_switch.run(options, vm_key=key, handoff=switch_input.switch, extra=tcp_check)
+    upgrade = partial(switch_input.switch, index=args.index)
+    session.vm_switch.run(options, vm_key=key, handoff=upgrade, extra=tcp_check)
     require("Q4 SESSION TEST 66158592" in options.log.read_text().splitlines(),
             "missing full decoder checkpoint round trip")
 
@@ -76,6 +82,7 @@ def main():
     p.add_argument("sha")
     p.add_argument("out", type=Path)
     p.add_argument("--only", choices=("bochs", "qemu"))
+    p.add_argument("--index", action="store_true", help="input2 to indexed sessions only")
     p.add_argument("--bochs", type=Path, default=session.ROOT/"build/nuc/25/bochs")
     p.add_argument("--old", type=Path, default=BUILD/"small-draft1/esp/EFI/BOOT/BOOTX64.EFI")
     args = p.parse_args()
@@ -83,15 +90,15 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     blob = args.efi.read_bytes()
     require(hashlib.sha256(blob).hexdigest() == args.sha, "different EFI")
-    switch_input.candidate(blob)
+    switch_input.candidate(blob, index=args.index)
     if args.only != "bochs":
         qemu(args)
     if args.only != "qemu":
         for cpu in (TGL, "corei7_skylake_x"):
             session.exercise(args.bochs, args.efi, args.out/cpu, cpu, swap=True,
-                             extra=serial_check, timeout=900)
+                             extra=partial(serial_check, index=args.index), timeout=900)
     require(hashlib.sha256(args.efi.read_bytes()).hexdigest() == args.sha, "EFI changed")
-    print("Q4_INPUT_VM_OK", args.only or "both", args.sha, flush=True)
+    print("Q4_INDEX_VM_OK" if args.index else "Q4_INPUT_VM_OK", args.only or "both", args.sha, flush=True)
 
 
 if __name__ == "__main__":

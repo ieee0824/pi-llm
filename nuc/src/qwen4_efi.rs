@@ -153,7 +153,6 @@ struct SessionKey {
     scope: [u8; 32],
     mode: String,
     prefill: Prefill,
-    indexed: bool,
     qsa: u8,
     tuning: qwen4::Tuning,
     verify: bool,
@@ -284,7 +283,7 @@ impl Conversation {
                 .iter_mut()
                 .find(|p| p.state.position() == report.skip)
                 .ok_or("Q4 session missing")?;
-            point.state.restore(rt, &q.tokens, self.key.indexed)?;
+            point.state.restore(rt, &q.tokens)?;
             if self.key.verify != point.audit.is_some() {
                 return Err("Q4 session audit");
             }
@@ -303,7 +302,9 @@ impl Conversation {
                 }
             }
         } else {
-            rt.reset_for(q);
+            // The current output budget cannot bound future turns. All
+            // private and public checkpoints share this indexed history.
+            rt.reset_indexed();
         }
         self.points
             .truncate(if report.targets[1] == 0 { 1 } else { 2 });
@@ -328,7 +329,7 @@ impl Conversation {
         {
             return Err("Q4 session capture audit");
         }
-        point.state.capture(rt, &q.tokens, end, self.key.indexed)
+        point.state.capture(rt, &q.tokens, end)
     }
 }
 
@@ -615,6 +616,9 @@ impl Session {
                 guide::POS,
                 u8::from(self.guide.is_some())
             ));
+        }
+        if cmd == "INDEX" {
+            return link.send(&format!("Q4 INDEX 1 {}", qwen4::DENSE_CTX));
         }
         if cmd == "SESSION" {
             return link.send("Q4 SESSION 1 2");
@@ -1248,7 +1252,6 @@ impl Session {
                 scope: r.scope,
                 mode: name.clone(),
                 prefill: self.prefill,
-                indexed: q.needs_index(),
                 qsa,
                 tuning: self.tuning,
                 verify,

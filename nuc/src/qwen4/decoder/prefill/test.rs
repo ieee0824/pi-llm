@@ -406,6 +406,54 @@ fn grouped_history_matches_scalar_and_recovers_only_after_reset() {
 }
 
 #[test]
+fn indexed_session_survives_budget_changes_but_not_a_standalone_reset() {
+    use crate::qwen4::{Checkpoint, Question};
+
+    let mut rt = Runtime::new(false).unwrap();
+    let mut w = Synthetic::new();
+    let mut g = Group::new();
+    let mut saved = Checkpoint::new().unwrap();
+    let mut q = Question {
+        tokens: vec![23; 1029],
+        limit: 1023,
+        scores: false,
+    };
+    let check_index = |rt: &Runtime, enabled| {
+        for layer in &rt.decoder.layers {
+            if let AttentionLayer::Full(a) = layer {
+                assert_eq!(a.index.enabled, enabled);
+            }
+        }
+    };
+
+    assert!(!q.needs_index());
+    rt.reset_indexed();
+    check_index(&rt, true);
+    for chunk in q.tokens[..32].chunks_exact(4) {
+        rt.decoder
+            .prefill(&mut w, chunk, &mut g, Prefill::Mix4)
+            .unwrap();
+    }
+    saved.capture(&mut rt, &q.tokens, 32).unwrap();
+    for limit in [1024, 1023] {
+        q.limit = limit;
+        assert_eq!(q.needs_index(), limit == 1024);
+        rt.decoder.step(&mut w, q.tokens[32], false).unwrap();
+        saved.restore(&mut rt, &q.tokens).unwrap();
+        assert_eq!(rt.decoder.pos, 32);
+        check_index(&rt, true);
+    }
+    rt.reset_for(&q);
+    check_index(&rt, false);
+    assert!(saved.restore(&mut rt, &q.tokens).is_err());
+    q.limit = 1024;
+    rt.reset_for(&q);
+    check_index(&rt, true);
+    assert!(saved.restore(&mut rt, &q.tokens).is_err());
+    w.run.validate().unwrap();
+}
+
+#[test]
 fn session_branch_reuses_live_kv_and_retires_later_states() {
     use crate::qwen4::Checkpoint;
     let mut d = Decoder::new();
@@ -430,36 +478,36 @@ fn session_branch_reuses_live_kv_and_retires_later_states() {
     for chunk in ids[..32].chunks_exact(4) {
         d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
     }
-    earlier.save(&mut d, &ids, 32, true).unwrap();
+    earlier.save(&mut d, &ids, 32).unwrap();
     assert_eq!(earlier.position(), 32);
     let expected = project(&mut d, &mut w);
-    assert!(earlier.resume(&mut d, &ids[..32], true).is_err());
+    assert!(earlier.resume(&mut d, &ids[..32]).is_err());
     let mut different = ids;
     different[30] += 1;
-    assert!(earlier.resume(&mut d, &different, true).is_err());
-    earlier.resume(&mut d, &ids, true).unwrap();
+    assert!(earlier.resume(&mut d, &different).is_err());
+    earlier.resume(&mut d, &ids).unwrap();
     assert_eq!(project(&mut d, &mut w), expected);
-    earlier.resume(&mut d, &ids, true).unwrap();
+    earlier.resume(&mut d, &ids).unwrap();
     for chunk in ids[32..48].chunks_exact(4) {
         d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
     }
-    later.save(&mut d, &ids, 48, true).unwrap();
+    later.save(&mut d, &ids, 48).unwrap();
     let expected = project(&mut d, &mut w);
-    later.resume(&mut d, &ids, true).unwrap();
+    later.resume(&mut d, &ids).unwrap();
     assert_eq!(project(&mut d, &mut w), expected);
-    earlier.resume(&mut d, &ids, true).unwrap();
+    earlier.resume(&mut d, &ids).unwrap();
     ids[33] += 1;
     for chunk in ids[32..48].chunks_exact(4) {
         d.prefill(&mut w, chunk, &mut g, Prefill::Mix4).unwrap();
     }
-    assert!(later.resume(&mut d, &ids, true).is_err());
+    assert!(later.resume(&mut d, &ids).is_err());
     assert_eq!(d.pos, 48);
-    earlier.resume(&mut d, &ids, true).unwrap();
+    earlier.resume(&mut d, &ids).unwrap();
     w.fail = true;
     assert!(d
         .prefill(&mut w, &ids[32..36], &mut g, Prefill::Mix4)
         .is_err());
-    assert!(earlier.resume(&mut d, &ids, true).is_err());
+    assert!(earlier.resume(&mut d, &ids).is_err());
     w.run.validate().unwrap();
 }
 

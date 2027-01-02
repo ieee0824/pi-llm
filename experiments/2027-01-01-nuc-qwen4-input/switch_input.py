@@ -1,4 +1,4 @@
-"""Replace an idle small-draft guest with a VM-checked input guest via signed RAM boot."""
+"""Replace an idle predecessor with a VM-checked input guest via signed RAM boot."""
 import argparse
 from contextlib import closing
 import hashlib
@@ -13,10 +13,12 @@ from switch_small import channel, handoff, require, serve, switch32
 
 PREVIOUS = "f242b1a037234f112daa75e4ca359ae11b8cfd3d7ee194f14de700d19817d0cc"
 FIRST = "d9f79748f8c502fdfdf5871e72ec2a1f007f18cea9534b786afe0652b9fc009d"
+SECOND = "a0792d0e62d4190391788f836dab4c1e267553a5e5eab981b6c73598b995856f"
 DRAFT = "Q4 DRAFT 1 3"
+INDEX = "Q4 INDEX 1 2051"
 
 
-def leave_old(q, vm):
+def leave_old(q, vm, *, index=False):
     pages, state, wide = q.hello(vm=vm, run_check=False)
     if vm:
         require(pages == 0, "expected empty VM")
@@ -35,8 +37,14 @@ def leave_old(q, vm):
     q.ask("Q4 OPT", "Q4 OPT 2 0" if vm else "Q4 OPT 2 770000")
     q.ask("Q4 SPEC", "Q4 SPEC 0")
     q.ask("Q4 DRAFT", DRAFT)
-    require(q.ask("Q4 BATCH") in ("ERROR Q4 command","Q4 BATCH 4 0"), "unknown or tuned guest")
-    q.ask("Q4 GUIDE","ERROR Q4 command")
+    if index:
+        q.ask("Q4 BATCH", "Q4 BATCH 4 0" if vm else "Q4 BATCH 16 127")
+        guide = q.guide_state()
+        require(guide is not None and (not vm or not guide), "unexpected public header")
+        q.ask("Q4 INDEX", "ERROR Q4 command")
+    else:
+        require(q.ask("Q4 BATCH") in ("ERROR Q4 command", "Q4 BATCH 4 0"), "unknown or tuned guest")
+        q.ask("Q4 GUIDE", "ERROR Q4 command")
     q.ask("QUIT", "BYE")
     return state, wide
 
@@ -48,32 +56,35 @@ def probe(ask, wide):
     ask("Q4 BATCH TEST", "Q4 BATCH TEST 5760" if wide else "ERROR Q4 config")
 
 
-def verify_new(q, vm, state, wide):
+def verify_new(q, vm, state, wide, *, index=False):
     switch_small.verify_new(q, vm, state, wide)
     probe(q.ask, wide)
+    if index:
+        q.ask("Q4 INDEX", INDEX)
     q.state(state)
     require(q.status(vm) == (0, wide, 1), "incorrect status after input test")
 
 
-def candidate(blob):
+def candidate(blob, *, index=False):
     switch_small.candidate(blob)
     require(b"Q4 BATCH " in blob and b"Q4 input probe" in blob and b"Q4 GUIDE 1 " in blob, "missing BATCH controls")
+    require((b"Q4 INDEX 1 " in blob) == index, "wrong session index version")
 
 
-def switch(launch, app, key, blob, log, *, vm=False, timeout=180):
-    candidate(blob)
+def switch(launch, app, key, blob, log, *, vm=False, timeout=180, index=False):
+    candidate(blob, index=index)
     peer = handoff.endpoints(launch, app, vm)
     require(1 <= timeout <= 1800, "listener deadline")
     launch.settimeout(timeout)
     app.settimeout(timeout)
     print("Q4 BATCH candidate", hashlib.sha256(blob).hexdigest(), file=log, flush=True)
-    require(handoff.waiting(launch, app, timeout) is app, "expected idle small-draft guest")
+    require(handoff.waiting(launch, app, timeout) is app, "expected idle predecessor")
     with handoff.accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as old:
-        state, wide = leave_old(old, vm)
+        state, wide = leave_old(old, vm, index=index)
     start = time.monotonic()
     handoff.offer(launch, app, key, blob, peer, timeout, log)
     with handoff.accepted(app, peer) as conn, closing(channel.Channel(conn, log)) as new:
-        verify_new(new, vm, state, wide)
+        verify_new(new, vm, state, wide, index=index)
         new.ask("DETACH", "DETACHED")
     print(f"Q4_SWITCH_OK elapsed_after_bye_s={time.monotonic()-start:.3f}", file=log, flush=True)
 
@@ -82,20 +93,22 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("efi", type=Path)
     p.add_argument("--sha256", required=True, help="VM-verified input candidate digest")
+    p.add_argument("--index", action="store_true", help="input2 to indexed sessions only")
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--log", type=Path)
     args = p.parse_args()
     key, blob = handoff.prepare(args.efi, args.sha256)
-    candidate(blob)
+    candidate(blob, index=args.index)
     if args.check:
         print("Q4 BATCH preflight OK", args.sha256)
         return
-    for filename, marker in [("vm.log", "Q4_INPUT_VM_OK both"), ("boot.log", "Q4_VM_OK")]:
+    marker = "Q4_INDEX_VM_OK both" if args.index else "Q4_INPUT_VM_OK both"
+    for filename, marker in [("vm.log", marker), ("boot.log", "Q4_VM_OK")]:
         require(f"{marker} {args.sha256}" in (args.log.parent / filename).read_text().splitlines(),
                 "missing same-image VM check")
     with args.log.open("x") as log, serve.listener(serve.HOST) as boot, serve.listener(channel.ADDRESS) as app:
-        switch(boot, app, key, blob, log)
+        switch(boot, app, key, blob, log, index=args.index)
     print("Input guest verified, detached, ready for transfer")
 
 

@@ -706,6 +706,7 @@ def status():
             counts = spec_counts(q) if spec is not None else None
             setting = input_plan(q) if plan == "nt-ar-bc-du16-tvfast" else None
             public = q.guide_state() if setting is not None else None
+            indexed = public is not None and q.indexed_sessions()
             actual = input_counts(q, groups, setting)
             batches = batch_status(q, plan, groups, counts, actual)
             opt = projection_settings(q) if plan == "nt-ar-bc-du16-tvfast" else None
@@ -730,6 +731,7 @@ def status():
                   f"{size/(1<<20):.2f} MiB  前回 {skipped} 個")
         if public is not None:
             print("OpenCode固定説明の256トークン  " + ("保存済み" if public else "未保存"))
+            print("会話の長文用索引  " + ("先頭から保持" if indexed else "要求の長さに応じて切り替え"))
         if setting is not None:
             print(f"入力処理の設定  最大{setting[0]}位置  フラグ{setting[1]}")
         if actual is not None:

@@ -30,6 +30,15 @@ def token(pos, a):
 
 
 class TestGuide(unittest.TestCase):
+    def test_session_index_query_and_legacy_guests(self):
+        for reply, enabled in [("ERROR Q4 command", False), ("Q4 INDEX 1 2051", True)]:
+            sock = Fake(reply)
+            self.assertIs(channel.Channel(sock).indexed_sessions(), enabled)
+            self.assertEqual(sock.sent, [b"Q4 INDEX\n"])
+        for reply in ("Q4 INDEX 0 2051", "Q4 INDEX 1 2048", "Q4 INDEX 1 2051 "):
+            with self.assertRaises(ValueError):
+                channel.Channel(Fake(reply)).indexed_sessions()
+
     def test_public_prefix_pin_and_length(self):
         ids = [23]*285
         with patch.object(channel,"GUIDE_HASH",channel.hashlib.sha256(

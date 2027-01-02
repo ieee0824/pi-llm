@@ -188,30 +188,68 @@ fn scalar(query: &Query, key: &[f32; DIM], scale: f32) -> Result<f32> {
 mod tests {
     use super::*;
 
+    struct Input(f32);
+    impl Weights for Input {
+        fn read(&self, _: usize, _: &str, _: usize, dst: &mut [f32]) -> Result<()> {
+            dst.fill(1.);
+            Ok(())
+        }
+        fn mv(&mut self, _: usize, _: &str, _: usize, _: &[f32], dst: &mut [f32]) -> Result<()> {
+            for (i, value) in dst.iter_mut().enumerate() {
+                *value = self.0 + (i % 17) as f32;
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn dense_checkpoint_can_branch_across_selection_boundary() {
+        use super::super::Attention;
+
+        const POS: usize = 1008;
+        let mut layer = Attention::new();
+        layer.tiled = true;
+        layer.next = POS;
+        assert!(layer.checkpoint(POS, false).is_err());
+        let mut cold = Index::new();
+        assert!(cold.update(&mut Input(0.), 3, DENSE, &[]).is_err());
+        cold.enabled = true;
+        layer.index.enabled = true;
+        let input = |p| Input((p % 23) as f32);
+        for p in 0..POS {
+            layer.index.update(&mut input(p), 3, p, &[]).unwrap();
+        }
+        layer.checkpoint(POS, false).unwrap();
+        // A rejected branch has written complete keys, a selection and a
+        // partial sum. Replaying the suffix must overwrite all three.
+        for p in POS..DENSE + 4 {
+            layer.index.update(&mut Input(-5.), 3, p, &[]).unwrap();
+        }
+        layer.next = DENSE + 4;
+        layer.checkpoint(POS, true).unwrap();
+        assert!(layer.live_cursor(POS));
+        for p in 0..DENSE + 6 {
+            cold.update(&mut input(p), 3, p, &[]).unwrap();
+            if p >= POS {
+                layer.index.update(&mut input(p), 3, p, &[]).unwrap();
+            }
+            assert_eq!(layer.index.selected(p + 1).is_some(), p >= DENSE);
+            assert_eq!(layer.index.selected(p + 1), cold.selected(p + 1));
+        }
+        for (a, b) in cold
+            .pooled
+            .iter()
+            .zip(&layer.index.pooled)
+            .take((DENSE + 6).div_ceil(GROUP))
+        {
+            assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits));
+        }
+    }
+
     #[test]
     fn reject_suffix_that_finished_a_partial_qsa_block() {
         use super::super::{Attention, Rewind};
 
-        struct Input(f32);
-        impl Weights for Input {
-            fn read(&self, _: usize, _: &str, _: usize, dst: &mut [f32]) -> Result<()> {
-                dst.fill(1.);
-                Ok(())
-            }
-            fn mv(
-                &mut self,
-                _: usize,
-                _: &str,
-                _: usize,
-                _: &[f32],
-                dst: &mut [f32],
-            ) -> Result<()> {
-                for (i, value) in dst.iter_mut().enumerate() {
-                    *value = self.0 + (i % 17) as f32;
-                }
-                Ok(())
-            }
-        }
         let mut layer = Attention::new();
         layer.index.enabled = true;
         layer.tiled = true;
@@ -231,7 +269,7 @@ mod tests {
             layer.finite_v = false;
             assert!(saved.restore(&mut layer, end, end + 2).is_err());
             saved.restore(&mut layer, end, end + 3).unwrap();
-            assert!(layer.live_cursor(end, true) && layer.finite_v);
+            assert!(layer.live_cursor(end) && layer.finite_v);
             assert_eq!(
                 layer.index.pooled[FIRST / GROUP].map(f32::to_bits),
                 expected.map(f32::to_bits)
