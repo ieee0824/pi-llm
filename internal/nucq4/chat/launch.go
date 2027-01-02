@@ -231,6 +231,7 @@ func Launch(ctx context.Context, root string, standalone bool, args []string) (e
 	}()
 	var t *tracker
 	var d *drafts
+	var idle *idlePrep
 	if !standalone {
 		t, err = newTracker(home, fast && (agent || len(args) == 0), fast, v, b)
 		if err != nil {
@@ -238,6 +239,10 @@ func Launch(ctx context.Context, root string, standalone bool, args []string) (e
 		}
 		if t != nil {
 			defer t.discard()
+		}
+		idle, err = newIdlePrep(len(args) == 0, t, v, b)
+		if err != nil {
+			return err
 		}
 		d, err = newDrafts(root, v.Pieces, fast)
 		if err != nil {
@@ -266,6 +271,15 @@ func Launch(ctx context.Context, root string, standalone bool, args []string) (e
 			}
 			if !ok {
 				t.slots = 0
+				idle = nil
+			} else if idle != nil {
+				indexed, e := q.Indexed()
+				if e != nil {
+					return e
+				}
+				if !indexed {
+					idle = nil
+				}
 			}
 		}
 		return q.Check("VSTATE", g.State)
@@ -276,8 +290,12 @@ func Launch(ctx context.Context, root string, standalone bool, args []string) (e
 	h := newHandler(key, limits, v.Encode, func(ctx context.Context, req q4.Request, emit func(string)) (*q4.Result, error) {
 		return b.Generate(ctx, v, req, q4.Options{}, emit)
 	})
-	h.dedicated, h.fast, h.track = !standalone, fast, t
+	h.dedicated, h.fast, h.track, h.idle = !standalone, fast, t, idle
 	if d != nil && d.enabled {
+		if d.overlap && len(args) == 0 {
+			stop := d.preload(ctx)
+			defer stop()
+		}
 		h.draft = d.request
 	}
 	if cmd != nil {
@@ -297,6 +315,7 @@ func Launch(ctx context.Context, root string, standalone bool, args []string) (e
 		if e := server.Shutdown(context.Background()); err == nil {
 			err = e
 		}
+		idle.shutdown()
 	}()
 	if cmd != nil {
 		return cmd.Run()

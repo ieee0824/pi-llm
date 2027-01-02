@@ -15,24 +15,29 @@ import (
 func TestCheckpointCandidates(t *testing.T) {
 	suffix := []int{71, 72, 73, 74, 75, 76, 77}
 	ids := func(n int) []int { return append(make([]int, n), suffix...) }
+	check := func(prev, ids []int) (int, int, int, int) {
+		end := bodyEnd(ids, suffix)
+		l, one, two := compare(prev, ids, bodyEnd(prev, suffix), end)
+		return l, one, two, end
+	}
 	prev, current := ids(4059), ids(4175)
-	if l, a, b, e := compare(prev, current, suffix); l != 4059 || a != 4048 || b != 4048 || e != 4175 {
+	if l, a, b, e := check(prev, current); l != 4059 || a != 4048 || b != 4048 || e != 4175 {
 		t.Fatal(l, a, b, e)
 	}
 	current[4047] = 1
-	if l, a, b, e := compare(prev, current, suffix); l != 4047 || a != 0 || b != 4032 || e != 4175 {
+	if l, a, b, e := check(prev, current); l != 4047 || a != 0 || b != 4032 || e != 4175 {
 		t.Fatal(l, a, b, e)
 	}
-	if l, a, b, e := compare(prev, current[:len(current)-1], suffix); l+a+b+e != 0 {
+	if l, a, b, e := check(prev, current[:len(current)-1]); l+a+b+e != 0 {
 		t.Fatal(l, a, b, e)
 	}
 	for n, want := range map[int]int{16: 0, 32: 0, 33: 32, 48: 32, 49: 48} {
-		if _, a, _, _ := compare(ids(n), ids(n), suffix); a != want {
+		if _, a, _, _ := check(ids(n), ids(n)); a != want {
 			t.Fatal(n, a, want)
 		}
 	}
 	for n, want := range map[int]int{49: 32, 65: 0} {
-		if _, _, b, _ := compare(ids(n), ids(n-1), suffix); b != want {
+		if _, _, b, _ := check(ids(n), ids(n-1)); b != want {
 			t.Fatal(n, b, want)
 		}
 	}

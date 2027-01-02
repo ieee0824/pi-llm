@@ -151,6 +151,8 @@ type drafts struct {
 	policy, helper, model string
 	target                []string
 	mapping               *bridge
+	loaded                <-chan struct{}
+	loadErr               error
 	enabled               bool
 	overlap               bool
 }
@@ -285,12 +287,37 @@ func (w *worker) close() {
 		return
 	}
 	close(w.jobs)
+	if w.owner.loaded != nil {
+		select {
+		case <-w.ready:
+		default:
+			// No usable worker by the end of this turn. Release only this
+			// question; the launcher can finish loading the shared vocabulary.
+			w.cancel()
+			<-w.done
+			return
+		}
+	}
 	timer := time.AfterFunc(5*time.Second, w.cancel)
 	defer timer.Stop()
 	if err := <-w.done; err != nil {
 		w.owner.disable("ヘルパーの応答を確認できません")
 	}
 }
+
+// preload is owned by the interactive launcher. Only the public vocabulary
+// mapping is shared. Closing loaded publishes both the mapping and its error.
+func (d *drafts) preload(parent context.Context) func() {
+	ctx, cancel := context.WithCancel(parent)
+	done := make(chan struct{})
+	d.loaded = done
+	go func() {
+		defer close(done)
+		d.loadErr = d.load(ctx)
+	}()
+	return func() { cancel(); <-done }
+}
+
 func (d *drafts) load(ctx context.Context) error {
 	if d.mapping != nil {
 		return nil
@@ -310,7 +337,16 @@ func (d *drafts) load(ctx context.Context) error {
 }
 func (w *worker) run(ids []int) (err error) {
 	d := w.owner
-	if err = d.load(w.ctx); err != nil {
+	if d.loaded != nil {
+		select {
+		case <-w.ctx.Done():
+			return nil
+		case <-d.loaded:
+			if d.loadErr != nil {
+				return d.loadErr
+			}
+		}
+	} else if err = d.load(w.ctx); err != nil {
 		return err
 	}
 	cmd := exec.CommandContext(w.ctx, d.helper, d.model, "metal", strconv.Itoa(draftContext))

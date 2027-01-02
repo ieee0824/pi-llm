@@ -146,3 +146,51 @@ func TestLocalHelpers(t *testing.T) {
 		}
 	}
 }
+func TestSlowVocabularyDoesNotHoldTurn(t *testing.T) {
+	loaded := make(chan struct{})
+	d := &drafts{enabled: true, overlap: true, loaded: loaded}
+	w, finish := d.request()
+	w.Prime([]int{1, 2})
+	if len(w.Propose([]int{3}, 4)) != 0 {
+		t.Fatal("unavailable guesses")
+	}
+	ended := make(chan struct{})
+	go func() { finish(); close(ended) }()
+	select {
+	case <-ended:
+	case <-time.After(time.Second):
+		t.Fatal("late vocabulary held the answer")
+	}
+	if !d.enabled {
+		t.Fatal("slow vocabulary disabled the launcher")
+	}
+	// Publishing a real failure on this shared loading channel must still
+	// disable future speculation. No second attempt or helper should start.
+	d.loadErr = os.ErrNotExist
+	close(loaded)
+	next, end := d.request()
+	next.Prime([]int{4, 5})
+	select {
+	case <-next.(*worker).ready:
+	case <-time.After(time.Second):
+		t.Fatal("vocabulary error not observed")
+	}
+	end()
+	if d.enabled {
+		t.Fatal("helper failure was ignored")
+	}
+}
+
+func TestPreloadStops(t *testing.T) {
+	d := &drafts{enabled: true, overlap: true, helper: filepath.Join(t.TempDir(), "missing")}
+	stop := d.preload(context.Background())
+	stop()
+	if d.loadErr == nil || d.mapping != nil {
+		t.Fatal("missing helper")
+	}
+	select {
+	case <-d.loaded:
+	default:
+		t.Fatal("loader not reaped")
+	}
+}

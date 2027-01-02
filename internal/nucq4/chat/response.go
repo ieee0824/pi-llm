@@ -28,25 +28,30 @@ func fail(w http.ResponseWriter, status int, msg string) {
 // This object is driven by one handler, including progress callbacks from
 // the synchronous NUC decoder. A failed HTTP write never cancels a sent ASK.
 type response struct {
-	w                         http.ResponseWriter
-	ctx                       context.Context
-	clock                     *timings
-	id                        string
-	created                   int64
-	dedicated, live           bool
-	started, lost             bool
-	last                      time.Time
-	keepalive                 time.Duration
-	c                         *completion
-	probing, plain, lineStart bool
-	pending                   strings.Builder
+	w                                 http.ResponseWriter
+	ctx                               context.Context
+	clock                             *timings
+	id                                string
+	created                           int64
+	dedicated, live                   bool
+	started, lost                     bool
+	last                              time.Time
+	keepalive                         time.Duration
+	c                                 *completion
+	probing, plain, lineStart, warned bool
+	answer                            *strings.Builder
+	pending                           strings.Builder
 }
 
 func newResponse(w http.ResponseWriter, r *http.Request, c *completion, h *handler, t *timings) *response {
 	live := h.dedicated && c.stream
-	return &response{w: w, ctx: r.Context(), clock: t, id: "chatcmpl-" + randomID(8), created: time.Now().Unix(),
+	s := &response{w: w, ctx: r.Context(), clock: t, id: "chatcmpl-" + randomID(8), created: time.Now().Unix(),
 		dedicated: h.dedicated, live: live, keepalive: h.keepalive, c: c, lineStart: true,
 		probing: live && len(c.tools.tools) > 0 && h.fast && !c.tools.required}
+	if live && h.idle != nil {
+		s.answer = new(strings.Builder)
+	}
+	return s
 }
 func (s *response) disconnected() bool { return s.lost || s.ctx.Err() != nil }
 func (s *response) write(b []byte) {
@@ -82,6 +87,9 @@ func (s *response) envelope(choices []data) data {
 }
 func (s *response) chunk(delta data, finish any) {
 	s.event(s.envelope([]data{{"index": 0, "delta": delta, "finish_reason": finish}}))
+	if text, ok := delta["content"].(string); ok && s.answer != nil {
+		s.answer.WriteString(text)
+	}
 	if s.clock.displayed.IsZero() && (delta["content"] != nil || delta["tool_calls"] != nil) {
 		s.clock.displayed = s.last
 	}
@@ -111,8 +119,7 @@ func (s *response) failure(code int, msg string) {
 	}
 }
 
-// Hold a possible tool opening across token boundaries. After any visible
-// prose, a subsequent write proposal is never converted into an action.
+// Once any prose is visible, a later proposal can never become an action.
 func (s *response) emit(text string) {
 	if s.disconnected() {
 		return
@@ -123,39 +130,26 @@ func (s *response) emit(text string) {
 	}
 	if s.probing {
 		s.pending.WriteString(text)
-		p := strings.TrimLeftFunc(s.pending.String(), unicode.IsSpace)
-		for _, op := range []string{"{", "<write>", "<tool_call>", "\x60\x60\x60json"} {
-			if strings.HasPrefix(p, op) {
-				s.probing = false
-				s.heartbeat()
-				return
-			}
-			if strings.HasPrefix(op, p) {
-				s.heartbeat()
-				return
-			}
+		if s.c.tools.possibleCall(s.pending.String()) {
+			s.heartbeat()
+			return
 		}
 		s.probing, s.plain = false, true
 		text = s.pending.String()
 		s.pending.Reset()
-	} else if !s.c.stream || len(s.c.tools.tools) > 0 && (!s.plain || s.pending.Len() > 0) {
+		if strings.HasPrefix(strings.TrimLeftFunc(text, unicode.IsSpace), tagOpen) {
+			// For example <tool_call><function=write> is not our JSON protocol.
+			// Do not run it or let the visible answer imply that a file was saved.
+			s.warned = true
+			text = unhandled + text
+		}
+	} else if !s.c.stream || len(s.c.tools.tools) > 0 && !s.plain {
 		s.pending.WriteString(text)
 		s.heartbeat()
 		return
 	}
-	if s.plain && s.c.tools.find("write") != nil {
-		for i, r := range text {
-			if s.lineStart && (r == '{' || r == '<') {
-				s.pending.WriteString(text[i:])
-				text = text[:i]
-				break
-			}
-			if r == '\n' {
-				s.lineStart = true
-			} else if !unicode.IsSpace(r) {
-				s.lineStart = false
-			}
-		}
+	if s.plain && !s.warned && s.c.tools.find("write") != nil {
+		text = s.prose(text)
 	}
 	if text != "" {
 		s.start()
@@ -163,6 +157,32 @@ func (s *response) emit(text string) {
 	} else {
 		s.heartbeat()
 	}
+}
+
+func (s *response) prose(text string) string {
+	if s.pending.Len() > 0 {
+		text = s.pending.String() + text
+		s.pending.Reset()
+	}
+	for i, r := range text {
+		if s.lineStart && (r == '{' || r == '<') {
+			tail := text[i:]
+			if startsWrite(tail) {
+				s.warned = true
+				return text[:i] + warning + tail
+			}
+			if possibleWrite(tail) {
+				s.pending.WriteString(tail)
+				return text[:i]
+			}
+		}
+		if r == '\n' {
+			s.lineStart = true
+		} else if !unicode.IsSpace(r) {
+			s.lineStart = false
+		}
+	}
+	return text
 }
 
 func (s *response) finish(r *q4.Result) bool {
@@ -183,7 +203,9 @@ func (s *response) finish(r *q4.Result) bool {
 		s.failure(400, "NUC did not produce a valid required tool call")
 		return false
 	}
-	if fn == nil && s.dedicated && tools.find("write") != nil && unsaved.MatchString(text) {
+	if fn == nil && s.probing && strings.HasPrefix(strings.TrimSpace(text), tagOpen) {
+		text = unhandled + text
+	} else if fn == nil && s.dedicated && tools.find("write") != nil && unsaved.MatchString(text) {
 		text = warning + text
 	}
 	count, n := len(r.Tokens), len(s.c.ids)

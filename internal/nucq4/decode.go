@@ -174,6 +174,10 @@ func bit(b bool) int {
 // Decode consumes a whole reply. Only target tokens leave this function.
 // A successful session reservation MUST be followed immediately by ASK.
 func (q *Channel) Decode(req Request) (*Result, error) {
+	return q.decode(req, false)
+}
+
+func (q *Channel) decode(req Request, requireSession bool) (*Result, error) {
 	ids, limit := req.IDs, req.Limit
 	if err := ValidateQuestion(ids, limit); err != nil {
 		return nil, err
@@ -202,6 +206,9 @@ func (q *Channel) Decode(req Request) (*Result, error) {
 	reservation, err := q.reserve(ids, req.Session)
 	if err != nil {
 		return nil, err
+	}
+	if requireSession && reservation == nil {
+		return nil, errors.New("missing idle session")
 	}
 	r := &Result{Started: time.Now()}
 	if err = q.Check(cmd, fmt.Sprintf("Q4 START %d %d", len(ids), limit)); err != nil {

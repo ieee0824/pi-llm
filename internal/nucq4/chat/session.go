@@ -48,9 +48,7 @@ func bodyEnd(ids, suffix []int) int {
 	}
 	return 0
 }
-func compare(prev, ids, suffix []int) (lcp, one, two, end int) {
-	end = bodyEnd(ids, suffix)
-	before := bodyEnd(prev, suffix)
+func compare(prev, ids []int, before, end int) (lcp, one, two int) {
 	if before == 0 || end == 0 {
 		return
 	}
@@ -74,9 +72,11 @@ func compare(prev, ids, suffix []int) (lcp, one, two, end int) {
 	return
 }
 
-// Private to one OpenCode process. Accessed only while holding the board slot.
+// Private to one OpenCode process. Only the foreground owner or its idle
+// job can access it. The next owner joins that job before calling begin.
 type tracker struct {
-	slots                       int
+	slots, previousEnd          int
+	idle                        idleStats
 	guide                       bool
 	suffix, previous, generated []int
 	identity, scope, path       string
@@ -116,6 +116,7 @@ func (t *tracker) reset() error {
 	active := t.scope != "" && t.slots > 0
 	t.identity, t.scope = "", ""
 	t.previous, t.generated = nil, nil
+	t.previousEnd, t.idle = 0, idleStats{}
 	if active {
 		return t.clear()
 	}
@@ -132,7 +133,11 @@ func (t *tracker) begin(h http.Header, ids []int) (*q4.Reservation, error) {
 	if end > 32 || end > 0 && t.path != "" {
 		identity = conversation(h)
 	}
+	prior := t.idle
 	if identity != t.identity {
+		prior = idleStats{}
+	}
+	if identity != t.identity || prior.failed {
 		if err := t.reset(); err != nil {
 			return nil, err
 		}
@@ -141,11 +146,16 @@ func (t *tracker) begin(h http.Header, ids []int) (*q4.Reservation, error) {
 			t.scope = randomID(16)
 		}
 	}
-	lcp, one, two, body := compare(t.previous, ids, t.suffix)
+	lcp, one, two := compare(t.previous, ids, t.previousEnd, end)
 	t.stats = map[string]any{
-		"inputs": len(ids), "previous": len(t.previous), "body_end": body, "lcp": lcp, "one": one, "two": two,
+		"inputs": len(ids), "previous": len(t.previous), "body_end": end, "lcp": lcp, "one": one, "two": two,
 		"generation_match": len(t.previous) > 0 && len(t.generated) <= len(ids) && slices.Equal(t.generated, ids[:len(t.generated)]),
 	}
+	if prior.scheduled {
+		t.stats["idle_steps"], t.stats["idle_s"] = prior.steps, prior.elapsed.Seconds()
+		t.stats["idle_interrupted"], t.stats["idle_failed"] = prior.interrupted, prior.failed
+	}
+	t.idle = idleStats{}
 	if t.scope != "" && t.slots > 0 {
 		return &q4.Reservation{Scope: t.scope, End: end, Slots: t.slots, Guide: t.guide && q4.PublicGuide(ids, end)}, nil
 	}
@@ -174,7 +184,7 @@ func (t *tracker) accept(ids []int, r *q4.Result) error {
 		s["guest_lcp"], s["skipped"], s["reason"], s["bytes"] = rec.LCP, rec.Skipped, rec.Reason, rec.Bytes
 	}
 	if t.identity != "" {
-		t.previous = ids
+		t.previous, t.previousEnd = ids, bodyEnd(ids, t.suffix)
 		t.generated = slices.Clone(ids)
 		for i := 0; i+1 < len(r.Tokens); i++ {
 			t.generated = append(t.generated, r.Tokens[i].ID)
