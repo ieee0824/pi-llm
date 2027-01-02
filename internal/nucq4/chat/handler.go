@@ -21,6 +21,7 @@ type handler struct {
 	encode          encoder
 	generate        generator
 	track           *tracker
+	idle            *idlePrep
 	draft           func() (q4.Drafter, func())
 	busy, wait      chan struct{}
 	keepalive       time.Duration
@@ -75,6 +76,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	clock := timings{received: time.Now()}
+	// Stop new idle work before tokenization. An already-sent step can
+	// drain in parallel with reading and encoding the new request.
+	idleDone := h.idle.interrupt()
 	c, err := h.read(r)
 	if err == nil {
 		if e := c.encode(h.limits, h.encode); e != nil {
@@ -119,6 +123,20 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		<-h.wait
 		queued = false
 	}
+	if idleDone != nil {
+		timer := time.NewTicker(h.keepalive)
+		defer timer.Stop()
+		for idleDone != nil {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-idleDone:
+				idleDone = nil
+			case <-timer.C:
+				s.heartbeat()
+			}
+		}
+	}
 	if s.disconnected() {
 		return
 	}
@@ -152,6 +170,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	success = s.finish(result)
 	if success && h.dedicated && h.track != nil {
 		h.track.log(result, clock)
+		h.scheduleIdle(s, result)
 	}
 }
 

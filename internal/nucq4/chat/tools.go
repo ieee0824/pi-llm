@@ -236,7 +236,7 @@ func (s schema) parse(text string, dedicated bool) *function {
 		}
 		o = writeProposal(key, path, content)
 	} else {
-		for _, pair := range [][2]string{{"<tool_call>", "</tool_call>"}, {"\x60\x60\x60json", "\x60\x60\x60"}} {
+		for _, pair := range [][2]string{{tagOpen, tagClose}, {jsonOpen, fence}} {
 			if strings.HasPrefix(text, pair[0]) && strings.HasSuffix(text, pair[1]) {
 				text = strings.TrimSpace(text[len(pair[0]) : len(text)-len(pair[1])])
 			}

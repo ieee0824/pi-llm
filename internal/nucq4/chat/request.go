@@ -16,7 +16,7 @@ type turn struct{ role, text string }
 type completion struct {
 	tools            schema
 	stream, explicit bool
-	guide            string
+	guide, input     string
 	turns            []turn
 	results          []int
 	ids              []int
@@ -191,6 +191,10 @@ func (c *completion) encode(limits q4.Limits, encode encoder) error {
 		return true, nil
 	}
 	if ok, err := try(prompt); err != nil || ok {
+		if ok {
+			// Idle replay is only useful with the complete, stable history.
+			c.input = prompt
+		}
 		return err
 	}
 	if len(c.results) == 0 {

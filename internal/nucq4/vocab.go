@@ -62,7 +62,7 @@ func OpenVocab(root string, loadPieces bool) (*Vocab, error) {
 		return nil, errors.New("wrong vocabulary digest")
 	}
 	if loadPieces {
-		eog, err := v.ids("eog", "")
+		eog, err := v.ids(context.Background(), "eog", "")
 		if err != nil {
 			return nil, err
 		}
@@ -76,7 +76,7 @@ func OpenVocab(root string, loadPieces bool) (*Vocab, error) {
 		if len(seen) != 5 {
 			return nil, errors.New("missing stop ID")
 		}
-		data, err := v.run("pieces", "")
+		data, err := v.run(context.Background(), "pieces", "")
 		if err != nil {
 			return nil, err
 		}
@@ -107,13 +107,16 @@ func ReadPieces(data []byte, count int) ([]string, error) {
 	return pieces, nil
 }
 
-func (v *Vocab) run(mode, text string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+func (v *Vocab) run(parent context.Context, mode, text string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, 90*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, v.Helper, v.Metadata, mode)
 	cmd.Stdin = strings.NewReader(text)
 	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		var failure *exec.ExitError
 		if errors.As(err, &failure) {
 			last := bytes.TrimSpace(failure.Stderr)
@@ -125,8 +128,8 @@ func (v *Vocab) run(mode, text string) ([]byte, error) {
 	}
 	return out, nil
 }
-func (v *Vocab) ids(mode, text string) ([]int, error) {
-	data, err := v.run(mode, text)
+func (v *Vocab) ids(ctx context.Context, mode, text string) ([]int, error) {
+	data, err := v.run(ctx, mode, text)
 	if err != nil {
 		return nil, err
 	}
@@ -142,17 +145,22 @@ func (v *Vocab) ids(mode, text string) ([]int, error) {
 	return ids, nil
 }
 func (v *Vocab) Encode(prompt string, limit int) ([]int, error) {
+	return v.EncodeContext(context.Background(), prompt, limit)
+}
+
+// EncodeContext allows an incoming turn to preempt idle tokenization.
+func (v *Vocab) EncodeContext(ctx context.Context, prompt string, limit int) ([]int, error) {
 	if strings.TrimSpace(prompt) == "" || len(prompt) >= 262144 || !utf8.ValidString(prompt) {
 		return nil, ErrBounds
 	}
-	ids, err := v.ids("encode", prompt)
+	ids, err := v.ids(ctx, "encode", prompt)
 	if err != nil {
 		return nil, err
 	}
 	return ids, ValidateQuestion(ids, limit)
 }
 func (v *Vocab) Suffix() ([]int, error) {
-	return v.ids("raw", "<|im_end|>\n<|im_start|>assistant\n<think></think>")
+	return v.ids(context.Background(), "raw", "<|im_end|>\n<|im_start|>assistant\n<think></think>")
 }
 
 // Display preserves printable text while escaping terminal and bidi controls.
