@@ -8,11 +8,16 @@ use core::{cell::Cell, fmt};
 pub struct Tuning {
     pv: u8,
     q8: [u8; 6],
+    dot: u8,
 }
 
 impl Default for Tuning {
     fn default() -> Self {
-        Self { pv: 2, q8: [0; 6] }
+        Self {
+            pv: 2,
+            q8: [0; 6],
+            dot: 0,
+        }
     }
 }
 
@@ -27,7 +32,26 @@ impl Tuning {
         Some(Self {
             pv: *pv - b'0',
             q8: core::array::from_fn(|i| modes[i % modes.len()] - b'0'),
+            dot: 0,
         })
+    }
+
+    // Selecting OPT explicitly always restores its original arithmetic.
+    // Only a subsequent DOT may opt into an alternative under plan 7.
+    pub fn with_dot(self, s: &str) -> Option<Self> {
+        let [n @ b'0'..=b'4'] = s.as_bytes() else {
+            return None;
+        };
+        let dot = *n - b'0';
+        (dot == 0 || self.q8[..3].contains(&7)).then_some(Self { dot, ..self })
+    }
+
+    pub fn dot(self) -> u8 {
+        self.dot
+    }
+
+    pub fn span_probe(self) -> bool {
+        self.q8[2] == 7
     }
 }
 
@@ -60,7 +84,11 @@ impl Run {
         if pv > 2 || q8 > 7 {
             return Err("Q4 opt");
         }
-        self.tune(Tuning { pv, q8: [q8; 6] });
+        self.tune(Tuning {
+            pv,
+            q8: [q8; 6],
+            dot: 0,
+        });
         Ok(())
     }
 
@@ -99,6 +127,21 @@ impl Run {
     pub fn opt_cost(&self) -> [u64; 8] {
         self.opt_profile.each_ref().map(Cell::get)
     }
+
+    pub(in crate::qwen4) fn dot(&self) -> u8 {
+        self.tuning.dot()
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    pub(in crate::qwen4) fn record_dot(&self, rows: usize, blocks: [u32; 3]) {
+        for (count, n) in self.dot_profile.iter().zip(blocks) {
+            count.set(count.get() + rows as u64 * u64::from(n));
+        }
+    }
+
+    pub fn dot_counts(&self) -> [u64; 3] {
+        self.dot_profile.each_ref().map(Cell::get)
+    }
 }
 
 #[cfg(test)]
@@ -130,6 +173,22 @@ mod tests {
         }
         assert_eq!(Tuning::parse("2 777777").unwrap().to_string(), "2 7");
         assert_eq!(Tuning::parse("1 723056").unwrap().to_string(), "1 723056");
+    }
+
+    #[test]
+    fn only_span_can_opt_into_joint_dots() {
+        let base = Tuning::parse("2 770000").unwrap();
+        for n in 0..=4 {
+            let config = base.with_dot(&n.to_string()).unwrap();
+            assert_eq!(config.dot(), n);
+            assert_eq!(config.with_dot("0"), Some(base));
+            assert_eq!(Tuning::parse(&config.to_string()), Some(base));
+        }
+        for s in ["", "5", "01", "+1", " 2", "3 ", "１"] {
+            assert!(base.with_dot(s).is_none());
+        }
+        assert!(Tuning::parse("2 000777").unwrap().with_dot("1").is_none());
+        assert!(Tuning::default().with_dot("1").is_none());
     }
 
     #[test]
