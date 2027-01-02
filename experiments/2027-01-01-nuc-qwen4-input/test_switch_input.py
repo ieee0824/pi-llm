@@ -24,35 +24,6 @@ def after(vm):
 
 
 class Switch(unittest.TestCase):
-    def test_joint_dots_require_an_idle_indexed_guest_without_dot(self):
-        for vm in (False, True):
-            batch = "Q4 BATCH 4 0" if vm else "Q4 BATCH 16 127"
-            guide = "Q4 GUIDE 1 256 " + ("0" if vm else "1")
-            lines = before(vm)[:-3] + [batch, guide, upgrade.INDEX, "ERROR Q4 command", "BYE"]
-            old = Wire(None, lines)
-            with closing(Channel(old)) as q:
-                state, wide = upgrade.leave_old(q, vm, dot=True)
-                self.assertEqual(old.sent[-3:], [b"Q4 INDEX\n", b"Q4 DOT\n", b"QUIT\n"])
-            for value, bad in [(upgrade.INDEX, "ERROR Q4 command"),
-                               ("ERROR Q4 command", "Q4 DOT 0"),
-                               ("ERROR Q4 session", "Q4 SESSION LAST 48 48 48 32 0 hit")]:
-                wrong = lines.copy()
-                wrong[len(lines)-1-lines[::-1].index(value)] = bad
-                old = Wire(None, wrong)
-                with closing(Channel(old)) as q:
-                    with self.assertRaises(ValueError):
-                        upgrade.leave_old(q, vm, dot=True)
-                self.assertNotIn(b"QUIT\n", old.sent)
-            for mode in ("Q4 DOT 0", "Q4 DOT 1", "ERROR Q4 command"):
-                lines = after(vm)
-                lines[-2:-2] = [upgrade.INDEX, mode, "ERROR Q4 no stats"]
-                with closing(Channel(Wire(None, lines))) as q:
-                    if mode == "Q4 DOT 0":
-                        upgrade.verify_new(q, vm, state, wide, dot=True)
-                    else:
-                        with self.assertRaises(ValueError):
-                            upgrade.verify_new(q, vm, state, wide, dot=True)
-
     def test_index_upgrade_requires_input2_and_an_idle_session(self):
         for vm in (False, True):
             batch = "Q4 BATCH 4 0" if vm else "Q4 BATCH 16 127"
@@ -138,12 +109,6 @@ class Switch(unittest.TestCase):
             prior.assert_called_once_with(image)
             indexed = image + upgrade.INDEX.encode()
             upgrade.candidate(indexed, index=True)
-            dots = indexed + b"Q4 DOT LAST "
-            upgrade.candidate(dots, dot=True)
-            with self.assertRaises(ValueError):
-                upgrade.candidate(dots, index=True)
-            with self.assertRaises(ValueError):
-                upgrade.candidate(indexed, dot=True)
             with self.assertRaises(ValueError):
                 upgrade.candidate(image, index=True)
             with self.assertRaises(ValueError):

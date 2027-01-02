@@ -4,13 +4,14 @@
 
 ## 保存した測定を検査する
 
-リポジトリ直下で実行。集計と負例テストにはPython標準ライブラリを使う。NUC、重み、署名鍵、Mac用の語彙処理は不要。
+リポジトリ直下で実行する。Go 1.25以降で初回にMac用の実行ファイル `build/nuc/nuc-q4` を作る。保存済みの結果の集計と単体テストには、NUC、重み、署名鍵、Mac用の語彙処理は不要。
 
 ```bash
-fm=experiments/2027-01-02-nuc-qwen4-fmatrix
-python3 -I -B "$fm/report_dot.py"
-python3 -I -B "$fm/test_dot.py"
+./nuc/q4 dot report
+go test -p 1 ./cmd/nuc-q4 ./internal/nucq4/...
 ```
+
+[実験当時のPython版](https://github.com/ieee0824/pi-llm/tree/9c761fdff82bebd7aa87f1f5bc4a3bbbb7a496c7/experiments/2027-01-02-nuc-qwen4-fmatrix)で採取したデータを使う。現在の[測定と集計](../../internal/nucq4/dot)と[起動・転送検査](../../internal/nucq4/boot)はGo版。保存した結果から入力別の集計を再現し、再出力したJSONを元のファイルとバイト単位で照合する。再集計は実機での再測定に含めない。
 
 - [実機の記録](board.json)は合成試験と実モデルの測定値。条件ごとに入力、最初の全語彙と上位2件の列のハッシュ、監査時には全得点と専門家経路のハッシュも収録する。入力そのもの、応答本文、所有者を示すIDは保存しない。合成試験の入力はEFI内で構成する。
 - 集計の3値は中央値、最小、最大。時間の変化率が負なら短縮、速度の変化率が正なら向上。開発では対象2群の中央値が最短の候補を選ぶ。確認では各ABまたはBAを一組として B/A − 1 を計算する。監査試行を速度の集計に含めない。
@@ -21,10 +22,10 @@ python3 -I -B "$fm/test_dot.py"
 
 ## 命令列を調べる場合
 
-[inspect_efi.py](inspect_efi.py)は測定したEFIのダイジェストと命令アドレスに固定した任意の分析。LLVM 23.1.4を使用。別ビルドにはそのまま適用できない。下の手順で用意した `$img` に対して次を実行する。
+[命令列の検査](../../internal/nucq4/dot/inspect.go)は測定したEFIのダイジェストと命令アドレスに固定した任意の分析。LLVM 23.1.4を使用。別ビルドにはそのまま適用できない。下の手順で用意した `$img` に対して次を実行する。
 
 ```bash
-python3 -I -B "$fm/inspect_efi.py" "$img" /opt/homebrew/opt/llvm/bin
+./nuc/q4 dot inspect "$img" /opt/homebrew/opt/llvm/bin
 ```
 
 ## ファームウェアの制御
@@ -43,21 +44,15 @@ python3 -I -B "$fm/inspect_efi.py" "$img" /opt/homebrew/opt/llvm/bin
 
 ## 準備
 
-[前の検査環境](../2027-01-02-nuc-qwen4-index-reuse/README.md)を使う。NUCは旧版（switch_input.pyのINDEXED）の検査済みアプリが常駐している場合を想定する。Macの専用鍵、対のUSBローダー、外付けのCache、LAN直結、モデルと語彙処理、既存の公開説明が必要。署名鍵はリポジトリに置かない。全手順を順番に実行し、実機は同時に1クライアントで使う。OpenCode等を停止し、個人の会話が残っていないことを確認しておく。新しい測定ごとに空の作業ディレクトリを指定する。
+[前の検査環境](../2027-01-02-nuc-qwen4-index-reuse/README.md)と[モデルの準備](../../nuc/QWEN4.md#モデルと検査環境)を使う。実機の切り替えは索引対応版（SHA-256 `710723c33dfd38dd74d8d6b80e3eb9393d373c4ef94668df5de3af60bc1a90d0`）から今回の版に進むときだけ行う。すでに `Q4 DOT` に対応しているNUCは、旧版の終了条件を満たさないので切り替えを拒否する。Macの専用鍵、対のUSBローダー、外付けのCache、LAN直結、モデルと語彙処理、既存の公開説明が必要。署名鍵はリポジトリに置かない。全手順を順番に実行し、実機は同時に1クライアントで使う。OpenCode等を停止し、個人の会話が残っていないことを確認しておく。新しい測定ごとに空の作業ディレクトリを指定する。
 
 ```bash
 set -euo pipefail
-p=experiments/2026-12-29-nuc-qwen-moe
-s=experiments/2026-12-29-nuc-qwen4-smp
-tt=experiments/2027-01-01-nuc-qwen4-input
-ix=experiments/2027-01-02-nuc-qwen4-index-reuse
-fm=experiments/2027-01-02-nuc-qwen4-fmatrix
 w=build/nuc/qwen-moe
 old="$w/smp/index-reuse1"
 work="$w/smp/dot-replay"
 stage=build/nuc/igpu-restart/loader21
 keys="$HOME/Library/Application Support/pi-llm/lanboot"
-guide="$w/smp/input2/guide.txt"
 export Q4_CACHE=/Volumes/Cache/AI-Models/Qwen4-35B-A3B/ggml-org-Q4_K_M-3491e7cd
 export SARA_ASSETS="$PWD/build/qwen/assets"
 export NUC_Q4_LIBM="$PWD/$w/rounding/math.bin"
@@ -65,51 +60,48 @@ mkdir -m 700 "$work"
 cargo +nightly-2026-02-12 test --offline --locked --release -j1 --lib --target-dir "$work/host" --manifest-path nuc/Cargo.toml --features qwen4 -- --test-threads=1
 # Macのx86_64テスト。Apple SiliconではRosettaとnightlyのrust-srcを使用
 CARGO_PROFILE_RELEASE_PANIC=unwind cargo +nightly-2026-02-12 test -Zbuild-std --target x86_64-apple-darwin --offline --locked --release -j1 --lib --target-dir "$work/x86" --manifest-path nuc/Cargo.toml --features qwen4 -- --test-threads=1
-for file in "$p"/test_*.py "$s/test_terminal.py" "$tt"/test_*.py "$ix"/test_*.py experiments/2027-01-01-nuc-qwen4-q8-pv/test_*.py; do
-  python3 -E -s -B "$file"
-done
-python3 -I -B "$fm/cases.py"
+go test -p 1 ./cmd/nuc-q4 ./internal/nucq4/...
+./nuc/q4 dot cases
 make -j1 nuc-qwen4 NUC_RESTART_ESP="$work/esp"
 img="$work/esp/EFI/BOOT/BOOTX64.EFI"
 sha=$(shasum -a 256 "$img" | cut -d' ' -f1)
-python3 -I -B -u "$p/chunks.py" "$Q4_CACHE" nuc/src/qwen4/pages.sha256 > "$work/chunks.log"
-python3 -I -B -u "$tt/vm_input.py" "$img" "$sha" "$work/vm" --dot --old "$old/esp/EFI/BOOT/BOOTX64.EFI" > "$work/vm.log"
-python3 -I -B "$tt/switch_input.py" "$img" --sha256 "$sha" --dot --check
-python3 -I -B -u "$p/verify_boot.py" "$stage" "$keys" "$img" "$sha" "$work/boot.console" "$work/boot.log"
+./nuc/q4 boot catalogue
+./nuc/q4 boot chunks "$Q4_CACHE" nuc/src/qwen4/pages.sha256 > "$work/chunks.log"
+./nuc/q4 boot check "$img" "$sha" --image-only
+./nuc/q4 boot vm "$img" "$sha" "$work/vm" --old "$old/esp/EFI/BOOT/BOOTX64.EFI" > "$work/vm.log"
+./nuc/q4 boot check "$img" "$sha"
+./nuc/q4 boot verify "$stage" "$keys" "$img" "$sha" "$work/boot.console" "$work/boot.log"
 grep -Fx "Q4_DOT_VM_OK both $sha" "$work/vm.log"
 grep -Fx "Q4_VM_OK $sha" "$work/boot.log"
 ```
+
+**実機に接続しない検査**　`boot vm` は一時鍵とループバック上のQEMUで署名付き切り替えと再接続を確認し、Bochsの仮想シリアルでTiger LakeとSkylake-Xを順番に調べる。鍵のうち一時公開鍵だけをファイルに出力する。QEMU用の旧EFIは上記のハッシュに固定。`--only qemu` または `--only bochs` で単独実行もできるが、実機切り替えには両方の合格が必要。
+
+実機用の鍵を使わずに破損・中断・再送も検査する場合は、上の `boot vm` に `--resume` を加える。Cacheの先頭64 MiBを使い、結果は `$work/vm/resume.log` に記録する。実機用の鍵とローダーでも検査するときは上記の `boot verify` を使う。両方とも仮想機の中で転送し、実機には送信しない。
 
 ## 署名付き切り替え、単層の測定、全モデルの測定
 
 以下は旧版での待機時のみ。切り替えるとRAMのモデルを再度転送する必要がある。元の3ファイルを照合し、直結LANを通じて平文で約32.9 GBをRAMに送る。内蔵SSD・BIOS・USBの変更はない。ハードウェア起動をやり直す場合も、モデル常駐状態と空の検査状態を混ぜない。
 
 ```bash
-python3 -I -B -u "$tt/switch_input.py" "$img" --sha256 "$sha" --dot --log "$work/board.log"
-caffeinate -i python3 -I -B -u "$fm/micro_dot.py" "$work/micro.json"
-caffeinate -i python3 -I -B -u "$p/measure.py" transfer "$work/transfer.log"
-python3 -I -B "$s/analyze.py" transfer "$work/transfer.log"
-caffeinate -i python3 -I -B -u "$tt/resident.py"
-caffeinate -i python3 -I -B -u "$fm/bench_dot.py" merge "$work/merge"
+./nuc/q4 boot switch "$img" "$sha" "$work/board.log"
+caffeinate -i ./nuc/q4 dot micro "$work/micro.json"
+caffeinate -i ./nuc/q4 boot transfer "$work/transfer.log"
+./nuc/q4 boot receipt "$work/transfer.log"
+caffeinate -i ./nuc/q4 boot resident
+caffeinate -i ./nuc/q4 dot merge "$work/merge"
 for name in go rust routes; do
-  caffeinate -i python3 -I -B -u "$fm/bench_dot.py" "$name" "$work/$name" --control "$work/merge"
+  caffeinate -i ./nuc/q4 dot "$name" "$work/$name" --control "$work/merge"
 done
-# mergeで1以外が選ばれた場合に限り、主比較をすべて終えてから追加で実行
-winner=$(python3 -I -B - "$fm" "$work/merge" <<'PY'
-from pathlib import Path
-import sys
-sys.path.insert(0, sys.argv[1])
-from report_dot import choose, read_case
-print(choose(read_case(Path(sys.argv[2])))[0])
-PY
-)
+# 開発で1以外が選ばれた場合に限り、主比較をすべて終えてから追加で実行
+winner=$(./nuc/q4 dot choose "$work/merge")
 if test "$winner" != 1; then
   for name in go rust routes; do
-    caffeinate -i python3 -I -B -u "$fm/bench_dot.py" "$name" "$work/packed/$name" --control "$work/merge" --digits
+    caffeinate -i ./nuc/q4 dot "$name" "$work/packed/$name" --control "$work/merge" --digits
   done
 fi
-caffeinate -i python3 -I -B -u "$fm/bench_dot.py" restore "$guide"
-python3 -I -B "$fm/report_dot.py" --from-runs "$work" --output "$work/board.json"
+caffeinate -i ./nuc/q4 dot restore
+./nuc/q4 dot report --from-runs "$work" --output "$work/board.json"
 ```
 
-測定中は各ケースの `run.partial` に完了した要求を記録し、全件の照合と設定の復元後に `samples.json` に改名する。失敗した質問の自動再送は行わない。restoreは従来の方式と公開説明だけがある状態を確認する。report_dot.pyは記録の混在を防ぐため、この実験のEFIと原本のページ表のダイジェストを照合する。異なる鍵や別ビルドを使った試行は別の結果として扱う。
+測定中は各ケースの `run.partial` に完了した要求を記録し、全件の照合と設定の復元後に `samples.json` に改名する。失敗した質問の自動再送は行わない。`dot restore` は[固定の公開ツール説明](guide.txt)のSHA-256と先頭272トークンを確認し、従来の方式と公開説明だけがある状態を確認する。`dot report --from-runs` は記録の混在を防ぐため、この実験のEFIと原本のページ表のダイジェストを照合する。異なる鍵や別ビルドを使った試行は別の結果として扱う。

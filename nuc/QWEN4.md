@@ -2,6 +2,51 @@
 
 この実験は [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) の [Q4_K_M の3分割](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/tree/3491e7cd686ae33d406931faf76db98fc6cb9c06) に限定する。Macがトークン化と表示を担当する。実機ではNUCのCPUが全40層を評価し、各層で選ばれた8つの専門家と共有1つを通して、全語彙の中から貪欲に選ぶ。GPU、画像、音声、MTP、外部APIは使わない。新版の上限は **32,768位置、1回答1,024予測**。最後の予測を再入力しないため、会話テンプレートや履歴、ツールを含む入力ID数＋最大予測数−1が32,768以内ならよい。1,024予測を確保できるのは入力31,745個まで。32,768個の入力には1予測だけ返せる。
 
+## Mac側の使い方
+
+NUCにQwen4が常駐している場合は、Macでリポジトリ直下から次のどれかを実行する。実機を使うクライアントは同時に1つ。OpenCodeや互換APIを起動したまま別のクライアントで `--status` を実行しない。
+
+| 操作 | コマンド |
+|---|---|
+| 転送状態と設定の確認 | `./nuc/NUC-Qwen4.command --status` |
+| 1行ずつ質問 | `./nuc/NUC-Qwen4.command` |
+| OpenCodeで相談 | `./nuc/NUC-OpenCode.command` |
+| 現在のプロジェクトでツールを使う | `./nuc/NUC-OpenCode.command --agent-mode` |
+| [OpenAI互換API](#openai互換apiとして使う) | `./nuc/NUC-OpenAI.command` |
+
+3つの起動ファイルは [nuc/q4](q4) 経由で [Goクライアント](../cmd/nuc-q4) の `terminal`、`opencode`、`serve` を実行する。Go 1.25以降と `go.mod` の依存パッケージがあれば、初回とソース更新時に `build/nuc/nuc-q4` を作る。Finderから開く前に `./nuc/q4 --help` でビルドだけ済ませてもよい。専用のPython環境は不要。OpenCode本体はPATH上のものを優先する。
+
+[直結LANの制御・対話・集計](../internal/nucq4)はGoで処理する。語彙には従来のC++版 `reference`、[0.5Bの先読み](#macの小型モデルで次のコードを予測する)にはMacのMetalヘルパーを使う。NUC側はRustのUEFIアプリをそのまま使う。Macに[語彙を用意する方法](#モデルが実機のramにある場合)と、[Q8実験を再現する手順](../experiments/2027-01-02-nuc-qwen4-fmatrix/README.md)も参照。
+
+### Go版の保守
+
+入口は [cmd/nuc-q4](../cmd/nuc-q4) にまとめた。以前の実験で使うPythonモジュールは、その実験から読み込めるよう元の場所に残している。通常利用や今回のQ8実験で変更する場所は次のとおり。
+
+| 変更したい処理 | Goの実装 |
+|---|---|
+| 直結LAN・生成・CPU設定・語彙処理の呼び出し | [nucq4](../internal/nucq4) |
+| OpenCodeの起動・互換API・ツール呼び出し・会話キャッシュ・0.5Bの先読み | [chat](../internal/nucq4/chat) |
+| Q8の測定条件・得点の照合・集計 | [dot](../internal/nucq4/dot) |
+| モデル検査・仮想機・署名付き起動・転送 | [boot](../internal/nucq4/boot) |
+
+モデルやNUCがない環境でも次の3つを実行できる。通信テストはメモリ内でNUCの応答を再現する。
+
+```sh
+go vet ./cmd/nuc-q4 ./internal/nucq4/...
+go test -p 1 -race ./cmd/nuc-q4 ./internal/nucq4/...
+./nuc/q4 dot report
+```
+
+Macに語彙処理、Metalヘルパー、0.5Bを用意した場合は、次の検査で固定入力の符号化と先読みも確認できる。実機には接続しない。
+
+```sh
+NUC_Q4_TEST_LOCAL="$PWD" \
+NUC_Q4_TEST_GUIDE="$PWD/experiments/2027-01-02-nuc-qwen4-fmatrix/guide.txt" \
+go test -count=1 -run '^TestLocalHelpers$' ./internal/nucq4/chat
+```
+
+## コンテキストと入力処理
+
 2,051位置目までは全位置を参照する。2,052位置目からは通常注意の各層で4位置ずつまとめ、完成した群のうち得点上位512群と未完成の端数を参照する。[方式と検査記録](../experiments/2026-12-31-nuc-qwen4-long.md)。
 
 [会話の索引を保持する版](../experiments/2027-01-02-nuc-qwen4-index-reuse.md)では、会話の保存点を使うとき、短い入力でも先頭から索引用の鍵を作る。入力が伸びたり出力上限が変わったりしても、索引の切り替えで保存点を失わない。会話を保存しない単発の要求では、入力数＋出力上限−1が2,052以上のときだけ索引を作り、固定16位置の復元を休止する。
@@ -27,10 +72,10 @@
 [準備と測定手順](../experiments/2027-01-01-nuc-qwen4-small-draft/README.md)の DRAFT 対応EFIとヘルパー、外付けCacheの0.5Bが必要。MacのMetalで予測し、NUCのQwen4が各位置を検証する。以下のコマンドの設定はその実行に限る。専用OpenCodeには[独立した既定設定](#opencodeで05bを使う)がある。
 
 ```bash
-python3 -I -B experiments/2027-01-01-nuc-qwen4-small-draft/small.py --limit 128 "Goで二分探索を実装してください。"
+./nuc/NUC-Qwen4.command --draft pipeline --limit 128 "Goで二分探索を実装してください。"
 ```
 
-既定の `pipeline` は準備できた候補だけを使う。入力末尾の一部だけを小型モデルに渡し、NUCには入力全体を渡す。速度は[4Kの実機記録](../experiments/2027-01-01-nuc-qwen4-small-draft.md)を参照。
+ターミナルの既定は `--draft off`。`pipeline` は準備できた確信度0.8以上の候補を使い、`utility` は確信度と検証の費用から選ぶ。4スレッド、`mix4`、上限3予測以上で使い、NUC内の `--spec` とは併用しない。入力末尾の一部だけを小型モデルに渡し、NUCには入力全体を渡す。速度は[4Kの実機記録](../experiments/2027-01-01-nuc-qwen4-small-draft.md)を参照。
 
 ### NUCだけで既出の語句から予測する
 
@@ -65,7 +110,7 @@ curl -sS -N -H "Authorization: Bearer $key" -H 'Content-Type: application/json' 
   "$base/chat/completions" -d '{"model":"qwen4-35b-a3b","stream":true,"messages":[{"role":"user","content":"Pythonで2倍する関数を書いて"}]}'
 ```
 
-対応範囲はモデル一覧とChat Completionsのテキスト、SSE、単一の関数呼び出し。Responses API、画像、並列ツール、温度サンプリングには対応しない。生成は貪欲法。会話履歴は毎回クライアントが渡す。system、developer、user、assistant、tool の内容を1つの入力文にまとめるため、ロール間の厳密な分離はない。ツール指定時は引数の一覧を短縮し、1応答を受け終えてから関数名と引数を確認する。完全なJSON Schema検証は行わない。ツールの実行と承認は呼び出し元が管理し、必ず操作内容を確認する。サーバー自身はファイルやシェルを操作しない。
+対応範囲はモデル一覧とChat Completionsのテキスト、SSE、単一の関数呼び出し。Responses API、画像、並列ツール、温度サンプリングには対応しない。生成は貪欲法。会話履歴は毎回クライアントが渡す。リクエストの本文は分割送信でも合計1 MiBまで。system、developer、user、assistant、tool の内容を1つの入力文にまとめるため、ロール間の厳密な分離はない。ツール指定時は引数の一覧を短縮し、1応答を受け終えてから関数名と引数を確認する。完全なJSON Schema検証は行わない。ツールの実行と承認は呼び出し元が管理し、必ず操作内容を確認する。サーバー自身はファイルやシェルを操作しない。
 
 ## OpenCodeで0.5Bを使う
 
@@ -417,33 +462,47 @@ NUC11PAHi3のCPU 1スレッドで、全重み30.638 GiBをRAMに読み込んだ�
 
 ## モデルと検査環境
 
-[既存の署名付きLAN起動](lanboot/README.md) を設定してあるNUC11PAHi3、64 GiB、CPUで検査する。実験時の外付けSSDは `/Volumes/Cache`。取得スクリプトはこのマウントを確認する。LANは平文。インターネットに公開せず専用のケーブルを使う。署名鍵やモデルをリポジトリに置かない。
+[既存の署名付きLAN起動](lanboot/README.md) を設定してあるNUC11PAHi3、64 GiB、CPUで検査する。実験時の外付けSSDは `/Volumes/Cache`。`boot fetch` はこのマウントを確認する。LANは平文。インターネットに公開せず専用のケーブルを使う。署名鍵やモデルをリポジトリに置かない。
 
 ```bash
 p=experiments/2026-12-29-nuc-qwen-moe
 w=build/nuc/qwen-moe
 export Q4_CACHE=/Volumes/Cache/AI-Models/Qwen4-35B-A3B/ggml-org-Q4_K_M-3491e7cd
-python3 -I -B "$p/fetch.py"
-python3 -I -B "$p/layout.py" "$Q4_CACHE"
-python3 -I -B "$p/catalogue.py" "$Q4_CACHE" --check nuc/src/qwen4/catalogue.rs
-python3 -I -B "$p/chunks.py" "$Q4_CACHE" nuc/src/qwen4/pages.sha256
-python3 -I -B "$p/test_layout.py"
-python3 -I -B "$p/test_channel.py"
-python3 -I -B "$p/test_report.py"
+# 初回は chunks の行を ./nuc/q4 boot fetch に置き換える
+# 取得済みならオフラインで3分割と全ページを検査
+./nuc/q4 boot chunks
+./nuc/q4 boot catalogue
 bash "$p/build-reference.sh"
 bash "$p/check-rows.sh"
-python3 -I -B "$p/test_vocab.py"
+go test -p 1 ./cmd/nuc-q4 ./internal/nucq4/...
 ```
 
-3分割の合計は32,897,838,496バイト。先頭のファイルは語彙とメタデータ。2番目のファイルには11,520,258,048バイトの語彙履歴表があり、1位置で使うのは16行、合計1,152バイト。ファイル単位のSHA-256は [layout.py](../experiments/2026-12-29-nuc-qwen-moe/layout.py) に固定している。Macの参照計算だけは CPU 版の [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/e7cf044795a45a80a7882f2399a462ab7135e521) を使う。参照と検査の実行中は重みファイルを変更しない。
+3分割の合計は32,897,838,496バイト。先頭のファイルは語彙とメタデータ。2番目のファイルには11,520,258,048バイトの語彙履歴表があり、1位置で使うのは16行、合計1,152バイト。ファイル単位のSHA-256は [vocab.go](../internal/nucq4/vocab.go) に固定している。`boot fetch` は中断した `.partial` から再開し、既存の完成品を上書きしない。取得後は `boot chunks` と同じ照合を行う。`boot catalogue` はGGUFのヘッダーから行列の種類・形状・絶対位置を計算し、Rustの表と照合する。Macの参照計算だけは CPU 版の [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/e7cf044795a45a80a7882f2399a462ab7135e521) を使う。参照と検査の実行中は重みファイルを変更しない。
 
 ## ビルドと切り替え前の検査
+
+現在のQ8版の構築、署名付きLAN起動、VM検査、転送には [Go版の手順](../experiments/2027-01-02-nuc-qwen4-fmatrix/README.md#準備) を使う。事前に既存のMacとUSBローダーのペアリングを確認する。Goの標準ライブラリで署名し、秘密鍵をUSBやNUCへ送らない。
+
+### 電源を入れ直してQ8版を起動する場合
+
+PILLMをNUCに挿し、LANをMacと直結し、Cacheをマウントする。実機用の検査が済み、同じフォルダに `vm.log` と `boot.log` がある場合に限る。NUCがすでにQwen4で応答している場合は起動を省く。次の例の `work` は検査済みフォルダに合わせる。
+
+```bash
+work=build/nuc/qwen-moe/smp/fmatrix1
+img="$work/esp/EFI/BOOT/BOOTX64.EFI"
+sha=6854fc1876207aa7a6bd74d140f1e1791f0fd849cce110cffed1410a385b7372
+./nuc/q4 boot start "$img" "$sha" "$work/start-$(date +%s).log"
+```
+
+Macで待ち受け、USBの起動用EFIから接続を受ける。起動確認後は[RAM転送](#ram転送)へ進む。`boot start` は別のアプリを終了させない。旧版を終了してQ8版に更新する `boot switch` は、[対象の旧版](../experiments/2027-01-02-nuc-qwen4-fmatrix/README.md#準備)が常駐しているとき専用。
+
+### 以前の実験を再現する場合
 
 入力処理第2版から会話の索引を保持する版への更新は[仮想機検査と実機での切り替え手順](../experiments/2027-01-02-nuc-qwen4-index-reuse/README.md)を参照。`--status` が「会話の長文用索引  先頭から保持」と表示する場合、更新は不要。
 
 旧1本版から4本版への変更は[署名付き切り替えとSMP検査の手順](../experiments/2026-12-29-nuc-qwen4-smp/README.md)に従う。両版がRAM用のランチャーを使っていればNUC自体の再起動を省ける。EFIの入れ替えにより元の重みはRAMから解放される。入れ替え後はモデルの再転送が必要で、計算方式や分担数の切り替えには再転送は要らない。
 
-Mac上で実行する。Python 3.11以降、Apple Command Line Tools、CMake、指定のRustとrust-src、既存のQwen用アセットが必要。CPUの検査には[BochsとOVMF](../experiments/2026-12-28-nuc-3b-25.md)、署名付きの転送検査にはQEMU、netcat、既存のペアリングと `cryptography` を使う。アセットは3Bとの共通ビルド部分で参照する。追加の3B用予測器は使わない。
+以下の旧スクリプトをMac上で実行する場合は、Python 3.11以降、Apple Command Line Tools、CMake、指定のRustとrust-src、既存のQwen用アセットが必要。CPUの検査には[BochsとOVMF](../experiments/2026-12-28-nuc-3b-25.md)、署名付きの転送検査にはQEMU、netcat、既存のペアリングと `cryptography` を使う。アセットは3Bとの共通ビルド部分で参照する。追加の3B用予測器は使わない。
 
 今回の実機版は[数学関数の丸めを揃える表](../experiments/2026-12-29-nuc-qwen4-rounding.md)を使う。ビルド用Macだけで生成し、同じ表をホストとEFIに組み込む。モデル、質問、生成結果を入力に使わない。下記のハッシュは今回のMacの数学関数に対応する。異なるCPUやOSで生成した表は一致しないことがある。環境変数を設定しなければ表のない近似計算が選ばれ、専門家の選択や出力が変わり得る。
 
@@ -503,11 +562,16 @@ python3 -I -B -u "$p/verify_boot.py" "$stage" "$keys" "$efi" "$sha" \
 EFIは対応する3分割を連結した順に64 MiBずつSHA-256を保持する。ファイルの境界をまたぐ場合もバイト位置は64ビット。NUCはBoot Servicesで確保したページに4 MiB単位で受け、491個の断片を順番に照合する。再接続時は同じEFIに残る確認済みの先頭部分を再利用し、確認途中の断片から送り直す。再起動すると全て消える。
 
 ```bash
-python3 -I -B "$p/measure.py" status
-python3 -I -B -u "$p/measure.py" transfer "$w/transfer.log"
+./nuc/NUC-Qwen4.command --status
+w=build/nuc/qwen-moe
+log="$w/transfer-$(date +%s).log"
+caffeinate -i ./nuc/q4 boot transfer "$log"
+./nuc/q4 boot receipt "$log"
 ```
 
-転送を再開する場合は新しいログ名を指定する。全てのページの検証が終わるまで生成を受け付けない。実機は任意のGGUFを解釈せず、ヘッダを照合して作った固定のカタログで重みを参照する。
+転送を再開する場合は新しいログ名を指定し、照合時は `./nuc/q4 boot receipt "$first" "$second"` のように全ログを古い順に渡す。全てのページの検証が終わるまで生成を受け付けない。実機は任意のGGUFを解釈せず、ヘッダを照合して作った固定のカタログで重みを参照する。
+
+現在のQ8版を新たに転送した直後に、4スレッド用の追加配置を作る場合は `caffeinate -i ./nuc/q4 boot resident` を実行する。初回の質問時に通常の入力設定を選択する。`--status` はどちらの設定も変更しない。
 
 ## 初期の1本版の照合を再現する
 

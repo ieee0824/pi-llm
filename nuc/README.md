@@ -6,7 +6,9 @@ Apple Silicon Mac上のQEMU x86_64、Q35、TCG、EDK II / OVMFで動作確認し
 
 3Bを直結LANで使う人向けに、[高速設定の仕組みと比較結果](#3bのどの処理を速くするか)と[高速起動用のコマンド](NUC-3B-Fast.command)がある。この構成は3B用の分類器と追加の提案器を組み込んだEFIを使う。
 
-[Qwen4-35B-A3Bのテキスト実験](QWEN4.md)には専用のRAM起動版を使う。Mac側は語彙処理と表示を担い、NUCのCPUが40層を実行する。SMP 2版では[1・2・4スレッドの比較](../experiments/2026-12-29-nuc-qwen4-smp.md)ができ、Macの対話クライアントは既定で4本を選ぶ。最新版は[固定16位置の履歴](../experiments/2026-12-29-nuc-qwen4-prefix.md)を再利用し、[入力を最大4位置ずつ処理](../experiments/2026-12-29-nuc-qwen4-prefill.md)する。[Q8の計算と重みの共用](../experiments/2026-12-30-nuc-qwen4-combined.md)は、同じ専門家を選んだ入力や残差の混合にも適用する。生成は1位置ずつ進む。
+**Qwen4用のMacクライアント**　Go 1.25以降で `./nuc/q4 --help` を実行すると、[共通クライアント](../cmd/nuc-q4)をビルドする。モデルが常駐していれば、[ターミナル、OpenCode、OpenAI互換API](QWEN4.md#mac側の使い方)は従来の各 `.command` から使える。[Q8実験の再集計と起動検査](../experiments/2027-01-02-nuc-qwen4-fmatrix/README.md)も同じクライアントを使う。
+
+[Qwen4-35B-A3Bのテキスト実験](QWEN4.md)には専用のRAM起動版を使う。Mac側は語彙処理と表示を担い、NUCのCPUが40層を実行する。SMP 2版では[1・2・4スレッドの比較](../experiments/2026-12-29-nuc-qwen4-smp.md)ができ、Macの対話クライアントは既定で4本を選ぶ。現在の版は[固定16位置の履歴](../experiments/2026-12-29-nuc-qwen4-prefix.md)や[会話の保存点](../experiments/2027-01-02-nuc-qwen4-index-reuse.md)を再利用し、[入力を最大16位置ずつ処理](../experiments/2027-01-01-nuc-qwen4-input.md)する。[Q8の計算と重みの共用](../experiments/2026-12-30-nuc-qwen4-combined.md)は、同じ専門家を選んだ入力や残差の混合にも適用する。[0.5Bによる先読み](QWEN4.md#opencodeで05bを使う)では、Macが候補を作り、NUCで検証する。
 
 ## Macで試す
 

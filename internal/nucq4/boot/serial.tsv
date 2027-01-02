@@ -1,0 +1,313 @@
+# Compatibility checks inherited from the SMP through 32K guests.
+# Command<TAB>Tiger Lake reply[<TAB>Skylake-X reply]. "-" skips a CPU.
+# $state is the initial VSTATE. $test checks count (* for variable cycles),
+# jobs, work, and nonzero masks for guards, ticks, total, [shape, prep].
+Q4 STATUS	Q4 STATUS 1 1 0 491 0 32897838496 1 0	Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 PUT 18446744073709551615	ERROR Q4 offset
+Q4 ASK 1 0 123	ERROR Q4 incomplete
+Q4 SMP	Q4 SMP 2
+Q4 MODE	Q4 MODE base 1 0
+Q4 LAST	ERROR Q4 no stats
+Q4 PREFIX	Q4 PREFIX 0 0 0 0
+Q4 PREFIX ON	Q4 PREFIX 1 0 0 0
+Q4 PREFIX CLEAR	Q4 PREFIX 0 0 0 0
+Q4 PREFILL	Q4 PREFILL off 0 0
+Q4 PREFILL off	Q4 PREFILL off 0 0
+Q4 PREFILL pair2	ERROR Q4 prefill
+Q4 PREFILL reuse4	ERROR Q4 prefill
+Q4 PREFILL order4	ERROR Q4 prefill
+Q4 PREFILL pair8	ERROR Q4 prefill
+Q4 PREFILL off 2	ERROR Q4 prefill
+Q4 PACKED	Q4 PACKED 0 0
+Q4 PACK	ERROR Q4 incomplete
+Q4 MODE pall 4 0	ERROR Q4 pack required
+Q4 MODE base 4 0	ERROR Q4 config
+Q4 MODE rows 3 1	ERROR Q4 config
+Q4 MODE experts 4 2	ERROR Q4 config
+Q4 MODE bad 1 0	ERROR Q4 config
+Q4 TEST kv 4 32769	ERROR Q4 config
+Q4 TEST kv 4	ERROR Q4 config
+Q4 TEST kv 4 1 extra	ERROR Q4 config
+Q4 MODE experts 4 1	Q4 MODE experts 4 1
+Q4 MODE	Q4 MODE experts 4 1
+Q4 TEST pall 4 pages	-	ERROR Q4 config
+Q4 TEST sfast 4 pages	-	ERROR Q4 config
+Q4 TEST pfast 4 prefill	-	ERROR Q4 config
+Q4 TEST sfast 4 prefill	-	ERROR Q4 config
+Q4 TEST rows 2 rows	ERROR Q4 test Q4 topology
+Q4 TEST experts 4 rows	$test 296 8 80,72,72,72 1111 0000000 0	$test 296 8 80,72,72,72 0000 0000000 0
+Q4 TEST experts 4 17	$test * 1 1,1,1,1 1111 0000000 0	$test * 1 1,1,1,1 0000 0000000 0
+Q4 TEST experts 4 0	$test * 1 8,8,8,8 1111 0000000 0	$test * 1 8,8,8,8 0000 0000000 0
+Q4 TEST experts 4 pages	$test 2568 5 134,132,132,130 1111 0110000 0	$test 2568 5 134,132,132,130 0000 0110000 0
+Q4 TEST fast 4 activation	$test 3084 1 1,1,1,1 1111 0000000 0	$test 3084 1 1,1,1,1 0000 0000000 0
+Q4 TEST fast 4 17	$test * 1 1,1,1,1 1111 0000000 0	$test * 1 1,1,1,1 0000 0000000 0
+Q4 TEST pall 4 pages	$test 2568 5 20,20,20,20 1111 0110000 0	-
+Q4 TEST pfast 4 pages	$test 2568 5 20,20,20,20 1111 0110000 0	-
+Q4 TEST sfast 4 pages	$test 2568 5 20,20,20,20 1111 0110000 0	-
+Q4 TEST pfast 4 prefill	$test 1536 4 16,16,16,16 1111 0000000 0	-
+Q4 TEST sfast 4 prefill	$test 1536 4 16,16,16,16 1111 0000000 0	-
+Q4 STATUS	Q4 STATUS 1 1 0 491 0 32897838496 1 0	Q4 STATUS 1 0 0 491 0 32897838496 1 0
+Q4 Q8	Q4 Q8 1
+Q4 PHASE	ERROR Q4 no stats
+Q4 TEST tvfast 2 q8	ERROR Q4 config
+Q4 TEST fvfast 1 q8bench	ERROR Q4 config
+Q4 TEST sfast 4 q8	ERROR Q4 config
+Q4 TEST bad 4 q8	ERROR Q4 config
+Q4 MODE pfast 4 0	ERROR Q4 pack required
+Q4 TEST pfast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE vfast 4 0	ERROR Q4 pack required
+Q4 TEST vfast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE tfast 4 0	ERROR Q4 pack required
+Q4 TEST tfast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE ffast 4 0	ERROR Q4 pack required
+Q4 TEST ffast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE tvfast 4 0	ERROR Q4 pack required
+Q4 TEST tvfast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE fvfast 4 0	ERROR Q4 pack required
+Q4 TEST fvfast 4 q8	$test 1632 9 27,27,27,27 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 JOINT	Q4 JOINT 1
+Q4 JOINT LAST	ERROR Q4 no stats
+Q4 MODE j-sfast 4 0	ERROR Q4 config
+Q4 MODE r-vfast 1 0	ERROR Q4 config
+Q4 MODE j-pfast 2 0	ERROR Q4 config
+Q4 MODE j-r-pfast 4 0	ERROR Q4 config
+Q4 MODE r-base 4 0	ERROR Q4 config
+Q4 MODE pfast 4 0	ERROR Q4 pack required
+Q4 TEST pfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-pfast 4 0	ERROR Q4 pack required
+Q4 TEST r-pfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-pfast 4 0	ERROR Q4 pack required
+Q4 TEST j-pfast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 MODE vfast 4 0	ERROR Q4 pack required
+Q4 TEST vfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-vfast 4 0	ERROR Q4 pack required
+Q4 TEST r-vfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-vfast 4 0	ERROR Q4 pack required
+Q4 TEST j-vfast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 MODE tfast 4 0	ERROR Q4 pack required
+Q4 TEST tfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-tfast 4 0	ERROR Q4 pack required
+Q4 TEST r-tfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-tfast 4 0	ERROR Q4 pack required
+Q4 TEST j-tfast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 MODE ffast 4 0	ERROR Q4 pack required
+Q4 TEST ffast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-ffast 4 0	ERROR Q4 pack required
+Q4 TEST r-ffast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-ffast 4 0	ERROR Q4 pack required
+Q4 TEST j-ffast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 MODE tvfast 4 0	ERROR Q4 pack required
+Q4 TEST tvfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-tvfast 4 0	ERROR Q4 pack required
+Q4 TEST r-tvfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-tvfast 4 0	ERROR Q4 pack required
+Q4 TEST j-tvfast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 MODE fvfast 4 0	ERROR Q4 pack required
+Q4 TEST fvfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE r-fvfast 4 0	ERROR Q4 pack required
+Q4 TEST r-fvfast 4 joint	$test 800 13 25,25,25,25 1111 0000000 0	ERROR Q4 config
+Q4 MODE j-fvfast 4 0	ERROR Q4 pack required
+Q4 TEST j-fvfast 4 joint	$test 800 3 3,3,3,3 1111 0000000 0	ERROR Q4 config
+Q4 BLOCK4	Q4 BLOCK4 1
+Q4 TEST tvfast 2 block4	ERROR Q4 config
+Q4 TEST pfast 4 block4	ERROR Q4 config
+Q4 TEST sfast 4 blocks-pq	ERROR Q4 config
+Q4 TEST tvfast 4 blocks-xx	ERROR Q4 config
+Q4 PREFILL share4	ERROR Q4 prefill
+Q4 PREFILL quad4	ERROR Q4 prefill
+Q4 PREFILL both4	ERROR Q4 prefill
+Q4 TEST tvfast 4 block4	$test 2112 7 21,21,21,21 1111 0100000 1 11110 1	ERROR Q4 config
+Q4 EXPERT	Q4 EXPERT 1
+Q4 EXPERT LAST	ERROR Q4 no stats
+Q4 TEST kp-tvfast 2 q8k	ERROR Q4 config
+Q4 TEST kp-tvfast 1 routes4	ERROR Q4 config
+Q4 TEST r-k-tvfast 4 q8k	ERROR Q4 config
+Q4 TEST kp-tvfast 4 routes3	ERROR Q4 config
+Q4 TEST j-kp-tvfast 4 routes2	ERROR Q4 config
+Q4 TEST pfast 4 routes2	ERROR Q4 config
+Q4 TEST kp-tvfast 4 q8k	$test 52 0 0,0,0,0 1000 0000000 0	ERROR Q4 config
+Q4 EXPERT LAST	ERROR Q4 no stats	-
+Q4 MODE kg-tvfast 4 0	-	ERROR Q4 config
+Q4 MIXER	Q4 MIXER 1
+Q4 MIXER LAST	ERROR Q4 no stats
+Q4 TEST tvfast 2 hc-batch	ERROR Q4 config
+Q4 TEST tvfast 4 hc2	ERROR Q4 config
+Q4 TEST j-tvfast 4 hc-lite	ERROR Q4 config
+Q4 TEST pfast 4 hc-lite	ERROR Q4 config
+Q4 TEST sfast 4 hc-batch	ERROR Q4 config
+Q4 TEST tvfast 4 hc-lite	$test 192 0 8,0,0,0 1000 0110000 1	ERROR Q4 config
+Q4 MIXER LAST	ERROR Q4 no stats	-
+Q4 DECODE	Q4 DECODE 1
+Q4 DECODE LAST	ERROR Q4 no stats
+Q4 TEST x-tvfast 1 decode	ERROR Q4 config
+Q4 TEST z-tvfast 2 decode-lite	ERROR Q4 config
+Q4 TEST j-x-tvfast 4 decode-lite	ERROR Q4 config
+Q4 TEST x-tvfast 4 decode2	ERROR Q4 config
+Q4 TEST pfast 4 decode-lite	ERROR Q4 config
+Q4 TEST tvfast 4 decode	ERROR Q4 config
+Q4 TEST kp-tvfast 4 decode-lite	$test 56 2 14,14,14,14 1111 0000100 1	ERROR Q4 config
+Q4 MODE kp-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST z-tvfast 4 decode-lite	$test 56 2 14,14,14,14 1111 0000100 1	ERROR Q4 config
+Q4 MODE z-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST b-tvfast 4 decode-lite	$test 56 2 14,14,14,14 1111 0000100 1	ERROR Q4 config
+Q4 MODE b-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST x-tvfast 4 decode-lite	$test 88 3 15,15,15,15 1111 0000100 1	ERROR Q4 config
+Q4 MODE x-tvfast 4 0	-	ERROR Q4 config
+Q4 DECODE LAST	ERROR Q4 no stats
+Q4 STREAM	Q4 STREAM 1
+Q4 STREAM INFO	Q4 STREAM INFO 0 0
+Q4 STREAM EXPERTS	ERROR Q4 incomplete
+Q4 STREAM ROUTERS	ERROR Q4 incomplete
+Q4 TEST du16-tvfast 1 stream	ERROR Q4 config
+Q4 TEST wu16-tvfast 2 stream-lite	ERROR Q4 config
+Q4 TEST j-d16-tvfast 4 stream	ERROR Q4 config
+Q4 TEST w16-tvfast 4 decode	ERROR Q4 config
+Q4 TEST u16-tvfast 4 rows	ERROR Q4 config
+Q4 TEST kp-tvfast 4 stream	ERROR Q4 config
+Q4 MODE x-tvfast 4 0	ERROR Q4 pack required	-
+Q4 TEST x-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE d16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE x-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST d16-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE w16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE d16-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST w16-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE u16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE w16-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST u16-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE du16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE u16-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST du16-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE wu16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE du16-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST wu16-tvfast 4 stream-lite	$test 384 3 96,96,96,96 1111 0001100 1	ERROR Q4 config
+Q4 MODE wu16-tvfast 4 0	-	ERROR Q4 config
+Q4 STREAM INFO	Q4 STREAM INFO 0 0
+Q4 STREAM LAST	ERROR Q4 no stats
+Q4 DENSE	Q4 DENSE 1
+Q4 DENSE INFO	Q4 DENSE INFO 0
+Q4 DENSE PACK	ERROR Q4 incomplete
+Q4 TEST bc-x-tvfast 1 dense	ERROR Q4 config
+Q4 TEST fc-x-tvfast 2 dense-lite	ERROR Q4 config
+Q4 TEST bc-z-tvfast 4 dense-lite	ERROR Q4 config
+Q4 TEST bc-w16-tvfast 4 dense	ERROR Q4 config
+Q4 TEST fc-x-tvfast 4 stream	ERROR Q4 config
+Q4 TEST bc-x-tvfast 4 pages	ERROR Q4 config
+Q4 TEST kp-tvfast 4 dense-lite	ERROR Q4 config
+Q4 TEST bc-fc-x-tvfast 4 dense	ERROR Q4 config
+Q4 MODE x-tvfast 4 0	ERROR Q4 pack required	-
+Q4 TEST x-tvfast 4 dense-lite	$test 96 3 3,3,3,3 1111 0010000 1	ERROR Q4 config
+Q4 MODE fc-x-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE x-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST fc-x-tvfast 4 dense-lite	$test 96 3 3,3,3,3 1111 0010000 1	ERROR Q4 config
+Q4 MODE bc-x-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE fc-x-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST bc-x-tvfast 4 dense-lite	$test 96 3 3,3,3,3 1111 0010000 1	ERROR Q4 config
+Q4 MODE bc-wu16-tvfast 4 0	ERROR Q4 pack required	-
+Q4 MODE bc-x-tvfast 4 0	-	ERROR Q4 config
+Q4 TEST bc-wu16-tvfast 4 dense-lite	$test 96 3 3,3,3,3 1111 0010000 1	ERROR Q4 config
+Q4 MODE bc-wu16-tvfast 4 0	-	ERROR Q4 config
+Q4 STREAM LAST	ERROR Q4 no stats
+Q4 DENSE INFO	Q4 DENSE INFO 0
+Q4 LINE	Q4 LINE 1
+Q4 LINE INFO	Q4 LINE INFO 0
+Q4 LINE PACK	ERROR Q4 incomplete
+Q4 TEST nt-x-tvfast 4 rows	ERROR Q4 config
+Q4 TEST nt-nt-x-tvfast 4 0	ERROR Q4 config
+Q4 TEST co-x-tvfast 2 line	ERROR Q4 config
+Q4 TEST co-u16-tvfast 4 line	ERROR Q4 config
+Q4 TEST ar-x-tvfast 4 q8	ERROR Q4 config
+Q4 TEST ar-bc-wu16-tvfast 4 dense	ERROR Q4 config
+Q4 TEST co-co-x-tvfast 4 line-lite	ERROR Q4 config
+Q4 TEST co-q8 4 walk	ERROR Q4 config
+Q4 TEST x-tvfast 4 line-other	ERROR Q4 config
+Q4 TEST car-x-tvfast 4 decode	ERROR Q4 config
+Q4 MODE ar-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE co-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE car-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE co-fc-wu16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 TEST nt-x-tvfast 4 0	$test * 1 8,8,8,8 1111 0000000 0	ERROR Q4 config
+Q4 TEST x-tvfast 4 line-lite	$test 320 5 10,10,10,10 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 TEST x-tvfast 4 walk-lite	$test 320 5 10,10,10,10 1111 0100000 1 11111 0	ERROR Q4 config
+Q4 TEST co-x-tvfast 4 line-lite	$test 320 5 10,10,10,10 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 TEST co-x-tvfast 4 walk-lite	$test 320 5 10,10,10,10 1111 0100000 1 11111 0	ERROR Q4 config
+Q4 LINE INFO	Q4 LINE INFO 0
+Q4 STRIDE	Q4 STRIDE 1
+Q4 MODE q3-q3-x-tvfast 4 0	ERROR Q4 config
+Q4 MODE qs-co-x-tvfast 4 0	ERROR Q4 config
+Q4 MODE q4-ar-nt-x-tvfast 4 0	ERROR Q4 config
+Q4 MODE qp-kp-tvfast 4 0	ERROR Q4 config
+Q4 MODE qp-nt-car-wu16-tvfast 4 0	ERROR Q4 config
+Q4 MODE q4-bc-d16-tvfast 4 0	ERROR Q4 config
+Q4 MODE q3-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q3-u16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q3-ar-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q3-nt-ar-bc-wu16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 TEST q3-x-tvfast 2 line	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 walk-lite	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 dense	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 stream	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 rows	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 0	ERROR Q4 config
+Q4 TEST q3-x-tvfast 4 line-lite	$test 960 5 30,30,30,30 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE q4-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q4-u16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q4-ar-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE q4-nt-ar-bc-wu16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 TEST q4-x-tvfast 2 line	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 walk-lite	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 dense	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 stream	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 rows	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 0	ERROR Q4 config
+Q4 TEST q4-x-tvfast 4 line-lite	$test 960 5 30,30,30,30 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE qs-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qs-u16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qs-ar-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qs-nt-ar-bc-wu16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 TEST qs-x-tvfast 2 line	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 walk-lite	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 dense	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 stream	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 rows	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 0	ERROR Q4 config
+Q4 TEST qs-x-tvfast 4 line-lite	$test 960 5 30,30,30,30 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 MODE qp-x-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qp-u16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qp-ar-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE qp-nt-ar-bc-wu16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 TEST qp-x-tvfast 2 line	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 walk-lite	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 dense	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 stream	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 rows	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 0	ERROR Q4 config
+Q4 TEST qp-x-tvfast 4 line-lite	$test 960 5 30,30,30,30 1111 0100000 1 11111 1	ERROR Q4 config
+Q4 LINE INFO	Q4 LINE INFO 0
+Q4 EMIT	Q4 EMIT 1
+Q4 EMIT LAST	ERROR Q4 no stats
+Q4 MODE tx-x-tvfast 4 0	ERROR Q4 config
+Q4 MODE tx-du16-tvfast 4 0	ERROR Q4 config
+Q4 MODE tx-tx-fc-du16-tvfast 4 0	ERROR Q4 config
+Q4 MODE tx-qs-car-bc-du16-tvfast 4 0	ERROR Q4 config
+Q4 MODE tx-nt-fc-wu16-tvfast 4 0	ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 2 0	ERROR Q4 config
+Q4 MODE tx-fc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 2 0	ERROR Q4 config
+Q4 MODE tx-qp-nt-ar-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE tx-ar-fc-du16-tvfast 2 0	ERROR Q4 config
+Q4 MODE tx-ar-fc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 MODE tx-nt-car-bc-du16-tvfast 2 0	ERROR Q4 config
+Q4 MODE tx-nt-car-bc-du16-tvfast 4 0	ERROR Q4 pack required	ERROR Q4 config
+Q4 EMIT LAST	ERROR Q4 no stats
+Q4 TEST kv 4 2049	$test * 1 1,1,1,1 1111 0000000 0	-
+Q4 TEST kv 4 4096	$test * 1 1,1,1,1 1111 0000000 0	-
+Q4 OPT	Q4 OPT 2 0	-
+Q4 QSA	Q4 QSA 7	-
+Q4 TEST fast 4 8193	$test * 1 1,1,1,1 1111 0000000 0	-
+VSTATE	$state	-
+Q4 OPT	Q4 OPT 2 0	-
+Q4 QSA	Q4 QSA 7	-
+Q4 TEST fast 4 32768	$test * 1 1,1,1,1 1111 0000000 0	-
+VSTATE	$state	-
+Q4 LIMITS	Q4 LIMITS 32768 1024
