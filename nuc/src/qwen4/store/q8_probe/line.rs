@@ -61,9 +61,10 @@ fn walk(run: &Run, matrix: &Matrix, stride: usize, mut out: &mut [[u32; 16]]) ->
 }
 
 pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Result<u64> {
-    let small = matches!(task, "line-lite" | "walk-lite");
+    let small = matches!(task, "line-lite" | "walk-lite" | "dot-lite");
     let read_only = matches!(task, "walk" | "walk-lite");
-    if !run.supports_prefill() || !matches!(task, "walk" | "walk-lite" | "line" | "line-lite") {
+    let pairs = matches!(task, "dot" | "dot-lite");
+    if !run.supports_prefill() || !(read_only || pairs || matches!(task, "line" | "line-lite")) {
         return Err("Q4 line probe mode");
     }
     let mut seed = 0x28c3_fa14u32;
@@ -79,7 +80,10 @@ pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Re
     ]) {
         // A 48-row lane reaches two triples as well as a group of
         // four followed by a tail of two. Keep the old probes unchanged.
-        let rows = if small && (run.stride().is_some() || run.q8_probe_enabled()) {
+        let rows = if small && pairs && cols == 2048 {
+            // 56 rows per CPU, crossing slab boundaries with unpaired tails.
+            224
+        } else if small && (run.stride().is_some() || run.q8_probe_enabled()) {
             192
         } else if small {
             64
@@ -110,9 +114,31 @@ pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Re
         let matrix = cache.probe_matrix(run.line_q8())?;
         let mut ref_sums = Vec::new();
         let mut dots = Vec::new();
-        let x: Vec<_> = (0..cols)
+        let mut x: Vec<_> = (0..cols)
             .map(|i| ((i * 29 % 157) as f32 - 73.) / (17 + i / 32 % 7) as f32)
             .collect();
+        if pairs && cols == 2048 {
+            for (i, block) in x.chunks_exact_mut(32).enumerate() {
+                let k = i / 4 % 4 * 4;
+                block.fill(0.);
+                match i % 4 {
+                    0 => {
+                        for (j, v) in block.iter_mut().enumerate() {
+                            *v = (j * 29 % 31) as f32 - 15.;
+                        }
+                        block[k] = -127.;
+                    }
+                    1 | 2 => {
+                        // Unit scale, exactly 255 or 256 across both halves.
+                        block[k] = -127.;
+                        block[k + 1] = 1.;
+                        block[k + 16] = 127.;
+                        block[k + 17] = if i % 4 == 2 { 1. } else { 0. };
+                    }
+                    _ => block.fill(127.),
+                }
+            }
+        }
         if read_only {
             for slab in matrix.slabs() {
                 for tile in slab.bytes().chunks_exact(stride * 8) {
@@ -164,6 +190,17 @@ pub(in crate::qwen4) fn check(run: &Run, task: &str, shape: &mut [u64; 5]) -> Re
             count += rows as u64;
         }
         *time = run.q8_cost()[1].wrapping_sub(begin);
+        if pairs && cols == 2048 {
+            let n = rows as u64 * if small { 1 } else { 4 };
+            let expected = match run.dot() {
+                0 => [0; 3],
+                1 => [32 * n, 16 * n, 16 * n],
+                _ => [0, 0, 64 * n],
+            };
+            if run.dot_counts() != expected {
+                return Err("Q4 dot coverage");
+            }
+        }
     }
     Ok(count)
 }

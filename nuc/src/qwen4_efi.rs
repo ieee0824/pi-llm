@@ -58,6 +58,7 @@ pub(crate) struct Session {
     qsa: Option<u8>,
     tuning: qwen4::Tuning,
     opt_ticks: [u64; 8],
+    dot_counts: [u64; 3],
     qsa_ticks: [[u64; 2]; 2],
     decode: [u64; 9],
     peak: [usize; 4],
@@ -568,9 +569,27 @@ impl Session {
                 "Q4 OPT LAST {a} {b} {c} {d} {e} {f} {total} {kept}"
             ));
         }
-        if let Some(value) = cmd.strip_prefix("OPT ") {
-            let Some(config) = qwen4::Tuning::parse(value) else {
-                return link.send("ERROR Q4 opt");
+        if cmd == "DOT LAST" {
+            if self.last.is_none() {
+                return link.send("ERROR Q4 no stats");
+            }
+            let [full, halves, bytes] = self.dot_counts;
+            return link.send(&format!("Q4 DOT LAST {full} {halves} {bytes}"));
+        }
+        if cmd == "DOT" {
+            return link.send(&format!("Q4 DOT {}", self.tuning.dot()));
+        }
+        if cmd.starts_with("OPT ") || cmd.starts_with("DOT ") {
+            let (config, reply) = if let Some(value) = cmd.strip_prefix("DOT ") {
+                let Some(config) = self.tuning.with_dot(value) else {
+                    return link.send("ERROR Q4 dot");
+                };
+                (config, format!("Q4 DOT {}", config.dot()))
+            } else {
+                let Some(config) = qwen4::Tuning::parse(&cmd[4..]) else {
+                    return link.send("ERROR Q4 opt");
+                };
+                (config, format!("Q4 OPT {config}"))
             };
             if config != self.tuning {
                 self.tuning = config;
@@ -579,7 +598,7 @@ impl Session {
                 self.conversation = None;
                 self.guide = None;
             }
-            return link.send(&format!("Q4 OPT {config}"));
+            return link.send(&reply);
         }
         if cmd == "OPT" {
             return link.send(&format!("Q4 OPT {}", self.tuning));
@@ -932,13 +951,17 @@ impl Session {
             let Some((name, width, what)) = settings(s) else {
                 return link.send("ERROR Q4 config");
             };
-            let line = matches!(what, "line" | "line-lite" | "walk" | "walk-lite")
-                && (matches!(name, "co-x-tvfast" | "x-tvfast")
-                    || (matches!(what, "line" | "line-lite")
-                        && matches!(
-                            name,
-                            "q3-x-tvfast" | "q4-x-tvfast" | "qs-x-tvfast" | "qp-x-tvfast"
-                        )))
+            let dot = matches!(what, "dot" | "dot-lite")
+                && name == "x-tvfast"
+                && self.tuning.span_probe();
+            let line = (dot
+                || (matches!(what, "line" | "line-lite" | "walk" | "walk-lite")
+                    && (matches!(name, "co-x-tvfast" | "x-tvfast")
+                        || (matches!(what, "line" | "line-lite")
+                            && matches!(
+                                name,
+                                "q3-x-tvfast" | "q4-x-tvfast" | "qs-x-tvfast" | "qp-x-tvfast"
+                            )))))
                 && width == 4
                 && self.chunks.is_empty()
                 && qwen4::wide_available()
@@ -1076,7 +1099,11 @@ impl Session {
             };
             let stats = run.stats();
             let ids = run.ids();
-            let extra = if q8 || block || line {
+            let extra = if dot {
+                let counts = run.dot_counts();
+                format!(" shape={shape:?} prep={} dot={counts:?}", run.q8_cost()[2])
+                    .replace(", ", ",")
+            } else if q8 || block || line {
                 format!(" shape={shape:?} prep={}", run.q8_cost()[2]).replace(", ", ",")
             } else {
                 String::new()
@@ -1401,6 +1428,7 @@ impl Session {
                 self.phase[0] = run.q8_cost();
                 self.qsa_ticks[0] = run.qsa_cost();
                 self.opt_ticks = run.opt_cost();
+                self.dot_counts = run.dot_counts();
                 first = run.stats();
             }
             match result {
@@ -1498,6 +1526,9 @@ impl Session {
         self.qsa_ticks[1] = run.qsa_cost();
         for (first, total) in self.opt_ticks.iter_mut().zip(run.opt_cost()) {
             *first = total.wrapping_sub(*first);
+        }
+        for (first, total) in self.dot_counts.iter_mut().zip(run.dot_counts()) {
+            *first = total - *first;
         }
         self.joint = run.joint_counts();
         self.experts = run.expert_counts();

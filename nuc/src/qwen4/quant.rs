@@ -24,6 +24,9 @@ mod expert;
 #[cfg(target_arch = "x86_64")]
 mod direct;
 
+#[cfg(any(target_arch = "x86_64", test))]
+pub(super) mod dot;
+
 #[path = "quant/stream.rs"]
 pub(super) mod stream;
 

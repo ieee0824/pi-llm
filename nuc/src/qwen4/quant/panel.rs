@@ -1,6 +1,8 @@
 //! Eight Q8_0 rows per tile. Scales come first, then two groups of
 //! eight 16-byte weight vectors per block. Weights are biased by 128.
 use super::Input;
+#[path = "combine.rs"]
+mod combine;
 #[path = "lead.rs"]
 mod lead;
 #[path = "mixer.rs"]
@@ -465,6 +467,19 @@ impl Block {
         } else {
             (_mm512_sub_epi32(a, offset), _mm512_sub_epi32(b, offset))
         };
+        self.scale([a, b], dx, first, last, acc);
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512vl,avx512vnni")]
+    fn scale(
+        &self,
+        [a, b]: [__m512i; 2],
+        dx: __m256,
+        first: __m512i,
+        last: __m512i,
+        acc: &mut [__m512; 2],
+    ) {
         // Both permute indices use only the low eight initialized lanes.
         let d = _mm512_castps256_ps512(_mm256_mul_ps(self.scales, dx));
         acc[0] = _mm512_fmadd_ps(

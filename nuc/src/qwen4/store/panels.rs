@@ -171,6 +171,9 @@ impl Cache {
             // below runs inside project_tiles' per-lane SIMD guard.
             use crate::qwen4::parallel::Stride;
             let choice = run.q8_choice(t.family());
+            if t.kind == Kind::Q8 && t.cols == 2048 && choice == 7 && run.dot() != 0 {
+                return self.project_dots(matrix, run, input, stride, limit, output);
+            }
             let stride_plan = match choice {
                 1 => Some(Stride::Three),
                 2 => Some(Stride::Four),
@@ -260,6 +263,55 @@ impl Cache {
                 })
             }
         }
+    }
+
+    // Use the same dispatch and guard bounds for every arithmetic variant.
+    // The existing 16-position scratch can hold 64 seeds and nine words per
+    // block. No worker sees the RefCell or a mutable table.
+    #[cfg(target_arch = "x86_64")]
+    fn project_dots(
+        &self,
+        matrix: &Matrix,
+        run: &Run,
+        input: &quant::Input,
+        stride: usize,
+        limit: usize,
+        output: &mut [f32],
+    ) -> Result<()> {
+        use crate::qwen4::parallel::Stride;
+        use quant::dot::{Masks, BLOCKS};
+        let variant = run.dot();
+        let mut slot = self.seeds.try_borrow_mut().map_err(|_| "Q4 seed busy")?;
+        let (seeds, scratch) = slot.split_at_mut_checked(BLOCKS).ok_or("Q4 seed width")?;
+        let (words, _) = scratch.as_chunks_mut::<9>();
+        let words = words.get_mut(..BLOCKS).ok_or("Q4 pair width")?;
+        let mut masks = Some(Masks::default());
+        if variant != 4 {
+            run.local().guard(|| {
+                // SAFETY: the same guarded BSP features as the original seed plan.
+                if !unsafe { input.prepare_q8_seeds(seeds) } {
+                    masks = None;
+                } else if variant == 1 {
+                    masks = input.prepare_pairs(words);
+                }
+            })?;
+        }
+        let masks = masks.ok_or("Q4 pair input")?;
+        run.record_dot(output.len(), masks.counts());
+        let (seeds, words) = (&*seeds, &*words);
+        span::project(matrix, run, stride, limit, output, |block, dst| {
+            // SAFETY: all tiles are complete, inside a lane guard, and the
+            // preparation above produced exactly this input's immutable tables.
+            unsafe {
+                match variant {
+                    1 => input.panels_q8_digits(block, dst, seeds, words, masks),
+                    2 => input.panels_q8_stride(Stride::Seed, block, dst, seeds),
+                    3 => input.panels_q8_sixteen::<true>(block, dst, seeds),
+                    4 => input.panels_q8_sixteen::<false>(block, dst, &[]),
+                    _ => unreachable!(),
+                }
+            }
+        })
     }
 
     #[cfg(target_arch = "x86_64")]
