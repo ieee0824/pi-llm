@@ -1,0 +1,21 @@
+#!/bin/bash
+# Keep the caller's project directory for OpenCode --agent-mode.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+bin="$root/build/nuc/nuc-q4"
+if [[ ! -x "$bin" || "$root/go.mod" -nt "$bin" || "$root/go.sum" -nt "$bin" ]] ||
+   [[ -n "$(find "$root/cmd/nuc-q4" "$root/internal/nucq4" ! -name '*_test.go' -newer "$bin" -print -quit)" ]]; then
+    compiler=$(command -v go || true)
+    if [[ ! -x "$compiler" ]]; then
+        for path in /opt/homebrew/bin/go /usr/local/go/bin/go /usr/local/bin/go; do
+            if [[ -x "$path" ]]; then compiler="$path"; break; fi
+        done
+    fi
+    if [[ ! -x "$compiler" ]]; then
+        printf '%s\n' 'Go 1.25以降で ./nuc/q4 --help を一度実行してください。' >&2
+        exit 1
+    fi
+    mkdir -p "$root/build/nuc"
+    "$compiler" -C "$root" build -buildvcs=false -o "$bin" ./cmd/nuc-q4
+fi
+exec "$bin" --root "$root" "$@"
